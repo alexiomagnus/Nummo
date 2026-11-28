@@ -1001,6 +1001,7 @@ export const english: Readonly<Record<string, string>> = {
   "Pranzo": "Lunch",
   "Sera": "Evening",
   "Altra ora": "Another time",
+  "Usa un’ora diversa": "Use a different time",
   "Scegli un’ora diversa da quelle sopra.": "Pick a time other than the ones above.",
   "Ora": "Hour",
   "Arrivano alle {p0}.": "They arrive at {p0}.",

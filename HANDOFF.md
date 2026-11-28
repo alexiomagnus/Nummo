@@ -30,7 +30,7 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
 - **Liste**: Nuova lista, Modifica lista e Modifica prodotto sono schermi con Indietro (non più fogli). Pagina «Liste» disattivabile (`listsEnabled`, accesa di base).
 - **Nomi**: destinazione e titolo «Uscite», prima vista a segmenti «Spese», interruttore «Abbonamento» (ex «Ricorrente»).
 - **Impostazioni**: gruppo «Visualizzazione» (scala dell'interfaccia, non su desktop; icona dell'app) con «Reimposta | Applica» animati (`ApplyBar`, nessun dialogo); «Animazione dello sfondo» come riga (`row` di `MenuSelect`).
-- **Notifiche**: «Altra ora» con interruttore (spento: «Ora» attenuata e `inert`).
+- **Notifiche**: «Altra ora» è una sezione propria sotto «Orario delle notifiche»: scheda con l'interruttore («Usa un'ora diversa», `ToggleRow`) e scheda con il campo «Ora» (spento: attenuato e `inert`).
 
 ## Da provare sul telefono (app 0.3.20)
 
@@ -45,14 +45,10 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
 
 versionCode 24, `0.3.21`, **solo il numero di versione** (nessuna modifica nativa); il sito era già pubblicato (`5207b30`). APK firmato `nummo-0.3.21.apk` (SHA-256 `2ad0864a…25e225`, certificato `00b1c85c…0fcf` = quello della 0.3.20, verificato con `apksigner`), release GitHub `android-v0.3.21`. Chi ha la 0.3.20 vede la schermata di aggiornamento (non obbligatoria) alla prossima apertura. Non provata sul telefono.
 
-## Barra in alto trasparente in cima alla pagina (browser e PWA) — 28 novembre 2026 (notte)
+## Barra in alto sempre piena nel browser; sfondo predefinito «Particelle» — 28 novembre 2026 (sera)
 
-Su segnalazione (screenshot della PWA): la barra in alto, opaca fuori dall'app Android, tagliava i cerchi dello sfondo con una linea netta. Ora su smartphone, fuori dall'app Android, è trasparente finché la pagina è in cima e si riempie del colore di sfondo (livello con opacità 0 → 1, `fadeTransition`, istantaneo con movimento ridotto) appena lo scroll supera il padding superiore della pagina, cioè quando il contenuto le passa sotto (`scrolledUnder`/`watchScroll` in `AppShell.tsx`). Nell'app Android resta il vetro sfocato; da medium invariato. Provato in Chromium headless (390×520, tema scuro, Standard, Analisi): in cima livello a 0 e cerchio intero sotto «Nummo», a 200 px livello a 1, di nuovo 0 tornando su. `npm run check` OK (632/632). Non provato sulla PWA del telefono. Committato, pushato e pubblicato con `deploy:hosting` su `nummo-6b6e2` (solo Hosting, nessuna nuova APK).
+Su richiesta (screenshot della PWA): la barra trasparente in cima (commit `4e32fb0`) è **annullata**; nel browser e nella PWA la barra in alto è di nuovo sempre piena (`colors.background`), nell'app Android resta il vetro sfocato. Poiché la barra piena taglia i cerchi con una linea netta, il predefinito di «Animazione dello sfondo» è ora **Particelle** (`defaultBackground` in `theme/background.ts`, usato da `defaultPreferences` e dal ripiego di `parseBackground`; una scelta già salvata resta). I cerchi restano selezionabili. `npm run check` OK (632/632). Non committato, non pubblicato, non visto a schermo.
 
-## «Altra ora»: l'evidenziazione al passaggio del mouse segue il contorno — 28 novembre 2026 (notte)
+## «Altra ora» in due sezioni; «Particelle» prima nella lista — 28 novembre 2026 (sera)
 
-Su segnalazione (screenshot, desktop). Causa: il `StateLayerPressable` dell'intestazione con interruttore di `OptionRow` (`ActionList.tsx`) stava dentro il padding della scheda (16 sopra e ai lati), quindi il riquadro grigio era più piccolo della scheda e non ne seguiva gli angoli. Ora `optionToggle` annulla quel padding con margini negativi e lo restituisce all'interno: l'evidenziazione copre la scheda da bordo a bordo (si ferma sopra il campo «Ora»), ritagliata dagli angoli della scheda; il layout non si sposta. Misurato in Chromium (1280×900): il pulsante combacia con la scheda al bordo di 1 px; verificato a vista con il mouse sopra. È l'unico `OptionRow` con interruttore. `npm run check` OK (632/632); pubblicato con `deploy:hosting` (solo Hosting, nessuna nuova APK).
-
-## «Altra ora»: il campo «Ora» 8 più in basso — 28 novembre 2026 (notte)
-
-Su richiesta (screenshot): sotto l'intestazione con interruttore di `OptionRow` il controllo (il campo «Ora») ha 8 di spazio in più (`optionBelowToggle`, `marginTop: spacing.sm`), 20 in tutto invece di 12; l'evidenziazione dell'intestazione resta a filo con la scheda. Solo `OptionRow` con `toggle`, cioè solo «Altra ora». Misurato in Chromium (scheda da 142 a 150 px). `npm run check` OK (632/632); pubblicato con `deploy:hosting` (solo Hosting).
+Su richiesta (screenshot): «Altra ora» non è più una scheda con l'interruttore dentro `OptionRow`, ma un `ListGroup` a sé (icona matita) con due schede, `ToggleRow` e `RowBody` con il campo «Ora». Il supporto `toggle` di `OptionRow` e i suoi stili (evidenziazione a filo, spazio sotto) sono rimossi: le due sezioni «Altra ora» precedenti non valgono più. «Particelle» è la prima voce di «Animazione dello sfondo» (`backgrounds` in `theme/background.ts`). `npm run check` OK (632/632).

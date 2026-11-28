@@ -109,19 +109,11 @@ export function StatusRow(content: Content & { value?: string }) {
 
 // A setting with its choices: the title row (icon, title, optional line) and the control under it, the whole width of the card
 // (connected choices, a select). Used by the pages of options (Impostazioni, Notifiche, Templates).
-// With `toggle` (28 November, on request: Altra ora) the head is a switch that enables what is below it.
-export function OptionRow({ children, toggle, ...content }: Content & { children: ReactNode; toggle?: { value: boolean; onChange: (value: boolean) => void } }) {
-  const { colors } = useTheme();
+export function OptionRow({ children, ...content }: Content & { children: ReactNode }) {
   return (
     <View style={styles.option}>
-      <View style={styles.optionHead}>
-        {toggle
-          ? <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="switch" aria-checked={toggle.value} accessibilityLabel={content.title}
-              onPress={() => toggle.onChange(!toggle.value)} style={styles.optionToggle}><RowContent {...content} trailing={<M3Switch value={toggle.value} />} /></StateLayerPressable>
-          : <RowContent {...content} />}
-      </View>
-      {/* Under a switch head the control sits a little lower (28 November, on request). */}
-      {toggle ? <View style={styles.optionBelowToggle}>{children}</View> : children}
+      <View style={styles.optionHead}><RowContent {...content} /></View>
+      {children}
     </View>
   );
 }
@@ -165,12 +157,6 @@ const styles = StyleSheet.create({
   title: { fontWeight: '600' },
   value: { flexShrink: 1, fontWeight: '500', textAlign: 'right', maxWidth: '50%' },
   option: { paddingVertical: spacing.lg, paddingHorizontal: rowSide, gap: spacing.md },
-  // The switch head presses the card edge to edge: its hover layer reaches the card's own outline (the card clips it to its corners),
-  // not a rectangle inset by the option's padding (28 November, on request). Negative margins undo that padding, the same padding is
-  // given back inside; the layout does not move. It ends just above the control below (the gap of the option).
-  optionToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginTop: -spacing.lg, marginHorizontal: -rowSide,
-    marginBottom: -spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: rowSide },
-  optionBelowToggle: { marginTop: spacing.sm },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   body: { paddingVertical: spacing.lg, paddingHorizontal: rowSide, gap: spacing.md },
   // Both axes: a bare `padding` would lose to the body's paddingVertical/paddingHorizontal (React Native's precedence).

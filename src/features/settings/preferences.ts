@@ -1,5 +1,5 @@
 import { parseUiScale, uiScaleDefault } from '../../theme/uiScale.ts';
-import { parseBackground, type Background } from '../../theme/background.ts';
+import { defaultBackground, parseBackground, type Background } from '../../theme/background.ts';
 // Display preferences. Pure and storage-agnostic so they can be tested; the browser storage
 // adapter lives in usePreferences.ts. Only presentation choices: never expense data.
 import { accents, type Accent, type ColorMode } from '../../theme/palette.ts';
@@ -36,7 +36,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // `background`: the animation behind the glass, circles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
 // `colorMode`: «Material You» by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as «Palette» with «Grigio»);
 // «Palette» by default from 22 November (before «Monocolore»). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: 'circles', font: 'google', language: 'it', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, showArchivedFunds: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, font: 'google', language: 'it', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, showArchivedFunds: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
