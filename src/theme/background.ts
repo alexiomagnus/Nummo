@@ -1,10 +1,10 @@
 // The animation behind the glass (27 November, on request, after Morphe's «Animazione dello sfondo»): pure choices, the drawing is in
 // components/Orbs.tsx. `circles` is the first one (the large soft circles), `none` a plain background (the glass stays).
-export const backgrounds = ['particles', 'circles', 'rings', 'space', 'snow', 'none'] as const;
+export const backgrounds = ['rings', 'particles', 'circles', 'space', 'snow', 'none'] as const;
 export type Background = (typeof backgrounds)[number];
-export const defaultBackground: Background = 'particles';
+export const defaultBackground: Background = 'rings';
 export const backgroundLabels: Record<Background, string> = {
-  particles: 'Particelle', circles: 'Cerchi', rings: 'Anelli', space: 'Spazio', snow: 'Neve', none: 'Nessuna',
+  rings: 'Anelli', particles: 'Particelle', circles: 'Cerchi', space: 'Spazio', snow: 'Neve', none: 'Nessuna',
 };
 
 // `orbs` is the boolean of the first version: false = no animation.
