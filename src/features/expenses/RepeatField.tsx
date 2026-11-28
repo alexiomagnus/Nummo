@@ -1,7 +1,8 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { Children, Fragment, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText } from 'react-native-paper';
+import { ListGroup } from '../../components/ActionList';
 import { Disclosure } from '../../components/Disclosure';
 import { SwitchRow } from '../../components/SwitchRow';
 import type { Recurrence } from '../../domain/recurrence';
@@ -17,36 +18,28 @@ type Props = {
   onRecurrenceChange: (recurrence: Recurrence) => void;
   // Further option groups of a series (free trial, promotional price), shown under the frequency while repeating.
   children?: ReactNode;
-  // Visible space between blocks, the one between the fund field and this section (see `switchInset`).
-  gap: number;
 };
 
-// A switch row is 56 dp tall around a 32 dp switch: 12 dp of empty space above and below what the eye sees.
-const switchInset = (56 - 32) / 2;
-
-// Recurring payment section of the new-expense form: the switch, then (only while repeating) the frequency and the
-// optional groups, separated by spacing only (no dividers). Every control lines up with the switch labels (16 dp inset).
-export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children, gap }: Props) {
+export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children }: Props) {
   const { t } = useI18n();
-  const groups = Children.toArray(children);
   return (
     <View style={styles.section} role="group" aria-label={t("Pagamento ricorrente")}>
-      <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
-      <Disclosure open={repeat} style={{ gap: gap - switchInset }}>
-        <View style={[styles.frequency, { paddingBottom: switchInset }]}>
-          <RecurrencePicker value={recurrence} error={Boolean(error)} disabled={disabled} onChange={onRecurrenceChange} />
-          {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
+      <ListGroup>
+        <View>
+          <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
+          <Disclosure open={repeat} style={styles.frequency}>
+            <RecurrencePicker value={recurrence} error={Boolean(error)} disabled={disabled} onChange={onRecurrenceChange} />
+            {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
+          </Disclosure>
         </View>
-        {groups.map((group, index) => (
-          <Fragment key={index}>{group}</Fragment>
-        ))}
-      </Disclosure>
+      </ListGroup>
+      <Disclosure open={repeat} style={styles.section}>{children}</Disclosure>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.xs },
-  frequency: { paddingHorizontal: spacing.lg },
+  section: { gap: spacing.md },
+  frequency: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   helper: { paddingHorizontal: 0 },
 });

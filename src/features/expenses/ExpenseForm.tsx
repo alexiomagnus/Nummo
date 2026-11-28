@@ -167,8 +167,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
 
   const startDate = draft.date || todayInRome();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
-  // One rhythm for the blocks that follow the fund field: recurrence, free trial, promotional price and Save are all
-  // spaced like the fund field and the recurrence switch (this gap plus the switch row's own inset).
+  // Space before Save, which follows the subscription sections when they are visible.
   const blockGap = desktop ? spacing.lg : spacing.xl;
   const formGap = desktop ? spacing.md : spacing.lg;
   // Fondo follows Categoria: beside it, in halves, from medium; on its own row below it on phones (user's requests,
@@ -176,17 +175,15 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
   const repeat = (
-    <View style={{ gap: blockGap }}>
-      <RepeatField gap={blockGap} repeat={draft.repeat} recurrence={draft.recurrence}
-        error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
-        onRecurrenceChange={(recurrence) => update({ recurrence })}>
-        <TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
-          error={errors.firstPaymentDate} disabled={!enabled} onChange={update} />
-        <PromoField value={draft.promo} amount={draft.promoAmount} after={draft.promoAfter} firstAmount={draft.amount}
-          recurrence={draft.recurrence} startDate={billingStart} disabled={!enabled}
-          errors={{ amount: errors.promoAmount, after: errors.promoAfter }} onChange={update} />
-      </RepeatField>
-    </View>
+    <RepeatField repeat={draft.repeat} recurrence={draft.recurrence}
+      error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
+      onRecurrenceChange={(recurrence) => update({ recurrence })}>
+      <ListGroup><TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
+        error={errors.firstPaymentDate} disabled={!enabled} onChange={update} /></ListGroup>
+      <ListGroup><PromoField value={draft.promo} amount={draft.promoAmount} after={draft.promoAfter} firstAmount={draft.amount}
+        recurrence={draft.recurrence} startDate={billingStart} disabled={!enabled}
+        errors={{ amount: errors.promoAmount, after: errors.promoAfter }} onChange={update} /></ListGroup>
+    </RepeatField>
   );
 
   return (
@@ -217,9 +214,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
         merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
         onChange={(field, value) => update({ [field]: value })} onBlur={validateField} />
       </RowBody></ListGroup>
-      {/* «Ricorrente» in a box of its own, apart from the fields (user's request, 26 November). The switch rows run flush to the card
-          (their hover layer then follows its outline) and keep their own 16 at the sides, as the options under them. */}
-      <ListGroup>{repeat}</ListGroup>
+      {repeat}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {submission.status === 'rejected' && (
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
