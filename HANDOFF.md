@@ -5,7 +5,7 @@ Riallineato al checkout del 28 novembre 2026. Le sezioni datate del 28 novembre,
 
 ## Stato corrente
 
-- Il codice su `main` è a `e7af81d`, allineato al riferimento locale `origin/main`. L’ultimo deploy Hosting documentato su `nummo-6b6e2` è quello di `5207b30`, il 28 novembre notte (solo Hosting, Rules invariate). Lo stato live non è stato verificato durante l’audit.
+- Il commit applicativo `03f724a` è su `origin/main` e pubblicato su Firebase Hosting (`nummo-6b6e2`). La CLI ha confermato il rilascio live il 28 novembre 2026.
 - App Android **0.3.21** (versionCode 24, release `android-v0.3.21`, solo numero di versione); ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
 - `npm run check` eseguito su `e7af81d`: TypeScript OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
 - **Nulla del 28 novembre è stato provato sul telefono** né visto a schermo, salvo dove indicato nell'archivio (misure in Chromium headless ed emulatore Android).
