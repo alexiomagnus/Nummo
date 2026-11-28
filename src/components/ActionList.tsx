@@ -120,7 +120,8 @@ export function OptionRow({ children, toggle, ...content }: Content & { children
               onPress={() => toggle.onChange(!toggle.value)} style={styles.optionToggle}><RowContent {...content} trailing={<M3Switch value={toggle.value} />} /></StateLayerPressable>
           : <RowContent {...content} />}
       </View>
-      {children}
+      {/* Under a switch head the control sits a little lower (28 November, on request). */}
+      {toggle ? <View style={styles.optionBelowToggle}>{children}</View> : children}
     </View>
   );
 }
@@ -169,6 +170,7 @@ const styles = StyleSheet.create({
   // given back inside; the layout does not move. It ends just above the control below (the gap of the option).
   optionToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginTop: -spacing.lg, marginHorizontal: -rowSide,
     marginBottom: -spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: rowSide },
+  optionBelowToggle: { marginTop: spacing.sm },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   body: { paddingVertical: spacing.lg, paddingHorizontal: rowSide, gap: spacing.md },
   // Both axes: a bare `padding` would lose to the body's paddingVertical/paddingHorizontal (React Native's precedence).

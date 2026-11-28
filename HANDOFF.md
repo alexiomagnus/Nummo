@@ -52,3 +52,7 @@ Su segnalazione (screenshot della PWA): la barra in alto, opaca fuori dall'app A
 ## «Altra ora»: l'evidenziazione al passaggio del mouse segue il contorno — 28 novembre 2026 (notte)
 
 Su segnalazione (screenshot, desktop). Causa: il `StateLayerPressable` dell'intestazione con interruttore di `OptionRow` (`ActionList.tsx`) stava dentro il padding della scheda (16 sopra e ai lati), quindi il riquadro grigio era più piccolo della scheda e non ne seguiva gli angoli. Ora `optionToggle` annulla quel padding con margini negativi e lo restituisce all'interno: l'evidenziazione copre la scheda da bordo a bordo (si ferma sopra il campo «Ora»), ritagliata dagli angoli della scheda; il layout non si sposta. Misurato in Chromium (1280×900): il pulsante combacia con la scheda al bordo di 1 px; verificato a vista con il mouse sopra. È l'unico `OptionRow` con interruttore. `npm run check` OK (632/632); pubblicato con `deploy:hosting` (solo Hosting, nessuna nuova APK).
+
+## «Altra ora»: il campo «Ora» 8 più in basso — 28 novembre 2026 (notte)
+
+Su richiesta (screenshot): sotto l'intestazione con interruttore di `OptionRow` il controllo (il campo «Ora») ha 8 di spazio in più (`optionBelowToggle`, `marginTop: spacing.sm`), 20 in tutto invece di 12; l'evidenziazione dell'intestazione resta a filo con la scheda. Solo `OptionRow` con `toggle`, cioè solo «Altra ora». Misurato in Chromium (scheda da 142 a 150 px). `npm run check` OK (632/632); pubblicato con `deploy:hosting` (solo Hosting).
