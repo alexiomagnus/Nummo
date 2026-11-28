@@ -5,9 +5,9 @@ Riallineato al checkout del 28 novembre 2026. Le sezioni datate del 28 novembre,
 
 ## Stato corrente
 
-- Il commit applicativo `03f724a` è su `origin/main` e pubblicato su Firebase Hosting (`nummo-6b6e2`). La CLI ha confermato il rilascio live il 28 novembre 2026.
-- Il codice Android imposta **0.3.22** (versionCode 25, commit `baee2e6`, solo numero di versione). Ultima release documentata: `android-v0.3.21` (build 24). La pubblicazione della 0.3.22 resta da verificare. Ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
-- `npm run check` eseguito su `baee2e6`: TypeScript OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
+- Il commit applicativo `1b4f316` è su `origin/main` e pubblicato su Firebase Hosting (`nummo-6b6e2`). Verificato che il sito live carichi il bundle della build pubblicata.
+- App Android **0.3.23** (versionCode 26), pubblicata nella release `android-v0.3.23` con APK e checksum SHA-256. Certificato di firma uguale a quello della 0.3.22. Ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
+- `npm run check` prima della pubblicazione della 0.3.23: TypeScript, 632/632 test e build demo riusciti. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
 - **Nulla del 28 novembre è stato provato sul telefono** né visto a schermo, salvo dove indicato nell'archivio (misure in Chromium headless ed emulatore Android).
 
 ## Campi, pulsanti e interruttori opachi — 28 novembre 2026 (notte)
@@ -64,3 +64,8 @@ Sul Web, il canvas di AppShell si sospende quando uno schermo opaco compatto sen
 Chromium headless, modalità Standard, 390×844 e CPU rallentata 4×, tre prove prima e tre dopo. A «Nuova lista» aperta, i ridisegni in una finestra di un secondo passano da 104–116 su due canvas a 61 su uno. Il p95 degli intervalli fra callback di animazione passa da 33,3–33,4 a 16,7–16,8 ms in quello scenario. Con tastiera simulata in sei passi la radice segue il viewport nei campioni finali. I task lunghi durante la prova restano variabili. `npm run check` (632/632) e `assembleDebug` offline riusciti. Nessun dispositivo collegato: tastiera WebView, fluidità a 90/120 Hz, RAM nativa e batteria restano da misurare.
 
 In tre campioni separati da due secondi con «Nuova lista» aperta, la mediana di `TaskDuration` CDP scende da 1.990 a 1.506 ms. L’heap JS dopo GC resta circa 10,6 MiB. Il tempo dall’avvio alla disponibilità del modulo varia da 2,5 a 4,3 s prima e da 2,5 a 4,0 s dopo, con ampia sovrapposizione.
+
+
+## Nuova spesa — schede dell’abbonamento
+
+«Abbonamento» con la frequenza, «Prova gratuita» e «Prezzo promozionale» sono tre schede separate. Le ultime due compaiono quando Abbonamento è attivo. Verificati in Chromium a 390×844 e 1280×900 la separazione, i campi interni e la chiusura quando si spegne Abbonamento.
