@@ -164,7 +164,11 @@ const styles = StyleSheet.create({
   title: { fontWeight: '600' },
   value: { flexShrink: 1, fontWeight: '500', textAlign: 'right', maxWidth: '50%' },
   option: { paddingVertical: spacing.lg, paddingHorizontal: rowSide, gap: spacing.md },
-  optionToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  // The switch head presses the card edge to edge: its hover layer reaches the card's own outline (the card clips it to its corners),
+  // not a rectangle inset by the option's padding (28 November, on request). Negative margins undo that padding, the same padding is
+  // given back inside; the layout does not move. It ends just above the control below (the gap of the option).
+  optionToggle: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, marginTop: -spacing.lg, marginHorizontal: -rowSide,
+    marginBottom: -spacing.md, paddingTop: spacing.lg, paddingBottom: spacing.md, paddingHorizontal: rowSide },
   optionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   body: { paddingVertical: spacing.lg, paddingHorizontal: rowSide, gap: spacing.md },
   // Both axes: a bare `padding` would lose to the body's paddingVertical/paddingHorizontal (React Native's precedence).
