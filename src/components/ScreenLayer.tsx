@@ -121,7 +121,8 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   latest.current = { frame, frameRadius, backdrop: colors.backdrop, animate, sheet, onBack, backDisabled, fit };
   // A sheet slides by its own height (measured: it is as tall as its content).
   const settingsFor = (node: HTMLElement): Settings => {
-    const { frame: box, frameRadius: corner, backdrop, sheet: isSheet } = latest.current;
+    const { frame, frameRadius: corner, backdrop, sheet: isSheet } = latest.current;
+    const box = sizeClassOf(window.innerWidth) === 'compact' ? measureFrame('compact') : frame;
     if (!isSheet) return { frame: box, frameRadius: corner, backdrop, sheet: false };
     const height = parts(node).surface?.getBoundingClientRect().height ?? box.height;
     return { frame: { ...box, height }, frameRadius: radius.dialog, backdrop, sheet: true };
@@ -131,11 +132,13 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   // the rail or drawer appears and the panel moves, after the shell has rendered.
   useLayoutEffect(() => { setFrame(measureFrame(size)); }, [size]);
   useEffect(() => {
+    // Full phone screens already follow #root in CSS. AppShell reveals the focused field on shrink.
+    if (compact && !sheet && !stops) return;
     const update = () => setFrame(measureFrame(sizeClassOf(window.innerWidth)));
     window.addEventListener('resize', update);
     globalThis.visualViewport?.addEventListener('resize', update);
     return () => { window.removeEventListener('resize', update); globalThis.visualViewport?.removeEventListener('resize', update); };
-  }, []);
+  }, [compact, sheet, stops]);
   // The panel also moves without the window changing: the desktop drawer collapses or opens («Comprimi») and the panel grows or shrinks
   // (user's report, 27 November: the open screen kept the old place and covered half the list). The panel itself is observed.
   useEffect(() => {
@@ -199,7 +202,13 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       copy.setAttribute('inert', '');
       copy.setAttribute('aria-hidden', 'true');
       copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
-      const { frame: box } = latest.current;
+      // cloneNode copies the canvas element but leaves its bitmap blank during the exit.
+      const originals = node.querySelectorAll('canvas');
+      copy.querySelectorAll('canvas').forEach((canvas, index) => {
+        const original = originals[index];
+        if (original?.width && original.height) canvas.getContext('2d')?.drawImage(original, 0, 0);
+      });
+      const box = settings.sheet ? latest.current.frame : settings.frame;
       Object.assign(copy.style, { position: 'absolute', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
         zIndex: '1000', pointerEvents: 'none' });
       host.appendChild(copy);

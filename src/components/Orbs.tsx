@@ -75,11 +75,20 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
     if (!ctx) { canvas.remove(); return; }
     let w = 0, h = 0, motes: Mote[] = [], rings: Ring[] = [], frame = 0, last = 0;
     const setup = () => {
-      const box = node.getBoundingClientRect();
+      const box = { width: node.clientWidth, height: node.clientHeight };
+      if (box.width === w && box.height === h) return;
+      const oldWidth = w, oldHeight = h;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(box.width, 1); h = Math.max(box.height, 1);
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (oldWidth && oldHeight) {
+        for (const point of [...motes, ...rings]) {
+          point.x *= w / oldWidth;
+          point.y *= h / oldHeight;
+        }
+        return;
+      }
       if (kind === 'rings') {
         rings = Array.from({ length: 5 }, (_, i) => ({ x: rand(0.1, 0.9) * w, y: rand(0.1, 0.9) * h, age: i / 5, period: rand(24, 36), max: rand(0.35, 0.6) * Math.min(Math.max(w, 400), 900) }));
       } else {
@@ -137,9 +146,14 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
     };
     setup();
     if (reduce) draw(0, 0); else { last = performance.now(); frame = requestAnimationFrame(tick); }
-    const observer = new ResizeObserver(() => { setup(); if (reduce) draw(0, 0); });
+    // CSS follows the viewport immediately. Resize the backing bitmap once the IME settles.
+    let resizeTimer: ReturnType<typeof setTimeout>;
+    const observer = new ResizeObserver(() => {
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => { setup(); if (reduce) draw(0, 0); }, 100);
+    });
     observer.observe(node);
-    return () => { cancelAnimationFrame(frame); observer.disconnect(); canvas.remove(); };
+    return () => { clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); canvas.remove(); };
   }, [kind, ink, reduce]);
   return <View ref={host as never} pointerEvents="none" aria-hidden style={styles.orbs} />;
 }
