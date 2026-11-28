@@ -6,7 +6,7 @@ Riallineato il 28 novembre 2026 (notte, su richiesta). Le sezioni datate del 28 
 ## Stato corrente
 
 - `main` a `5207b30` (campi, pulsanti e interruttori opachi; HANDOFF riallineato), pubblicato con `deploy:hosting` su `nummo-6b6e2` il 28 novembre notte («Deploy complete!», solo Hosting, Rules invariate, nessuna nuova APK).
-- App Android **0.3.20** (versionCode 23, release `android-v0.3.20`, solo numero di versione); ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
+- App Android **0.3.21** (versionCode 24, release `android-v0.3.21`, solo numero di versione); ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
 - `npm run check` eseguito il 28 novembre notte prima delle modifiche sotto: OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
 - **Nulla del 28 novembre è stato provato sul telefono** né visto a schermo, salvo dove indicato nell'archivio (misure in Chromium headless ed emulatore Android).
 
@@ -40,3 +40,7 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
 4. Pillola e FAB sopra la maniglia dei gesti (0.3.15+), titolo della fotocamera sotto la barra di stato.
 5. Pannelli a metà e interi, trascinamento senza scatti; checklist delle liste con spunta immediata.
 6. Cambio tema a cerchio (animazioni dello sfondo in pausa durante la rivelazione).
+
+## Release 0.3.21 — 28 novembre 2026 (notte)
+
+versionCode 24, `0.3.21`, **solo il numero di versione** (nessuna modifica nativa); il sito era già pubblicato (`5207b30`). APK firmato `nummo-0.3.21.apk` (SHA-256 `2ad0864a…25e225`, certificato `00b1c85c…0fcf` = quello della 0.3.20, verificato con `apksigner`), release GitHub `android-v0.3.21`. Chi ha la 0.3.20 vede la schermata di aggiornamento (non obbligatoria) alla prossima apertura. Non provata sul telefono.
