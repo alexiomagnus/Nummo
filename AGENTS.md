@@ -333,7 +333,9 @@ strip-types, import `.ts` nei moduli testati direttamente; niente enum o paramet
   `SegmentedButtons` e `ChoiceChips` sono gruppi di pulsanti connessi (tasselli in vetro a parti uguali, la scelta attiva diventa una
   pillola `primaryContainer` con contorno `primary` ed etichetta in grassetto, `shapeMorph` di `motion.ts`; nessuna spunta; le
   etichette di `ChoiceChips` vanno a capo, l'icona sta sopra l'etichetta). `M3Switch` con icone: ✓ acceso, ✕ spento. **Barre**: su
-  smartphone barra in alto e pillola di navigazione sono sopra la pagina, in vetro sfocato (`data-glass-bar`, `backdrop-filter`), e la
+  smartphone barra in alto e pillola di navigazione sono sopra la pagina, in vetro sfocato (`data-glass-bar`, `backdrop-filter`) solo nell'app Android; nel browser e nella PWA
+  la pillola è opaca e la barra in alto è trasparente con la pagina in cima e si riempie dello sfondo (dissolvenza) appena il contenuto vi
+  scorre sotto (`scrolledUnder` di `AppShell`, oltre il padding superiore della pagina; 28 novembre, su richiesta: piena, tagliava i cerchi), e la
   pagina conserva il loro spazio come padding (la navigazione anche finché la tastiera non è confermata, come prima) e come
   `scroll-padding` per i campi portati in vista; da medium restano nel flusso, trasparenti sullo sfondo; il pannello del desktop è
   opaco con il contorno (28 novembre, su richiesta). Menu ancorati e menu dell'account in vetro sfocato; indicatore di drawer e rail come quello della pillola

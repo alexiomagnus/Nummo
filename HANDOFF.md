@@ -44,3 +44,7 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
 ## Release 0.3.21 — 28 novembre 2026 (notte)
 
 versionCode 24, `0.3.21`, **solo il numero di versione** (nessuna modifica nativa); il sito era già pubblicato (`5207b30`). APK firmato `nummo-0.3.21.apk` (SHA-256 `2ad0864a…25e225`, certificato `00b1c85c…0fcf` = quello della 0.3.20, verificato con `apksigner`), release GitHub `android-v0.3.21`. Chi ha la 0.3.20 vede la schermata di aggiornamento (non obbligatoria) alla prossima apertura. Non provata sul telefono.
+
+## Barra in alto trasparente in cima alla pagina (browser e PWA) — 28 novembre 2026 (notte)
+
+Su segnalazione (screenshot della PWA): la barra in alto, opaca fuori dall'app Android, tagliava i cerchi dello sfondo con una linea netta. Ora su smartphone, fuori dall'app Android, è trasparente finché la pagina è in cima e si riempie del colore di sfondo (livello con opacità 0 → 1, `fadeTransition`, istantaneo con movimento ridotto) appena lo scroll supera il padding superiore della pagina, cioè quando il contenuto le passa sotto (`scrolledUnder`/`watchScroll` in `AppShell.tsx`). Nell'app Android resta il vetro sfocato; da medium invariato. Provato in Chromium headless (390×520, tema scuro, Standard, Analisi): in cima livello a 0 e cerchio intero sotto «Nummo», a 200 px livello a 1, di nuovo 0 tornando su. `npm run check` OK (632/632). Non provato sulla PWA del telefono. Committato, pushato e pubblicato con `deploy:hosting` su `nummo-6b6e2` (solo Hosting, nessuna nuova APK).

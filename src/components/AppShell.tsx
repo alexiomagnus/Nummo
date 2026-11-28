@@ -5,7 +5,7 @@ import { flushSync } from 'react-dom';
 import { Animated, Easing, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { FAB, Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { useInsets } from '../theme/insets';
-import { layerTransition, transitions } from '../theme/motion';
+import { fadeTransition, layerTransition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
 import { layout, motion, radius, shape, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
@@ -203,6 +203,11 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // Blurred glass bars only in the Android app, where the bars of the system take the page's colour; in the browser and the
   // installed web app the system bars keep a fixed colour and a translucent bar next to them looked wrong (28 November, on request).
   const blurBars = inAndroidApp();
+  // There, the opaque bar cut the background circles with a hard line (28 November, on request): it is transparent while the page is
+  // at its top and fills with the background as soon as content scrolls under it (M3 top app bar on scroll), with a short fade.
+  const reducedMotion = useReducedMotion();
+  const [scrolledUnder, setScrolledUnder] = useState(false);
+  const watchScroll = overlayBars && !blurBars;
   const navRoom = navMounted && (bottomBar || (keyboard && !keyboardConfirmed));
   const topRoom = layout.topBarHeight + insets.top;
   const padding = size === 'compact' ? spacing.md : size === 'medium' ? spacing.xl : spacing.xxl;
@@ -256,8 +261,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
       {/* `appChrome`: faded out on phones while a whole screen is open (ScreenLayer, holdChrome). On phones a blurred glass bar
           over the page; elsewhere in the flow, on the background. */}
       <View role="banner" {...{ dataSet: overlayBars && blurBars ? { appChrome: 'true', glassBar: 'true' } : { appChrome: 'true' } }}
-        style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: blurBars ? withAlpha(colors.background, 0.62) : colors.background, left: insets.left, right: insets.right }] : null,
+        style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: blurBars ? withAlpha(colors.background, 0.62) : 'transparent', left: insets.left, right: insets.right }] : null,
           { paddingTop: insets.top, paddingHorizontal: padding, height: topRoom }]}>
+        {watchScroll && <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.background, opacity: scrolledUnder ? 1 : 0 }, !reducedMotion && fadeTransition]} />}
         {fab && hasNav ? (
           // The brand leads to the primary screen (new expense); on it, it does nothing.
           <StateLayerPressable layerColor="transparent" accessibilityRole="button" accessibilityLabel={`Nummo, ${fab.label}`}
@@ -285,6 +291,11 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           {/* `appPanel`: the area a page-level layer covers from medium up (the expense detail, ExpenseDetail.tsx). */}
           <View {...{ dataSet: { appPanel: 'true' } }} style={[styles.scroll, panel, styles.panelClip, { backgroundColor: showPanel ? panelBg : 'transparent' }]}>
           <ScrollView ref={scroller} style={styles.scroll} {...scrollMarks} keyboardShouldPersistTaps="handled"
+            scrollEventThrottle={16} onScroll={watchScroll ? (event) => {
+              // The content's first pixel reaches the bar once the page has scrolled past its own top padding.
+              const under = event.nativeEvent.contentOffset.y > padding;
+              setScrolledUnder((value) => value === under ? value : under);
+            } : undefined}
             contentContainerStyle={{ flexGrow: 1, padding, paddingTop: padding + (overlayBars ? topRoom : 0),
               paddingBottom: padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
             <ThemeProvider theme={panelTheme}>
