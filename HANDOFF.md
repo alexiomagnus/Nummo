@@ -6,8 +6,8 @@ Riallineato al checkout del 28 novembre 2026. Le sezioni datate del 28 novembre,
 ## Stato corrente
 
 - Il commit applicativo `03f724a` è su `origin/main` e pubblicato su Firebase Hosting (`nummo-6b6e2`). La CLI ha confermato il rilascio live il 28 novembre 2026.
-- App Android **0.3.21** (versionCode 24, release `android-v0.3.21`, solo numero di versione); ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
-- `npm run check` eseguito su `e7af81d`: TypeScript OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
+- Il codice Android imposta **0.3.22** (versionCode 25, commit `baee2e6`, solo numero di versione). Ultima release documentata: `android-v0.3.21` (build 24). La pubblicazione della 0.3.22 resta da verificare. Ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
+- `npm run check` eseguito su `baee2e6`: TypeScript OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
 - **Nulla del 28 novembre è stato provato sul telefono** né visto a schermo, salvo dove indicato nell'archivio (misure in Chromium headless ed emulatore Android).
 
 ## Campi, pulsanti e interruttori opachi — 28 novembre 2026 (notte)
@@ -32,11 +32,11 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
 - **Impostazioni**: gruppo «Visualizzazione» (scala dell'interfaccia, non su desktop; icona dell'app) con «Reimposta | Applica» animati (`ApplyBar`, nessun dialogo); «Animazione dello sfondo» come riga (`row` di `MenuSelect`).
 - **Notifiche**: «Altra ora» è una sezione propria sotto «Orario delle notifiche»: scheda con l'interruttore («Usa un'ora diversa», `ToggleRow`) e scheda con il campo «Ora» (spento: attenuato e `inert`).
 
-## Da provare sul telefono (app 0.3.21; aggiornamento dalla 0.3.20)
+## Da provare sul telefono
 
-1. Campi opachi su tutte le pagine (dopo la pubblicazione).
-2. Schermata di aggiornamento all'avvio, «Più tardi», ordine con lo schermo di blocco.
-3. Tastiera: schermi (Nuova lista, Modifica spesa) che la seguono senza ritardo; se il ritardo resta, la causa è nativa (relayout della WebView a ogni fotogramma, 0.3.18).
+1. Campi opachi su tutte le pagine.
+2. Schermata di aggiornamento all'avvio partendo da una versione precedente alla release disponibile, «Più tardi» e ordine con lo schermo di blocco.
+3. Tastiera: verificare che Nuova lista e Modifica spesa seguano l’animazione senza ritardo. Se il ritardo persiste, misurarne la causa nella WebView sul telefono.
 4. Pillola e FAB sopra la maniglia dei gesti (0.3.15+), titolo della fotocamera sotto la barra di stato.
 5. Pannelli a metà e interi, trascinamento senza scatti; checklist delle liste con spunta immediata.
 6. Cambio tema a cerchio (animazioni dello sfondo in pausa durante la rivelazione).
@@ -47,7 +47,7 @@ versionCode 24, `0.3.21`, **solo il numero di versione** (nessuna modifica nativ
 
 ## Barra in alto sempre piena nel browser; sfondo predefinito «Particelle» — 28 novembre 2026 (sera)
 
-Su richiesta (screenshot della PWA): la barra trasparente in cima (commit `4e32fb0`) è **annullata**; nel browser e nella PWA la barra in alto è di nuovo sempre piena (`colors.background`), nell'app Android resta il vetro sfocato. Poiché la barra piena taglia i cerchi con una linea netta, il predefinito di «Animazione dello sfondo» è ora **Particelle** (`defaultBackground` in `theme/background.ts`, usato da `defaultPreferences` e dal ripiego di `parseBackground`; una scelta già salvata resta). I cerchi restano selezionabili. `npm run check` OK (632/632). Modifiche committate in `5d4088f` e ordine finale dello sfondo ripristinato in `e7af81d`. Pubblicazione e resa a schermo da verificare.
+Su richiesta (screenshot della PWA): la barra trasparente in cima (commit `4e32fb0`) è **annullata**; nel browser e nella PWA la barra in alto è di nuovo sempre piena (`colors.background`), nell'app Android resta il vetro sfocato. Poiché la barra piena taglia i cerchi con una linea netta, il predefinito di «Animazione dello sfondo» è ora **Particelle** (`defaultBackground` in `theme/background.ts`, usato da `defaultPreferences` e dal ripiego di `parseBackground`; una scelta già salvata resta). I cerchi restano selezionabili. `npm run check` OK (632/632). Modifiche committate in `5d4088f` e ordine finale dello sfondo ripristinato in `e7af81d`. Entrambe le modifiche sono incluse nel deploy Hosting documentato per `03f724a`. Resa a schermo da verificare.
 
 ## «Altra ora» in due sezioni; «Particelle» prima nella lista — 28 novembre 2026 (sera)
 
@@ -56,3 +56,11 @@ Su richiesta (screenshot): «Altra ora» non è più una scheda con l'interrutto
 ## Tastiera e transizioni degli schermi — verifica locale del 28 novembre
 
 Dopo i due filmati Android, il canvas dello sfondo conserva le posizioni durante il resize e ridimensiona il bitmap dopo 100 ms di stabilità. Gli schermi interi su smartphone seguono la tastiera via CSS senza aggiornare lo stato del riquadro a ogni resize. La copia animata in chiusura conserva il bitmap dello sfondo. Check superato (632 test e build demo). In Chromium a 390×844 verificati Importo, Nuova lista e il percorso Uscite → Modifica spesa → Categoria. Nel test dell’editor con tastiera simulata in sei passi la radice ha seguito il viewport e i campi sono rimasti visibili. Rilevati sei task da 51–54 ms. Fluidità da verificare nella WebView su telefono.
+
+## Audit prestazioni — verifiche locali
+
+Sul Web, il canvas di AppShell si sospende quando uno schermo opaco compatto senza posizioni intermedie ha finito di entrare e riprende all’uscita. I canvas interrompono le richieste di fotogrammi quando la pagina è nascosta o durante il cambio tema. Gli interruttori spostano il cursore via CSS, con verifica di movimento ridotto. La ricerca in Uscite riusa i nomi dei mesi per lingua.
+
+Chromium headless, modalità Standard, 390×844 e CPU rallentata 4×, tre prove prima e tre dopo. A «Nuova lista» aperta, i ridisegni in una finestra di un secondo passano da 104–116 su due canvas a 61 su uno. Il p95 degli intervalli fra callback di animazione passa da 33,3–33,4 a 16,7–16,8 ms in quello scenario. Con tastiera simulata in sei passi la radice segue il viewport nei campioni finali. I task lunghi durante la prova restano variabili. `npm run check` (632/632) e `assembleDebug` offline riusciti. Nessun dispositivo collegato: tastiera WebView, fluidità a 90/120 Hz, RAM nativa e batteria restano da misurare.
+
+In tre campioni separati da due secondi con «Nuova lista» aperta, la mediana di `TaskDuration` CDP scende da 1.990 a 1.506 ms. L’heap JS dopo GC resta circa 10,6 MiB. Il tempo dall’avvio alla disponibilità del modulo varia da 2,5 a 4,3 s prima e da 2,5 a 4,0 s dopo, con ampia sovrapposizione.

@@ -60,7 +60,11 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const periodText = useMemo(() => {
     const long = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
     const short = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
-    return (date: string) => { const day = new Date(`${date}T00:00:00Z`); return `${long.format(day)} ${short.format(day)}`; };
+    const names = Array.from({ length: 12 }, (_, month) => {
+      const day = new Date(Date.UTC(2000, month, 1));
+      return `${long.format(day)} ${short.format(day)}`;
+    });
+    return (date: string) => names[Number(date.slice(5, 7)) - 1] ?? '';
   }, [locale]);
   const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
   const theme = useTheme();

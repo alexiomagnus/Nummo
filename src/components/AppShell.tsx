@@ -251,7 +251,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <Orbs color={glass.orb} />
+      <Orbs page color={glass.orb} />
       <SnackbarProvider bottomOffset={bottomBar ? barHeight : insets.bottom}>
       {/* `appChrome`: faded out on phones while a whole screen is open (ScreenLayer, holdChrome). On phones a blurred glass bar
           over the page; elsewhere in the flow, on the background. */}

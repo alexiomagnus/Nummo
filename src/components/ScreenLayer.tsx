@@ -13,7 +13,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
 import { StateLayerPressable } from './StateLayerPressable';
 import { glassOf } from '../theme/theme';
-import { Orbs } from './Orbs';
+import { coverPageBackground, Orbs } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
 // A full screen of the app (23 November, on request): the detail of an expense or a subscription and every editor or content
@@ -170,6 +170,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   }, []);
 
   const chrome = useRef<((delay: number) => void) | null>(null);
+  const openingFinished = useRef<Promise<boolean> | null>(null);
   // Opening in the commit that inserts the layer, before the first paint; closing from the cleanup, on a copy.
   useLayoutEffect(() => {
     const node = dom(root.current);
@@ -183,6 +184,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     if (!latest.current.animate || !node || typeof node.animate !== 'function') return undefined;
     const opening = settingsFor(node);
     let run: Run | null = slide(parts(node), node, half ? { ...opening, frame: { ...opening.frame, height: whole - peek }, sheet: true } : opening, true);
+    openingFinished.current = run.finished;
     // Phones, a whole screen: the top bar and the navigation of the page under it go away with the opening (and come back while it is
     // in peek, see below).
     chrome.current = compact && !latest.current.sheet && !half ? holdChrome(run.duration * chromeFadeStart) : null;
@@ -224,6 +226,22 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       setTimeout(end, back.duration + 1500);
     };
   }, []);
+
+  // A compact screen without detents covers the shell after it slides in. Resume the shell canvas on cleanup, as the exit reveals it.
+  useLayoutEffect(() => {
+    if (!compact || sheet || stops) return undefined;
+    const opening = openingFinished.current;
+    if (!opening) return coverPageBackground();
+    let active = true;
+    let uncover: (() => void) | undefined;
+    void opening.then((finished) => {
+      if (active && finished) uncover = coverPageBackground();
+    });
+    return () => {
+      active = false;
+      uncover?.();
+    };
+  }, [compact, sheet, stops]);
 
   // Sheet: dragged down it closes (as the selectors' bottom sheets: `sheetDragOutcome`), from anywhere on it with a finger (user's
   // request, 24 November: «in tutto il pannello», not only the handle; the content keeps scrolling when it is not at its top) and

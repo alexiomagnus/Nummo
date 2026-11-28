@@ -19,6 +19,16 @@ const orbLayout = [
 // The `background` preference (App.tsx).
 const BackgroundChoice = createContext<Background>('circles');
 export const OrbsProvider = BackgroundChoice.Provider;
+const coveredAttribute = 'data-page-background-covered';
+let coveringScreens = 0;
+
+export function coverPageBackground(): () => void {
+  const root = document.documentElement;
+  if (++coveringScreens === 1) root.setAttribute(coveredAttribute, '');
+  return () => {
+    if (--coveringScreens === 0) root.removeAttribute(coveredAttribute);
+  };
+}
 
 // The chosen animation, for a card that shows it in miniature (the Info header, 27 November, on request).
 export const useBackgroundKind = () => useContext(BackgroundChoice);
@@ -29,10 +39,10 @@ export function MotionBackdrop({ ink }: { ink: string }) {
   return kind === 'circles' || kind === 'none' ? null : <Canvas kind={kind} ink={ink} />;
 }
 
-export function Orbs({ color }: { color: string }) {
+export function Orbs({ color, page = false }: { color: string; page?: boolean }) {
   const kind = useContext(BackgroundChoice);
   if (kind === 'none') return null;
-  return kind === 'circles' ? <Circles color={color} /> : <Canvas kind={kind} />;
+  return kind === 'circles' ? <Circles color={color} /> : <Canvas kind={kind} page={page} />;
 }
 
 function Circles({ color }: { color: string }) {
@@ -54,12 +64,13 @@ type Mote = { x: number; y: number; r: number; vx: number; vy: number; phase: nu
 type Ring = { x: number; y: number; age: number; period: number; max: number };
 
 const rand = (min: number, max: number) => min + Math.random() * (max - min);
+const connectionDistance = 110;
 const count = (kind: Background, w: number, h: number) => {
   const area = (w * h) / (390 * 800);
   return Math.round(Math.min(kind === 'space' ? 90 : kind === 'snow' ? 46 : 54, (kind === 'space' ? 70 : kind === 'snow' ? 34 : 40) * Math.max(area, 0.1)));
 };
 
-function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
+function Canvas({ kind, ink: given, page = false }: { kind: Background; ink?: string; page?: boolean }) {
   const { colors } = useTheme();
   const host = useRef<unknown>(null);
   const reduce = useReducedMotion();
@@ -73,10 +84,10 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
     node.appendChild(canvas);
     const ctx = canvas.getContext('2d');
     if (!ctx) { canvas.remove(); return; }
-    let w = 0, h = 0, motes: Mote[] = [], rings: Ring[] = [], frame = 0, last = 0;
+    let w = 0, h = 0, motes: Mote[] = [], rings: Ring[] = [], frame: number | null = null, last = 0;
     const setup = () => {
       const box = { width: node.clientWidth, height: node.clientHeight };
-      if (box.width === w && box.height === h) return;
+      if (box.width === w && box.height === h) return false;
       const oldWidth = w, oldHeight = h;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       w = Math.max(box.width, 1); h = Math.max(box.height, 1);
@@ -87,7 +98,7 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
           point.x *= w / oldWidth;
           point.y *= h / oldHeight;
         }
-        return;
+        return true;
       }
       if (kind === 'rings') {
         rings = Array.from({ length: 5 }, (_, i) => ({ x: rand(0.1, 0.9) * w, y: rand(0.1, 0.9) * h, age: i / 5, period: rand(24, 36), max: rand(0.35, 0.6) * Math.min(Math.max(w, 400), 900) }));
@@ -98,6 +109,7 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
             ? { x: rand(0, w), y: rand(0, h), r: rand(0.4, 1.7), vx: rand(-1.5, 1.5), vy: rand(-1.5, 1.5), phase: rand(0, 6.28), speed: rand(0.3, 1.2) }
             : { x: rand(0, w), y: rand(0, h), r: rand(0.8, 2.4), vx: rand(-11, 11), vy: rand(-11, 11), phase: 0, speed: 1 });
       }
+      return true;
     };
     const draw = (t: number, dt: number) => {
       ctx.clearRect(0, 0, w, h);
@@ -128,33 +140,72 @@ function Canvas({ kind, ink: given }: { kind: Background; ink?: string }) {
         if (kind === 'particles') { // near particles are joined by a faint line
           ctx.lineWidth = 0.8;
           for (let i = 0; i < motes.length; i++) for (let j = i + 1; j < motes.length; j++) {
-            const a = motes[i]!, b = motes[j]!, d = Math.hypot(a.x - b.x, a.y - b.y);
-            if (d < 110) { ctx.globalAlpha = 0.14 * (1 - d / 110); ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
+            const a = motes[i]!, b = motes[j]!;
+            const dx = a.x - b.x, dy = a.y - b.y;
+            const distanceSquared = dx * dx + dy * dy;
+            if (distanceSquared >= connectionDistance ** 2) continue;
+            ctx.globalAlpha = 0.14 * (1 - Math.sqrt(distanceSquared) / connectionDistance);
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
           }
         }
       }
       ctx.globalAlpha = 1;
     };
-    // Still while the theme reveal runs (themeTransition.ts): one frame is drawn so the new canvas is not blank, then nothing.
-    let still = false;
+    const root = document.documentElement;
+    const covered = () => page && root.hasAttribute(coveredAttribute);
+    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !covered();
+    let painted = false;
     const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, 0.1); last = now;
-      const revealing = document.documentElement.hasAttribute(themeRevealAttribute);
-      if (!document.hidden && !(revealing && still)) draw(now / 1000, revealing ? 0 : dt);
-      still = revealing;
+      frame = null;
+      if (!canAnimate()) return;
+      draw(now / 1000, Math.min((now - last) / 1000, 0.1));
+      painted = true;
+      last = now;
       frame = requestAnimationFrame(tick);
     };
-    setup();
-    if (reduce) draw(0, 0); else { last = performance.now(); frame = requestAnimationFrame(tick); }
+    const resize = () => {
+      const changed = setup();
+      if (!canAnimate() && (changed || !painted)) {
+        draw(reduce ? 0 : last / 1000, 0);
+        painted = true;
+      }
+    };
+    const syncAnimation = () => {
+      if (!canAnimate()) {
+        if (frame !== null) cancelAnimationFrame(frame);
+        frame = null;
+        if (!document.hidden && !painted) resize();
+        return;
+      }
+      if (frame !== null) return;
+      setup();
+      last = performance.now();
+      frame = requestAnimationFrame(tick);
+    };
+    const revealObserver = new MutationObserver(syncAnimation);
+    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, coveredAttribute] : [themeRevealAttribute] });
+    const onVisibility = () => {
+      if (reduce && !document.hidden) resize();
+      syncAnimation();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    syncAnimation();
     // CSS follows the viewport immediately. Resize the backing bitmap once the IME settles.
     let resizeTimer: ReturnType<typeof setTimeout>;
     const observer = new ResizeObserver(() => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { setup(); if (reduce) draw(0, 0); }, 100);
+      resizeTimer = setTimeout(() => { if (!document.hidden && (!covered() || reduce)) resize(); }, 100);
     });
     observer.observe(node);
-    return () => { clearTimeout(resizeTimer); cancelAnimationFrame(frame); observer.disconnect(); canvas.remove(); };
-  }, [kind, ink, reduce]);
+    return () => {
+      clearTimeout(resizeTimer);
+      if (frame !== null) cancelAnimationFrame(frame);
+      document.removeEventListener('visibilitychange', onVisibility);
+      revealObserver.disconnect();
+      observer.disconnect();
+      canvas.remove();
+    };
+  }, [kind, ink, page, reduce]);
   return <View ref={host as never} pointerEvents="none" aria-hidden style={styles.orbs} />;
 }
 
