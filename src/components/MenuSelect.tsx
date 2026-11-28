@@ -95,7 +95,7 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
       {row && panel ? <ActionRow icon={row.icon} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
         <StateLayerPressable layerColor={colors.onSurface} radius={radius.input} accessibilityRole="button"
           aria-haspopup="menu" aria-expanded={open} accessibilityLabel={`${label}: ${current?.label ?? ''}`}
-          onPress={openMenu} style={[styles.field, large && styles.fieldLarge, large && compact && styles.fieldLargeCompact, tight && styles.fieldTight, { borderColor: colors.outline }]}>
+          onPress={openMenu} style={[styles.field, large && styles.fieldLarge, large && compact && styles.fieldLargeCompact, tight && styles.fieldTight, { borderColor: colors.outline, backgroundColor: colors.background }]}>
           {/* The chosen option's own icon when it has one (e.g. the fund avatar), otherwise the field's icon. */}
           {showIcon && <View style={[styles.fieldIcon, tight && styles.fieldIconTight]}>{current?.icon ?? <SvgIcon shape={icon} size={large ? 24 : 20} color={colors.onSurfaceVariant} />}</View>}
           <View style={styles.text}>

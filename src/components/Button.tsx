@@ -9,8 +9,12 @@ import { useSizeClass } from '../theme/useSizeClass';
 // The one button of the app: Paper's button with a 48 dp touch height. Corner radius comes from the
 // token `radius.button` (16 dp, as fields and cards). Callers still choose the role: contained (primary),
 // contained-tonal / outlined (secondary), text (tertiary), error colours (destructive).
-export function Button({ contentStyle, style, ...rest }: ComponentProps<typeof PaperButton>) {
-  return <PaperButton {...rest} style={[{ borderRadius: radius.button }, style]} contentStyle={[{ minHeight: layout.minTouch }, contentStyle]} />;
+// Outlined buttons are filled with the background of the surface they sit on (28 November, on request): the background
+// animation never shows through them, as through fields and cards.
+export function Button({ contentStyle, style, buttonColor, ...rest }: ComponentProps<typeof PaperButton>) {
+  const { colors } = useTheme();
+  const fill = buttonColor ?? (rest.mode === 'outlined' ? colors.background : undefined);
+  return <PaperButton {...rest} buttonColor={fill} style={[{ borderRadius: radius.button }, style]} contentStyle={[{ minHeight: layout.minTouch }, contentStyle]} />;
 }
 
 // Balanced padding for `compact` buttons with a leading icon (phones). Paper puts the icon 8 dp from the edge with 8 dp on

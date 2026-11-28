@@ -327,8 +327,9 @@ strip-types, import `.ts` nei moduli testati direttamente; niente enum o paramet
   interni `radius.groupInner` (6) (CSS in `GlobalStyle`, con `!important` sui raggi perché `StateLayerPressable` li mette in linea); le
   schede di un elenco (`ListRow outlined`, fondi, liste) portano `data-glass-item` e si raggruppano per adiacenza (un'intestazione del
   mese o un altro elemento interrompe il gruppo). `RowDivider` non disegna più nulla. Intestazione di sezione: icona in `primary` più il nome
-  in `onSurfaceVariant` (`SectionLabel`). `ListGroup` dà ai campi dentro le schede `background` = `glassSolid`, e i campi con contorno
-  sono trasparenti ovunque (`[data-testid='text-input-outline']` in `GlobalStyle`): la tacca dell'etichetta coincide. **Scelte**:
+  in `onSurfaceVariant` (`SectionLabel`). `ListGroup` dà ai campi dentro le schede `background` = `glassSolid`; i campi con contorno
+  (Paper e il campo di `MenuSelect`), i pulsanti con contorno (`Button` outlined) e le `SwitchRow` fuori dalle schede sono **opachi** col `background` del tema in cui stanno (28 novembre, su richiesta: l'animazione dello
+  sfondo non deve vedersi dentro un campo; trasparenti dal 26 al 28 novembre): la tacca dell'etichetta coincide. **Scelte**:
   `SegmentedButtons` e `ChoiceChips` sono gruppi di pulsanti connessi (tasselli in vetro a parti uguali, la scelta attiva diventa una
   pillola `primaryContainer` con contorno `primary` ed etichetta in grassetto, `shapeMorph` di `motion.ts`; nessuna spunta; le
   etichette di `ChoiceChips` vanno a capo, l'icona sta sopra l'etichetta). `M3Switch` con icone: ✓ acceso, ✕ spento. **Barre**: su

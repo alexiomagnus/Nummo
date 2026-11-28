@@ -115,10 +115,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [data-glass-group] > :not([role='list']):last-child, [data-glass-group] > [role='list'] > :last-child {
         border-bottom-left-radius: ${radius.group}px !important; border-bottom-right-radius: ${radius.group}px !important;
       }
-      /* Outlined fields are see-through: on the page the background (and its circles) shows inside them, in a card the card's
-         glass. Paper paints their box with the theme's background, which is also the patch behind the floating label: on the
-         page that is the page colour, in a card the card's colour (ListGroup), so the notch still matches. */
-      [data-testid='text-input-outline'] { background-color: transparent !important; }
+      /* Outlined fields are opaque (28 November, on request: the background animation must never show inside a field; they were
+         see-through from 26 November). Paper paints their box with the theme's background, which is also the patch behind the
+         floating label: the page colour on the page, the card's colour in a card (ListGroup), the panel's or the sheet's
+         colour there, so the notch always matches. */
       /* Cards of a list (ListRow outlined, data-glass-item: Spese, Abbonamenti): consecutive cards form one group, broken by
          anything else (a month heading, «Carica altre»), so the outer corners of each run are large and the inner ones small. */
       [data-glass-item] { border-radius: ${radius.groupInner}px !important; }

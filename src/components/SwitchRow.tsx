@@ -14,7 +14,7 @@ export function SwitchRow({ label, supporting, value, disabled, onChange }: Prop
   const flush = useInCard();
   return (
     <StateLayerPressable onPress={() => onChange(!value)} disabled={disabled} layerColor={colors.onSurface} radius={flush ? 0 : radius.control}
-      style={styles.row} accessibilityRole="switch" aria-checked={value} aria-disabled={disabled} accessibilityLabel={label}>
+      style={[styles.row, !flush && { backgroundColor: colors.background }]} accessibilityRole="switch" aria-checked={value} aria-disabled={disabled} accessibilityLabel={label}>
       <View style={styles.text}>
         <Text variant="bodyLarge">{label}</Text>
         {supporting && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{supporting}</Text>}
