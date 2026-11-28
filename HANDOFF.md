@@ -5,7 +5,7 @@ Riallineato il 28 novembre 2026 (notte, su richiesta). Le sezioni datate del 28 
 
 ## Stato corrente
 
-- `main` a `887bd13` (docs) sopra `1391e06`, l'ultimo commit pubblicato con `deploy:hosting` su `nummo-6b6e2` (solo Hosting, Rules invariate).
+- `main` a `5207b30` (campi, pulsanti e interruttori opachi; HANDOFF riallineato), pubblicato con `deploy:hosting` su `nummo-6b6e2` il 28 novembre notte («Deploy complete!», solo Hosting, Rules invariate, nessuna nuova APK).
 - App Android **0.3.20** (versionCode 23, release `android-v0.3.20`, solo numero di versione); ultima modifica nativa nella 0.3.19 (`showKeyboard`), tastiera animata nella 0.3.18.
 - `npm run check` eseguito il 28 novembre notte prima delle modifiche sotto: OK, test 632/632, `build:demo` riuscito. `test:emulator` non rieseguito (nessuna modifica a dati o Rules).
 - **Nulla del 28 novembre è stato provato sul telefono** né visto a schermo, salvo dove indicato nell'archivio (misure in Chromium headless ed emulatore Android).
@@ -18,7 +18,7 @@ l'animazione dello sfondo si vedeva **dentro** i campi con contorno. Ora i campi
   il riquadro col `background` del tema, lo stesso colore della tacca dell'etichetta (pagina, scheda di `ListGroup`, pannello desktop, foglio), quindi la tacca coincide;
 - il campo di `MenuSelect` (filtri Fondo, Categoria, Ordina, Periodo, Grafico…), che non è un `TextInput` Paper, ha `backgroundColor: colors.background`.
 - poi, su richiesta, anche i pulsanti con contorno (`Button` di `components/Button.tsx`: `buttonColor` = `background` del tema con `mode="outlined"`, salvo un colore esplicito; da disabilitati Paper li lascia trasparenti) e le righe `SwitchRow` fuori da una scheda (es. Saldo iniziale, Ricarica e Budget di Nuovo fondo; dentro una scheda, `useInCard`, resta il fondo della scheda).
-`AGENTS.md` («Linguaggio vetro») aggiornato. `npm run check` OK (632/632); pubblicato (vedi sotto). Da vedere a schermo (anche tema chiaro, AMOLED e pannello desktop).
+`AGENTS.md` («Linguaggio vetro») aggiornato. `npm run check` OK (632/632); commit `5207b30`, pubblicato. Da vedere a schermo (anche tema chiaro, AMOLED e pannello desktop).
 
 ## Comportamento attuale delle parti cambiate più volte il 28 novembre
 
