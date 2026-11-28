@@ -137,11 +137,11 @@ test('«Apri a metà schermo» tolto: un valore salvato si ignora', () => {
 
 test('animazione dello sfondo: sei scelte, «Cerchi» di base, il vecchio interruttore spento vale «Nessuna»', async () => {
   const { parseBackground, backgrounds } = await import('../src/theme/background.ts');
-  assert.deepEqual(backgrounds, ['rings', 'particles', 'circles', 'space', 'snow', 'none']);
-  assert.equal(parseBackground(undefined, undefined), 'rings');
+  assert.deepEqual(backgrounds, ['particles', 'rings', 'circles', 'space', 'snow', 'none']);
+  assert.equal(parseBackground(undefined, undefined), 'particles');
   assert.equal(parseBackground('snow', true), 'snow');
   assert.equal(parseBackground(undefined, false), 'none');
-  assert.equal(parseBackground('rain', undefined), 'rings');
+  assert.equal(parseBackground('rain', undefined), 'particles');
 });
 
 test('Material You: palette di sistema validate, schema dai toni, senza palette vale «Palette» con «Grigio»', async () => {
