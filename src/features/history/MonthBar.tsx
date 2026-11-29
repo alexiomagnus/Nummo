@@ -4,7 +4,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { addMonths, monthKind, monthOf, type Month } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { spacing } from '../../theme/tokens';
+import { layout, spacing } from '../../theme/tokens';
 
 type StepProps = {
   title: string; status: string; forecast?: boolean;
@@ -14,25 +14,28 @@ type StepProps = {
   onToday?: () => void;
 };
 
-// «< period >» bar: the title with a status line under it, an arrow on each side. Shared by Uscite (months) and Analisi (week, month, year).
+// «< period >» bar, without a card: an arrow on each side of the title with its status line under it, «Oggi» in the slot to the right
+// of the arrows. Shared by Uscite (months) and Analisi (week, month, year). Larger than it was (30 November, on request: the arrows and the
+// title were too small): 48 dp arrows with a 24 dp icon, the large title at every size.
 export function StepBar({ title, status, forecast = false, canPrevious, canNext, onPrevious, onNext, previousLabel, nextLabel, onToday }: StepProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const compact = useSizeClass() === 'compact';
+  // From medium up the bar is larger: a wider bar, 56 dp arrows with a 32 dp icon, a headline title (30 November, on request).
+  const wide = useSizeClass() !== 'compact';
   return (
     <View style={styles.root}>
-      <View style={styles.bar}>
-        <View style={styles.slot} />
-        <IconButton size={20} style={styles.arrow} disabled={!canPrevious} accessibilityLabel={previousLabel} onPress={onPrevious}
+      <View style={[styles.bar, wide && styles.barWide]}>
+        <View style={[styles.slot, wide && styles.slotWide]} />
+        <IconButton size={wide ? 32 : 24} style={[styles.arrow, wide && styles.arrowWide]} disabled={!canPrevious} accessibilityLabel={previousLabel} onPress={onPrevious}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
         <View style={styles.title} aria-live="polite">
-          <Text variant={compact ? "titleMedium" : "titleLarge"} numberOfLines={1} style={styles.capitalize}>{title}</Text>
-          <Text variant="labelMedium" style={{ color: forecast ? colors.tertiary : colors.onSurfaceVariant }}>{status}</Text>
+          <Text variant={wide ? "headlineMedium" : "titleLarge"} numberOfLines={1} style={styles.capitalize}>{title}</Text>
+          <Text variant={wide ? "titleSmall" : "labelLarge"} style={{ color: forecast ? colors.tertiary : colors.onSurfaceVariant }}>{status}</Text>
         </View>
-        <IconButton size={20} style={styles.arrow} disabled={!canNext} accessibilityLabel={nextLabel} onPress={onNext}
+        <IconButton size={wide ? 32 : 24} style={[styles.arrow, wide && styles.arrowWide]} disabled={!canNext} accessibilityLabel={nextLabel} onPress={onNext}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
-        <View style={styles.slot}>
-          {onToday && <Text variant="labelLarge" accessibilityRole="button" onPress={onToday} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
+        <View style={[styles.slot, wide && styles.slotWide]}>
+          {onToday && <Text variant="labelLarge" accessibilityRole="button" onPress={onToday} style={{ color: colors.primary, fontSize: wide ? 16 : undefined }}>{t("Oggi")}</Text>}
         </View>
       </View>
     </View>
@@ -56,10 +59,13 @@ export function MonthBar({ month, onMonth, first, last, today }: Props) {
 
 const styles = StyleSheet.create({
   root: { gap: spacing.xs },
-  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 380 },
-  arrow: { margin: 0 },
+  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 420 },
+  barWide: { maxWidth: 640 },
+  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  arrowWide: { width: 64, height: 64, borderRadius: 32 },
+  slotWide: { width: 64, minHeight: 64 },
   // Two slots of the same width flank the arrows: «Oggi» fills the right one, so the month stays centred and the bar symmetric.
-  slot: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  slot: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   title: { alignItems: 'center', flex: 1, minWidth: 0 },
   capitalize: { textTransform: 'capitalize' },
 });

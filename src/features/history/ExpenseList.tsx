@@ -101,7 +101,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <TextInput outlineStyle={inputOutline} label={compact && fundFilter !== undefined ? t("Nome") : t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
+    <TextInput outlineStyle={inputOutline} label={fundFilter !== undefined ? t("Nome") : t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
       onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={compact ? styles.searchGrow : styles.search}
       left={leadingIcon(iconShapes.search)}
       right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}
@@ -126,7 +126,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   );
   // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
   const activeFilters = (filter !== ALL ? 1 : 0) + (fundFilter && fundActive ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
-  const phoneFilters = compact && fundFilter !== undefined;
+  const phoneFilters = fundFilter !== undefined;
   const filters = phoneFilters ? (
     <>
       <View style={[styles.toolbar, styles.toolbarCompact]}>
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
   searchGrow: { flex: 1, minWidth: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   // Ordina and Categoria stay one group: equal halves of the row, or of what the search leaves.
-  selects: { flexGrow: 2, flexBasis: 340, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
+  selects: { flexGrow: 3, flexBasis: 480, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
   selectsCompact: { flexDirection: 'row', gap: spacing.md },
   select: { flex: 1, minWidth: 0 },
   root: { gap: spacing.lg },

@@ -129,7 +129,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   return (
     <View style={styles.root}>
       {monthSection}
-      {panel ? filtersBar : <SearchCard>{searchField}<View style={styles.selects}>{sortSelect}{categorySelect}</View></SearchCard>}
+      {panel ? filtersBar : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View></SearchCard>}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
       <View role="list">
@@ -168,7 +168,10 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
   grow: { flex: 1, minWidth: 0 },
-  selects: { flexDirection: 'row', gap: spacing.md },
+  // As the toolbar of Spese: the search and the selectors in one row, wrapping when space runs out.
+  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },
+  searchBox: { flexGrow: 2, flexBasis: 240, minWidth: 0 },
+  selects: { flexGrow: 3, flexBasis: 480, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
   select: { flex: 1, minWidth: 0 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', borderRadius: radius.pill,

@@ -140,6 +140,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const periodSelect = <MenuSelect panel label={t("Periodo")} icon={iconShapes.calendar} value={period} row={{ title: t("Periodo"), icon: iconShapes.calendar }}
     onChange={(value) => changePeriod(value)} options={periodChoices.map((value) => ({ value, label: t(periodLabels[value]), icon: choiceIcon(periodIcons[value]) }))} />;
 
+  const stepper = <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />;
   return (
     <View style={styles.layout}>
       <View ref={summaryRef} style={styles.layout}>
@@ -168,7 +169,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         </View>}
         </View>
 
-        {steppable && <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />}
+        {steppable && stepper}
 
         {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
             The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
@@ -226,8 +227,11 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
       <View style={{ width: '100%', maxWidth: compact ? Math.min(320, maxHeight ?? 320) : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
-      {active !== null && <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>}
-      {active === null && <Text variant="bodyMedium" style={[muted, styles.donutHintBelow]}>{donutHint}</Text>}
+      {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
+      <View style={styles.donutAction}>
+        {active !== null ? <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>
+          : <Text variant="bodyMedium" style={[muted, styles.donutHintBelow]}>{donutHint}</Text>}
+      </View>
     </View>
     <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
       colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
@@ -245,7 +249,8 @@ const styles = StyleSheet.create({
   total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   chartRow: { gap: spacing.lg },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
-  donutHintBelow: { textAlign: 'center', marginTop: spacing.lg },
+  donutHintBelow: { textAlign: 'center' },
+  donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
   chartCol: { minWidth: 0, gap: spacing.sm },
   // Two glass tiles side by side, a little apart (the connected cards of the glass language).
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
