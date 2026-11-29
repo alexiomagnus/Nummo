@@ -2,7 +2,7 @@
 
 ## Stato al 29 novembre 2026
 
-- Firebase Hosting (`nummo-6b6e2`) serve il bundle del commit `883dfba`, confrontato con la build locale dopo il deploy. Le Rules Firestore attive coincidono con quelle del commit. Verificati 634 test locali e 25 test sugli emulatori demo.
+- Firebase Hosting (`nummo-6b6e2`) serve il bundle del commit `1b2caee`, verificato dopo il deploy. Nei dettagli di spese e abbonamenti il cerchio dell’icona è più grande e il simbolo torna alla misura precedente. Le Rules Firestore attive coincidono con quelle pubblicate con `883dfba`. Verificati 634 test locali e, per le Rules, 25 test sugli emulatori demo.
 - Android **0.3.23**, versionCode **26**. Il registro attesta la release `android-v0.3.23` con APK, checksum SHA-256 e certificato coincidente con 0.3.22. La WebView carica il sito pubblicato.
 - `npm run check` documentato per la release Android 0.3.23: typecheck, 632 test e build demo riusciti. La suite emulatori non è stata rieseguita per quella release, che non cambiava accesso dati o Rules.
 - Chromium ha verificato le tre schede di configurazione dell'abbonamento a 390×844 e 1280×900. Tastiera e transizioni sono state misurate in emulazione. Procedura e risultati in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
