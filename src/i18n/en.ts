@@ -22,6 +22,7 @@ export const english: Readonly<Record<string, string>> = {
   "Andamento nel tempo": "Spending over time",
   "Mostra andamento nel tempo": "Show spending over time",
   "Nella pagina Analisi, il grafico delle spese giorno per giorno.": "On the Analysis page, a chart of spending day by day.",
+  "Nascondi": "Hide",
   "Mostra liste archiviate": "Show archived lists",
   "Prodotti non acquistati": "Products not bought",
   "Nella spesa": "In the expense",

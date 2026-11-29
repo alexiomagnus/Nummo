@@ -151,9 +151,9 @@ File: [`nummo-esercenti-v10.json`](nummo-esercenti-v10.json), backup **v10** (fo
 `V10 Lampadine` è l'unica spesa senza esercente. La serie Netflix ha anche un pagamento eliminato (18 agosto, n. 2): 5 pagamenti,
 69,95 €.
 
-**Gli esercenti non hanno prefisso** (nomi realistici, per provare grafie e suggerimenti) e non si eliminano dall'interfaccia: in
-un archivio personale l'unione li aggiungerebbe per sempre, fondendoli con quelli dallo stesso nome. Usare la demo o un
-archivio di prova.
+I nomi degli esercenti sono realistici e senza prefisso per provare grafie e suggerimenti. L'unione riusa gli esercenti
+già salvati con lo stesso nome. Dalla pagina **Esercenti** puoi eliminarli. Le spese associate restano nell'archivio
+senza esercente. Usare la demo o un archivio di prova.
 
 Ordine dei suggerimenti al 20 novembre (frequenza con emivita di 90 giorni, poi data dell'ultimo uso):
 

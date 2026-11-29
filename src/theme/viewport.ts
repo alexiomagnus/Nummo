@@ -61,6 +61,11 @@ export function isTextEntry(element: FocusTarget): boolean {
   return !nonTextInputs.has((element.type ?? 'text').toLowerCase()) && !element.readOnly && !element.disabled;
 }
 
+// A mismatch between native and WebView heights can also occur without an IME.
+export function androidTextEntryInset(windowDp: number, height: number, scale: number | undefined, active: FocusTarget): number {
+  return isTextEntry(active) ? androidKeyboardInset(windowDp, height, scale) : 0;
+}
+
 // Whether an overlay may move the focus to `element` on opening. On touch-first devices (no hover, coarse pointer) a
 // text field would bring up the on-screen keyboard over half of the dialog before the user has chosen a field.
 // `textEntry` lifts that rule for the few dialogs whose whole purpose is to type a name (Nuova lista, Nuovo fondo).
@@ -96,7 +101,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
       clearTimeout(closingTimer);
       opening = false;
       closingTimer = undefined;
-      confirmed = androidKeyboardInset(windowDp, height, visual?.scale) > 0;
+      confirmed = androidTextEntryInset(windowDp, height, visual?.scale, doc.activeElement as FocusTarget) > 0;
       publish(confirmed);
       return;
     }
@@ -165,8 +170,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   // Focus moving between two fields passes through <body>: decide after the new field has received focus.
   let pending: ReturnType<typeof setTimeout> | undefined;
   const focusChange = (event: Event) => {
-    if (currentAndroidWindowHeight() > 0) return;
-    if (event.type === 'focusin') touchFocus();
+    if (event.type === 'focusin' && currentAndroidWindowHeight() <= 0) touchFocus();
     clearTimeout(pending);
     pending = setTimeout(evaluate, 0);
   };
@@ -176,8 +180,8 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   visual?.addEventListener('resize', resize);
   doc.addEventListener('visibilitychange', resize);
   target.addEventListener('pageshow', resize);
-  doc.addEventListener('focusin', focusChange);
-  doc.addEventListener('focusout', focusChange);
+  doc.addEventListener('focusin', focusChange, true);
+  doc.addEventListener('focusout', focusChange, true);
   doc.addEventListener('pointerup', touchEnd, true);
   return () => {
     unsubscribe();
@@ -188,8 +192,8 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
     visual?.removeEventListener('resize', resize);
     doc.removeEventListener('visibilitychange', resize);
     target.removeEventListener('pageshow', resize);
-    doc.removeEventListener('focusin', focusChange);
-    doc.removeEventListener('focusout', focusChange);
+    doc.removeEventListener('focusin', focusChange, true);
+    doc.removeEventListener('focusout', focusChange, true);
     doc.removeEventListener('pointerup', touchEnd, true);
   };
 }

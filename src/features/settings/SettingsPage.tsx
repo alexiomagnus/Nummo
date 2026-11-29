@@ -99,6 +99,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   // Scale and app icon change the whole interface at once: the choice waits for «Applica» (or «Reimposta»), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
   const [scalePending, setScalePending] = useState<number | null>(null);
+  // The background intensity and the icon style wait for «Applica» too (user's request, 29 November).
+  const [intensityPending, setIntensityPending] = useState<number | null>(null);
+  const [stylePending, setStylePending] = useState<typeof preferences.iconStyle | null>(null);
   const resetAll = () => { onReset(); resetAppLockDelay(); if (profile) saveProfileImage(noProfileImage, profile.scope); onResetArchive?.(); };
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -157,13 +160,20 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             icon: <SvgIcon shape={backgroundIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(background) => onChange({ background })} />
         {preferences.background !== 'none' && <OptionRow icon={iconShapes.sparkles} title={t("Intensità dello sfondo")}>
-          <Text variant="labelLarge">{`${preferences.backgroundIntensity}%`}</Text>
-          <input type="range" min={backgroundIntensity.min} max={backgroundIntensity.max} step={backgroundIntensity.step}
-            aria-label={t("Intensità dello sfondo")} aria-valuetext={`${preferences.backgroundIntensity}%`}
-            value={preferences.backgroundIntensity} data-scale-slider=""
-            onChange={(event) => onChange({ backgroundIntensity: Number(event.currentTarget.value) })}
-            style={{ ['--fill' as string]: `${preferences.backgroundIntensity}%`, ['--on' as string]: colors.primary,
-              ['--off' as string]: colors.primaryContainer }} />
+          {(() => {
+            const shown = intensityPending ?? preferences.backgroundIntensity;
+            return <>
+              <Text variant="labelLarge">{`${shown}%`}</Text>
+              <input type="range" min={backgroundIntensity.min} max={backgroundIntensity.max} step={backgroundIntensity.step}
+                aria-label={t("Intensità dello sfondo")} aria-valuetext={`${shown}%`}
+                value={shown} data-scale-slider=""
+                onChange={(event) => { const value = Number(event.currentTarget.value); setIntensityPending(value === preferences.backgroundIntensity ? null : value); }}
+                style={{ ['--fill' as string]: `${shown}%`, ['--on' as string]: colors.primary,
+                  ['--off' as string]: colors.primaryContainer }} />
+              <Disclosure grow open={intensityPending !== null}><ApplyBar onReset={() => setIntensityPending(null)}
+                onApply={() => { if (intensityPending !== null) onChange({ backgroundIntensity: intensityPending }); setIntensityPending(null); }} /></Disclosure>
+            </>;
+          })()}
         </OptionRow>}
         <RowDivider />
         <OptionRow icon={iconShapes.palette} title={t("Colore")}>
@@ -198,11 +208,11 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <OptionRow icon={iconShapes.blocks} title={t("Stile delle icone")}>
           <View style={styles.styleCards} role="radiogroup" aria-label={t("Stile delle icone")}>
             {iconStyles.map((style) => {
-              const selected = style === preferences.iconStyle;
+              const selected = style === (stylePending ?? preferences.iconStyle);
               return (
                 <StateLayerPressable key={style} layerColor={colors.onSurface} radius={radius.card} accessibilityRole="radio"
                   aria-checked={selected} accessibilityLabel={`${t(iconStyleText[style].label)}${selected ? t(", selezionato") : ''}`}
-                  onPress={() => onChange({ iconStyle: style })}
+                  onPress={() => setStylePending(style === preferences.iconStyle ? null : style)}
                   style={[styles.styleCard, { borderColor: selected ? colors.primary : colors.outlineVariant, backgroundColor: selected ? colors.primaryContainer : 'transparent' }]}>
                   <View style={styles.preview} aria-hidden>
                     {iconPreview.map((icon) => <CategoryGlyph key={icon} icon={icon} size={24} style={style} />)}
@@ -212,6 +222,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
               );
             })}
           </View>
+          <Disclosure grow open={stylePending !== null}><ApplyBar onReset={() => setStylePending(null)}
+            onApply={() => { if (stylePending !== null) onChange({ iconStyle: stylePending }); setStylePending(null); }} /></Disclosure>
         </OptionRow>
       </ListGroup>
       <ListGroup icon={iconShapes.settings} label={t("Funzionalità")}>
@@ -227,26 +239,28 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
           value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
-          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
-        <RowDivider />
         <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")}>
           <SegmentedButtons haptic label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
             { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
-        <RowDivider />
-        <ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
-          value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
-        <RowDivider />
-        <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
-          value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
           value={preferences.drawerToggle} onChange={(drawerToggle) => onChange({ drawerToggle })} /></>}
         {/* Only in the Android app: never in the browser (23 November, on request). */}
         {vibrationAvailable && <><RowDivider /><ToggleRow icon={iconShapes.flash} title={t("Vibrazione")} subtitle={t(vibrationNote)}
           value={preferences.haptics} onChange={(haptics) => onChange({ haptics })} /></>}
+      </ListGroup>
+      {/* «Nascondi» (user's request, 29 November): the switches that show or hide a list of what is already saved. */}
+      <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
+          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
+          value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
+          value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
       </ListGroup>
       <AppLockCard requirePin={lockPin} />
       {archiveSections}

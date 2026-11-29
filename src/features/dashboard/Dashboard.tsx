@@ -65,16 +65,20 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
     const scroller = summary?.closest<HTMLElement>('[data-page-scroll]');
     if (!summary || !scroller) return;
     let frame = 0;
+    let measuredWidth = 0;
+    let measuredHeight = 0;
     const measure = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         if (!summary.offsetWidth) return;
         const navRoom = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
-        // Measure from the top of the page even when the user has scrolled into the legend.
-        // The opened filters push the summary down, and the header card drops its second line meanwhile: the chart keeps the size it
-        // had with them closed (the page scrolls instead). Subtracting the panel's height was not exact (the card changes height too),
-        // so each opening made the donut a little larger (4 December, on report): nothing is measured while they are open.
+        // Filter transitions can shift the summary and scroll position without resizing the viewport.
+        // Keep the closed layout's measurement until the viewport itself changes.
         if (summary.querySelector('[data-filter-extra]')) return;
+        const { width, height } = scroller.getBoundingClientRect();
+        if (!width || !height || (width === measuredWidth && height === measuredHeight)) return;
+        measuredWidth = width;
+        measuredHeight = height;
         const available = scroller.getBoundingClientRect().bottom - navRoom - summary.getBoundingClientRect().bottom
           - scroller.scrollTop - layout.sectionGap;
         setChartHeight(Math.max(96, Math.floor(available)));

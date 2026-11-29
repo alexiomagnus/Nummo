@@ -47,13 +47,42 @@ export type FundDetailProps = {
 export function FundDetail(props: FundDetailProps) {
   const { t } = useI18n();
   const { fund } = props.item;
+  const actionsRef = useRef<ComponentRef<typeof View>>(null);
+  // «Modifica» and «Archivia» stay pinned under the scroll area, so they never need a scroll to be reached (user's request, 29 November).
   return <Portal><ScreenLayer key={fund.id} label={t("Dettagli di {p0}", { p0: fund.name })}
-    backLabel={t("Torna ai fondi")} onBack={props.onClose} onEscape={props.onClose}>
-    <FundContent {...props} />
+    backLabel={t("Torna ai fondi")} onBack={props.onClose} onEscape={props.onClose} footer={<FundActions {...props} actionsRef={actionsRef} />}>
+    <FundContent {...props} actionsRef={actionsRef} />
   </ScreenLayer></Portal>;
 }
 
-function FundContent({ item, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, canWrite, onEdit, onArchive, remove }: FundDetailProps) {
+function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const { fund } = item;
+  return (
+    <ScreenActionsContext.Provider value>
+      <View style={styles.actions}>
+        <View ref={actionsRef} style={detailActions.line}>
+        {fund.archived ? <>
+          <PrimaryAction label={t("Ripristina")} icon={iconShapes.archive} onPress={() => onArchive(false)} style={detailActions.part} />
+          <View style={detailActions.part}><DeleteAction labeled disabled={!canWrite} name={fund.name} blocked={remove.blocked} title={remove.title} description={remove.description}
+            onDelete={remove.onDelete} /></View>
+        </> : <>
+          <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: fund.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />
+          {/* «Aggiungi denaro» is no longer here (user's request, 25 November): money is added from the page's «Aggiungi». */}
+          <View style={[styles.row, detailActions.part]}>
+            <Button mode="outlined" disabled={!canWrite} style={styles.half} contentStyle={outlinedActionContent} onPress={() => onArchive(true)}
+              icon={({ size, color }) => <SvgIcon shape={iconShapes.archive} size={size} color={color} />}>{t("Archivia")}</Button>
+          </View>
+        </>}
+        </View>
+        {!canWrite && <Text variant="bodySmall" style={[{ color: colors.onSurfaceVariant }, styles.center]}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
+      </View>
+    </ScreenActionsContext.Provider>
+  );
+}
+
+function FundContent({ item, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const monthLabel = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
@@ -63,7 +92,6 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const reduced = useReducedMotion();
   const avatarRef = useRef<ComponentRef<typeof View>>(null);
   const marksRef = useRef<ComponentRef<typeof View>>(null);
-  const actionsRef = useRef<ComponentRef<typeof View>>(null);
   const wasArchived = useRef(item.fund.archived);
   useLayoutEffect(() => {
     if (wasArchived.current === item.fund.archived) return undefined;
@@ -164,26 +192,6 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
         <InfoGroup rows={[total('net', t("Bilancio del mese"), Math.abs(net), net < 0 ? 'out' : 'in')]} />
       </View>}
     </View>
-    {/* Actions as on the other screens: full-width pills, the main one first. */}
-    <ScreenActionsContext.Provider value>
-      <View style={styles.actions}>
-        <View ref={actionsRef} style={detailActions.line}>
-        {fund.archived ? <>
-          <PrimaryAction label={t("Ripristina")} icon={iconShapes.archive} onPress={() => onArchive(false)} style={detailActions.part} />
-          <View style={detailActions.part}><DeleteAction labeled disabled={!canWrite} name={fund.name} blocked={remove.blocked} title={remove.title} description={remove.description}
-            onDelete={remove.onDelete} /></View>
-        </> : <>
-          <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: fund.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />
-          {/* «Aggiungi denaro» is no longer here (user's request, 25 November): money is added from the page's «Aggiungi». */}
-          <View style={[styles.row, detailActions.part]}>
-            <Button mode="outlined" disabled={!canWrite} style={styles.half} contentStyle={outlinedActionContent} onPress={() => onArchive(true)}
-              icon={({ size, color }) => <SvgIcon shape={iconShapes.archive} size={size} color={color} />}>{t("Archivia")}</Button>
-          </View>
-        </>}
-        </View>
-        {!canWrite && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
-      </View>
-    </ScreenActionsContext.Provider>
   </>;
 }
 

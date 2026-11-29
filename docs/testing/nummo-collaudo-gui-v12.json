@@ -1,0 +1,704 @@
+{
+  "format": "nummo-backup",
+  "version": 12,
+  "exported_at": "2026-11-29T00:00:00.000Z",
+  "categories": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000001",
+      "label": "GUI · Abbonamenti",
+      "icon": "tv"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000002",
+      "label": "GUI · Alimentari",
+      "icon": "cart"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000004",
+      "label": "GUI · Ricevute Alimentari",
+      "icon": "cart"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000005",
+      "label": "GUI · Ricevute Casa",
+      "icon": "house"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000006",
+      "label": "GUI · Ricevute Trasporti",
+      "icon": "fuel"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000003",
+      "label": "GUI · Salute",
+      "icon": "heartpulse"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000007",
+      "label": "GUI · Svago",
+      "icon": "gamepad"
+    }
+  ],
+  "funds": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000011",
+      "name": "GUI · Budget 80 percento",
+      "icon": "wallet",
+      "color": 2,
+      "initial_minor": 100000,
+      "start_date": "2026-11-01",
+      "recharges": [],
+      "budgets": [
+        {
+          "month": "2026-11",
+          "amount_minor": 10000
+        }
+      ],
+      "budget_exceptions": [],
+      "archived": false,
+      "created_at": "2024-01-01T09:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000012",
+      "name": "GUI · Quotidiano",
+      "icon": "wallet",
+      "color": 0,
+      "initial_minor": 500000,
+      "start_date": "2026-01-01",
+      "recharges": [
+        {
+          "month": "2026-01",
+          "amount_minor": 50000,
+          "day": 31,
+          "active": true
+        }
+      ],
+      "budgets": [
+        {
+          "month": "2026-01",
+          "amount_minor": 40000
+        }
+      ],
+      "budget_exceptions": [
+        {
+          "month": "2026-11",
+          "amount_minor": 30000
+        },
+        {
+          "month": "2026-12",
+          "amount_minor": 0
+        }
+      ],
+      "archived": false,
+      "created_at": "2024-01-01T09:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000010",
+      "name": "GUI · Scontrini",
+      "icon": "wallet",
+      "color": 2,
+      "initial_minor": 0,
+      "start_date": "2026-10-01",
+      "recharges": [],
+      "budgets": [
+        {
+          "month": "2026-10",
+          "amount_minor": 40000
+        }
+      ],
+      "budget_exceptions": [],
+      "archived": false,
+      "created_at": "2026-10-01T08:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000008",
+      "name": "GUI · Spesa e casa",
+      "icon": "cart",
+      "color": 0,
+      "initial_minor": 0,
+      "start_date": "2026-05-01",
+      "recharges": [],
+      "budgets": [
+        {
+          "month": "2026-05",
+          "amount_minor": 55000
+        }
+      ],
+      "budget_exceptions": [],
+      "archived": false,
+      "created_at": "2026-05-01T08:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000009",
+      "name": "GUI · Tempo libero",
+      "icon": "popcorn",
+      "color": 3,
+      "initial_minor": 0,
+      "start_date": "2026-05-01",
+      "recharges": [],
+      "budgets": [
+        {
+          "month": "2026-05",
+          "amount_minor": 25000
+        }
+      ],
+      "budget_exceptions": [],
+      "archived": false,
+      "created_at": "2026-05-01T08:00:00.000Z"
+    }
+  ],
+  "movements": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000013",
+      "kind": "income",
+      "amount_minor": 12345,
+      "date": "2026-11-02",
+      "to_fund_id": "a913b160-77cc-4a00-8000-000000000012",
+      "from_fund_id": null,
+      "note": "GUI · entrata manuale",
+      "created_at": "2026-11-01T09:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000014",
+      "kind": "transfer",
+      "amount_minor": 5000,
+      "date": "2026-11-03",
+      "to_fund_id": "a913b160-77cc-4a00-8000-000000000011",
+      "from_fund_id": "a913b160-77cc-4a00-8000-000000000012",
+      "note": "GUI · trasferimento: non è entrata né spesa",
+      "created_at": "2026-11-01T09:00:00.000Z"
+    }
+  ],
+  "lists": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000015",
+      "name": "GUI · Spesa grande di ottobre",
+      "category_id": "a913b160-77cc-4a00-8000-000000000002",
+      "total_minor": 8740,
+      "expense_id": "a913b160-77cc-4a00-8000-000000000016",
+      "created_at": "2026-10-14T18:30:00.000Z",
+      "items": [
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000017",
+          "name": "Pasta",
+          "checked": true,
+          "position": 0
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000018",
+          "name": "Passata di pomodoro",
+          "checked": true,
+          "position": 1
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000019",
+          "name": "Latte",
+          "checked": true,
+          "position": 2
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000020",
+          "name": "Uova",
+          "checked": true,
+          "position": 3
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000021",
+          "name": "Mele",
+          "checked": true,
+          "position": 4
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000022",
+          "name": "Detersivo piatti",
+          "checked": true,
+          "position": 5
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000023",
+          "name": "Caffè",
+          "checked": true,
+          "position": 6
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000024",
+          "name": "Yogurt",
+          "checked": true,
+          "position": 7
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000025",
+          "name": "Pane in cassetta",
+          "checked": true,
+          "position": 8
+        }
+      ]
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000026",
+      "name": "GUI · Spesa della settimana",
+      "category_id": "a913b160-77cc-4a00-8000-000000000002",
+      "unchecked": "move",
+      "total_minor": null,
+      "expense_id": null,
+      "created_at": "2026-11-09T19:00:00.000Z",
+      "items": [
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000027",
+          "name": "Latte",
+          "checked": true,
+          "position": 0
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000028",
+          "name": "Pane",
+          "checked": true,
+          "position": 1
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000029",
+          "name": "Banane",
+          "checked": true,
+          "position": 2
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000030",
+          "name": "Formaggio grattugiato",
+          "checked": false,
+          "position": 3
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000031",
+          "name": "Zucchine",
+          "checked": false,
+          "position": 4
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000032",
+          "name": "Riso",
+          "checked": false,
+          "position": 5
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000033",
+          "name": "Carta igienica",
+          "checked": false,
+          "position": 6
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000034",
+          "name": "Biscotti",
+          "checked": false,
+          "position": 7
+        }
+      ]
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000035",
+      "name": "GUI · Include i prodotti",
+      "category_id": "a913b160-77cc-4a00-8000-000000000002",
+      "unchecked": "include",
+      "total_minor": null,
+      "expense_id": null,
+      "created_at": "2026-11-09T19:00:00.000Z",
+      "items": [
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000036",
+          "name": "Latte",
+          "checked": true,
+          "position": 0
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000037",
+          "name": "Pane",
+          "checked": true,
+          "position": 1
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000038",
+          "name": "Banane",
+          "checked": true,
+          "position": 2
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000039",
+          "name": "Formaggio grattugiato",
+          "checked": false,
+          "position": 3
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000040",
+          "name": "Zucchine",
+          "checked": false,
+          "position": 4
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000041",
+          "name": "Riso",
+          "checked": false,
+          "position": 5
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000042",
+          "name": "Carta igienica",
+          "checked": false,
+          "position": 6
+        },
+        {
+          "id": "a913b160-77cc-4a00-8000-000000000043",
+          "name": "Biscotti",
+          "checked": false,
+          "position": 7
+        }
+      ]
+    }
+  ],
+  "merchants": [
+    {
+      "id": "m-brico center",
+      "name": "Brico Center"
+    },
+    {
+      "id": "m-esselunga",
+      "name": "Esselunga"
+    },
+    {
+      "id": "m-q8",
+      "name": "Q8"
+    }
+  ],
+  "templates": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000055",
+      "description": "GUI · Spesa abituale",
+      "amount_minor": 250,
+      "date": "2026-11-21",
+      "category_id": "a913b160-77cc-4a00-8000-000000000001",
+      "fund_id": null,
+      "merchant": "GUI Bottega del Ponte",
+      "created_at": "2026-11-21T09:03:00.000Z"
+    }
+  ],
+  "receipts": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000049",
+      "merchant": null,
+      "total_minor": 3490,
+      "date": null,
+      "items": [
+        "Viti da legno 4 × 40",
+        "Tasselli 8 mm",
+        "Colla vinilica"
+      ],
+      "discount_minor": null,
+      "provider": "openai",
+      "created_at": "2026-11-08T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000050",
+      "merchant": "Q8",
+      "total_minor": 6000,
+      "date": "2026-11-15",
+      "items": [
+        "Gasolio self"
+      ],
+      "discount_minor": null,
+      "provider": "gemini",
+      "created_at": "2026-11-15T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000052",
+      "merchant": "Esselunga",
+      "total_minor": 8745,
+      "date": "2026-11-22",
+      "items": [
+        "Latte intero 1 l",
+        "Pane casereccio",
+        "Caffè \"macinato\"; 250 g",
+        "Mele Golden",
+        "Pasta di semola 500 g",
+        "Passata di pomodoro",
+        "Mozzarella di bufala",
+        "Uova fresche × 6",
+        "Detersivo piatti",
+        "Yogurt greco 0%",
+        "Banane",
+        "Acqua naturale 6 × 1,5 l"
+      ],
+      "discount_minor": 320,
+      "provider": "claude",
+      "created_at": "2026-11-22T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000053",
+      "merchant": "Esselunga",
+      "total_minor": 2780,
+      "date": "2026-11-24",
+      "items": [],
+      "discount_minor": null,
+      "provider": "claude",
+      "created_at": "2026-11-24T18:00:00.000Z"
+    }
+  ],
+  "general_budget": [
+    {
+      "month": "2026-05",
+      "amount_minor": 200000
+    }
+  ],
+  "expenses": [
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000054",
+      "amount_minor": 1599,
+      "currency": "EUR",
+      "description": "GUI · Pausa storica",
+      "category_id": "a913b160-77cc-4a00-8000-000000000007",
+      "expense_date": "2026-05-01",
+      "recurrence": "monthly",
+      "price_changes": [],
+      "status_changes": [
+        {
+          "date": "2026-10-01",
+          "status": "cancelled"
+        }
+      ],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000012",
+      "list_id": null,
+      "list_items": [],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-05-01T09:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000044",
+      "amount_minor": 3900,
+      "currency": "EUR",
+      "description": "GUI · Palestra",
+      "category_id": "a913b160-77cc-4a00-8000-000000000003",
+      "expense_date": "2026-05-03",
+      "recurrence": "monthly",
+      "price_changes": [],
+      "status_changes": [
+        {
+          "date": "2026-10-01",
+          "status": "cancelled"
+        }
+      ],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000009",
+      "list_id": null,
+      "list_items": [],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-05-03T14:18:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000045",
+      "amount_minor": 999,
+      "currency": "EUR",
+      "description": "GUI · Telefono",
+      "category_id": "a913b160-77cc-4a00-8000-000000000001",
+      "expense_date": "2026-05-12",
+      "recurrence": "monthly",
+      "price_changes": [
+        {
+          "index": 4,
+          "amount_minor": 1199,
+          "once": false
+        }
+      ],
+      "status_changes": [],
+      "fund_id": null,
+      "list_id": null,
+      "list_items": [],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-05-12T12:16:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000046",
+      "amount_minor": 1399,
+      "currency": "EUR",
+      "description": "GUI · Netflix",
+      "category_id": "a913b160-77cc-4a00-8000-000000000001",
+      "expense_date": "2026-05-18",
+      "recurrence": "monthly",
+      "price_changes": [],
+      "status_changes": [
+        {
+          "date": "2026-09-01",
+          "status": "cancelled"
+        }
+      ],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000009",
+      "list_id": null,
+      "list_items": [],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-05-18T13:17:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000047",
+      "amount_minor": 299,
+      "currency": "EUR",
+      "description": "GUI · Spazio cloud",
+      "category_id": "a913b160-77cc-4a00-8000-000000000001",
+      "expense_date": "2026-05-20",
+      "recurrence": "monthly",
+      "price_changes": [
+        {
+          "index": 6,
+          "amount_minor": 2999,
+          "once": false
+        }
+      ],
+      "status_changes": [],
+      "fund_id": null,
+      "list_id": null,
+      "list_items": [],
+      "calendar_changes": [
+        {
+          "index": 6,
+          "start": "2026-11-20",
+          "recurrence": "yearly"
+        }
+      ],
+      "source": "web_app",
+      "schema_version": 3,
+      "created_at": "2026-05-20T17:21:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000016",
+      "amount_minor": 8740,
+      "currency": "EUR",
+      "description": "GUI · Spesa grande del mese",
+      "category_id": "a913b160-77cc-4a00-8000-000000000002",
+      "expense_date": "2026-10-16",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000008",
+      "list_id": "a913b160-77cc-4a00-8000-000000000015",
+      "list_items": [
+        "Pasta",
+        "Passata di pomodoro",
+        "Latte",
+        "Uova",
+        "Mele",
+        "Detersivo piatti",
+        "Caffè",
+        "Yogurt",
+        "Pane in cassetta"
+      ],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-10-16T11:39:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000048",
+      "amount_minor": 1099,
+      "currency": "EUR",
+      "description": "GUI · Spotify",
+      "category_id": "a913b160-77cc-4a00-8000-000000000001",
+      "expense_date": "2026-11-01",
+      "recurrence": "monthly",
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000009",
+      "list_id": null,
+      "list_items": [],
+      "first_payment_date": "2026-12-01",
+      "source": "web_app",
+      "schema_version": 2,
+      "created_at": "2026-11-01T18:22:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000049",
+      "amount_minor": 3490,
+      "currency": "EUR",
+      "description": "GUI · Ferramenta",
+      "category_id": "a913b160-77cc-4a00-8000-000000000005",
+      "expense_date": "2026-11-08",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": null,
+      "list_id": null,
+      "list_items": [],
+      "merchant_id": "m-brico center",
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-11-08T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000050",
+      "amount_minor": 6000,
+      "currency": "EUR",
+      "description": "GUI · Carburante",
+      "category_id": "a913b160-77cc-4a00-8000-000000000006",
+      "expense_date": "2026-11-15",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": null,
+      "list_id": null,
+      "list_items": [],
+      "merchant_id": "m-q8",
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-11-15T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000051",
+      "amount_minor": 1200,
+      "currency": "EUR",
+      "description": "GUI · Mercato senza scontrino",
+      "category_id": "a913b160-77cc-4a00-8000-000000000004",
+      "expense_date": "2026-11-20",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000010",
+      "list_id": null,
+      "list_items": [],
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-11-20T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000052",
+      "amount_minor": 8745,
+      "currency": "EUR",
+      "description": "GUI · Spesa grande",
+      "category_id": "a913b160-77cc-4a00-8000-000000000004",
+      "expense_date": "2026-11-22",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000010",
+      "list_id": null,
+      "list_items": [],
+      "merchant_id": "m-esselunga",
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-11-22T18:00:00.000Z"
+    },
+    {
+      "id": "a913b160-77cc-4a00-8000-000000000053",
+      "amount_minor": 2500,
+      "currency": "EUR",
+      "description": "GUI · Spesa corretta dopo",
+      "category_id": "a913b160-77cc-4a00-8000-000000000004",
+      "expense_date": "2026-11-24",
+      "recurrence": null,
+      "price_changes": [],
+      "status_changes": [],
+      "fund_id": "a913b160-77cc-4a00-8000-000000000010",
+      "list_id": null,
+      "list_items": [],
+      "merchant_id": "m-esselunga",
+      "source": "web_app",
+      "schema_version": 1,
+      "created_at": "2026-11-24T18:00:00.000Z"
+    }
+  ]
+}

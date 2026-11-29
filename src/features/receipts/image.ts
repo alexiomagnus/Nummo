@@ -47,6 +47,23 @@ export async function prepareImage(file: Blob): Promise<Blob> {
   } finally { picture.close(); }
 }
 
+// A camera frame as the same upright JPEG, in one pass: the frame is drawn once, at most `maxSide` long, and encoded once. The shot
+// no longer goes through a full-size JPEG first and a decode and second encode in `prepareImage` (that doubled the wait after the shutter).
+export async function frameToJpeg(video: HTMLVideoElement): Promise<Blob | null> {
+  const { videoWidth: width, videoHeight: height } = video;
+  if (width < 1 || height < 1) return null;
+  const scale = Math.min(1, maxSide / Math.max(width, height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  const context = canvas.getContext('2d');
+  if (!context) return null;
+  context.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+  canvas.width = 0; canvas.height = 0;
+  return blob;
+}
+
 export function toBase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();

@@ -22,7 +22,7 @@ import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { ExpenseFields } from '../expenses/ExpenseFields';
 import { useReceiptAi } from './aiSettings';
 import { CameraViewfinder } from './CameraViewfinder';
-import { prepareImage, toBase64 } from './image';
+import { frameToJpeg, prepareImage, toBase64 } from './image';
 
 type Props = {
   categories: readonly Category[];
@@ -135,23 +135,20 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     // and closing the layer at once showed the empty dialog, as if nothing had been taken (user's report, 4 December).
     setPreparing(true);
     source.pause();
-    const canvas = document.createElement('canvas');
-    canvas.width = source.videoWidth; canvas.height = source.videoHeight;
-    canvas.getContext('2d')?.drawImage(source, 0, 0);
-    const shot = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
-    canvas.width = 0; canvas.height = 0;
+    const shot = await frameToJpeg(source);
     if (!shot) { setPreparing(false); stopCamera(); setError('Non è stato possibile usare la fotocamera: scegli un’immagine.'); setStage(image ? 'ready' : 'pick'); return; }
-    const done = await choose(shot);
+    const done = await choose(shot, true);
     stopCamera();
     if (!done) setStage(image ? 'ready' : 'pick');
   };
 
-  const choose = async (file: Blob | undefined): Promise<boolean> => {
+  // `prepared`: the blob is already the upright, scaled JPEG (a camera shot), so it is not decoded and encoded again.
+  const choose = async (file: Blob | undefined, prepared = false): Promise<boolean> => {
     if (!file) return false;
     setPreparing(true); setError(null); setFailed(false);
     try {
-      const prepared = await prepareImage(file);
-      setImage(prepared); setPreview(URL.createObjectURL(prepared)); setProposal(null); setZoomed(false); setStage('ready');
+      const ready = prepared ? file : await prepareImage(file);
+      setImage(ready); setPreview(URL.createObjectURL(ready)); setProposal(null); setZoomed(false); setStage('ready');
       return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Formato non supportato: usa una foto JPEG, PNG o WebP.');

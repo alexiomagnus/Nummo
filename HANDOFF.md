@@ -4,8 +4,10 @@
 
 - **Hosting** (`nummo-6b6e2`): bundle del commit `4d38929` (verificato sul sito: stesso bundle). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.26` (versionCode 29), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `b3e35264…39eb` (uguale a quello della release), tag sul commit `accad48`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
-- **Verifiche locali**: typecheck e 643 test riusciti. Prove Rules riuscite (25/25) il 29 novembre, dopo aver fermato il runner `npm run dev`. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
+- **Verifiche locali**: `npm run check` riuscito (typecheck, 648 test e build demo). Prove Rules riuscite (25/25) il 29 novembre, dopo aver fermato il runner `npm run dev`. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 - **Pubblicato il 29 novembre, da vedere (320–1280 px, IT/EN)**: vibrazione su «Prodotti non acquistati» (Nuova lista e Impostazioni, APK).  Fondi senza barra del mese, sempre sul mese in corso. Le frecce dei mesi sono nella scheda del fondo («Oggi» torna al mese in corso, chiudere la scheda lo ripristina). «Aggiungi» e «Trasferisci» stanno su una riga sui telefoni.
+
+- **Correzioni locali**: barra inferiore visibile quando il ponte Android e il viewport riportano altezze diverse senza un campo di testo attivo. In Analisi il diametro resta stabile durante i cicli dei filtri. Demo Chromium verificata a 360 px (IT) e 390 px (EN), con inset Android simulati. Restano pubblicazione e prova su APK fisico.
 
 ## Da vedere sul telefono (APK 0.3.26, 320 e 390 px, IT/EN)
 

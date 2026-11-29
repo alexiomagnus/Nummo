@@ -41,6 +41,8 @@ export type ScreenLayerProps = {
   onEscape: () => boolean | void;
   // Wrap the content in a scroll view (details); editors bring their own scroll area and actions.
   scroll?: boolean;
+  // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
+  footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista, Nuovo fondo).
   textEntry?: boolean | 'touch';
   // Colours of a screen that continues a coloured card (the «Prossimo mese» card: its container colour fills the screen, so the
@@ -73,7 +75,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -441,10 +443,13 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             </StateLayerPressable>}
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
           </View>}
-          {scroll ? <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...(size === 'expanded' ? { dataSet: { panelScroll: 'true' } } : null)}
-            contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: padding + insets.bottom }]}>
+          {scroll ? <>
+          <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...(size === 'expanded' ? { dataSet: { panelScroll: 'true' } } : null)}
+            contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : padding + insets.bottom }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
-          </ScrollView> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
+          </ScrollView>
+          {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: padding + insets.bottom }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
+          </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>
       </View>
     </View>

@@ -5,7 +5,7 @@ import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
 import { groupGap, layout, radius } from './tokens';
-import { androidKeyboardInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
+import { androidTextEntryInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
 import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
@@ -176,7 +176,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     let clipped = false;
     const updateIme = (height: number) => {
       const windowDp = currentAndroidWindowHeight();
-      const offset = androidKeyboardInset(windowDp, height, window.visualViewport?.scale);
+      const offset = androidTextEntryInset(windowDp, height, window.visualViewport?.scale, document.activeElement as HTMLInputElement | null);
       const value = String(offset);
       if (root.style.getPropertyValue('--nummo-ime-offset') !== value) root.style.setProperty('--nummo-ime-offset', value);
       if (windowDp > 0) {
@@ -205,13 +205,25 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       root.style.setProperty('--nummo-viewport-height', `${height}px`);
       updateIme(height);
     });
-    const stopInsets = subscribeTopInset(() => {
+    const refreshIme = () => {
       const height = visibleViewportHeight(window.innerHeight, window.visualViewport);
       if (height !== null) updateIme(height);
-    });
+    };
+    const stopInsets = subscribeTopInset(refreshIme);
+    let focusTimer: ReturnType<typeof setTimeout>;
+    const refreshAfterFocus = () => {
+      if (currentAndroidWindowHeight() <= 0) return;
+      clearTimeout(focusTimer);
+      focusTimer = setTimeout(refreshIme, 0);
+    };
+    document.addEventListener('focusin', refreshAfterFocus, true);
+    document.addEventListener('focusout', refreshAfterFocus, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
       stopHeight(); stopTop(); stopInsets();
+      clearTimeout(focusTimer);
+      document.removeEventListener('focusin', refreshAfterFocus, true);
+      document.removeEventListener('focusout', refreshAfterFocus, true);
       root.style.removeProperty('--nummo-viewport-height');
       root.style.removeProperty('--nummo-viewport-top');
       root.style.removeProperty('--nummo-ime-offset');
