@@ -85,6 +85,13 @@ export function amountInputFits(input: string): boolean {
   return whole.replace(/\D/g, '').length <= amountWholeDigits && rest.join('').replace(/\D/g, '').length <= 2;
 }
 
+// Typing the decimal separator after the whole digits adds the two decimals, «12,» → «12,00» (30 November, on request); the field selects them
+// so the next digits replace them. Only when the separator is the last character just typed and the text had none before; `inserted` tells the caller.
+export function padDecimals(previous: string, next: string): { text: string; inserted: boolean } {
+  const typed = /^\d+[,.]$/.test(next) && !/[,.]/.test(previous) && next.length === previous.length + 1;
+  return typed ? { text: `${next}00`, inserted: true } : { text: next, inserted: false };
+}
+
 // Lives in policy.ts so trial.ts can use it without importing this module (no require cycle).
 export { isValidDate };
 

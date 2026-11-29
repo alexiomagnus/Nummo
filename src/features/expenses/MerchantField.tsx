@@ -1,12 +1,14 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Surface, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { merchantPolicy, suggestMerchants, type RankedMerchant } from '../../domain/merchant';
 import { clipToLength } from '../../domain/policy';
 import { leadingIcon } from '../../components/FieldIcon';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
-import { iconShapes } from '../../components/SvgIcon';
+import { Reveal } from '../../components/Reveal';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { glassSurface } from '../../theme/theme';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
 
 type Props = {
@@ -69,18 +71,29 @@ export function MerchantField({ value, merchants, error, disabled, onChange }: P
           'aria-activedescendant': open && active >= 0 ? optionId(active) : undefined }} />
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {open && (
-        <Surface elevation={2} style={[styles.list, { backgroundColor: colors.elevation.level2 }]}>
+        // A card of the glass language under the field (the lists of the app): each merchant with the store icon, the typed part in bold,
+        // hairlines between the rows; it fades and slides in like the other panels that open on demand.
+        <Reveal style={[styles.list, glassSurface(colors)]}>
           <View ref={listRef} nativeID={listId} {...({ role: 'listbox', 'aria-label': t("Esercenti già usati") } as object)}>
-            {suggestions.map((merchant, index) => (
-              <StateLayerPressable key={merchant.id} nativeID={optionId(index)} layerColor={colors.onSurface} onPress={() => pick(merchant)}
-                role="option" aria-selected={index === active} tabIndex={-1}
-                style={[styles.option, index === active && { backgroundColor: colors.secondaryContainer }]}>
-                <Text variant="bodyLarge" numberOfLines={1}
-                  style={{ color: index === active ? colors.onSecondaryContainer : colors.onSurface }}>{merchant.name}</Text>
-              </StateLayerPressable>
-            ))}
+            {suggestions.map((merchant, index) => {
+              const at = value.trim() ? merchant.name.toLocaleLowerCase().indexOf(value.trim().toLocaleLowerCase()) : -1;
+              const ink = { color: index === active ? colors.onSecondaryContainer : colors.onSurface };
+              return (
+                <View key={merchant.id}>
+                  {index > 0 && <View aria-hidden style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
+                  <StateLayerPressable nativeID={optionId(index)} layerColor={colors.onSurface} onPress={() => pick(merchant)}
+                    role="option" aria-selected={index === active} tabIndex={-1}
+                    style={[styles.option, index === active && { backgroundColor: colors.secondaryContainer }]}>
+                    <SvgIcon shape={iconShapes.store} size={20} color={index === active ? colors.onSecondaryContainer : colors.onSurfaceVariant} />
+                    <Text variant="bodyLarge" numberOfLines={1} style={[styles.name, ink]}>
+                      {at < 0 ? merchant.name : <>{merchant.name.slice(0, at)}<Text style={styles.match}>{merchant.name.slice(at, at + value.trim().length)}</Text>{merchant.name.slice(at + value.trim().length)}</>}
+                    </Text>
+                  </StateLayerPressable>
+                </View>
+              );
+            })}
           </View>
-        </Surface>
+        </Reveal>
       )}
     </View>
   );
@@ -88,6 +101,9 @@ export function MerchantField({ value, merchants, error, disabled, onChange }: P
 
 const styles = StyleSheet.create({
   // Like the anchored menus: rounded surface, rows edge to edge so the highlight covers the whole row.
-  list: { marginTop: spacing.xs, borderRadius: radius.control, overflow: 'hidden' },
-  option: { minHeight: 48, justifyContent: 'center', paddingHorizontal: spacing.lg },
+  list: { marginTop: spacing.sm, borderRadius: radius.group, overflow: 'hidden' },
+  option: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg },
+  name: { flex: 1, minWidth: 0 },
+  match: { fontWeight: '700' },
+  divider: { height: StyleSheet.hairlineWidth, marginHorizontal: spacing.lg },
 });

@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { AmountInput } from '../../components/AmountInput';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
@@ -68,7 +69,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
       <Dialog.ScrollArea style={styles.area}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <View>
-            <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} value={amount} inputMode="decimal" placeholder="0,00"
+            <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} value={amount} inputMode="decimal" placeholder="0,00"
               readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.amount)} left={leadingIcon(iconShapes.euro)}
               accessibilityLabel={t("Importo in euro, obbligatorio")} onChangeText={(next) => { setAmount(next); setErrors({ ...errors, amount: undefined }); }} />
             {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}

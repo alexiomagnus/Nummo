@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { AmountInput } from '../../components/AmountInput';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
@@ -142,7 +143,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               <SwitchRow label={t("Saldo iniziale")} supporting={t("Il denaro già presente nel fondo quando lo crei.")}
                 value={initialOn} disabled={blocked} onChange={setInitialOn} />
               {initialOn && <View ref={initialFields} style={styles.optionFields}>
-                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del saldo iniziale")} value={initial} inputMode="decimal" placeholder="0,00"
+                <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del saldo iniziale")} value={initial} inputMode="decimal" placeholder="0,00"
                   readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.initial)} left={leadingIcon(iconShapes.euro)}
                   onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
                 {field('initial')}
@@ -155,7 +156,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
                 value={rechargeOn} disabled={blocked} onChange={setRechargeOn} />
               {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
                 <View style={styles.grow}>
-                  <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo della ricarica")} value={rechargeAmount} inputMode="decimal" placeholder="0,00"
+                  <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo della ricarica")} value={rechargeAmount} inputMode="decimal" placeholder="0,00"
                     readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeAmount)} left={leadingIcon(iconShapes.euro)}
                     onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
                   {field('rechargeAmount')}
@@ -174,7 +175,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite di spesa indicativo per il mese, non blocca le spese.")}
                 value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
               {budgetOn && <View ref={budgetFields} style={styles.optionFields}>
-                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del budget")} value={budgetAmount} inputMode="decimal" placeholder="0,00"
+                <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del budget")} value={budgetAmount} inputMode="decimal" placeholder="0,00"
                   readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.budgetAmount)} left={leadingIcon(iconShapes.euro)}
                   onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
                 {field('budgetAmount')}

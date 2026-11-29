@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider';
+import { AmountInput } from '../../components/AmountInput';
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
@@ -67,7 +68,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
       <View>
         <View style={[styles.firstRow, compact && styles.firstRowCompact]}>
           <View style={[styles.amount, compact && styles.amountCompact]}>
-            <TextInput outlineStyle={inputOutline} label={t("Importo")} value={values.amount} onChangeText={(value) => { if (amountInputFits(value)) onChange('amount', value); }}
+            <AmountInput outlineStyle={inputOutline} label={t("Importo")} value={values.amount} onChangeText={(value) => { if (amountInputFits(value)) onChange('amount', value); }}
               mode="outlined" inputMode="decimal" placeholder={locale === 'it-IT' ? '0,00' : '0.00'} error={Boolean(errors.amount)} readOnly={disabled} aria-disabled={disabled}
               onBlur={() => onBlur('amount')} accessibilityLabel={t("Importo in euro, obbligatorio")}
               contentStyle={[styles.amountText, compact && styles.amountTextCompact, compact && amountSize(values.amount)]} left={leadingIcon(iconShapes.euro)} />

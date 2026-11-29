@@ -1,13 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Text } from 'react-native-paper';
-import { useEscape } from '../../components/Overlay';
+import { useEscape, useOverlayMotion } from '../../components/Overlay';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { overrideDocumentChrome } from '../../theme/bootTheme';
 import { useInsets } from '../../theme/insets';
 import { viewfinderColors as c } from '../../theme/palette';
-import { radius } from '../../theme/tokens';
+import { motion, radius } from '../../theme/tokens';
 
 type Props = {
   // The live stream is attached by the scan dialog (ScanReceiptDialog), which owns it and stops its tracks.
@@ -35,6 +35,28 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onSh
   const back = useRef<HTMLButtonElement>(null);
   const [playing, setPlaying] = useState(false);
   useEscape(true, onClose);
+  const animate = useOverlayMotion();
+  const layer = useRef<HTMLDivElement>(null);
+  const band = useRef<HTMLDivElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const flash = useRef<HTMLDivElement>(null);
+  const shutter = useRef<HTMLButtonElement>(null);
+  // Opening (on «Scatta foto»): the layer fades in while the sheet rises from the bottom, as the screens of the app do; nothing with reduced motion.
+  useLayoutEffect(() => {
+    if (!animate || !layer.current?.animate) return;
+    const easing = `cubic-bezier(${motion.enter.join(', ')})`;
+    layer.current.animate({ opacity: [0, 1] }, { duration: motion.medium, easing, fill: 'backwards' });
+    band.current?.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: motion.long, easing, fill: 'backwards' });
+    sheet.current?.animate({ transform: ['translateY(32%)', 'none'] }, { duration: motion.long + 100, easing, fill: 'backwards' });
+  }, [animate]);
+  // The shot: the shutter presses in and the picture flashes white for a moment, then the photo is taken.
+  const shoot = () => {
+    if (animate && flash.current?.animate) {
+      flash.current.animate({ opacity: [0, 0.85, 0] }, { duration: 220, easing: 'ease-out' });
+      shutter.current?.animate({ transform: ['scale(1)', 'scale(0.88)', 'scale(1)'] }, { duration: 220, easing: `cubic-bezier(${motion.easing.join(', ')})` });
+    }
+    onShoot();
+  };
 
   useLayoutEffect(() => (typeof document === 'undefined' ? undefined : overrideDocumentChrome(document, c.background, true)), []);
   // Focus inside the layer (the controls under it are covered), and back where it was when the layer closes.
@@ -47,15 +69,15 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onSh
   const host = typeof document === 'undefined' ? null : document.getElementById('root');
   if (!host) return null;
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t("Scansiona scontrino")} style={styles.layer}>
-      <div style={{ ...styles.band, minHeight: 64 + top, paddingTop: 16 + top }}>
+    <div role="dialog" aria-modal="true" aria-label={t("Scansiona scontrino")} style={styles.layer} ref={layer}>
+      <div ref={band} style={{ ...styles.band, minHeight: 64 + top, paddingTop: 16 + top }}>
         <Text variant="titleMedium" style={{ color: c.onMediaMuted }} numberOfLines={1}>{t("Scansiona scontrino")}</Text>
         {torch && <RoundButton label={torch.on ? t("Spegni la torcia") : t("Accendi la torcia")} pressed={torch.on} onPress={torch.toggle}
           style={torch.on ? styles.active : styles.control}>
           <SvgIcon shape={iconShapes.flash} size={22} color={torch.on ? c.onControlActive : c.onMedia} />
         </RoundButton>}
       </div>
-      <div style={styles.sheet}>
+      <div ref={sheet} style={styles.sheet}>
         {/* Hidden until the first frame plays, with an empty poster: before that the Android WebView paints its default poster
             (a grey play button) over the sheet (user's report, 24 November). */}
         <video ref={videoRef} autoPlay playsInline muted poster={blankPoster} onPlaying={() => setPlaying(true)}
@@ -66,11 +88,12 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onSh
               {ready ? t("Inquadra tutto lo scontrino, ben illuminato e senza pieghe.") : t("Avvio della fotocamera…")}</Text>
           </div>
         </div>
+        <div ref={flash} aria-hidden="true" style={styles.flash} />
         <div style={styles.controls}>
           <RoundButton ref={back} label={t("Torna indietro")} onPress={onClose} style={styles.control}>
             <SvgIcon shape={iconShapes.chevronLeft} size={26} color={c.onMedia} />
           </RoundButton>
-          <RoundButton label={t("Scatta")} disabled={!ready} onPress={onShoot} style={styles.shutter}>
+          <RoundButton ref={shutter} label={t("Scatta")} disabled={!ready} onPress={shoot} style={styles.shutter}>
             <span aria-hidden="true" style={styles.shutterFill} />
           </RoundButton>
           <RoundButton label={t("Scegli un’immagine")} disabled={galleryDisabled} onPress={onGallery} style={styles.control}>
@@ -116,5 +139,6 @@ const styles = {
   // White disc inside a translucent ring, like a camera's shutter.
   shutter: { width: 72, height: 72, backgroundColor: 'transparent', boxShadow: `inset 0 0 0 4px ${c.ring}` },
   shutterFill: { display: 'block', width: 56, height: 56, borderRadius: '50%', backgroundColor: c.onMedia },
+  flash: { position: 'absolute', inset: 0, backgroundColor: c.onMedia, opacity: 0, pointerEvents: 'none' },
   disabled: { opacity: 0.4, cursor: 'default' },
 } satisfies Record<string, CSSProperties>;

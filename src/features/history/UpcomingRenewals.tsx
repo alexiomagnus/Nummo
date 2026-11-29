@@ -50,7 +50,11 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
         </View>
         <View style={styles.text}>
           <Text variant="titleMedium" style={[tone, styles.strong]}>{title}</Text>
-          <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
+          {/* The number of payments beside the amount, quieter (user's request, 29 November). */}
+          <View style={styles.amountRow}>
+            <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
+            <Text variant="bodyMedium" numberOfLines={1} style={[tone, styles.count]}>{'|\u2002'}{count}</Text>
+          </View>
         </View>
         <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onPrimaryContainer} />
       </StateLayerPressable>
@@ -122,6 +126,8 @@ const styles = StyleSheet.create({
   // The card's tile, larger.
   heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   soft: { opacity: 0.85 },
+  amountRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
+  count: { flexShrink: 1, opacity: 0.7 },
   center: { textAlign: 'center' },
   capitalize: { textTransform: 'capitalize' },
   bold: { fontWeight: '700' },

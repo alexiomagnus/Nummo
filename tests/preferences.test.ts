@@ -188,3 +188,10 @@ test('pagina Liste: accesa di base, spenta solo con un booleano salvato', () => 
   for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"listsEnabled":${bad}}`).listsEnabled, true);
   assert.equal(parsePreferences('{"listsEnabled":false}').listsEnabled, false);
 });
+
+test('pagina iniziale: Nuova spesa di default, valori sconosciuti ignorati', () => {
+  assert.equal(defaultPreferences.startPage, 'expense');
+  assert.equal(parsePreferences('{}').startPage, 'expense');
+  for (const bad of ['"settings"', '0', 'null']) assert.equal(parsePreferences(`{"startPage":${bad}}`).startPage, 'expense');
+  for (const page of ['expense', 'list', 'dashboard', 'funds', 'lists']) assert.equal(parsePreferences(`{"startPage":"${page}"}`).startPage, page);
+});

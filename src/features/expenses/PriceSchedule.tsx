@@ -1,4 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider';
+import { AmountInput } from '../../components/AmountInput';
 import { dateTimeFormat } from '../../i18n/translate';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput as NativeInput, View } from 'react-native';
@@ -107,7 +108,7 @@ export function PromoField({ value, amount, after, firstAmount, recurrence, star
       <Disclosure open={value} style={styles.fields}>
         <View style={styles.row}>
           <View style={styles.amount}>
-            <TextInput outlineStyle={inputOutline} label={t("Importo successivo")} value={amount} mode="outlined" inputMode="decimal" placeholder={locale === 'it-IT' ? '0,00' : '0.00'}
+            <AmountInput outlineStyle={inputOutline} label={t("Importo successivo")} value={amount} mode="outlined" inputMode="decimal" placeholder={locale === 'it-IT' ? '0,00' : '0.00'}
               onChangeText={(promoAmount) => onChange({ promoAmount })} error={Boolean(errors.amount)} readOnly={disabled} aria-disabled={disabled}
               left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Importo dopo il periodo promozionale, in euro")} />
             {errors.amount && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(errors.amount)}</HelperText>}

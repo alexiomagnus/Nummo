@@ -1,4 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { AmountInput } from '../../components/AmountInput';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
@@ -408,7 +409,7 @@ const ListTotalField = memo(function ListTotalField({ value, error, onChange, on
 }) {
   const { t } = useI18n();
   return <View style={styles.grow}>
-    <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Totale spesa")} value={value} inputMode="decimal"
+    <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Totale spesa")} value={value} inputMode="decimal"
       placeholder="0,00" error={Boolean(error)} left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
       onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={onSave} />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}

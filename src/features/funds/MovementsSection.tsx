@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
-import { ActionRow, ListGroup, RowDivider } from '../../components/ActionList';
+import { ActionRow, ListGroup } from '../../components/ActionList';
 import { AppDialog } from '../../components/AppDialog';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -54,15 +54,14 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
   const name = (id: string | null) => (id === null ? '' : names.get(id) ?? t("Fondo eliminato"));
   const positive = positiveColor(colors);
   return (
-    <View role="list" accessibilityLabel={t("Entrate e spostamenti")}
-      style={[styles.card, { backgroundColor: colors.elevation.level1, borderColor: colors.outlineVariant }]}>{movements.map((movement, index) => {
+    // The glass group of the other screens (GlobalStyle, `data-glass-group`): one card per operation, 3 apart.
+    <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Entrate e spostamenti")}>{movements.map((movement) => {
       const income = movement.kind === 'income';
       const kind = income ? t("Entrata") : t("Trasferimento");
       // «Kind · date» on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
       const subtitle = `${kind} · ${formatDate(movement.date)}`;
       const amount = formatAmount(movement.amount_minor);
       return <View key={movement.id} role="listitem">
-        {index > 0 && <RowDivider />}
         <View style={styles.row}>
           <View style={[styles.tile, { backgroundColor: income ? colors.primaryContainer : colors.secondaryContainer }]}>
             <SvgIcon shape={income ? iconShapes.euro : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
@@ -85,12 +84,11 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
           </View>
         </View>
       </View>;
-    })}</View>
+    })}</View></View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs },
   tile: { width: 40, height: 40, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },

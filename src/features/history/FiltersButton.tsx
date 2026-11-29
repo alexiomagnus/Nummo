@@ -38,14 +38,17 @@ export function ResetFiltersButton({ active, onReset, flush = false }: { active:
 // The search and «Filtri» in a glass card (4 December, on request), as the filters of Analisi. The outlined field takes its fill and its label
 // notch from the card's colour, as inside a ListGroup.
 export function SearchCard({ children }: { children: ReactNode }) {
+  const { colors } = useTheme();
+  return <GlassCardTheme><View style={[styles.searchCard, glassSurface(colors)]}>{children}</View></GlassCardTheme>;
+}
+
+// The colours of what sits in a glass card: its outlined buttons and fields are filled with the card's colour, not the page's
+// (the header of Analisi gave «Filtri» a darker fill than the one of Spese; 30 November, on request).
+export function GlassCardTheme({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { colors } = theme;
   const cardTheme = useMemo(() => ({ ...theme, colors: { ...colors, background: glassOf(colors).glassSolid } }), [theme, colors]);
-  return (
-    <ThemeProvider theme={cardTheme}>
-      <View style={[styles.searchCard, glassSurface(colors)]}>{children}</View>
-    </ThemeProvider>
-  );
+  return <ThemeProvider theme={cardTheme}>{children}</ThemeProvider>;
 }
 
 export const filtersStyles = StyleSheet.create({

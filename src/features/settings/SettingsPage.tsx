@@ -15,7 +15,7 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { accentLabels, accentSwatches, accents, hasSystemColors, type ColorMode } from '../../theme/palette';
 import { layout, radius, spacing } from '../../theme/tokens';
-import type { FontChoice, Preferences, ThemeChoice } from './preferences';
+import { startPages, type FontChoice, type Preferences, type StartPage, type ThemeChoice } from './preferences';
 import type { TimeFormat } from '../../domain/timeFormat';
 import { deviceTimeZone } from '../../domain/pushSchedule';
 import { autoTimeZone, timeZoneChoices } from '../../domain/timeZones';
@@ -85,6 +85,10 @@ const iconPreview: CategoryIcon[] = ['cart', 'popcorn', 'shirt', 'train'];
 // Carattere, Formato dell'ora and Fuso orario form the left column and Tema and Colore the right one, and the wider sections follow at full width.
 const backgroundIcons: Record<Background, string> = { circles: iconShapes.circle, rings: iconShapes.rings, space: iconShapes.sparkles,
   snow: iconShapes.snow, particles: iconShapes.particles, none: iconShapes.eyeOff };
+
+// The pages the app can open on: the four destinations of the navigation and the «Nuova spesa» form (the default).
+const startPageLabels: Record<StartPage, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste' };
+const startPageIcons: Record<StartPage, string> = { expense: iconShapes.plus, list: iconShapes.list, dashboard: iconShapes.chart, funds: iconShapes.wallet, lists: iconShapes.checklist };
 
 export function SettingsPage({ preferences, dark, onChange, onReset, onDone, archiveSections, onResetArchive, profile, lockPin = false }: Props) {
   // «Ripristina predefiniti» brings back the defaults of everything on this page (user's request, 21 November): the
@@ -210,6 +214,12 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         </OptionRow>
       </ListGroup>
       <ListGroup icon={iconShapes.settings} label={t("Funzionalità")}>
+        <MenuSelect panel whole label={t("Pagina iniziale")} icon={iconShapes.plus} value={preferences.startPage}
+          row={{ title: t("Pagina iniziale"), icon: startPageIcons[preferences.startPage] }}
+          options={startPages.filter((value) => value !== 'lists' || preferences.listsEnabled).map((value) => ({ value, label: t(startPageLabels[value]),
+            icon: <SvgIcon shape={startPageIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
+          onChange={(startPage) => onChange({ startPage })} />
+        <RowDivider />
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
         <RowDivider />

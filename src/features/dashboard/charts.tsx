@@ -46,15 +46,22 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
   const caption = focus ? seriesLabel(focus, t) : '';
   const percent = `${share > 0 && share < 1 ? '<1' : Math.round(share)}%`;
   const { size, outer, inner, centerSide, amountFontSize } = donutMetrics(width, amount);
-  const segments: { d: string; color: string }[] = [];
+  const segments: { d: string; color: string; full: boolean }[] = [];
   let angle = -Math.PI / 2;
   const point = (r: number, a: number) => `${outer + r * Math.cos(a)} ${outer + r * Math.sin(a)}`;
   for (const series of data.series) {
+    // A single category is the whole ring: two circles with the even-odd rule (no start/end edge, so no seam at 12 o'clock).
+    if (data.series.length === 1) {
+      const circle = (r: number) => `M ${outer - r} ${outer} A ${r} ${r} 0 1 0 ${outer + r} ${outer} A ${r} ${r} 0 1 0 ${outer - r} ${outer} Z`;
+      segments.push({ color: seriesColor(series, colors), d: `${circle(outer)} ${circle(inner)}`, full: true });
+      continue;
+    }
     // Full circle cannot be one SVG arc: draw a 99.99% sweep instead.
     const sweep = Math.min((series.total / data.total) * 2 * Math.PI, 2 * Math.PI - 0.0001);
     const end = angle + sweep;
     const large = sweep > Math.PI ? 1 : 0;
     segments.push({
+      full: false,
       color: seriesColor(series, colors),
       d: `M ${point(outer, angle)} A ${outer} ${outer} 0 ${large} 1 ${point(outer, end)} `
         + `L ${point(inner, end)} A ${inner} ${inner} 0 ${large} 0 ${point(inner, angle)} Z`,
@@ -62,6 +69,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
     angle = end;
   }
   return (
+    // Square from the first layout pass: a remount (new period) used to measure a width of 0 and collapse the chart for a frame.
     <View onLayout={onLayout} style={styles.center}>
       {size > 0 && (
         <View style={{ position: 'relative', width: size, height: size }}>
@@ -71,7 +79,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
             <path key={index} role="button" tabIndex={0} aria-pressed={active === index}
               aria-label={seriesLabel(data.series[index]!, t) + ': ' + formatAmount(data.series[index]!.total)}
               onKeyDown={event => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); onActive(active === index ? null : index); } }}
-              d={segment.d} fill={segment.color} stroke={colors.surface} strokeWidth={2}
+              d={segment.d} fill={segment.color} fillRule={segment.full ? 'evenodd' : undefined} stroke={segment.full ? 'none' : colors.surface} strokeWidth={2}
               opacity={highlighted === null || highlighted === index ? 1 : 0.35} style={{ cursor: 'pointer', transition: 'opacity 150ms cubic-bezier(0.2, 0, 0, 1)' }}
               onPointerEnter={(event) => { if (event.pointerType === 'mouse') setHovered(index); }}
               onPointerLeave={() => setHovered(null)}
@@ -92,7 +100,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center' },
+  center: { alignItems: 'center', width: '100%', aspectRatio: 1 },
   caption: { position: 'absolute', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, overflow: 'hidden' },
   captionText: { width: '100%', textAlign: 'center' },
 });

@@ -16,7 +16,7 @@ import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, buckets
 import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
-import { FiltersButton, ResetFiltersButton } from '../history/FiltersButton';
+import { FiltersButton, GlassCardTheme, ResetFiltersButton } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
 import { Reveal } from '../../components/Reveal';
@@ -68,7 +68,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         if (!summary.offsetWidth) return;
         const navRoom = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
         // Measure from the top of the page even when the user has scrolled into the legend.
-        const available = scroller.getBoundingClientRect().bottom - navRoom - summary.getBoundingClientRect().bottom
+        // The opened filters push the summary down; the chart keeps the size it has with them closed (the page scrolls instead).
+        const extra = summary.querySelector<HTMLElement>('[data-filter-extra]');
+        const filtersRoom = extra ? extra.offsetHeight + spacing.md : 0;
+        const available = scroller.getBoundingClientRect().bottom - navRoom - (summary.getBoundingClientRect().bottom - filtersRoom)
           - scroller.scrollTop - layout.sectionGap;
         setChartHeight(Math.max(96, Math.floor(available)));
       });
@@ -142,7 +145,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
       <View ref={summaryRef} style={styles.layout}>
         {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
         <View style={styles.filters}>
-        <View style={[styles.header, glassSurface(theme.colors)]}>
+        <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
           {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
           <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
             {selectedFund ? <FundAvatar fund={selectedFund} size={40} /> : fundFilter === noFund ? <NoFundAvatar size={40} />
@@ -156,11 +159,13 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
               {t(periodLabels[period])}</Text>}
           </View>
           <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-        </View>
-        {filtersOpen && <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>}
-        {filtersOpen && <Reveal>
-          <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
-        </Reveal>}
+        </View></GlassCardTheme>
+        {filtersOpen && <View {...{ dataSet: { filterExtra: 'true' } }} style={styles.filters}>
+          <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>
+          <Reveal>
+            <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
+          </Reveal>
+        </View>}
         </View>
 
         {steppable && <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />}

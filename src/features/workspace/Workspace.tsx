@@ -182,7 +182,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
-  const [{ section, returnTo, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>({ section: 'expense', returnTo: 'list', trail: [] });
+  const [{ section, returnTo, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: props.dashboardPreferences.startPage === 'lists' && !props.dashboardPreferences.listsEnabled ? 'expense' : props.dashboardPreferences.startPage, returnTo: 'list', trail: [] }));
   const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
@@ -477,7 +477,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} prefill={prefill}
-          templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined} />
+          templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
+          templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
     </View>
     <VisitedSection active={section === 'list' && !starting}>

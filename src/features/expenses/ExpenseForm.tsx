@@ -1,4 +1,5 @@
 import { ListGroup, RowBody } from '../../components/ActionList';
+import { transition } from '../../theme/motion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
@@ -38,6 +39,8 @@ type Props = {
   merchants?: readonly RankedMerchant[];
   // Saved templates, given only when they are turned on (Templates page): the button beside the scan fills the form from one.
   templates?: readonly TemplateRecord[];
+  // Templates are on but not loaded yet: the row of scan and Template waits, invisible and in its place, so the scan never shows alone first.
+  templatesPending?: boolean;
   // The last prefill link opened (`#nuova?…`): its fields are filled once, when the form's data is ready.
   prefill?: PrefillLink | null;
 };
@@ -47,7 +50,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, templates, prefill = null }: Props) {
+function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -193,8 +196,9 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
           repeat pushed «Salva» under the navigation on phones); without the scan, Template takes its place. At every size each
           is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
           saving stays on «Salva». */}
-      {(scanEnabled || templateShown) && <ListGroup><RowBody tight><View style={[styles.scan, size === 'compact' && styles.scanCompact]}>
-        {scanEnabled && <Button mode="contained-tonal" disabled={!enabled} onPress={() => setScanning(true)} style={styles.scanHalf}
+      {(scanEnabled || templateShown) && <ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+        style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+        {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
           compact={size === 'compact'} contentStyle={size === 'compact' && compactIconPadding.snug.content} labelStyle={size === 'compact' && compactIconPadding.snug.label}
           accessibilityLabel={t("Scansiona scontrino")}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.receipt} size={size} color={color} />}>{narrow && templateShown ? t("Scansiona") : t("Scansiona scontrino")}</Button>}
@@ -240,6 +244,9 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
     </View>
   );
 }
+
+// Scan and Template appear together, with a short fade, once the templates are known.
+const rowFade = transition(['opacity']);
 
 const styles = StyleSheet.create({
   page: { width: '100%' },

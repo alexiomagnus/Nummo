@@ -44,7 +44,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </View>
 
         <Section title={t("Le funzioni principali")}>
-          {item("Spese e categorie su misura", "Inserisci importo, descrizione e categoria (se lasci vuota la data, viene impostata automaticamente a oggi). Puoi creare quante categorie vuoi, con icone personalizzate, dalla pagina Categorie.")}
+          {item("Spese e categorie su misura", "Inserisci importo, descrizione e categoria (se lasci vuota la data, viene impostata automaticamente a oggi). Quando scrivi la virgola, Nummo aggiunge i due decimali: continua a scrivere per cambiarli. Puoi creare quante categorie vuoi, con icone personalizzate, dalla pagina Categorie.")}
           {item("Esercenti ricordati", "In Nuova spesa puoi indicare anche l’Esercente, se vuoi. Mentre scrivi, Nummo ti propone i negozi che usi più spesso e di recente; «amazon» e «AMAZON» sono lo stesso esercente. Dalla pagina Esercenti del menu puoi correggere un nome, unire due esercenti o eliminarne uno.")}
           {item("Scansione dello scontrino", "In Nuova spesa, con Scansiona scontrino fotografi lo scontrino e Nummo propone importo, data, descrizione, esercente e categoria: controlli tutto e decidi tu se salvare. È facoltativa: la attivi dalla pagina Lista scontrini del menu e usa l’AI che scegli, con la tua chiave; la foto viene inviata a quel servizio, e Nummo conserva solo i dati letti, nella Lista scontrini, quando salvi la spesa.")}
           {item("Template per le spese", "Se attivi i Template dal menu, puoi salvare spese già pronte (descrizione, importo, esercente, categoria e fondo) e sceglierle in Nuova spesa per compilare tutto in un attimo.")}
@@ -54,6 +54,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Fondi e budget (facoltativi)", "Raggruppa le spese per obiettivo (es. Casa, Vacanze, Università) e imposta tetti di spesa mensili. Nella pagina Fondi vedi quanto hai speso e se sei vicino al limite o l’hai superato, senza mai bloccarti. Da Uscite e Analisi puoi filtrare i pagamenti per fondo.")}
           {item("Blocco con impronta o viso", "Nelle Impostazioni puoi chiedere a Nummo di bloccarsi: quando lo apri, e quando ci torni dopo il tempo che scegli, chiede impronta, viso o il PIN del telefono. Nasconde i tuoi dati sullo schermo a chi prende in mano il dispositivo.")}
           {item("Analisi e grafici", "Controlla dove vanno i tuoi soldi per settimana, mese o anno con grafici interattivi (a ciambella, a barre o a blocchi, da scegliere con le icone accanto al totale) e andamento giornaliero. Scorri i periodi passati con le frecce. I filtri si aprono con «Filtri».")}
+          {item("Pagina iniziale", "In Impostazioni, sotto Funzionalità, scegli la pagina che si apre all’avvio. Di default è Nuova spesa.")}
           {item("Animazione dello sfondo", "In Impostazioni, sotto Aspetto, puoi scegliere l’animazione e regolare quanto si vede.")}
         </Section>
 
