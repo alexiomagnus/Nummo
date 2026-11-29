@@ -10,7 +10,6 @@ import { selectionFill } from '../../theme/motion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { otherCategoriesKey, type Series } from '../../domain/history';
 import { radius, spacing } from '../../theme/tokens';
-import { glassSurface } from '../../theme/theme';
 import { categoryPercent } from './categoryPresentation';
 import { seriesColor, type ChartColors } from './charts';
 import { seriesLabel } from './seriesLabel';
@@ -30,9 +29,8 @@ function columnsOf<T>(items: readonly T[], count: number): T[][] {
 
 export function CategoryLegend({ series, others, categories, total, colors, active, onActive, showSeries = true, onOpen, compact = false }: Props) {
   const { t } = useI18n();
-  const theme = useTheme();
-  // One glass card for every legend (under the blocks and the donut), like the cards of the other pages.
-  const box = [styles.box, glassSurface(theme.colors)];
+  // No card around the legend (29 November, on request): the rows sit on the page, under the chart.
+  const box = styles.box;
   const [expanded, setExpanded] = useState(false);
   const [width, setWidth] = useState(0);
   const columns = compact && width >= twoColumnsFrom ? 2 : 1;
@@ -104,9 +102,8 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, compact, 
   </View>;
 });
 
-// Rows sit in the legend box with its padding (spacing.sm): their corner is the box's inner corner minus that padding, so the hover
-// layer and the selected fill follow the box's outline (26 November, on request: they were 20, a little rounder than the box).
-const rowCorner = radius.group - 1 - spacing.sm;
+// Rows have no box around them: their own rounded corner for the hover layer and the selected fill.
+const rowCorner = radius.group - spacing.sm;
 
 const styles = StyleSheet.create({
   legend: { gap: spacing.sm, minWidth: 0 },
@@ -119,8 +116,7 @@ const styles = StyleSheet.create({
   // Rounded like the tile it holds plus its padding (concentric); the selected row lifts to a neutral level, so it does not clash with the
   // tonal share pill or the category colours (user's request, 27 November).
   compactCorner: { borderRadius: rowCorner },
-  // The compact legend is one box like the grouped rows of the other pages (user's request, 27 November).
-  box: { borderRadius: radius.group, padding: spacing.sm, overflow: 'hidden' },
+  box: { overflow: 'hidden' },
   sharePill: { flexShrink: 0, minWidth: 48, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
   compactLabel: { flex: 1, minWidth: 0 },
   amountColumn: { flexShrink: 0, minWidth: 88 },
