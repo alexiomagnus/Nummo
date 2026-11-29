@@ -2,12 +2,12 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): bundle del commit `7a96e8a` (HTML e JS identici alla build locale, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): bundle del commit `d67143d` (HTML e JS identici alla build locale, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a` (uguale a quello della release Latest), tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (658 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-Locale: 12 voci in Ciambella e Blocchi, nota in Categorie (IT/EN).
+Ciambella e Blocchi: 12 voci e nota in Categorie, verificate a 320 px IT e 1280 px EN.
 
 ## Pubblicato il 30 novembre
 
