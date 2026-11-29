@@ -187,7 +187,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
           {t("Mostrate {p0} di {p1} spese", { p0: visibleCount, p1: results.length })}
         </Text>
-        <View style={styles.start}><Button mode="outlined" onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button></View>
+        <Button mode="outlined" onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button>
       </View>}
     </View>
   );
@@ -271,6 +271,5 @@ const styles = StyleSheet.create({
   merchantName: { flexShrink: 1, minWidth: 0 },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   listMark: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
-  start: { alignSelf: 'flex-start' },
   strong: { fontWeight: '600' },
 });

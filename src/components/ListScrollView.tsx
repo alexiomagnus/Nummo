@@ -1,8 +1,8 @@
 import { useRef, useState, type ComponentProps } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useI18n } from '../i18n/I18nProvider';
-import { radius, spacing } from '../theme/tokens';
+import { motion, radius, spacing } from '../theme/tokens';
 import { useReducedMotion } from '../theme/useSizeClass';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -43,7 +43,7 @@ export function ListScrollView({ children, contentContainerStyle }: Props) {
       }}>
       {children}
     </ScrollView>
-    {long && direction && <View style={[styles.dock, { width: content.width }]}>
+    {long && direction && <View style={[styles.dock, !reduced && styles.dockEnter, { width: content.width }]}>
       <StateLayerPressable accessibilityRole="button" accessibilityLabel={label}
         radius={radius.pill} layerColor={colors.onSecondaryContainer}
         style={[styles.button, { backgroundColor: colors.secondaryContainer }]}
@@ -61,6 +61,15 @@ export function ListScrollView({ children, contentContainerStyle }: Props) {
 const styles = StyleSheet.create({
   area: { flex: 1, minHeight: 0 },
   dock: { alignSelf: 'flex-start', maxWidth: '100%', paddingTop: spacing.xs },
+  dockEnter: {
+    animationKeyframes: {
+      from: { opacity: 0, transform: `translateY(${spacing.sm}px)` },
+      to: { opacity: 1, transform: 'translateY(0)' },
+    },
+    animationDuration: `${motion.medium}ms`,
+    animationTimingFunction: `cubic-bezier(${motion.enter.join(', ')})`,
+    animationFillMode: 'backwards',
+  } as ViewStyle,
   button: { minHeight: buttonHeight, maxWidth: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: spacing.xs },
   label: { flexShrink: 1 },
 });
