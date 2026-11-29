@@ -230,9 +230,9 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
   </View>;
   // The legend is always under the donut, in the same box as under the blocks (two columns when wide; user's request, 27 November).
-  // The box under the donut (hint or «Mostra transazioni») is part of the height measured above the navigation: the donut gives it up,
-  // or the hint ends against the bar (29 November, on a phone).
-  const donutMax = maxHeight === undefined ? undefined : Math.max(96, maxHeight - layout.minTouch - spacing.sm);
+  // On a phone the donut takes all the height above the navigation; the hint or «Mostra transazioni» sits below it, reached by
+  // scrolling (29 November, on request: the donut grows by what the box took, and the hint no longer ends against the bar).
+  const donutMax = maxHeight;
   return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
     <View style={[styles.chartCol, wide && styles.chartColWide]}>
       <View style={{ width: '100%', maxWidth: compact ? Math.min(320, donutMax ?? 320) : wide ? 380 : 400, alignSelf: 'center' }}>
@@ -270,7 +270,7 @@ const styles = StyleSheet.create({
   wideStepper: { flex: 1.4, minWidth: 0 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
   donutHintBelow: { textAlign: 'center' },
-  donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.sm },
+  donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },
   chartCol: { minWidth: 0, gap: spacing.sm },
   // Two glass tiles side by side, a little apart (the connected cards of the glass language).
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
