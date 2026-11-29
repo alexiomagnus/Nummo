@@ -26,6 +26,7 @@ export type ChartType = (typeof chartTypes)[number];
 // themselves (ScreenLayer `opensHalf`); a saved value is ignored.
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
+const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
 export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; showArchivedFunds: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; font: FontChoice; language: Language; iconStyle: IconStyle };
 
@@ -58,7 +59,8 @@ export function parsePreferences(raw: string | null): Preferences {
     language: oneOf(['it', 'en'], o.language, defaultPreferences.language),
     iconStyle: oneOf(iconStyles, o.iconStyle, defaultPreferences.iconStyle),
     dashboardChart: oneOf(chartTypes, o.dashboardChart === 'ranking' ? 'bars' : o.dashboardChart, defaultPreferences.dashboardChart),
-    dashboardPeriod: oneOf(periods, o.dashboardPeriod, defaultPreferences.dashboardPeriod),
+    // Periods withdrawn from the picker (4 December): «Mese scorso» and «Ultimi 3 mesi» read as the month, «Ultimi 12 mesi» as the year.
+    dashboardPeriod: oneOf(periods, legacyPeriods[o.dashboardPeriod as string] ?? o.dashboardPeriod, defaultPreferences.dashboardPeriod),
     dashboardTrend: typeof o.dashboardTrend === 'boolean' ? o.dashboardTrend : defaultPreferences.dashboardTrend,
     showArchivedLists: typeof o.showArchivedLists === 'boolean' ? o.showArchivedLists : defaultPreferences.showArchivedLists,
     showArchivedFunds: typeof o.showArchivedFunds === 'boolean' ? o.showArchivedFunds : defaultPreferences.showArchivedFunds,

@@ -8,7 +8,8 @@ import type { Fund } from '../../domain/funds';
 import { FundAvatar } from '../funds/FundAvatar';
 import type { Occurrence } from '../../domain/history';
 import { useI18n } from '../../i18n/I18nProvider';
-import { radius, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useSizeClass } from '../../theme/useSizeClass';
 
 // `funds` (archived included): a row whose expense has a fund shows its avatar and name.
@@ -29,13 +30,20 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{title}</AppDialog.Title>
     <AppDialog.Content>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-        {count}{items.length > 0 && <>{' | '}<Text variant="bodyMedium" style={[styles.total, { color: colors.onSurface }]}>{t('Totale: {p0}', { p0: formatAmount(total) })}</Text></>}
-      </Text>
+      {/* Summary card (4 December, on request): the total first, the count beside it, in the colours of the page's key figures. */}
+      <View style={[styles.summary, { backgroundColor: colors.primaryContainer }]} role="group"
+        aria-label={`${t('Totale: {p0}', { p0: formatAmount(total) })}, ${count}`}>
+        <View style={[styles.tile, { backgroundColor: colors.primary }]}><SvgIcon shape={iconShapes.receipt} size={24} color={colors.onPrimary} /></View>
+        <View style={styles.summaryText}>
+          <Text variant="labelLarge" style={{ color: colors.onPrimaryContainer }}>{t('Totale')}</Text>
+          <Text variant="headlineSmall" style={[styles.total, { color: colors.onPrimaryContainer }]}>{formatAmount(total)}</Text>
+        </View>
+        <Text variant="titleSmall" style={{ color: colors.onPrimaryContainer }}>{count}</Text>
+      </View>
     </AppDialog.Content>
-    <AppDialog.ScrollArea style={styles.area}><ScrollView contentContainerStyle={items.length > 0 && [styles.transactions, { backgroundColor: colors.elevation.level1 }]}>
+    <AppDialog.ScrollArea style={styles.area}><ScrollView contentContainerStyle={items.length > 0 && styles.transactions}>
       {!items.length && <Text>{t('Nessuna spesa')}</Text>}
-      {[...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)).map((item, index) => {
+      {[...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)).map((item) => {
         const category = categories.find(category => category.id === item.category_id);
         const amount = <Text style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(item.amount_minor)}</Text>;
         const fund = fundById.get(item.fund_id ?? '');
@@ -52,11 +60,11 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
             <FundAvatar fund={fund} size={16} />
             <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.onSurfaceVariant }]}>{fund.name}</Text>
           </View>;
-          return <ListRow key={item.key} divider={index < items.length - 1} icon={null} iconless title={item.description}
+          return <ListRow key={item.key} outlined dense icon={null} iconless title={item.description}
             subtitle={formatDate(item.date)} subtitleExtra={fundInline || undefined} trailing={amount} />;
         }
         const extra = compact ? categoryName : <View style={styles.extra}>{categoryName}{fundMark}</View>;
-        return <ListRow key={item.key} divider={index < items.length - 1} icon={category?.icon ?? null} title={item.description}
+        return <ListRow key={item.key} outlined dense icon={category?.icon ?? null} title={item.description}
           subtitle={formatDate(item.date)} subtitleExtra={extra} subtitleBelow={compact ? fundMark : undefined}
           meta={compact ? amount : undefined} trailing={compact ? undefined : amount} />;
       })}
@@ -68,7 +76,10 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
 const styles = StyleSheet.create({
   // Only ListRow draws separators; the area's dividers appear only on an edge that hides rows (AppDialog.ScrollArea).
   area: { minHeight: 0 },
-  transactions: { borderRadius: radius.card, overflow: 'hidden' },
+  transactions: { gap: groupGap },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
+  tile: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  summaryText: { flex: 1, minWidth: 0 },
   extra: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1, minWidth: 0 },
   fund: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
   fundBelow: { marginTop: 2 },

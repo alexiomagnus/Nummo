@@ -206,32 +206,44 @@ export function searchAndSort(items: readonly Occurrence[], query: string, sort:
 
 // ---- Dashboard aggregation ----
 
-export const periods = ['month', 'previous-month', 'quarter', 'year'] as const;
+// `previous-month`, `quarter` and `year` (rolling 12 months) are legacy stored values (preferences read them as `month` and
+// `calendar-year`); the picker offers `periodChoices`. The calendar periods
+// (week, month, calendar year) can be stepped back and forth in Analisi (4 December, on request); the rolling ones cannot.
+export const periods = ['week', 'month', 'calendar-year', 'quarter', 'year', 'previous-month'] as const;
 export type Period = (typeof periods)[number];
-export const periodLabels: Record<Period, string> = { month: 'Questo mese', 'previous-month': 'Mese scorso', quarter: 'Ultimi 3 mesi', year: 'Ultimi 12 mesi' };
-export const isDailyPeriod = (period: Period): boolean => period === 'month' || period === 'previous-month';
+export const periodChoices = ['week', 'month', 'calendar-year'] as const satisfies readonly Period[];
+export const periodLabels: Record<Period, string> = { week: 'Settimana', month: 'Mese', 'calendar-year': 'Anno', 'previous-month': 'Mese scorso', quarter: 'Ultimi 3 mesi', year: 'Ultimi 12 mesi' };
+export const isDailyPeriod = (period: Period): boolean => period === 'week' || period === 'month' || period === 'previous-month';
+export const isSteppablePeriod = (period: Period): boolean => period === 'week' || period === 'month' || period === 'calendar-year';
 
 export type Bucket = Readonly<{ key: string; label: string; from: string; to: string }>;
 const monthNames = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const pad = (value: number) => String(value).padStart(2, '0');
 
-// Daily buckets for this/previous month; multi-month windows include the current month.
-export function bucketsFor(period: Period, today: string): Bucket[] {
+// Daily buckets for a week (Monday to Sunday) or a month; monthly ones for a calendar year and for the rolling windows, which end
+// with the current month. `offset` steps the steppable periods back (negative) from the one that holds `today`; the others ignore it.
+export function bucketsFor(period: Period, today: string, offset = 0): Bucket[] {
   let [year, month] = today.split('-').map(Number) as [number, number];
-  if (isDailyPeriod(period)) {
-    if (period === 'previous-month') {
-      const previous = new Date(Date.UTC(year, month - 2, 1));
-      year = previous.getUTCFullYear(); month = previous.getUTCMonth() + 1;
-    }
+  if (period === 'week') {
+    const monday = addDays(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7) + 7 * offset);
+    return Array.from({ length: 7 }, (_, index) => {
+      const date = addDays(monday, index);
+      return { key: date, label: String(Number(date.slice(8))), from: date, to: date };
+    });
+  }
+  if (period === 'month' || period === 'previous-month') {
+    const moved = new Date(Date.UTC(year, month - 1 + (period === 'previous-month' ? -1 : 0) + offset, 1));
+    year = moved.getUTCFullYear(); month = moved.getUTCMonth() + 1;
     const days = new Date(Date.UTC(year, month, 0)).getUTCDate();
     return Array.from({ length: days }, (_, index) => {
       const date = `${year}-${pad(month)}-${pad(index + 1)}`;
       return { key: date, label: String(index + 1), from: date, to: date };
     });
   }
+  const calendar = period === 'calendar-year';
   const count = period === 'quarter' ? 3 : 12;
   return Array.from({ length: count }, (_, index) => {
-    const total = year * 12 + (month - 1) - (count - 1 - index);
+    const total = calendar ? (year + offset) * 12 + index : year * 12 + (month - 1) - (count - 1 - index);
     const y = Math.floor(total / 12);
     const m = total % 12;
     const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
@@ -274,8 +286,8 @@ export function categoryColorSlots(ids: Iterable<string>, weights?: ReadonlyMap<
   return slots;
 }
 
-export function breakdown(items: readonly Occurrence[], categories: readonly Category[], period: Period, today: string): Breakdown {
-  const buckets = bucketsFor(period, today);
+export function breakdown(items: readonly Occurrence[], categories: readonly Category[], period: Period, today: string, offset = 0): Breakdown {
+  const buckets = bucketsFor(period, today, offset);
   const from = buckets[0]!.from;
   const to = buckets[buckets.length - 1]!.to;
   const seriesMap = new Map<string, { key: string; label: string; slot: number | null; values: number[] }>();

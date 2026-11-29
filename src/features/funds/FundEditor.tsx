@@ -19,6 +19,8 @@ import { paletteColor } from '../../theme/chartPalette';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { IconPicker } from '../categories/IconPicker';
+import { glassSurface } from '../../theme/theme';
+import { FundAvatar } from './FundAvatar';
 
 type Props = {
   record?: SyncedFund;
@@ -89,7 +91,8 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
     try { if (await onSave(data)) close(); } finally { setBusy(false); }
   };
 
-  const cardStyle = [styles.pickerCard, { backgroundColor: colors.elevation.level1 }];
+  // The glass cards of the app's groups (4 December, on request: the colour and icon cards matched nothing else).
+  const cardStyle = [styles.pickerCard, glassSurface(colors)];
   const field = (key: keyof Errors) => errors[key] ? <HelperText type="error" accessibilityRole="alert">{t(errors[key]!)}</HelperText> : null;
   return <Portal>
     <Dialog visible onDismiss={() => { if (!busy) close(); }} focusTextEntry={!record}>
@@ -97,6 +100,8 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
       {/* Dividers on the edges that hide content come from AppDialog.ScrollArea, as in every dialog. */}
       <Dialog.ScrollArea style={styles.area}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+          {/* The fund as it will look, once and on its own (4 December, on request): it follows the colour and the icon chosen below. */}
+          <View style={styles.preview}><FundAvatar fund={{ icon, color }} size={72} /></View>
           <View>
             <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome del fondo")} value={name} readOnly={blocked} aria-disabled={blocked}
               accessibilityLabel={t("Nome del fondo, obbligatorio")} error={Boolean(errors.name)}
@@ -104,7 +109,10 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
             {field('name')}
           </View>
           <View style={cardStyle}>
-            <Text variant="labelLarge">{t("Colore")}</Text>
+            <View style={styles.cardHead}>
+              <SvgIcon shape={iconShapes.palette} size={24} color={colors.onSurfaceVariant} />
+              <Text variant="titleMedium" style={styles.cardTitle}>{t("Colore")}</Text>
+            </View>
             <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
               {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
                 <StateLayerPressable key={slot} layerColor={colors.onSurface} radius={radius.pill} disabled={blocked} onPress={() => setColor(slot)}
@@ -116,11 +124,18 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               ))}
             </View>
           </View>
-          <View style={cardStyle}>
-            <Button mode="outlined" disabled={blocked} onPress={() => setChoosingIcon(!choosingIcon)} aria-expanded={choosingIcon} style={styles.start}
-              icon={({ size, color: c }) => <SvgIcon shape={choosingIcon ? iconShapes.chevronUp : iconShapes.chevronDown} size={size} color={c} />}>
-              {icon ? t("Cambia icona") : t("Scegli un'icona")}</Button>
-            {choosingIcon && <IconPicker value={icon} onChange={setIcon} disabled={blocked} />}
+          <View style={[cardStyle, styles.iconCard]}>
+            {/* The whole row opens the picker: the icon as it is now, the title, what it does, the chevron. */}
+            <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={blocked} onPress={() => setChoosingIcon(!choosingIcon)}
+              accessibilityRole="button" aria-expanded={choosingIcon} accessibilityLabel={icon ? t("Cambia icona") : t("Scegli un'icona")} style={styles.iconRow}>
+              <SvgIcon shape={iconShapes.image} size={24} color={colors.onSurfaceVariant} />
+              <View style={styles.iconText}>
+                <Text variant="titleMedium" style={styles.cardTitle}>{t("Icona")}</Text>
+                <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{icon ? t("Cambia icona") : t("Scegli un'icona")}</Text>
+              </View>
+              <SvgIcon shape={choosingIcon ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onSurfaceVariant} />
+            </StateLayerPressable>
+            {choosingIcon && <View style={styles.pickerBody}><IconPicker value={icon} onChange={setIcon} disabled={blocked} /></View>}
           </View>
           <ListGroup>
             <View>
@@ -216,7 +231,14 @@ const styles = StyleSheet.create({
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.xl },
-  pickerCard: { borderRadius: radius.card, padding: spacing.md, gap: spacing.sm },
+  pickerCard: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.md },
+  iconCard: { padding: 0, overflow: 'hidden' },
+  preview: { alignItems: 'center' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  cardTitle: { fontWeight: '600' },
+  iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
+  iconText: { flex: 1, minWidth: 0 },
+  pickerBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
   optionFields: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   swatchTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

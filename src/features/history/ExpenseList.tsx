@@ -10,7 +10,8 @@ import { leadingIcon } from '../../components/FieldIcon';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { Reveal } from '../../components/Reveal';
-import { FiltersButton } from './FiltersButton';
+import { ListGroup } from '../../components/ActionList';
+import { FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
@@ -18,6 +19,7 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthBar } from './MonthBar';
+import { MonthTotalCard } from './MonthTotalCard';
 import { monthRange } from '../../domain/monthSpending';
 import { monthOf, type Month } from '../../domain/funds';
 
@@ -41,6 +43,8 @@ type Props = {
   emptyLabel?: string;
   // Month shown by the «< mese >» bar (kept by the page, shared with Abbonamenti) and today's date: without a search the list is that month's.
   month: Month; onMonth: (month: Month) => void; today: string;
+  // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
+  onResetFund?: () => void;
 };
 
 const shortDateFormat = (locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -56,7 +60,7 @@ const pageSize = 50;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundActive, month, onMonth, today }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundActive, month, onMonth, today, onResetFund }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -95,6 +99,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const monthEntries = useMemo(() => occurrences.filter((item) => filter === ALL || item.category_id === filter).map((item) => ({
     id: item.key, amount_minor: item.amount_minor, description: item.description, category_id: item.category_id, expense_date: item.date,
     recurrence: null, created_at: '' })), [occurrences, filter]);
+  // The month's expenses of the chosen category (and fund), whatever the search says.
+  const monthItems = useMemo(() => occurrences.filter((item) => monthOf(item.date) === month && (filter === ALL || item.category_id === filter)), [occurrences, filter, month]);
+  const monthTotal = useMemo(() => monthItems.reduce((sum, item) => sum + item.amount_minor, 0), [monthItems]);
   const range = useMemo(() => monthRange(monthEntries, today, false), [monthEntries, today]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
   const resultsTotal = useMemo(() => results.reduce((sum, item) => sum + item.amount_minor, 0), [results]);
@@ -119,30 +126,41 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     <MenuSelect panel whole iconOnPhones label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
       onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} style={styles.select} />
   );
+  // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request): icon, title, current choice.
+  const categoryRow = (
+    <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
+      row={{ title: t("Categoria"), icon: iconShapes.tag }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
+  );
+  const sortRow = (
+    <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
+      row={{ title: t("Ordina"), icon: iconShapes.sort }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
+  );
   // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
   const activeFilters = (filter !== ALL ? 1 : 0) + (fundFilter && fundActive ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const phoneFilters = compact && fundFilter !== undefined;
   const filters = phoneFilters ? (
     <>
       <View style={[styles.toolbar, styles.toolbarCompact]}>
-        <View style={styles.searchRow}>
+        <SearchCard><View style={styles.searchRow}>
           {search}
           <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-        </View>
-        {filtersOpen && <Reveal style={styles.filterPanel}>{fundFilter}{categorySelect}{sortSelect}</Reveal>}
+        </View></SearchCard>
+        {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
+          <ResetFiltersButton active={activeFilters} onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }} />
+        </Reveal>}
       </View>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
     </>
   ) : (
     <>
-      <View style={[styles.toolbar, compact && styles.toolbarCompact]}>
+      <SearchCard><View style={[styles.toolbar, compact && styles.toolbarCompact]}>
         {search}
         {/* Secondary filters: they sit side by side under the search on phones, in the same line on wider pages. */}
         <View style={compact ? styles.selectsCompact : styles.selects}>
           {sortSelect}
           {categorySelect}
         </View>
-      </View>
+      </View></SearchCard>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
     </>
   );
@@ -154,6 +172,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     <View style={styles.root}>
       <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
         last={range.last < month ? month : range.last} today={today} />
+      <MonthTotalCard total={monthTotal} count={monthItems.length} />
       {filters}
       {/* Total of every result (all months, not only the loaded page): only while a search or a filter is on, as a quiet line (28 November,
           on request: with the plain list it repeated the monthly totals and led the page with a big figure). */}
@@ -253,7 +272,6 @@ const styles = StyleSheet.create({
   searchCompact: { minWidth: 0 },
   searchGrow: { flex: 1, minWidth: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
-  filterPanel: { gap: spacing.md },
   // Ordina and Categoria stay one group: equal halves of the row, or of what the search leaves.
   selects: { flexGrow: 2, flexBasis: 340, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
   selectsCompact: { flexDirection: 'row', gap: spacing.md },

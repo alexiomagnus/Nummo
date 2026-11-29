@@ -1,7 +1,7 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, ThemeProvider, useTheme } from 'react-native-paper';
-import { glassOf } from '../theme/theme';
+import { glassOf, glassSurface } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
 import { M3Switch } from './M3Switch';
 import { Spinner } from './Spinner';
@@ -127,14 +127,17 @@ export function ListGrid({ children }: { children: ReactNode }) {
   return <View style={styles.grid}>{children}</View>;
 }
 
-// A quiet disclosure line for secondary content (archived lists and funds; 26 November, on request): no box, no icon and no arrow on the right,
-// only a small chevron and the label in the muted colour, so it does not compete with the cards above it.
+// The disclosure row of the archived lists and funds (4 December, on request: the bare chevron and label matched nothing else): a glass card
+// of the app's rows, the archive icon, the title, and the chevron on the right that turns up when it is open. Muted tones, so the archive does not
+// compete with the active cards above it.
 export function QuietToggle({ title, open, onPress }: { title: string; open: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <StateLayerPressable layerColor={colors.onSurface} radius={radius.control} role="button" aria-expanded={open} accessibilityLabel={title} onPress={onPress} style={styles.quiet}>
-      <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={20} color={colors.onSurfaceVariant} />
-      <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant }}>{title}</Text>
+    <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} role="button" aria-expanded={open} accessibilityLabel={title} onPress={onPress}
+      style={[styles.quiet, glassSurface(colors)]}>
+      <SvgIcon shape={iconShapes.archive} size={24} color={colors.onSurfaceVariant} />
+      <Text variant="titleMedium" style={[styles.quietTitle, { color: colors.onSurfaceVariant }]}>{title}</Text>
+      <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={22} color={colors.onSurfaceVariant} />
     </StateLayerPressable>
   );
 }
@@ -143,7 +146,8 @@ export function QuietToggle({ title, open, onPress }: { title: string; open: boo
 const rowSide = 18;
 
 const styles = StyleSheet.create({
-  quiet: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.sm, minHeight: 48, paddingHorizontal: spacing.md },
+  quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
+  quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },
   group: { minWidth: 0, gap: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: rowSide + 3, minHeight: 24 },

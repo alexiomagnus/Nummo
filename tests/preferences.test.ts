@@ -29,18 +29,21 @@ test('dashboard: vecchie preferenze usano ciambella e mese corrente', () => {
 });
 test('dashboard: grafico e periodi sopravvivono al salvataggio e alla rilettura', () => {
   for (const dashboardChart of ['donut', 'blocks', 'bars'] as const) {
-    for (const dashboardPeriod of ['month', 'previous-month', 'quarter', 'year'] as const) {
+    for (const dashboardPeriod of ['week', 'month', 'calendar-year'] as const) {
       const saved = { ...defaultPreferences, language: 'en', dashboardChart, dashboardPeriod };
       assert.deepEqual(parsePreferences(JSON.stringify(saved)), saved);
     }
   }
   // «Ultimi 6 mesi» was removed on 15 November: a saved choice falls back to the default period.
+  assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'previous-month' })).dashboardPeriod, 'month', 'Mese scorso salvato da versioni precedenti');
+  assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'quarter' })).dashboardPeriod, 'month', 'Ultimi 3 mesi tolto dal selettore');
+  assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'year' })).dashboardPeriod, 'calendar-year', 'Ultimi 12 mesi tolto dal selettore');
   assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'half-year' })).dashboardPeriod, defaultPreferences.dashboardPeriod);
 });
 test('dashboard: valori corrotti ripristinati separatamente senza perdere le altre scelte', () => {
-  const invalidChart = parsePreferences('{"dashboardChart":"pie","dashboardPeriod":"year","accent":"amber"}');
+  const invalidChart = parsePreferences('{"dashboardChart":"pie","dashboardPeriod":"calendar-year","accent":"amber"}');
   assert.equal(invalidChart.dashboardChart, 'donut');
-  assert.equal(invalidChart.dashboardPeriod, 'year');
+  assert.equal(invalidChart.dashboardPeriod, 'calendar-year');
   assert.equal(invalidChart.accent, 'amber');
   const invalidPeriod = parsePreferences('{"dashboardChart":"blocks","dashboardPeriod":null}');
   assert.equal(invalidPeriod.dashboardChart, 'blocks');
@@ -49,11 +52,11 @@ test('dashboard: valori corrotti ripristinati separatamente senza perdere le alt
 
 
 test('dashboard: scelte Blocchi già salvate conservate, Barre selezionabile senza cambiare periodo o lingua', () => {
-  const blocks = parsePreferences('{"dashboardChart":"blocks","dashboardPeriod":"quarter","language":"en"}');
+  const blocks = parsePreferences('{"dashboardChart":"blocks","dashboardPeriod":"week","language":"en"}');
   assert.equal(blocks.dashboardChart, 'blocks');
   const bars = parsePreferences(JSON.stringify({ ...blocks, dashboardChart: 'bars' }));
   assert.equal(bars.dashboardChart, 'bars');
-  assert.equal(bars.dashboardPeriod, 'quarter');
+  assert.equal(bars.dashboardPeriod, 'week');
   assert.equal(bars.language, 'en');
 });
 

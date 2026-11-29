@@ -1,11 +1,14 @@
-import { StyleSheet } from 'react-native';
+import { useMemo, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { ThemeProvider, useTheme } from 'react-native-paper';
+import { glassOf, glassSurface } from '../../theme/theme';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
 
-// «Filtri» button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on («Filtri · n») or the panel is
+// «Filtri» button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on («Filtri | n») or the panel is
 // open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
 // so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for «Aggiungi»).
 export function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
@@ -15,8 +18,33 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
     <Button mode={active > 0 || open ? 'contained-tonal' : 'outlined'} style={styles.button} contentStyle={styles.content}
       aria-expanded={open} accessibilityLabel={open ? t("Nascondi i filtri") : t("Mostra i filtri")}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.filter} size={size} color={color} />} onPress={() => { haptic(); onToggle(); }}>
-      {active > 0 ? t("Filtri · {p0}", { p0: active }) : t("Filtri")}
+      {active > 0 ? t("Filtri\u2002|\u2002{p0}", { p0: active }) : t("Filtri")}
     </Button>
+  );
+}
+
+// «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.
+// `flush`: the parent already spaces its children (Analisi), so the button adds no margin of its own.
+export function ResetFiltersButton({ active, onReset, flush = false }: { active: number; onReset: () => void; flush?: boolean }) {
+  const { t } = useI18n();
+  const haptic = useHaptics();
+  if (active === 0) return null;
+  return (
+    <Button mode="contained-tonal" style={flush ? styles.resetFlush : styles.reset} onPress={() => { haptic(); onReset(); }}
+      icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}>{t("Azzera filtri")}</Button>
+  );
+}
+
+// The search and «Filtri» in a glass card (4 December, on request), as the filters of Analisi. The outlined field takes its fill and its label
+// notch from the card's colour, as inside a ListGroup.
+export function SearchCard({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const { colors } = theme;
+  const cardTheme = useMemo(() => ({ ...theme, colors: { ...colors, background: glassOf(colors).glassSolid } }), [theme, colors]);
+  return (
+    <ThemeProvider theme={cardTheme}>
+      <View style={[styles.searchCard, glassSurface(colors)]}>{children}</View>
+    </ThemeProvider>
   );
 }
 
@@ -26,6 +54,11 @@ export const filtersStyles = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
+  // The search field is 56 dp tall with 6 dp of label notch above its outline: the top padding gives those 6 back, so the card's space
+  // is the same on every side of what is drawn.
+  searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
+  reset: { alignSelf: 'stretch', marginTop: spacing.md },
+  resetFlush: { alignSelf: 'stretch' },
   button: { height: layout.fieldBoxHeight, borderRadius: radius.input },
   content: { height: layout.fieldBoxHeight - 2, minHeight: 0, paddingHorizontal: spacing.xs },
 });

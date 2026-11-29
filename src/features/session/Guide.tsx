@@ -4,15 +4,17 @@ import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
+import { glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
 
 // Public introduction, shown on the mode choice and sign-in screens. Static text only: no data access and no
 // dependency on the session. Every statement below describes something the app does today. Wording rule: short,
 // plain sentences an average user understands at once (no technical terms unless they are named in the interface).
 function Section({ title, children }: { title: string; children: ReactNode }) {
+  const { colors } = useTheme();
   return (
-    <View role="region" aria-label={title} style={styles.section}>
-      <Text variant="titleMedium" style={styles.heading} accessibilityRole="header" aria-level={2}>{title}</Text>
+    <View role="region" aria-label={title} style={[styles.section, glassSurface(colors)]}>
+      <Text variant="titleMedium" style={[styles.heading, { color: colors.primary }]} accessibilityRole="header" aria-level={2}>{title}</Text>
       {children}
     </View>
   );
@@ -24,14 +26,17 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
   const { colors } = useTheme();
   const muted = { color: colors.onSurfaceVariant };
   const p = (text: string) => <Text variant="bodyLarge" style={styles.paragraph}>{text}</Text>;
-  // A short bold lead-in followed by its explanation, in one paragraph.
+  // A short bold title with its explanation under it (4 December, on request: one long paragraph per function was hard to scan).
   const item = (lead: string, text: string) => (
-    <Text variant="bodyLarge" style={styles.paragraph}><Text variant="bodyLarge" style={styles.lead}>{t(lead)}</Text>{": "}{t(text)}</Text>
+    <View style={styles.item}>
+      <Text variant="titleSmall" style={styles.lead}>{t(lead)}</Text>
+      <Text variant="bodyMedium" style={[styles.paragraph, muted]}>{t(text)}</Text>
+    </View>
   );
   return (
     <View role="article" aria-label={t("Cos'è Nummo e come funziona")} style={[styles.wrap, fill && styles.fill]}>
       <BackButton onPress={onBack} />
-      <View style={[styles.content, { backgroundColor: colors.elevation.level1, borderColor: colors.outlineVariant }]}>
+      <View style={styles.content}>
         <View style={styles.intro}>
           <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Cos'è Nummo")}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, muted]}>
@@ -48,7 +53,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Abbonamenti e spese fisse", "Imposta pagamenti ricorrenti (settimanali, mensili o annuali), gestendo anche periodi di prova gratuiti e prezzi promozionali. Puoi mettere in pausa, modificare o annullare un abbonamento in qualsiasi momento. Se ti eri dimenticato di farlo, scegli da quale data vale e i pagamenti successivi non vengono più contati. Dallo «Storico dei pagamenti» puoi anche eliminare un singolo pagamento che non andava contato. In Uscite, sotto la ricerca, scorri i mesi con le frecce: in Spese vedi le spese del mese scelto, in Abbonamenti i rinnovi previsti.")}
           {item("Fondi e budget (facoltativi)", "Raggruppa le spese per obiettivo (es. Casa, Vacanze, Università) e imposta tetti di spesa mensili. Nella pagina Fondi vedi quanto hai speso e se sei vicino al limite o l’hai superato, senza mai bloccarti. Da Uscite e Analisi puoi filtrare i pagamenti per fondo.")}
           {item("Blocco con impronta o viso", "Nelle Impostazioni puoi chiedere a Nummo di bloccarsi: quando lo apri, e quando ci torni dopo il tempo che scegli, chiede impronta, viso o il PIN del telefono. Nasconde i tuoi dati sullo schermo a chi prende in mano il dispositivo.")}
-          {item("Analisi e grafici", "Controlla dove vanno i tuoi soldi da 1 a 12 mesi con grafici interattivi (a ciambella, a barre o a blocchi) e andamento giornaliero.")}
+          {item("Analisi e grafici", "Controlla dove vanno i tuoi soldi per settimana, mese o anno con grafici interattivi (a ciambella, a barre o a blocchi) e andamento giornaliero. Scorri i periodi passati con le frecce. I filtri si aprono con «Filtri».")}
           {item("Animazione dello sfondo", "In Impostazioni, sotto Aspetto, puoi scegliere l’animazione e regolare quanto si vede.")}
         </Section>
 
@@ -72,12 +77,14 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: spacing.xl },
   fill: { maxWidth: '100%' },
-  content: { gap: spacing.xl, borderRadius: radius.card, borderWidth: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.xl + spacing.xs },
-  intro: { gap: spacing.sm },
+  content: { gap: spacing.lg },
+  intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },
-  section: { gap: spacing.sm },
+  // The glass card of the app's groups: one for each part of the guide.
+  section: { gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
+  item: { gap: 2 },
   heading: { fontWeight: '700' },
-  paragraph: { lineHeight: 26 },
+  paragraph: { lineHeight: 24 },
   lead: { fontWeight: '700' },
   bottom: { alignSelf: 'stretch' },
 });

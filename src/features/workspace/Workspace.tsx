@@ -320,8 +320,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // Only the change itself is written (see subscription.ts). Confirmed by the server transaction.
   // Fund filter of the Spese page (both views, the renewals card included): presentation only, the setting can turn it off.
   const [fundChoice, setFundChoice] = useState(allFunds);
-  // Month of the «< mese >» bar of Uscite, shared by Spese and Abbonamenti (3 December, on request).
-  const [listMonth, setListMonth] = useState(() => monthOf(today));
+  // Month of the «< mese >» bar of each view of Uscite, kept apart (4 December, on request): Abbonamenti can look a year ahead, Spese cannot,
+  // so a forecast month chosen in one never shows up in the other.
+  const [expenseMonth, setExpenseMonth] = useState(() => monthOf(today));
+  const [subscriptionMonth, setSubscriptionMonth] = useState(() => monthOf(today));
   const phone = useSizeClass() === 'compact';
   const fundFilterShown = fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
@@ -334,7 +336,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // The «Rinnovi del mese» card follows the month of the bar and the page's filters (fund, category).
   const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter), [store.expenses, fundFilter]);
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
-  const renewals = useMemo(() => monthRenewals(renewalEntries, listMonth, today), [renewalEntries, listMonth, today]);
+  const renewals = useMemo(() => monthRenewals(renewalEntries, subscriptionMonth, today), [renewalEntries, subscriptionMonth, today]);
   const renewalsTotal = useMemo(() => renewals.reduce((sum, item) => sum + item.occurrence.amount_minor, 0), [renewals]);
   // `from`: today, or an earlier day chosen in the dialog to correct a pause/cancellation that was forgotten (never before
   // the last change, never in the future). The payments after it stop being counted; the dialog listed them first.
@@ -482,11 +484,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
         {/* Page-wide fund filter: under the two views, over the whole width of the section. */}
         {fundFilterShown && !phone && <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} />}
-        {listView === 'expenses' && <ExpenseList month={listMonth} onMonth={setListMonth} today={today} fundActive={fundFilter !== allFunds}
-          fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
+        {listView === 'expenses' && <ExpenseList onResetFund={() => setFundChoice(allFunds)} month={expenseMonth} onMonth={setExpenseMonth} today={today} fundActive={fundFilter !== allFunds}
+          fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
-          <SubscriptionList monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={listMonth} today={today} />} month={listMonth} onMonth={setListMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList onResetFund={() => setFundChoice(allFunds)} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>

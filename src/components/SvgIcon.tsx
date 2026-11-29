@@ -58,6 +58,8 @@ export const iconShapes = {
   calendar: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/>',
   // Periods of Analisi (user's request, 24 November): today's day marked, the previous month, three and twelve months.
   calendarToday: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/><rect x="8" y="13" width="3.5" height="3.5" rx="1" fill="currentColor" stroke="none"/>',
+  // A whole row of the month marked: the week.
+  calendarWeek: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/><rect x="6.5" y="12.5" width="11" height="3.5" rx="1" fill="currentColor" stroke="none"/>',
   calendarPrevious: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4M15 15H9m2.5-2.5L9 15l2.5 2.5"/>',
   calendarQuarter: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4M8.5 15h.01M12 15h.01M15.5 15h.01" stroke-width="2.6"/>',
   calendarYear: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/><path d="M8.5 13.5h.01M12 13.5h.01M15.5 13.5h.01M8.5 17h.01M12 17h.01M15.5 17h.01" stroke-width="2.4"/>',

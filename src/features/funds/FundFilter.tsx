@@ -12,8 +12,9 @@ import { useI18n } from '../../i18n/I18nProvider';
 // one fund. Archived funds stay in the list because their expenses are still in the archive. Shown only when there is at
 // least one fund; a stored choice for a fund that no longer exists is resolved by the caller (`effectiveFundFilter`).
 // `large` (Spese, where it leads the page) uses the larger text of `MenuSelect`; Analisi passes false to match its other fields.
-export function FundFilter({ funds, value, onChange, style, large = true }: {
-  funds: readonly Fund[]; value: string; onChange: (value: string) => void; style?: StyleProp<ViewStyle>; large?: boolean;
+// `grouped`: a row of the «Filtri» group of the phones (icon, title, current choice, chevron) instead of an outlined field.
+export function FundFilter({ funds, value, onChange, style, large = true, grouped = false }: {
+  funds: readonly Fund[]; value: string; onChange: (value: string) => void; style?: StyleProp<ViewStyle>; large?: boolean; grouped?: boolean;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -25,5 +26,5 @@ export function FundFilter({ funds, value, onChange, style, large = true }: {
       .map((fund) => ({ value: fund.id, label: fund.archived ? t("{p0} (archiviato)", { p0: fund.name }) : fund.name, icon: <FundAvatar fund={fund} size={24} /> })),
   ], [funds, t, colors]);
   if (funds.length === 0) return null;
-  return <MenuSelect label={t("Fondo")} icon={iconShapes.wallet} options={options} value={value} onChange={onChange} style={style} matchFieldWidth large={large} iconOnPhones panel whole />;
+  return <MenuSelect label={t("Fondo")} icon={iconShapes.wallet} options={options} value={value} onChange={onChange} style={style} matchFieldWidth large={large} iconOnPhones panel whole row={grouped ? { title: t("Fondo"), icon: iconShapes.wallet } : undefined} />;
 }

@@ -19,7 +19,7 @@
 
 - In locale, «Cos’è Nummo» ha un contorno e la shell rivaluta la tastiera al ritorno in primo piano. Typecheck, 634 test e build demo riusciti. Da verificare il rientro nella WebView su telefono.
 
-- Uscite: barra `< mese >` in Spese e Abbonamenti. Spese mostra il mese scelto, o tutti con una ricerca. Fondi tiene solo la barra. Da vedere sul telefono.
+- Uscite: barra `< mese >` per vista (mesi indipendenti). Spese mostra il mese scelto, o tutti con una ricerca. Abbonamenti ha la card «Rinnovi del mese». Analisi: periodi Settimana, Mese, Anno con frecce, filtri chiusi di default. Fondi: «Aggiungi» e «Trasferisci» a piena altezza. `npm run check` con 637 test. Da vedere sul telefono.
 
 ## Verifiche aperte
 

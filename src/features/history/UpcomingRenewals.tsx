@@ -51,11 +51,7 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
         </View>
         <View style={styles.text}>
           <Text variant="titleMedium" style={[tone, styles.strong]}>{title}</Text>
-          <View style={styles.figures}>
-            <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
-            <View aria-hidden style={[styles.figureDivider, { backgroundColor: colors.onPrimaryContainer }]} />
-            <Text variant="bodyLarge" style={tone}>{count}</Text>
-          </View>
+          <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
         </View>
         <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onPrimaryContainer} />
       </StateLayerPressable>
@@ -122,9 +118,6 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   amount: { fontVariant: ['tabular-nums'] },
   strong: { fontWeight: '600' },
-  // Same separator as the «Totale» card of Spese.
-  figures: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.md },
-  figureDivider: { width: 1, height: 20, alignSelf: 'center', opacity: 0.4 },
   hero: { alignItems: 'center', gap: spacing.sm, borderRadius: radius.group, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, marginBottom: spacing.md },
   // The card's tile, larger.
   heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },

@@ -208,3 +208,18 @@ test('mese di Abbonamenti: pagamenti scaduti e rinnovi previsti del mese scelto,
   assert.deepEqual(dates('2026-12'), ['Musica 2026-12-10 999', 'Cloud 2026-12-20 500']);
   assert.deepEqual(dates('2026-08'), []);
 });
+
+test('periodi di Analisi: settimana da lunedì, mese e anno di calendario, con passi indietro', () => {
+  const week = bucketsFor('week', '2026-11-29');
+  assert.deepEqual([week[0]!.from, week[6]!.to], ['2026-11-23', '2026-11-29']);
+  const before = bucketsFor('week', '2026-11-29', -1);
+  assert.deepEqual([before[0]!.from, before[6]!.to], ['2026-11-16', '2026-11-22']);
+  assert.deepEqual(bucketsFor('week', '2026-11-02').map((b) => b.from)[0], '2026-11-02');
+  const crossing = bucketsFor('week', '2026-01-02');
+  assert.deepEqual([crossing[0]!.from, crossing[6]!.to], ['2025-12-29', '2026-01-04']);
+  assert.equal(bucketsFor('month', '2026-03-10', -1).length, 28);
+  assert.equal(bucketsFor('month', '2026-01-10', -1)[0]!.from, '2025-12-01');
+  const calendar = bucketsFor('calendar-year', '2026-11-29', -1);
+  assert.deepEqual([calendar[0]!.from, calendar[11]!.to], ['2025-01-01', '2025-12-31']);
+  assert.deepEqual(bucketsFor('quarter', '2026-02-15', -3).map((b) => b.key), ['2025-12', '2026-01', '2026-02'], 'le finestre mobili ignorano il passo');
+});
