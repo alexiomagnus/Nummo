@@ -1,15 +1,15 @@
 import { otherCategoriesKey, uncategorizedKey, type Breakdown, type Series } from '../../domain/history.ts';
 import { treemap, type Rect } from './treemap.ts';
 
-// A visual budget, never an archive/category limit. All three charts share this projection.
-const visibleSeries = 8;
+// Donut and blocks group categories to keep their charts readable.
+export const categoryChartEntryLimit = 12;
 export function categoryPresentation(source: Breakdown): { data: Breakdown; others: Series[] } {
   const ranked = source.series.filter((series) => series.total > 0)
     .sort((a, b) => b.total - a.total || a.key.localeCompare(b.key));
-  if (ranked.length <= visibleSeries) return { data: { ...source, series: ranked }, others: [] };
+  if (ranked.length <= categoryChartEntryLimit) return { data: { ...source, series: ranked }, others: [] };
   const uncategorized = ranked.find((series) => series.key === uncategorizedKey);
   const named = ranked.filter((series) => series.key !== uncategorizedKey);
-  const keep = visibleSeries - 1 - (uncategorized ? 1 : 0);
+  const keep = categoryChartEntryLimit - 1 - (uncategorized ? 1 : 0);
   const others = named.slice(keep);
   const group: Series = {
     key: otherCategoriesKey, label: 'Altre categorie', slot: null,

@@ -7,6 +7,8 @@
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (658 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
+Locale: 12 voci in Ciambella e Blocchi, nota in Categorie (IT/EN).
+
 ## Pubblicato il 30 novembre
 
 - Salto nascosto da 1024 px. Spese, Abbonamenti, rinnovi e dettaglio lista: salto dopo la decima riga. Analisi: salto con «Altre» aperto in Ciambella o Blocchi. Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Chromium a 390 px IT/EN: soglia in Spese, Abbonamenti e Liste, duplicati in aggiunta e modifica. Scheda Blocchi stabile a 320, 390 e 1280 px.

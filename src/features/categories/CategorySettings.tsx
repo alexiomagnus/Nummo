@@ -16,6 +16,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { IconPicker } from './IconPicker';
 import { CategoryEditor } from './CategoryEditor';
+import { categoryChartEntryLimit } from '../dashboard/categoryPresentation';
 
 type Props = {
   categories: readonly Category[];
@@ -101,6 +102,14 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   return (
       <View style={styles.root}>
         {createForm}
+        <View style={[styles.chartNote, { backgroundColor: theme.colors.secondaryContainer }]}>
+          <View aria-hidden style={styles.chartNoteIcon}>
+            <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
+          </View>
+          <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
+            {t("In Analisi, Ciambella e Blocchi mostrano fino a {p0} voci. Le categorie con meno spesa possono confluire in «Altre categorie».", { p0: categoryChartEntryLimit })}
+          </Text>
+        </View>
         {categories.length > 8 && (
           <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
             left={leadingIcon(iconShapes.search)}
@@ -150,6 +159,9 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  chartNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
+  chartNoteIcon: { flexShrink: 0 },
+  chartNoteText: { flex: 1, minWidth: 0 },
   createPanel: { gap: spacing.md },
   createRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.md },
   // Phones: the name and «Icona» on one row (the name takes what is left), «Aggiungi» below at full width.
