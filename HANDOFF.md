@@ -2,17 +2,18 @@
 
 ## Stato al 29 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): bundle del commit `0220a1f` (verificato byte per byte sul sito). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): bundle del commit `e3a9007` (verificato byte per byte sul sito, header CSP presente, nessuna violazione in Chromium). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a` (uguale a quello della release Latest), tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
+- **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (657 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-## Da pubblicare (audit del repository pubblico, 29 novembre)
+## Pubblicato il 29 novembre (`89498c7`, `e3a9007`)
 
-- Licenza AGPL-3.0-only (`LICENSE`), `public/fonts/OFL.txt` per Google Sans, `SECURITY.md`, README con sintesi inglese e mappa. Info: riga «Codice sorgente» e iniziale al posto della foto (fotogramma di un film, rimosso). Verificato in Chromium a 320 e 1280 px (IT/EN).
-- Hosting: CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action` (header non provato su Hosting). Push: limite facoltativo per IP (`RATE_LIMITER`), da aggiungere a `wrangler.toml` e ridistribuire.
-- Da fare su GitHub: attivare «Private vulnerability reporting» (oggi spento). La vecchia foto resta nella cronologia Git.
+- Licenza AGPL-3.0-only, `public/fonts/OFL.txt` (Google Sans è OFL), `SECURITY.md`, README solo in inglese. CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action`.
+- Termini di utilizzo e Informativa sulla privacy (IT/EN) da pagina iniziale (`#termini`, `#privacy`) e da Info; riga «Codice sorgente». Foto del profilo ripristinata su richiesta (è un fotogramma di un film: l'utente la sostituirà). Verificati in Chromium a 320 e 1280 px (IT/EN); accesso Google sul sito non riprovato.
+- Da fare su GitHub (utente): attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa.
 
-## Pubblicato su Hosting (fino a `0220a1f`)
+## Pubblicato in precedenza (fino a `0220a1f`)
 
 - Ricerca nascosta senza voci, riepilogo Abbonamenti solo con rinnovi, dettaglio fondo compatto, «Mostra altre spese» a tutta larghezza, focus in Nuova lista e Modifica esercente, grafici stabili al resize.
 - Salto fluttuante (da `aed9881`, esteso con `1866f87`) in Uscite, liste, rinnovi, Lista scontrini, Esercenti e Analisi; disattivabile da Impostazioni → Funzionalità. «Template» anche con elenco vuoto. Prove Chromium a 320, 390 e 1280 px (IT/EN).
