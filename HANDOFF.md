@@ -2,7 +2,7 @@
 
 ## Stato al 29 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): pubblicato il bundle del commit `d9d2e39` (`index-cf242ca0…`), verificato byte per byte sul sito dopo il deploy. Le Rules attive restano quelle pubblicate con `883dfba`.
+- **Hosting** (`nummo-6b6e2`): serve il bundle del commit `2a7c977` (`index-b747427c…`), verificato sul sito dopo il deploy. Include le righe riviste di «Tutte le operazioni» in Fondi (nomi su una riga, nota sotto la data, importo sopra il cestino), da vedere sul telefono. Le Rules attive restano quelle pubblicate con `883dfba`.
 - **Android**: ultima release attestata `android-v0.3.23` (versionCode 26, checksum SHA-256, certificato uguale a 0.3.22). Il checkout contiene 0.3.24 (versionCode 27), tag locale `android-v0.3.24` su `78159de`. Pubblicazione su GitHub da confermare. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Verifiche locali**: typecheck e 637 test riusciti. Le 25 prove delle Rules sugli emulatori demo risalgono a `883dfba`. Prove IME, tastiera e transizioni in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo). Guida verificata in Chromium a 320, 390 e 1280 px, IT/EN, tema chiaro e scuro.
 - **Funzioni recenti**: Uscite con barra `< mese >` per vista. Spese mostra «Speso nel mese» e le spese del mese scelto. La ricerca per nome attraversa tutti i mesi. Abbonamenti mostra la scheda del mese anche a zero. Le impostazioni locali consentono fondi preferiti distinti per Nuova spesa e Nuova lista. Analisi ha periodi Settimana, Mese, Anno e filtri chiusi. Fondi apre «Aggiungi» e «Trasferisci» a piena altezza. Liste registra la spesa dalla pagina della lista, con fondo opzionale accettato dalle due copie delle Rules.
