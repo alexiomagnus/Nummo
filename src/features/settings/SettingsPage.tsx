@@ -244,6 +244,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
+        <RowDivider />
+        <ToggleRow icon={iconShapes.chevronDown} title={t("Pulsante di scorrimento")} subtitle={t("Nelle liste lunghe, mostra il pulsante per andare alla fine o tornare all’inizio.")}
+          value={preferences.listJumpEnabled} onChange={(listJumpEnabled) => onChange({ listJumpEnabled })} />
         {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
           value={preferences.drawerToggle} onChange={(drawerToggle) => onChange({ drawerToggle })} /></>}

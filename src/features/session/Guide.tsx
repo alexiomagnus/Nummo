@@ -54,6 +54,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Fondi e budget (facoltativi)", "Raggruppa le spese per obiettivo (es. Casa, Vacanze, Università) e imposta tetti di spesa mensili. Nella pagina Fondi vedi quanto hai speso e se sei vicino al limite o l’hai superato, senza mai bloccarti. Apri un fondo per vedere i mesi passati e le previsioni con le frecce. Da Uscite e Analisi puoi filtrare i pagamenti per fondo.")}
           {item("Blocco con impronta o viso", "Nelle Impostazioni puoi chiedere a Nummo di bloccarsi: quando lo apri, e quando ci torni dopo il tempo che scegli, chiede impronta, viso o il PIN del telefono. Nasconde i tuoi dati sullo schermo a chi prende in mano il dispositivo.")}
           {item("Analisi e grafici", "Controlla dove vanno i tuoi soldi per settimana, mese o anno con grafici interattivi (a ciambella, a barre o a blocchi, da scegliere con le icone accanto al totale) e andamento giornaliero. Scorri i periodi passati con le frecce. I filtri si aprono con «Filtri».")}
+          {item("Pulsante di scorrimento", "Nelle liste lunghe, scorri per vedere «Vai alla fine» o «Torna all'inizio». In Impostazioni → Funzionalità puoi disattivare il pulsante.")}
           {item("Pagina iniziale", "In Impostazioni, sotto Funzionalità, scegli la pagina che si apre all’avvio. Di default è Nuova spesa.")}
           {item("Animazione dello sfondo", "In Impostazioni, sotto Aspetto, puoi scegliere l’animazione e regolare quanto si vede.")}
         </Section>

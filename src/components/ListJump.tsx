@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type RefObject } from 'react';
+import { createContext, useContext, useLayoutEffect, useState, type RefObject } from 'react';
 import { StyleSheet, View, type DimensionValue, type ScrollViewInstance, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useI18n } from '../i18n/I18nProvider';
@@ -11,6 +11,8 @@ const buttonHeight = 48;
 const clearanceProperty = '--nummo-list-jump-clearance';
 const clearance = buttonHeight + spacing.md;
 const edgeTolerance = 2;
+const ListJumpContext = createContext(true);
+export const ListJumpProvider = ListJumpContext.Provider;
 
 type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
@@ -20,10 +22,15 @@ type Props = {
 
 // End space keeps the last row reachable above the floating action. It exists only on long lists.
 export function ListJumpClearance({ gap = 0 }: { gap?: number }) {
-  return <View aria-hidden pointerEvents="none" style={[styles.clearance, { marginTop: -gap }]} />;
+  const enabled = useContext(ListJumpContext);
+  return enabled ? <View aria-hidden pointerEvents="none" style={[styles.clearance, { marginTop: -gap }]} /> : null;
 }
 
-export function ListJump({ scroller, bottom, right = spacing.md }: Props) {
+export function ListJump(props: Props) {
+  return useContext(ListJumpContext) ? <FloatingListJump {...props} /> : null;
+}
+
+function FloatingListJump({ scroller, bottom, right = spacing.md }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -36,7 +43,6 @@ export function ListJump({ scroller, bottom, right = spacing.md }: Props) {
     if (!(content instanceof HTMLElement)) return;
 
     let long = false;
-    let hasScrolled = false;
     let previous = node.scrollTop;
     const measure = () => {
       const naturalHeight = node.scrollHeight - (long ? clearance : 0);
@@ -46,19 +52,15 @@ export function ListJump({ scroller, bottom, right = spacing.md }: Props) {
       if (long) node.style.setProperty(clearanceProperty, `${clearance}px`);
       else {
         node.style.removeProperty(clearanceProperty);
-        hasScrolled = false;
         setDirection(null);
       }
     };
     const onScroll = () => {
       const offset = Math.max(0, node.scrollTop);
       if (long && offset !== previous) {
-        if (offset > edgeTolerance) hasScrolled = true;
-        if (hasScrolled) {
-          if (offset <= edgeTolerance) setDirection('down');
-          else if (node.scrollHeight - node.clientHeight - offset <= edgeTolerance || offset < previous) setDirection('up');
-          else setDirection('down');
-        }
+        if (offset <= edgeTolerance) setDirection(null);
+        else if (node.scrollHeight - node.clientHeight - offset <= edgeTolerance || offset < previous) setDirection('up');
+        else setDirection('down');
       }
       previous = offset;
     };

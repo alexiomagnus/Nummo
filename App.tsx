@@ -55,6 +55,7 @@ import { accentSwatchColor, createTheme } from './src/theme/theme';
 import { fadeTransition } from './src/theme/motion';
 import { motion, spacing } from './src/theme/tokens';
 import { useReducedMotion } from './src/theme/useSizeClass';
+import { ListJumpProvider } from './src/components/ListJump';
 import { I18nProvider, useI18n } from './src/i18n/I18nProvider';
 
 const demo = backendMode === 'emulator';
@@ -94,6 +95,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
+        <ListJumpProvider value={preferences.listJumpEnabled}>
         <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
@@ -106,6 +108,7 @@ export default function App() {
           </PaperProvider>
         </SafeAreaProvider>
         </OrbsProvider>
+        </ListJumpProvider>
         </HapticsProvider>
       </IconStyleProvider>
     </I18nProvider>
