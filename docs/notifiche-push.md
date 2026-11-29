@@ -87,6 +87,13 @@ Il codice usa solo API web standard: può girare anche su un proprio server Node
 o su Deno. Firebase Cloud Functions è stato scartato: richiede il piano Blaze con fatturazione, e legherebbe la
 modalità Standard a Firebase.
 
+**Abusi.** Il servizio non ha account (anche Standard registra i dispositivi) e l'indirizzo è nel bundle pubblico. Il
+controllo dell'`Origin` ferma solo i browser: uno script può falsificarlo e consumare la quota gratuita. Per questo
+`wrangler.toml.example` attiva il limite di Cloudflare (`[[ratelimits]]`, binding `RATE_LIMITER`): al massimo 20
+scritture al minuto per indirizzo IP, poi risposta 429. Il contatore resta in Cloudflare e non finisce in D1. Togliere il
+blocco disattiva il limite; il servizio locale non lo usa. Un tetto al numero di dispositivi è stato scartato: chi lo
+riempie bloccherebbe le notifiche del proprietario fino alla pulizia dopo 120 giorni.
+
 ## Configurazione (manuale, richiede il tuo account)
 
 Crea risorse cloud e va fatta da te. Stato al 14 novembre 2026: database D1 creato con lo schema applicato in remoto

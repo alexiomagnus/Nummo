@@ -4,22 +4,19 @@
 
 - **Hosting** (`nummo-6b6e2`): bundle del commit `0220a1f` (verificato byte per byte sul sito). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a` (uguale a quello della release Latest), tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
-- **Verifiche locali**: `npm run check` riuscito (typecheck, 656 test e build demo). Esito Rules registrato il 29 novembre: 25 sottoprove riuscite dopo aver fermato `npm run dev` (26 test contando il test contenitore). Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
-- **Correzioni pubblicate**: ciambella e blocchi seguono la larghezza. Focus automatico in Nuova lista e Modifica esercente. In Chromium, grafici stabili al resize e con filtri aperti, focus dopo un tocco (IT/EN).
+- **Verifiche locali**: `npm run check` riuscito (657 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-- **Pubblicato su Hosting**: ricerca nascosta in Spese quando non ci sono voci da cercare. In Abbonamenti il riepilogo del mese compare solo se contiene rinnovi o pagamenti. Il dettaglio fondo su telefono ha un riepilogo più compatto e azioni fisse in basso. Demo Chromium verificata a 320 px (IT), 390 e 1280 px (EN).
+## Da pubblicare (audit del repository pubblico, 29 novembre)
 
-- In Nuova spesa, «Template» compare anche con l’elenco vuoto quando la funzione è attiva.
+- Licenza AGPL-3.0-only (`LICENSE`), `public/fonts/OFL.txt` per Google Sans, `SECURITY.md`, README con sintesi inglese e mappa. Info: riga «Codice sorgente» e iniziale al posto della foto (fotogramma di un film, rimosso). Verificato in Chromium a 320 e 1280 px (IT/EN).
+- Hosting: CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action` (header non provato su Hosting). Push: limite facoltativo per IP (`RATE_LIMITER`), da aggiungere a `wrangler.toml` e ridistribuire.
+- Da fare su GitHub: attivare «Private vulnerability reporting» (oggi spento). La vecchia foto resta nella cronologia Git.
 
-- **Pubblicato su Hosting**: «Mostra altre spese» occupa la stessa larghezza delle card in Uscite.
+## Pubblicato su Hosting (fino a `0220a1f`)
 
-- **Pubblicato su Hosting**: salto fluttuante con comparsa morbida nei pannelli con liste lunghe, anche in Uscite, nel dettaglio lista della spesa, in Analisi e nei rinnovi del mese. Il pulsante si nasconde in cima e si disattiva da Impostazioni → Funzionalità. Verificato in Chromium a 320 px (IT), 390 e 1280 px (EN).
-
-## Pubblicato con `1866f87`
-
-- Salto in Lista scontrini, Esercenti e Analisi con ciambella e blocchi, modifica esercente a tutta altezza, selettori dei movimenti con nomi dei fondi, sezione Liste con scelta disabilitata a pagina spenta. Vibrazione tolta da Spese/Abbonamenti, schede Barre e «Prodotti non acquistati». Salto, editor, selettori Fondi e impostazioni Liste provati in Chromium a 320 px (IT) e 390 px (EN).
-
-- Prestazioni con molti dati: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB, fondi ed esercenti più rapidi. Uscite resta 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
+- Ricerca nascosta senza voci, riepilogo Abbonamenti solo con rinnovi, dettaglio fondo compatto, «Mostra altre spese» a tutta larghezza, focus in Nuova lista e Modifica esercente, grafici stabili al resize.
+- Salto fluttuante (da `aed9881`, esteso con `1866f87`) in Uscite, liste, rinnovi, Lista scontrini, Esercenti e Analisi; disattivabile da Impostazioni → Funzionalità. «Template» anche con elenco vuoto. Prove Chromium a 320, 390 e 1280 px (IT/EN).
+- Prestazioni: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB; Uscite 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
 
 ## Da vedere sul telefono (APK 0.3.29, IT/EN)
 

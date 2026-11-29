@@ -13,6 +13,10 @@ export type ServiceConfig = Readonly<{
   // Push services accepted as endpoints (host suffixes): nothing else is ever contacted.
   pushHosts?: readonly string[];
   fetcher?: typeof fetch;
+  // Optional limit on writes per client (the Worker passes Cloudflare's rate limiting binding, keyed by IP). The service
+  // has no accounts (Standard mode registers too) and the Origin check stops only browsers: this bounds what a script
+  // can store or send. Absent = no limit (local service, tests).
+  allowWrite?: (request: Request) => Promise<boolean>;
 }>;
 
 // Chrome/Edge on Android and desktop (FCM: fcm.googleapis.com, jmt17.google.com, legacy android.googleapis.com),
@@ -117,6 +121,7 @@ export async function handleRequest(request: Request, sql: Sql, config: ServiceC
   if (request.method === 'GET' && path === '/v1/health') return json(200, { ok: true, publicKey: config.vapid.publicKey }, cors);
   // Only the app's own pages may register a device (the browser enforces the Origin header).
   if (!allowed) return json(403, { error: 'origin' }, cors);
+  if (config.allowWrite && !(await config.allowWrite(request))) return json(429, { error: 'rate' }, cors);
   const text = await request.text();
   if (text.length > maxBody) return json(413, { error: 'size' }, cors);
   let body: unknown;

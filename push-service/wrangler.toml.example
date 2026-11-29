@@ -12,6 +12,13 @@ binding = "DB"
 database_name = "nummo-push"
 database_id = "REPLACE_WITH_THE_ID_PRINTED_BY_wrangler_d1_create"
 
+# Optional, recommended: at most 20 writes per minute from one IP address (registration, test, snooze). The app sends
+# a few per day; a script that forges the Origin header is slowed down. Remove the block to disable it.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1001"
+simple = { limit = 20, period = 60 }
+
 [vars]
 VAPID_PUBLIC_KEY = "REPLACE_WITH_THE_PUBLIC_KEY"
 VAPID_SUBJECT = "https://REPLACE.web.app"          # the site's address (or mailto:...): contact for the push services

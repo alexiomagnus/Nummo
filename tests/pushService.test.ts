@@ -149,3 +149,18 @@ test('push: promemoria dei rinnovi — solo la data, una consegna per data, la s
   await call('PUT', '/v1/subscription', { subscription, jobs: [renewal(t0 + 3 * day, '2026-11-20')] }, t0 + day + 3);
   assert.deepEqual((await jobs()).map((job) => job.key), ['renewal:2026-11-20']);
 });
+
+test('push: limite facoltativo di scritture per client (binding del Worker); salute e preflight esclusi', async () => {
+  const { config, subscription, sql } = await setup();
+  let calls = 0;
+  const limited = { ...config, allowWrite: async (request: Request) => { assert.equal(request.headers.get('CF-Connecting-IP'), '203.0.113.7'); return ++calls <= 1; } };
+  const call = (method: string, path: string, body?: unknown) => handleRequest(new Request(`https://push.example${path}`, {
+    method, headers: { Origin: origin, 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.7' }, body: body === undefined ? undefined : JSON.stringify(body) }), sql, limited, t0);
+  assert.equal((await call('PUT', '/v1/subscription', { subscription, jobs: [] })).status, 200);
+  const refused = await call('PUT', '/v1/subscription', { subscription, jobs: [] });
+  assert.equal(refused.status, 429);
+  assert.equal(refused.headers.get('Access-Control-Allow-Origin'), origin);
+  assert.equal((await call('GET', '/v1/health')).status, 200);
+  assert.equal((await call('OPTIONS', '/v1/subscription')).status, 204);
+  assert.equal(calls, 2);
+});

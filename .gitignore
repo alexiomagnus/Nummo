@@ -34,3 +34,6 @@ push-service/.dev.vars
 .wrangler
 .dev.vars*
 !.dev.vars.example
+
+# Fixture di volume (circa 4,6 MB, fuori da Git per scelta: vedi docs/testing/README.md)
+docs/testing/nummo-collaudo-volume-v12.json

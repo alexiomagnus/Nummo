@@ -24,12 +24,14 @@ import { Spinner } from '../../components/Spinner';
 // The creator's profile and the repository of the app (user's request, 26 November).
 export const creatorName = 'alexiomagnus';
 export const creatorUrl = `https://github.com/${creatorName}`;
-const repositoryUrl = `${creatorUrl}/Nummo`;
+// «Codice sorgente»: the offer of the source required by the AGPL-3.0 (section 13) to whoever uses the site.
+export const repositoryUrl = `${creatorUrl}/Nummo`;
 // «Contribuisci»: GitHub's page to open a pull request; «Segnala problema»: a new issue.
 export const contributeUrl = `${repositoryUrl}/compare`;
 export const reportIssueUrl = `${repositoryUrl}/issues/new`;
-// The creator's GitHub picture, copied into the site (public/images, 192×192): no request to GitHub to show it.
-const creatorPicture = '/images/creator.jpg';
+// The creator's mark: the initial of the name, drawn by the app. No picture file (the earlier one was a frame from a film,
+// not redistributable under the repository's licence) and no request to GitHub.
+const creatorInitial = creatorName.charAt(0).toUpperCase();
 
 // RN Web draws a View with `href` as <a>: a real link in a new tab (middle click, long press; in the Android app every link
 // outside the site opens outside).
@@ -64,6 +66,9 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
         <Creator />
       </Group>
       <Group icon={iconShapes.pullRequest} label={t("Sviluppo")}>
+        <Row icon={iconShapes.code} color={colors.primary} title={t("Codice sorgente")}
+          subtitle={t("Nummo è software libero (AGPL-3.0): il codice è su GitHub")}
+          label={t("Codice sorgente di Nummo su GitHub, si apre in una nuova scheda")} href={repositoryUrl} />
         <Row icon={iconShapes.pullRequest} color={colors.secondary} title={t("Contribuisci")}
           subtitle={t("Proponi una modifica con una pull request su GitHub")}
           label={t("Contribuisci con una pull request su GitHub, si apre in una nuova scheda")} href={contributeUrl} />
@@ -214,9 +219,8 @@ function Creator() {
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="link" {...linkProps(creatorUrl)}
       accessibilityLabel={t("Profilo GitHub di {p0}, creatore di Nummo, si apre in una nuova scheda", { p0: creatorName })} style={styles.creator}>
-      <View style={[styles.picture, { backgroundColor: colors.secondaryContainer, borderColor: colors.primary }]}>
-        <img src={creatorPicture} alt="" aria-hidden draggable={false} width={64} height={64}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }} />
+      <View aria-hidden style={[styles.picture, { backgroundColor: colors.secondaryContainer, borderColor: colors.primary }]}>
+        <Text variant="headlineMedium" style={[styles.strong, { color: colors.onSecondaryContainer }]}>{creatorInitial}</Text>
       </View>
       <View style={styles.text}>
         <Text variant="titleLarge" numberOfLines={1} style={styles.strong}>{creatorName}</Text>
@@ -245,7 +249,7 @@ const styles = StyleSheet.create({
   icon: { width: 28, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
   creator: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
-  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, padding: 2, overflow: 'hidden' },
+  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   strong: { fontWeight: '700' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', borderRadius: radius.pill,
     paddingHorizontal: spacing.md, paddingVertical: 4, marginTop: spacing.xs },

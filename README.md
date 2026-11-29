@@ -3,6 +3,12 @@
 Gestionale personale di spese per il web. Registri le spese, le organizzi per categoria,
 gestisci abbonamenti e ricorrenze e guardi l'andamento nella pagina Analisi.
 
+> **English.** Nummo is a personal expense tracker for the web (Expo / React Native Web, TypeScript), with an Android
+> app that wraps the published site. **Standard** mode keeps data in the browser (IndexedDB, no account); **Advanced**
+> mode stores it in *your own* Firebase project (Google sign-in, Firestore Rules that admit only the owner's UID). The
+> interface is available in Italian and English; the documentation is in Italian. Setup: [Installazione](#installazione)
+> (steps 1–5). Licence: [AGPL-3.0](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
+
 ## Due modalità: Standard e Avanzata
 
 Alla prima apertura Nummo chiede dove salvare i dati. La scelta resta in questo browser e si cambia da
@@ -176,8 +182,7 @@ Esempio: `https://<il tuo sito>/#nuova?importo=4,20&descrizione=Colazione&eserce
   quelli dell'app sono archivi separati.
 
 Stato: progetto personale con rilasci Hosting documentati in [HANDOFF.md](HANDOFF.md).
-Le verifiche automatiche e in Chromium emulato sono distinte dai collaudi su dispositivi reali, ancora da completare. Non è presente una licenza:
-senza di essa il codice non è formalmente riutilizzabile.
+Le verifiche automatiche e in Chromium emulato sono distinte dai collaudi su dispositivi reali, ancora da completare.
 
 ## Requisiti
 
@@ -399,6 +404,27 @@ versione precedente: Android e l'app la rifiutano.
 | `build:cloud`: «EXPO_PUBLIC_GOOGLE_CLIENT_ID non è ammessa» | Il backup su Google Drive è stato rimosso: togli la variabile da `.env.production.local` o dalla shell |
 | «Dati non disponibili su questo dispositivo» | IndexedDB è bloccato (navigazione privata, dati dei siti disattivati): cambia impostazione o browser |
 | La CLI Firebase non trova il progetto | Il repository non ha un progetto predefinito: aggiungi sempre `--project ID_PROGETTO` |
+
+## Struttura del repository
+
+| Percorso | Contenuto |
+| --- | --- |
+| `App.tsx`, `src/` | App web: `domain/` regole pure, `services/` archivi e integrazioni, `features/` pagine, `components/` e `theme/` controlli condivisi, `i18n/` testi inglesi |
+| `tests/` | Test Node (`npm test`), emulatore (`tests/emulator/`) e runner hybrid |
+| `firestore.rules`, `firebase.json`, `emulator-seed/` | Regole, Hosting ed emulatori (`public/firestore.rules` è la copia servita) |
+| `android/` | App Android (WebView del sito pubblicato) |
+| `push-service/` | Servizio facoltativo delle notifiche Web Push (Cloudflare Workers o Node locale) |
+| `scripts/` | Build, controlli di ambiente, misure e generatori di dati di prova |
+| `docs/` | Guide tematiche; `docs/testing/` backup di prova fittizi; `docs/design/` studi del logo |
+| `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` | Istruzioni e stato operativo per gli assistenti di sviluppo |
+| `recap.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Archivio storico: decisioni e prove delle fasi passate, non necessario per usare o modificare l'app |
+
+## Licenza
+
+Nummo è distribuito con la [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). Chi pubblica una
+versione modificata, anche solo come sito, deve offrire agli utenti il codice sorgente di quella versione (nell'app,
+Info → «Codice sorgente» rimanda a questo repository). Il carattere Google Sans in `public/fonts/` è di Google e segue la
+[SIL Open Font License 1.1](public/fonts/OFL.txt).
 
 ## Documentazione
 
