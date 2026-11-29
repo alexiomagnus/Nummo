@@ -112,8 +112,6 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
       actions.animate({ opacity: [0, 1] }, { ...fade, delay: 120 }));
     return () => moves.forEach((move) => move.cancel());
   }, [item.fund.archived, reduced]);
-  // The actions share one row in equal parts, from medium (24 November) and on phones too (27 November, on request: two stacked pills
-  // pushed «Archivia» under the bottom edge on a 411×914 screen, now that the page also draws under the status bar).
   const wide = useSizeClass() !== 'compact';
   const { fund } = item;
   const forecast = item.kind === 'future';
@@ -137,10 +135,14 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const net = received - (spentNow + item.transfersOut);
   return <>
     <View style={[styles.hero, !wide && styles.heroPhone]}>
-      <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 72 : 56} /></View>
-      <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{fund.name}</Text>
-      <Text variant="displaySmall" style={[styles.amount, styles.center]}>{formatAmount(spentNow)}</Text>
-      <Text variant="bodyMedium" style={[muted, styles.center]}>{forecast ? t("previsti") : t("speso nel mese")}</Text>
+      <View style={[styles.summary, !wide && styles.summaryPhone]}>
+        <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 72 : 48} /></View>
+        <View style={[styles.summaryText, !wide && styles.summaryTextPhone]}>
+          <Text variant={wide ? "headlineSmall" : "titleLarge"} accessibilityRole="header" aria-level={1}>{fund.name}</Text>
+          <Text variant={wide ? "displaySmall" : "headlineSmall"} style={styles.amount}>{formatAmount(spentNow)}</Text>
+          <Text variant="bodyMedium" style={muted}>{forecast ? t("previsti") : t("speso nel mese")}</Text>
+        </View>
+      </View>
       {/* Month arrows (moved here from the page, user's request): past months and forecasts of this fund. «Oggi» comes back. */}
       <View style={styles.monthBar}>
         <IconButton size={20} disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => onMonthChange(addMonths(month, -1))}
@@ -204,7 +206,10 @@ const styles = StyleSheet.create({
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   marks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  // On phones everything is a little tighter so that «Archivia» is on the first screen without scrolling (user's request, 27 November).
+  summary: { alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
+  summaryPhone: { flexDirection: 'row', gap: spacing.md },
+  summaryText: { alignItems: 'center', gap: spacing.xs, minWidth: 0 },
+  summaryTextPhone: { alignItems: 'flex-start', flexShrink: 1, gap: 0 },
   heroPhone: { gap: spacing.xs, paddingBottom: 0 },
   blocks: { gap: spacing.lg },
   blocksPhone: { gap: spacing.md },
