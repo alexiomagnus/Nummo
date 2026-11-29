@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
@@ -58,7 +59,7 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
           <ListRow key={m.id} icon={null} iconless divider={index < shown.length - 1} title={m.name} subtitle={uses(m)}
             trailing={<>
               <IconButton icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />} style={listRowStyles.iconButton}
-                disabled={!canWrite} aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => setEditing(m)} />
+                disabled={!canWrite} aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => flushSync(() => setEditing(m))} />
               <DeleteAction name={m.name} disabled={!canWrite} title={t("Eliminare l’esercente {p0}?", { p0: m.name })}
                 description={m.uses === 0 ? t("L’operazione non può essere annullata.")
                   : m.uses === 1 ? t("Lo usa 1 spesa, che resterà senza esercente. L’operazione non può essere annullata.")
@@ -96,7 +97,7 @@ function RenameDialog({ merchant, merchants, backend, notify, close }: { merchan
   };
   return <Portal>
     <ScreenLayer label={t("Modifica esercente")} title={t("Modifica esercente")} backLabel={t("Torna agli esercenti")}
-      onBack={close} backDisabled={busy} onEscape={() => { if (busy) return false; close(); }}
+      textEntry="touch" onBack={close} backDisabled={busy} onEscape={() => { if (busy) return false; close(); }}
       footer={<ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>}>
       <View style={styles.content}>
         <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}

@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -30,7 +30,7 @@ import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, type ChartColors } from './charts';
-import { categoryPresentation, categoryPercent as percent } from './categoryPresentation';
+import { categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
 import { chartPalette } from '../../theme/chartPalette';
 import { CategoryLegend } from './CategoryLegend';
 
@@ -57,47 +57,6 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // Desktop windows (≥ 1024 dp, 29 November, on request): period bar beside the total, and the legend beside the chart, so the
   // categories are on the first screen instead of below a half-visible donut.
   const wide = size === 'expanded';
-  const summaryRef = useRef<ComponentRef<typeof View>>(null);
-  const [chartHeight, setChartHeight] = useState<number>();
-  useLayoutEffect(() => {
-    if (!compact) return;
-    const summary = summaryRef.current as unknown as HTMLElement | null;
-    const scroller = summary?.closest<HTMLElement>('[data-page-scroll]');
-    if (!summary || !scroller) return;
-    let frame = 0;
-    let measuredWidth = 0;
-    let measuredHeight = 0;
-    const measure = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        if (!summary.offsetWidth) return;
-        const navRoom = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
-        // Filter transitions can shift the summary and scroll position without resizing the viewport.
-        // Keep the closed layout's measurement until the viewport itself changes.
-        if (summary.querySelector('[data-filter-extra]')) return;
-        const { width, height } = scroller.getBoundingClientRect();
-        if (!width || !height || (width === measuredWidth && height === measuredHeight)) return;
-        measuredWidth = width;
-        measuredHeight = height;
-        const available = scroller.getBoundingClientRect().bottom - navRoom - summary.getBoundingClientRect().bottom
-          - scroller.scrollTop - layout.sectionGap;
-        setChartHeight(Math.max(96, Math.floor(available)));
-      });
-    };
-    const resize = new ResizeObserver(measure);
-    resize.observe(scroller);
-    resize.observe(summary);
-    const navStyle = new MutationObserver(measure);
-    navStyle.observe(scroller, { attributes: true, attributeFilter: ['style'] });
-    window.visualViewport?.addEventListener('resize', measure);
-    measure();
-    return () => {
-      cancelAnimationFrame(frame);
-      resize.disconnect();
-      navStyle.disconnect();
-      window.visualViewport?.removeEventListener('resize', measure);
-    };
-  }, [compact]);
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
   // The «Fondo» filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
@@ -151,7 +110,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const stepper = <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />;
   return (
     <View style={styles.layout}>
-      <View ref={summaryRef} style={styles.layout}>
+      <View style={styles.layout}>
         {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
         <View style={styles.filters}>
         <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
@@ -169,7 +128,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
           </View>
           <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
         </View></GlassCardTheme>
-        {filtersOpen && <View {...{ dataSet: { filterExtra: 'true' } }} style={styles.filters}>
+        {filtersOpen && <View style={styles.filters}>
           <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>
           <Reveal>
             <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
@@ -201,7 +160,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         <Card>
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} categories={categories} colors={colors}
-              maxHeight={compact ? chartHeight : wide ? wideChartHeight : undefined} compact={compact} wide={wide} onOpen={openCategory} />}
+              compact={compact} wide={wide} onOpen={openCategory} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
@@ -211,11 +170,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 }
 
 type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: readonly Series[]; categories: readonly Category[];
-  colors: ChartColors; compact: boolean; wide: boolean; maxHeight?: number; onOpen: (key: string) => void };
+  colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void };
 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
-const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, wide, maxHeight, onOpen }: CategoryChartProps) {
+const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, wide, onOpen }: CategoryChartProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -226,7 +185,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
   const donutHint = t('Tocca una sezione per vedere i dettagli della categoria.');
   if (chart === 'blocks') return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
     <View style={wide ? styles.chartColWide : undefined}>
-      <BlockChart maxHeight={maxHeight} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
+      <BlockChart compact={compact} maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     </View>
     {/* Every category, by amount, identified by colour; «Altre» expands to the categories it groups. */}
     <View style={wide ? styles.legendWide : undefined}>
@@ -234,13 +193,9 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
         colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
     </View>
   </View>;
-  // The legend is always under the donut, in the same box as under the blocks (two columns when wide; user's request, 27 November).
-  // On a phone the donut takes all the height above the navigation; the hint or «Mostra transazioni» sits below it, reached by
-  // scrolling (29 November, on request: the donut grows by what the box took, and the hint no longer ends against the bar).
-  const donutMax = maxHeight;
   return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
     <View style={[styles.chartCol, wide && styles.chartColWide]}>
-      <View style={{ width: '100%', maxWidth: compact ? Math.min(320, donutMax ?? 320) : wide ? 380 : 400, alignSelf: 'center' }}>
+      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? 380 : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}

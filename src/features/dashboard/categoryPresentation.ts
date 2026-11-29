@@ -19,6 +19,12 @@ export function categoryPresentation(source: Breakdown): { data: Breakdown; othe
   return { data: { ...source, series: [...named.slice(0, keep), group, ...(uncategorized ? [uncategorized] : [])] }, others };
 }
 
+// Keep compact charts readable when browser chrome or safe areas reduce the visible height.
+const compactChartShare = 70;
+export const compactChartWidth = `${compactChartShare}%` as const;
+export const compactChartMaxSize = 320;
+export const compactBlockHeight = (width: number) => Math.min(compactChartMaxSize, Math.round(width * compactChartShare / 100));
+
 // Inset per side: 2 px of surface between neighbouring tiles.
 export const blockGap = 1;
 const clamp = (value: number, min: number, max: number) => Math.min(Math.max(value, min), max);

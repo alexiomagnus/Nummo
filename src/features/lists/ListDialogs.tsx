@@ -34,7 +34,7 @@ export function ListEditor({ record, categories, defaultCategoryId = '', fundCho
   const [chosenFund, setFundId] = useState<string | undefined>(record?.fund_id === null ? noFund : record?.fund_id);
   const preferredFund = record ? noFund : funds.some(({ fund }) => fund.id === defaultFundId) ? defaultFundId : '';
   const fundId = chosenFund ?? preferredFund;
-  // A list saved before the choice starts from the preferred mode (Settings → Funzionalità).
+  // A list saved before the choice starts from the preferred mode (Settings → Lists).
   const [unchecked, setUnchecked] = useState<UncheckedMode>(record?.unchecked ?? defaultUnchecked);
   const [fundError, setFundError] = useState<string | undefined>();
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function ListEditor({ record, categories, defaultCategoryId = '', fundCho
   };
   const options = [{ value: '', label: t("Nessuna categoria"), icon: <NoFundAvatar size={24} /> },
     ...categories.map((c) => ({ value: c.id, label: c.label, icon: c.icon ? <CategoryGlyph icon={c.icon} size={20} /> : undefined }))];
-  return <Portal><Dialog visible onDismiss={close} focusTextEntry={!record}>
+  return <Portal><Dialog visible onDismiss={close} focusTextEntry={record ? false : 'touch'}>
     <Dialog.Title>{record ? t("Modifica lista") : t("Nuova lista")}</Dialog.Title>
     <Dialog.Content style={styles.content}>
       <View>

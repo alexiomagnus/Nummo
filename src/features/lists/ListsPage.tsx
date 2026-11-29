@@ -1,4 +1,5 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
@@ -59,6 +60,8 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   const compact = useSizeClass() === 'compact';
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SyncedList | 'new' | null>(null);
+  // Mount the editor within the tap so the browser can open the on-screen keyboard.
+  const newList = () => flushSync(() => setEditing('new'));
   const [showArchived, setShowArchived] = useState(false);
   const [confirmArchived, setConfirmArchived] = useState(false);
   // An open list is a screen above the overview (23 November, on request): Back, Escape and its back button close it.
@@ -119,7 +122,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
           before the button shrinks, so nothing overflows at 320 px. */}
       <PageHeader title={t("Liste")} style={styles.overviewHeader} action={
         <Button mode="contained" compact={compact} style={styles.headerButton} contentStyle={compact ? [compactIconPadding.roomy.content, styles.headerButtonContent] : styles.headerButtonContent}
-          labelStyle={compact ? [compactIconPadding.roomy.label, styles.headerButtonLabel] : styles.headerButtonLabel} onPress={() => setEditing('new')} accessibilityLabel={t("Nuova lista")}
+          labelStyle={compact ? [compactIconPadding.roomy.label, styles.headerButtonLabel] : styles.headerButtonLabel} onPress={newList} accessibilityLabel={t("Nuova lista")}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuova lista")}</Button>} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
@@ -127,7 +130,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         <SvgIcon shape={iconShapes.checklist} size={32} color={colors.primary} />
         <Text variant="titleMedium">{t("Nessuna lista")}</Text>
         <Text variant="bodyMedium" style={muted}>{t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")}</Text>
-        <Button mode="contained-tonal" onPress={() => setEditing('new')} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Crea la prima lista")}</Button>
+        <Button mode="contained-tonal" onPress={newList} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Crea la prima lista")}</Button>
       </View>}
       {active.length > 0 && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>{active.map(card)}</View>}
       {remote.ready && remote.lists.length > 0 && active.length === 0 && <Text variant="bodyMedium" style={muted}>{t("Nessuna lista attiva.")}</Text>}

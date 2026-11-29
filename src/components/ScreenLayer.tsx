@@ -45,7 +45,7 @@ export type ScreenLayerProps = {
   listJump?: boolean;
   // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
   footer?: ReactNode;
-  // Focus the first text field on opening also on touch-first devices (Nuova lista, Nuovo fondo).
+  // Focus the first text field on opening also on touch-first devices (Nuova lista, Modifica esercente).
   textEntry?: boolean | 'touch';
   // Colours of a screen that continues a coloured card (the «Prossimo mese» card: its container colour fills the screen, so the
   // card turns into it without a change of colour). Default: the page's background and the tonal Back button.
