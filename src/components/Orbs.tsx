@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../theme/useSizeClass';
 import { useTheme } from 'react-native-paper';
 import { radius } from '../theme/tokens';
-import type { Background } from '../theme/background';
+import { backgroundIntensity, defaultBackground, type Background } from '../theme/background';
 
 // The background of the app (27 November, on request, after Morphe's «Animazione dello sfondo»): `circles` = a few large soft circles
 // drifting very slowly (GlobalStyle, `data-orb`); `rings`, `space`, `snow` and `particles` are drawn on a canvas; `none` draws nothing
@@ -17,7 +17,7 @@ const orbLayout = [
 ] as const;
 
 // The `background` preference (App.tsx).
-const BackgroundChoice = createContext<Background>('circles');
+const BackgroundChoice = createContext<{ kind: Background; intensity: number }>({ kind: defaultBackground, intensity: backgroundIntensity.default });
 export const OrbsProvider = BackgroundChoice.Provider;
 const coveredAttribute = 'data-page-background-covered';
 let coveringScreens = 0;
@@ -31,25 +31,25 @@ export function coverPageBackground(): () => void {
 }
 
 // The chosen animation, for a card that shows it in miniature (the Info header, 27 November, on request).
-export const useBackgroundKind = () => useContext(BackgroundChoice);
+export const useBackgroundAnimation = () => useContext(BackgroundChoice);
 
 // The canvas animations (not `circles`, `none`) drawn inside a small card, in the given ink: the card's own discs stand for `circles`.
 export function MotionBackdrop({ ink }: { ink: string }) {
-  const kind = useContext(BackgroundChoice);
-  return kind === 'circles' || kind === 'none' ? null : <Canvas kind={kind} ink={ink} />;
+  const { kind, intensity } = useBackgroundAnimation();
+  return kind === 'circles' || kind === 'none' || intensity === 0 ? null : <Canvas kind={kind} ink={ink} opacity={intensity / 100} />;
 }
 
 export function Orbs({ color, page = false, stableViewport = false }: { color: string; page?: boolean; stableViewport?: boolean }) {
-  const kind = useContext(BackgroundChoice);
-  if (kind === 'none') return null;
-  return kind === 'circles' ? <Circles color={color} stableViewport={stableViewport} /> : <Canvas kind={kind} page={page} stableViewport={stableViewport} />;
+  const { kind, intensity } = useBackgroundAnimation();
+  if (kind === 'none' || intensity === 0) return null;
+  return kind === 'circles' ? <Circles color={color} opacity={intensity / 100} stableViewport={stableViewport} /> : <Canvas kind={kind} opacity={intensity / 100} page={page} stableViewport={stableViewport} />;
 }
 
-function Circles({ color, stableViewport }: { color: string; stableViewport: boolean }) {
+function Circles({ color, opacity, stableViewport }: { color: string; opacity: number; stableViewport: boolean }) {
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const side = box ? Math.max(Math.min(box.width, 900), 360) : 0;
   return (
-    <View pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight]} onLayout={(event) => setBox(event.nativeEvent.layout)}>
+    <View pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight, { opacity }]} onLayout={(event) => setBox(event.nativeEvent.layout)}>
       {box && orbLayout.map((orb, index) => (
         <View key={index} {...{ dataSet: { orb: String(index) } }} style={[styles.orb, {
           backgroundColor: color, width: side * orb.size, height: side * orb.size,
@@ -70,7 +70,7 @@ const count = (kind: Background, w: number, h: number) => {
   return Math.round(Math.min(kind === 'space' ? 90 : kind === 'snow' ? 46 : 54, (kind === 'space' ? 70 : kind === 'snow' ? 34 : 40) * Math.max(area, 0.1)));
 };
 
-function Canvas({ kind, ink: given, page = false, stableViewport = false }: { kind: Background; ink?: string; page?: boolean; stableViewport?: boolean }) {
+function Canvas({ kind, ink: given, opacity, page = false, stableViewport = false }: { kind: Background; ink?: string; opacity: number; page?: boolean; stableViewport?: boolean }) {
   const { colors } = useTheme();
   const host = useRef<unknown>(null);
   const reduce = useReducedMotion();
@@ -203,7 +203,7 @@ function Canvas({ kind, ink: given, page = false, stableViewport = false }: { ki
       canvas.remove();
     };
   }, [kind, ink, page, reduce]);
-  return <View ref={host as never} pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight]} />;
+  return <View ref={host as never} pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight, { opacity }]} />;
 }
 
 const stableHeight = { bottom: 'auto', height: 'var(--nummo-backdrop-height, 100%)' } as const;

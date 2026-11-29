@@ -117,12 +117,11 @@ const timeChoiceOf = (hour: number): TimeChoice | null => (Object.entries(remind
 const hours = Array.from({ length: reminderHourRange.max - reminderHourRange.min + 1 }, (_, index) => reminderHourRange.min + index);
 
 // The hour at which every notification is delivered (clock of the device's time zone, written in 24 or 12 hours as chosen in the settings):
-// three quick choices in the first row and, in a row of its own (user's request, 27 November: «Altra» was a fourth segment), any other hour of the day.
+// Three presets followed by the controls for choosing a custom hour.
 function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; timeFormat: TimeFormat; timeZone: string; onChange: (hour: number) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // «Altra ora» is switched on by hand (28 November, on request; before, the card was dimmed and the only way in was picking an hour there):
-  // on from the start when the hour is not one of the three; while it is on no segment is selected, and picking one switches it off.
+  // A saved custom hour starts with the switch on. Picking a preset turns the switch off.
   const [custom, setCustom] = useState(() => timeChoiceOf(hour) === null);
   const choice = custom ? null : timeChoiceOf(hour);
   const labels: Record<TimeChoice, string> = { morning: t("Mattina"), lunch: t("Pranzo"), evening: t("Sera") };
@@ -132,26 +131,21 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
   // Switching it off goes back to a quick choice: the morning one if the hour is not already one of the three.
   const toggleCustom = (on: boolean) => { setCustom(on); if (!on && timeChoiceOf(hour) === null) onChange(reminderPresets.morning); };
   return (
-    <>
-      <ListGroup icon={iconShapes.clock} label={t("Orario delle notifiche")}>
-        <OptionRow icon={iconShapes.clock} title={t("Ora di arrivo")} subtitle={t("Vale per promemoria, riepiloghi e rinnovi.")}>
-          <SegmentedButtons label={t("Orario delle notifiche")} value={choice ?? ''} onChange={(next) => { setCustom(false); onChange(reminderPresets[next as TimeChoice]); }}
-            options={(['morning', 'lunch', 'evening'] as const).map((value) => ({ value, label: labels[value] }))} />
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{zoneNote ? t("Arrivano alle {p0} ({p1}).", { p0: time(hour), p1: zoneNote }) : t("Arrivano alle {p0}.", { p0: time(hour) })}</Text>
-        </OptionRow>
-      </ListGroup>
-      {/* «Altra ora» is a section of its own (28 November, on request): the switch in one card, the hour in the next. */}
-      <ListGroup icon={iconShapes.pencil} label={t("Altra ora")}>
-        <ToggleRow icon={iconShapes.pencil} tone="secondary" title={t("Usa un’ora diversa")} subtitle={t("Scegli un’ora diversa da quelle sopra.")} value={custom} onChange={toggleCustom} />
-        {/* Dimmed and inert while the switch is off. */}
-        <RowBody>
-          <View style={{ opacity: custom ? 1 : 0.38 }} {...(custom ? {} : { inert: true, 'aria-disabled': true })}>
-            <MenuSelect panel label={t("Ora")} icon={iconShapes.clock} value={String(hour)} onChange={(value) => onChange(Number(value))}
-              options={hours.map((value) => ({ value: String(value), label: time(value) }))} />
-          </View>
-        </RowBody>
-      </ListGroup>
-    </>
+    <ListGroup icon={iconShapes.clock} label={t("Orario delle notifiche")}>
+      <OptionRow icon={iconShapes.clock} title={t("Ora di arrivo")} subtitle={t("Vale per promemoria, riepiloghi e rinnovi.")}>
+        <SegmentedButtons label={t("Orario delle notifiche")} value={choice ?? ''} onChange={(next) => { setCustom(false); onChange(reminderPresets[next as TimeChoice]); }}
+          options={(['morning', 'lunch', 'evening'] as const).map((value) => ({ value, label: labels[value] }))} />
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{zoneNote ? t("Arrivano alle {p0} ({p1}).", { p0: time(hour), p1: zoneNote }) : t("Arrivano alle {p0}.", { p0: time(hour) })}</Text>
+      </OptionRow>
+      <ToggleRow icon={iconShapes.pencil} tone="secondary" title={t("Usa un’ora diversa")} subtitle={t("Scegli un’ora diversa da quelle sopra.")} value={custom} onChange={toggleCustom} />
+      {/* Dimmed and inert while the switch is off. */}
+      <RowBody>
+        <View style={{ opacity: custom ? 1 : 0.38 }} {...(custom ? {} : { inert: true, 'aria-disabled': true })}>
+          <MenuSelect panel label={t("Ora")} icon={iconShapes.clock} value={String(hour)} onChange={(value) => onChange(Number(value))}
+            options={hours.map((value) => ({ value: String(value), label: time(value) }))} />
+        </View>
+      </RowBody>
+    </ListGroup>
   );
 }
 

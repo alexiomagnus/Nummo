@@ -12,3 +12,11 @@ export function parseBackground(value: unknown, legacyOrbs: unknown): Background
   if (typeof value === 'string' && (backgrounds as readonly string[]).includes(value)) return value as Background;
   return legacyOrbs === false ? 'none' : defaultBackground;
 }
+
+export const backgroundIntensity = { min: 0, max: 100, step: 5, default: 40 } as const;
+
+export function parseBackgroundIntensity(value: unknown): number {
+  const { min, max, step, default: fallback } = backgroundIntensity;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) return fallback;
+  return Math.round(value / step) * step;
+}

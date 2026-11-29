@@ -8,7 +8,7 @@ import type { Fund } from '../../domain/funds';
 import { FundAvatar } from '../funds/FundAvatar';
 import type { Occurrence } from '../../domain/history';
 import { useI18n } from '../../i18n/I18nProvider';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
 // `funds` (archived included): a row whose expense has a fund shows its avatar and name.
@@ -30,10 +30,10 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
     <AppDialog.Title>{title}</AppDialog.Title>
     <AppDialog.Content>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-        {count}{items.length > 0 && <>{' · '}<Text variant="bodyMedium" style={[styles.total, { color: colors.onSurface }]}>{t('Totale: {p0}', { p0: formatAmount(total) })}</Text></>}
+        {count}{items.length > 0 && <>{' | '}<Text variant="bodyMedium" style={[styles.total, { color: colors.onSurface }]}>{t('Totale: {p0}', { p0: formatAmount(total) })}</Text></>}
       </Text>
     </AppDialog.Content>
-    <AppDialog.ScrollArea style={styles.area}><ScrollView>
+    <AppDialog.ScrollArea style={styles.area}><ScrollView contentContainerStyle={items.length > 0 && [styles.transactions, { backgroundColor: colors.elevation.level1 }]}>
       {!items.length && <Text>{t('Nessuna spesa')}</Text>}
       {[...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)).map((item, index) => {
         const category = categories.find(category => category.id === item.category_id);
@@ -68,6 +68,7 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
 const styles = StyleSheet.create({
   // Only ListRow draws separators; the area's dividers appear only on an edge that hides rows (AppDialog.ScrollArea).
   area: { minHeight: 0 },
+  transactions: { borderRadius: radius.card, overflow: 'hidden' },
   extra: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 1, minWidth: 0 },
   fund: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
   fundBelow: { marginTop: 2 },

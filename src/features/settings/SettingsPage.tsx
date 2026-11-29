@@ -25,7 +25,7 @@ import { ScaleSlider } from '../../components/ScaleSlider';
 import { Logo } from '../../components/Logo';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
-import { backgroundLabels, backgrounds, type Background } from '../../theme/background';
+import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
 import { hasHaptics } from '../../theme/haptics';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { ProfileImageCard, localProfileScope, type ProfileScope } from './ProfileImageCard';
@@ -149,6 +149,15 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           options={backgrounds.map((value) => ({ value, label: t(backgroundLabels[value]),
             icon: <SvgIcon shape={backgroundIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(background) => onChange({ background })} />
+        {preferences.background !== 'none' && <OptionRow icon={iconShapes.sparkles} title={t("Intensità dello sfondo")}>
+          <Text variant="labelLarge">{`${preferences.backgroundIntensity}%`}</Text>
+          <input type="range" min={backgroundIntensity.min} max={backgroundIntensity.max} step={backgroundIntensity.step}
+            aria-label={t("Intensità dello sfondo")} aria-valuetext={`${preferences.backgroundIntensity}%`}
+            value={preferences.backgroundIntensity} data-scale-slider=""
+            onChange={(event) => onChange({ backgroundIntensity: Number(event.currentTarget.value) })}
+            style={{ ['--fill' as string]: `${preferences.backgroundIntensity}%`, ['--on' as string]: colors.primary,
+              ['--off' as string]: colors.primaryContainer }} />
+        </OptionRow>}
         <RowDivider />
         <OptionRow icon={iconShapes.palette} title={t("Colore")}>
           <ChoiceChips label={t("Modalità colore")} options={colorModeOptions().map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.colorMode === 'system' && !hasSystemColors() ? 'palette' : preferences.colorMode} onChange={(value) => value && onChange({ colorMode: value })} />

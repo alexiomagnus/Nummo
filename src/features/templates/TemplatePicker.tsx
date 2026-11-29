@@ -52,7 +52,7 @@ export function TemplatePicker({ templates, categories, value, onChange, disable
         <SvgIcon shape={iconShapes.chevronDown} size={20} color={color} />
       </StateLayerPressable>
       {/* The same panel as every choice (Categoria, Fondo, Grafico…: 28 November, on request), with the amount before the check. */}
-      {open && <ChoiceScreen label={t("Template")} options={choices} value={chosen?.id ?? ''} selectedSuffix={t(", selezionata")} onChoose={choose} onClose={() => setOpen(false)} />}
+      {open && <ChoiceScreen whole label={t("Template")} options={choices} value={chosen?.id ?? ''} selectedSuffix={t(", selezionata")} onChoose={choose} onClose={() => setOpen(false)} />}
     </View>
   );
 }

@@ -2,11 +2,16 @@
 
 ## Stato al 29 novembre 2026
 
-- Riferimento applicativo pubblicato per la 0.3.23: `1b4f316`. Il registro di rilascio `4eb6788` attesta il deploy su Firebase Hosting (`nummo-6b6e2`), con verifica del bundle servito.
+- L'ultimo deploy su Firebase Hosting (`nummo-6b6e2`) attestato nel repository riguarda la 0.3.23, commit applicativo `1b4f316`. Il registro di rilascio `4eb6788` documenta la verifica del bundle servito.
 - Android **0.3.23**, versionCode **26**. Il registro attesta la release `android-v0.3.23` con APK, checksum SHA-256 e certificato coincidente con 0.3.22. La WebView carica il sito pubblicato.
 - Ultimo `npm run check` documentato prima della pubblicazione: typecheck, 632 test e build demo riusciti. La suite emulatori non è stata rieseguita per quella release, che non cambiava accesso dati o Rules.
 - Chromium ha verificato le tre schede di configurazione dell'abbonamento a 390×844 e 1280×900. Tastiera e transizioni sono state misurate in emulazione. Procedura e risultati in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
-- Il checkout applicativo prepara Android **0.3.24**, versionCode **27**. `npm run check` ha superato typecheck, 633 test e build demo. Prove IME su Android 15 emulato con Gboard, navigazione gestuale e a tre pulsanti, nei temi scuro e chiaro e in IT/EN. Tracce e limiti in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
+- Android **0.3.24**, versionCode **27**, ha il tag locale `android-v0.3.24` sul commit `78159de`. Rilascio dell'APK su GitHub e deploy su Hosting da confermare. `npm run check` ha superato typecheck, 633 test e build demo. Prove IME su Android 15 emulato con Gboard, navigazione gestuale e a tre pulsanti, nei temi scuro e chiaro e in IT/EN. Tracce e limiti in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
+
+- In Analisi, il dettaglio separa il numero di transazioni dal totale con `|` e usa una superficie opaca sotto le righe. In Aspetto, l’intensità dello sfondo è regolabile (40% predefinito). In Info, «Cos'è Nummo» usa una card opaca e il pulsante finale «Torna indietro» occupa tutta la larghezza disponibile. `npm run check` riuscito. Guida verificata in Chromium a 320, 390 e 1280 px, in italiano e inglese, in tema chiaro e scuro.
+- Lo stesso layout della guida vale prima dell'accesso. I dettagli di spese e abbonamenti hanno icone più grandi. Nell'editor dei fondi, colori, icone, saldo iniziale, ricarica e budget hanno ciascuno una card. `npm run check` riuscito con 633 test.
+
+- Su smartphone, Template in Nuova spesa e Fondo nei moduli si aprono a piena altezza. Nelle Notifiche le tre card dell’orario sono nello stesso gruppo «Orario delle notifiche».
 
 ## Verifiche aperte
 

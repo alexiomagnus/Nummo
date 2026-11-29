@@ -40,16 +40,16 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, onE
   const muted = colors.onSurfaceVariant;
   const longDate = formatDate(item.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const rows = [
-    <InfoRow key="date" icon={<SvgIcon shape={iconShapes.calendar} size={24} color={muted} />} label={t("Data")}
+    <InfoRow key="date" icon={<SvgIcon shape={iconShapes.calendar} size={28} color={muted} />} label={t("Data")}
       value={longDate.charAt(0).toLocaleUpperCase() + longDate.slice(1)} />,
-    <InfoRow key="category" icon={category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={muted} />
-      : <SvgIcon shape={iconShapes.tag} size={24} color={muted} />} label={t("Categoria")} value={category?.label ?? t("Senza categoria")} />,
+    <InfoRow key="category" icon={category?.icon ? <CategoryGlyph icon={category.icon} size={28} color={muted} />
+      : <SvgIcon shape={iconShapes.tag} size={28} color={muted} />} label={t("Categoria")} value={category?.label ?? t("Senza categoria")} />,
   ];
-  if (fund !== undefined) rows.push(<InfoRow key="fund" icon={fund ? <FundAvatar fund={fund} size={28} /> : <NoFundAvatar size={28} />}
+  if (fund !== undefined) rows.push(<InfoRow key="fund" icon={fund ? <FundAvatar fund={fund} size={32} /> : <NoFundAvatar size={32} />}
     label={t("Fondo")} value={fund ? fund.name : t("Nessun fondo")} />);
-  if (item.recurrence) rows.push(<InfoRow key="repeat" icon={<SvgIcon shape={iconShapes.rotateCcw} size={24} color={muted} />}
+  if (item.recurrence) rows.push(<InfoRow key="repeat" icon={<SvgIcon shape={iconShapes.rotateCcw} size={28} color={muted} />}
     label={t("Ripetizione")} value={t(recurrenceLabels[item.recurrence])} />);
-  if (products) rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={24} color={muted} />}
+  if (products) rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />}
     label={t("Prodotti acquistati")} value={products.length === 0 ? t("Nessun prodotto spuntato") : products.length === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: products.length })}
     action={products.length > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
       accessibilityLabel={t("Prodotti acquistati di {p0}, {p1}", { p0: item.description, p1: products.length })}

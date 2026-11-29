@@ -5,7 +5,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
 import { useBackLayer } from '../../components/BackNavigation';
 import { Logo } from '../../components/Logo';
-import { MotionBackdrop, useBackgroundKind } from '../../components/Orbs';
+import { MotionBackdrop, useBackgroundAnimation } from '../../components/Orbs';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -126,7 +126,7 @@ function Hero({ version }: { version: { name: string; code: number } | null }) {
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
   const ink = colors.onPrimaryContainer;
-  const background = useBackgroundKind();
+  const { kind: background, intensity } = useBackgroundAnimation();
   const [first, ...rest] = version ? version.name.split('.') : [];
   // Entry (26 November, on request): the figures (or the mark) rise and settle on a soft spring, then the name, the line and the
   // build fade in one after the other; the discs behind drift slowly all the time (`data-orb`, CSS in GlobalStyle, still with
@@ -155,9 +155,9 @@ function Hero({ version }: { version: { name: string; code: number } | null }) {
       {...({ role: 'region', 'aria-label': version ? t("Nummo, versione {p0}", { p0: version.name }) : 'Nummo' } as object)}>
       {/* Two soft discs behind the content, in the main colour (decoration only), slowly drifting. */}
       {/* The animation chosen in Settings → Aspetto: the discs for «Cerchi», the canvas ones in miniature, nothing for «Nessuna». */}
-      {background === 'circles' && <>
-        <View pointerEvents="none" {...({ dataSet: { orb: '1' } } as object)} style={[styles.disc, styles.discLarge, { backgroundColor: colors.primary }]} />
-        <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary }]} />
+      {background === 'circles' && intensity > 0 && <>
+        <View pointerEvents="none" {...({ dataSet: { orb: '1' } } as object)} style={[styles.disc, styles.discLarge, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
+        <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
       </>}
       <MotionBackdrop ink={ink} />
       <Animated.View style={figures}>
@@ -231,7 +231,7 @@ function Creator() {
 const styles = StyleSheet.create({
   root: { gap: spacing.xl },
   hero: { borderRadius: radius.group, overflow: 'hidden', alignItems: 'center', paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl, gap: spacing.xs },
-  disc: { position: 'absolute', borderRadius: 9999, opacity: 0.12 },
+  disc: { position: 'absolute', borderRadius: 9999 },
   discLarge: { width: 320, height: 320, right: -120, bottom: -160 },
   discSmall: { width: 180, height: 180, left: -70, top: -60 },
   version: { fontSize: 80, lineHeight: 92, fontWeight: '800', letterSpacing: -2, textAlign: 'center' },

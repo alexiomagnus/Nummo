@@ -75,7 +75,8 @@ export default function App() {
   const reduceMotion = useReducedMotion();
   const [preferences, updatePreferences, resetPreferences] = usePreferences();
   const dark = preferences.theme === 'system' ? systemScheme === 'dark' : preferences.theme === 'dark';
-  const { accent, colorMode, font, amoled } = preferences;
+  const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
+  const backgroundAnimation = useMemo(() => ({ kind: background, intensity: backgroundIntensity }), [background, backgroundIntensity]);
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
   useEffect(() => watchUiScale(preferences.uiScale), [preferences.uiScale]);
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);
@@ -93,7 +94,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
-        <OrbsProvider value={preferences.background}>
+        <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
             <GlobalStyle mode={preferences.theme} accent={accent} colorMode={colorMode} amoled={amoled} />

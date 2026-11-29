@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { ListGroup } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
@@ -88,6 +89,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
     try { if (await onSave(data)) close(); } finally { setBusy(false); }
   };
 
+  const cardStyle = [styles.pickerCard, { backgroundColor: colors.elevation.level1 }];
   const field = (key: keyof Errors) => errors[key] ? <HelperText type="error" accessibilityRole="alert">{t(errors[key]!)}</HelperText> : null;
   return <Portal>
     <Dialog visible onDismiss={() => { if (!busy) close(); }} focusTextEntry={!record}>
@@ -101,7 +103,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               placeholder={t("Es. Risparmi")} onChangeText={(value) => { setName(value); setErrors({ ...errors, name: undefined }); }} />
             {field('name')}
           </View>
-          <View style={styles.section}>
+          <View style={cardStyle}>
             <Text variant="labelLarge">{t("Colore")}</Text>
             <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
               {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
@@ -114,52 +116,58 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               ))}
             </View>
           </View>
-          <View style={styles.section}>
+          <View style={cardStyle}>
             <Button mode="outlined" disabled={blocked} onPress={() => setChoosingIcon(!choosingIcon)} aria-expanded={choosingIcon} style={styles.start}
               icon={({ size, color: c }) => <SvgIcon shape={choosingIcon ? iconShapes.chevronUp : iconShapes.chevronDown} size={size} color={c} />}>
               {icon ? t("Cambia icona") : t("Scegli un'icona")}</Button>
             {choosingIcon && <IconPicker value={icon} onChange={setIcon} disabled={blocked} />}
           </View>
-          <View style={styles.section}>
-            <SwitchRow label={t("Saldo iniziale")} supporting={t("Il denaro già presente nel fondo quando lo crei.")}
-              value={initialOn} disabled={blocked} onChange={setInitialOn} />
-            {initialOn && <View ref={initialFields}>
-              <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del saldo iniziale")} value={initial} inputMode="decimal" placeholder="0,00"
-                readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.initial)} left={leadingIcon(iconShapes.euro)}
-                onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
-              {field('initial')}
-            </View>}
-          </View>
-          <View style={styles.section}>
-            <SwitchRow label={t("Ricarica mensile")} supporting={t("Denaro aggiunto al fondo ogni mese, ad esempio una paghetta o uno stipendio.")}
-              value={rechargeOn} disabled={blocked} onChange={setRechargeOn} />
-            {rechargeOn && <View ref={rechargeFields} style={styles.row}>
-              <View style={styles.grow}>
-                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo della ricarica")} value={rechargeAmount} inputMode="decimal" placeholder="0,00"
-                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeAmount)} left={leadingIcon(iconShapes.euro)}
-                  onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
-                {field('rechargeAmount')}
-              </View>
-              <View style={styles.day}>
-                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Giorno")} value={rechargeDay} inputMode="numeric"
-                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
-                  onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
-                {field('rechargeDay')}
-              </View>
-            </View>}
-          </View>
-          <View style={styles.section}>
-            <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite di spesa indicativo per il mese, non blocca le spese.")}
-              value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
-            {budgetOn && <View ref={budgetFields}>
-              <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del budget")} value={budgetAmount} inputMode="decimal" placeholder="0,00"
-                readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.budgetAmount)} left={leadingIcon(iconShapes.euro)}
-                onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
-              {field('budgetAmount')}
-            </View>}
-            {keptExceptions > 0 && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-              {t("Eccezioni programmate per singoli mesi: {p0}. Restano attive.", { p0: keptExceptions })}</Text>}
-          </View>
+          <ListGroup>
+            <View>
+              <SwitchRow label={t("Saldo iniziale")} supporting={t("Il denaro già presente nel fondo quando lo crei.")}
+                value={initialOn} disabled={blocked} onChange={setInitialOn} />
+              {initialOn && <View ref={initialFields} style={styles.optionFields}>
+                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del saldo iniziale")} value={initial} inputMode="decimal" placeholder="0,00"
+                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.initial)} left={leadingIcon(iconShapes.euro)}
+                  onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
+                {field('initial')}
+              </View>}
+            </View>
+          </ListGroup>
+          <ListGroup>
+            <View>
+              <SwitchRow label={t("Ricarica mensile")} supporting={t("Denaro aggiunto al fondo ogni mese, ad esempio una paghetta o uno stipendio.")}
+                value={rechargeOn} disabled={blocked} onChange={setRechargeOn} />
+              {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
+                <View style={styles.grow}>
+                  <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo della ricarica")} value={rechargeAmount} inputMode="decimal" placeholder="0,00"
+                    readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeAmount)} left={leadingIcon(iconShapes.euro)}
+                    onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
+                  {field('rechargeAmount')}
+                </View>
+                <View style={styles.day}>
+                  <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Giorno")} value={rechargeDay} inputMode="numeric"
+                    readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
+                    onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
+                  {field('rechargeDay')}
+                </View>
+              </View>}
+            </View>
+          </ListGroup>
+          <ListGroup>
+            <View>
+              <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite di spesa indicativo per il mese, non blocca le spese.")}
+                value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
+              {budgetOn && <View ref={budgetFields} style={styles.optionFields}>
+                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Importo del budget")} value={budgetAmount} inputMode="decimal" placeholder="0,00"
+                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.budgetAmount)} left={leadingIcon(iconShapes.euro)}
+                  onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
+                {field('budgetAmount')}
+              </View>}
+              {keptExceptions > 0 && <Text variant="bodySmall" style={[styles.optionFields, { color: colors.onSurfaceVariant }]}>
+                {t("Eccezioni programmate per singoli mesi: {p0}. Restano attive.", { p0: keptExceptions })}</Text>}
+            </View>
+          </ListGroup>
           {field('form')}
           {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
         </ScrollView>
@@ -208,7 +216,8 @@ const styles = StyleSheet.create({
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.xl },
-  section: { gap: spacing.sm },
+  pickerCard: { borderRadius: radius.card, padding: spacing.md, gap: spacing.sm },
+  optionFields: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   swatchTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

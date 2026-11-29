@@ -70,18 +70,18 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
   // Under the badge only since when it is paused or cancelled: the next renewal already has its row in the details.
   const when = status !== 'active' && since ? t(status === 'paused' ? "In pausa dal {p0}" : "Annullato dal {p0}", { p0: formatDate(since) }) : '';
-  const icon = (shape: string) => <SvgIcon shape={shape} size={22} color={muted} />;
+  const icon = (shape: string) => <SvgIcon shape={shape} size={26} color={muted} />;
   const paid = payments.length === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: payments.length });
   // Two columns so that the whole detail fits one phone screen (user's request, 23 November); the payments and their total
   // are one row that opens the history (it replaces the separate «Storico dei pagamenti» button).
   const cells: GridCell[] = [
     // In the palette's colour (user's request, 23 November), like the history screen it opens.
-    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={22} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} · ${formatAmount(total)}`,
+    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} · ${formatAmount(total)}`,
       onPress: () => setHistory(true), accessibilityLabel: t("Storico dei pagamenti di {p0}, {p1}", { p0: entry.description, p1: payments.length }) },
-    { key: 'category', icon: category?.icon ? <CategoryGlyph icon={category.icon} size={22} color={muted} /> : icon(iconShapes.tag),
+    { key: 'category', icon: category?.icon ? <CategoryGlyph icon={category.icon} size={26} color={muted} /> : icon(iconShapes.tag),
       label: t("Categoria"), value: category?.label ?? t("Senza categoria") },
   ];
-  if (fund !== undefined) cells.push({ key: 'fund', icon: fund ? <FundAvatar fund={fund} size={24} /> : <NoFundAvatar size={24} />,
+  if (fund !== undefined) cells.push({ key: 'fund', icon: fund ? <FundAvatar fund={fund} size={28} /> : <NoFundAvatar size={28} />,
     label: t("Fondo"), value: fund ? fund.name : t("Nessun fondo") });
   if (frequency) cells.push({ key: 'frequency', icon: icon(iconShapes.rotateCcw), label: t("Frequenza"), value: frequency });
   cells.push({ key: 'start', icon: icon(iconShapes.calendar), label: t("Inizio"), value: formatDate(entry.expense_date) });

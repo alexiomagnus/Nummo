@@ -64,17 +64,15 @@ export function useHeroIconEntry() {
 }
 
 // What the item is and how much: icon, name, the figure first in weight, then what the caller adds (merchant, status, marks).
-// `dense`: a smaller icon tile and tighter gaps, for a screen that must fit one page on a phone (the subscription's detail).
+// `dense`: tighter gaps, for a screen that must fit one page on a phone (the subscription's detail).
 export function DetailHero({ icon, title, amount, muted, dense, children }: { icon: CategoryIcon | null; title: string; amount: string; muted?: boolean; dense?: boolean; children?: ReactNode }) {
   const { colors } = useTheme();
   const { tile, glyph } = useHeroIconEntry();
   return (
     <View style={[styles.hero, dense && styles.denseHero]}>
-      {/* The same size for expenses and subscriptions (user's request, 25 November: the expense's took the subscription's): tile 64,
-          glyph 38. */}
       <View ref={tile} style={[styles.heroTile, dense && styles.denseTile, { backgroundColor: colors.secondaryContainer }]}>
-        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={38} color={colors.onSecondaryContainer} />
-          : <SvgIcon shape={iconShapes.tag} size={34} color={colors.onSecondaryContainer} />}</View>
+        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={44} color={colors.onSecondaryContainer} />
+          : <SvgIcon shape={iconShapes.tag} size={40} color={colors.onSecondaryContainer} />}</View>
       </View>
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{title}</Text>
       <Text variant="displaySmall" style={[styles.amount, { color: muted ? colors.onSurfaceVariant : colors.onSurface }]}>{amount}</Text>
@@ -194,14 +192,14 @@ export const outlinedActionContent = { minHeight: layout.controlHeight - 2 } as 
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
-  heroTile: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  heroTile: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   denseHero: { gap: spacing.xs, paddingBottom: 0 },
-  denseTile: { width: 64, height: 64, borderRadius: 32, marginBottom: spacing.xs },
+  denseTile: { marginBottom: spacing.xs },
   gridRow: { flexDirection: 'row' },
   cell: { flex: 1, flexBasis: 0, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60,
     paddingVertical: spacing.sm, paddingHorizontal: spacing.md },
   cellDivided: { borderLeftWidth: StyleSheet.hairlineWidth },
-  cellIcon: { width: 24, alignItems: 'center', justifyContent: 'center' },
+  cellIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
   merchant: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },
@@ -210,7 +208,7 @@ const styles = StyleSheet.create({
   mark: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: radius.pill, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   group: { gap: groupGap },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  rowIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
+  rowIcon: { width: 32, alignItems: 'center', justifyContent: 'center' },
   rowText: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: 'row' },
   action: { flexGrow: 1, borderRadius: radius.pill },
