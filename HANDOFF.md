@@ -2,12 +2,12 @@
 
 ## Stato al 29 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): bundle del commit `e3a9007` (verificato byte per byte sul sito, header CSP presente, nessuna violazione in Chromium). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): bundle del commit `36dccb7` (verificato byte per byte sul sito; CSP senza violazioni in Chromium con `e3a9007`). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a` (uguale a quello della release Latest), tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (657 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-## Pubblicato il 29 novembre (`89498c7`, `e3a9007`)
+## Pubblicato il 29 novembre (`89498c7`, `e3a9007`, `36dccb7`: README e guida semplificati)
 
 - Licenza AGPL-3.0-only, `public/fonts/OFL.txt` (Google Sans è OFL), `SECURITY.md`, README solo in inglese. CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action`.
 - Termini di utilizzo e Informativa sulla privacy (IT/EN) da pagina iniziale (`#termini`, `#privacy`) e da Info; riga «Codice sorgente». Foto del profilo ripristinata su richiesta (è un fotogramma di un film: l'utente la sostituirà). Verificati in Chromium a 320 e 1280 px (IT/EN); accesso Google sul sito non riprovato.
