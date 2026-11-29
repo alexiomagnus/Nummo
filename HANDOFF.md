@@ -15,6 +15,8 @@
 
 - In Aspetto, AMOLED si mostra con il tema scuro effettivo. I pulsanti di ripristino dei predefiniti e di reimpostazione usano il pulsante tonale. In Info, sezione Progetto e guida entrano con dissolvenza e scorrimento breve, con supporto al movimento ridotto.
 
+- Liste: registrazione diretta dalla pagina della lista con prodotti, fondo salvato nell’editor e archivio conservato dopo l’eliminazione della spesa. Le due copie delle Rules accettano il campo fondo opzionale.
+
 ## Verifiche aperte
 
 - Su telefono, partire da una versione precedente e verificare l'avviso di aggiornamento, «Più tardi», Indietro e l'ordine rispetto al blocco dell'app.

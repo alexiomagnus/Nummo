@@ -46,7 +46,7 @@ test('liste: stato attiva, registrata o staccata dalla spesa; record e prodotti 
   assert.equal(listState({ expense_id: uuid(900) }, new Set([uuid(900)])), 'registered');
   assert.equal(listState({ expense_id: uuid(900) }, new Set()), 'detached');
   assert.ok(parseShoppingList(list()));
-  for (const patch of [{ name: '' }, { name: ' x' }, { total_minor: 0 }, { total_minor: 1.5 }, { category_id: 'x' }, { expense_id: 'x' }, { id: 'x' }]) {
+  for (const patch of [{ name: '' }, { name: ' x' }, { total_minor: 0 }, { total_minor: 1.5 }, { category_id: 'x' }, { fund_id: 'x' }, { expense_id: 'x' }, { id: 'x' }]) {
     assert.equal(parseShoppingList(list(patch as Partial<ShoppingListRecord>)), null, JSON.stringify(patch));
   }
   for (const patch of [{ name: 'a\nb' }, { name: '' }, { checked: 1 }, { position: -1 }, { list_id: 'x' }]) {

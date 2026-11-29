@@ -6,7 +6,8 @@ import { Button, compactIconPadding, DangerButton } from '../../components/Butto
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
-import { QuietToggle } from '../../components/ActionList';
+import { SwitchRow } from '../../components/SwitchRow';
+import { ListGroup, QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -14,9 +15,9 @@ import { leadingIcon } from '../../components/FieldIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
-import { amountInputFits, parseAmountMinor, type ExpenseData } from '../../domain/expense';
+import { amountInputFits, newDraft, parseAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { itemNameError, listState, progress, type ListState } from '../../domain/shoppingList';
+import { itemNameError, listState, progress, purchasedNames, type ListState } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
@@ -27,7 +28,6 @@ import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
 const listCardId = (id: string) => `list-card-${id}`;
-import { RegisterListDialog } from './RegisterListDialog';
 import type { RemoteLists } from './useRemoteLists';
 
 type Props = {
@@ -72,14 +72,14 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   useEffect(() => { if (openId && !open && seen.current === openId) setOpenId(null); }, [openId, open]);
   const muted = { color: colors.onSurfaceVariant };
 
-  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} close={() => setEditing(null)}
-    onSave={(name, categoryId) => {
+  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} fundChoices={fundChoices} defaultFundId={defaultFundId} close={() => setEditing(null)}
+    onSave={(name, categoryId, fundId) => {
       if (editing === 'new') {
-        const id = remote.createList({ name, category_id: categoryId });
+        const id = remote.createList({ name, category_id: categoryId, fund_id: fundId });
         if (id) { setOpenId(id); notify("Lista creata."); }
         return id !== null;
       }
-      const done = remote.updateList(editing, { name, category_id: categoryId });
+      const done = remote.updateList(editing, { name, category_id: categoryId, fund_id: fundId });
       if (done) notify("Lista aggiornata.");
       return done;
     }} />;
@@ -154,7 +154,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
         <ListDetail key={open.id} list={open} items={remote.itemsFor(open.id)} state={listState(open, expenseIds)} remote={remote} categories={categories}
           expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
-          fundChoices={fundChoices} defaultFundId={defaultFundId} canRegister={canRegister} notify={notify}
+          fundChoices={fundChoices} canRegister={canRegister} notify={notify}
           onBack={() => setOpenId(null)} onEdit={() => setEditing(open)} onOpen={setOpenId} />
       </ScreenLayer></Portal>}
 </View>
@@ -181,11 +181,11 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 
 type DetailProps = {
   list: SyncedList; items: readonly SyncedListItem[]; state: ListState; expense?: ExpenseRecord; remote: RemoteLists;
-  categories: readonly Category[]; fundChoices: readonly FundChoice[]; defaultFundId: string; canRegister: boolean;
+  categories: readonly Category[]; fundChoices: readonly FundChoice[]; canRegister: boolean;
   notify: (message: string) => void; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
 };
 
-function ListDetail({ list, items, state, expense, remote, categories, fundChoices, defaultFundId, canRegister, notify, onBack, onEdit, onOpen }: DetailProps) {
+function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, onBack, onEdit, onOpen }: DetailProps) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const editable = state === 'active';
@@ -195,6 +195,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const [nameError, setNameError] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
   const [registering, setRegistering] = useState(false);
+  const registration = useRef<{ id: string; pending: boolean } | null>(null);
+  const [includeAll, setIncludeAll] = useState(false);
+  const [move, setMove] = useState(false);
+  const [registerError, setRegisterError] = useState<string | null>(null);
   const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
   const [totalText, setTotalText] = useState(typedTotal(list.total_minor));
   const [totalError, setTotalError] = useState<string | null>(null);
@@ -234,8 +238,45 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   }, [shownRows, items.length]);
   const shownItems = shownRows >= items.length ? items : items.slice(0, shownRows);
   const copy = (onlyUnchecked: boolean) => {
-    const id = remote.createList({ name: list.name, category_id: list.category_id }, { listId: list.id, onlyUnchecked });
+    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id }, { listId: list.id, onlyUnchecked });
     if (id) { notify(onlyUnchecked ? "Nuova lista creata con i prodotti non acquistati." : "Lista duplicata."); onOpen(id); }
+  };
+  const register = async () => {
+    const item = items[0];
+    if (!editable || !item || registration.current?.pending) return;
+    if (!canRegister) { setRegisterError("Attendi la sincronizzazione prima di registrare la spesa."); return; }
+    const categoryId = list.category_id ?? '';
+    if (!categories.some((category) => category.id === categoryId)) {
+      setRegisterError("Scegli una categoria in Modifica lista prima di registrare la spesa.");
+      return;
+    }
+    const activeFunds = fundChoices.filter(({ fund }) => !fund.archived).map(({ fund }) => fund);
+    const fundId = list.fund_id ?? '';
+    const result = validateDraft({ ...newDraft(), amount: totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
+    if (!result.ok) {
+      setTotalError(result.errors.amount ?? null);
+      setRegisterError(result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null);
+      return;
+    }
+    setTotalError(null);
+    setRegisterError(null);
+    const attempt = registration.current ?? { id: crypto.randomUUID(), pending: false };
+    registration.current = attempt;
+    attempt.pending = true;
+    setRegistering(true);
+    try {
+      const saved = await remote.register(list, attempt.id, {
+        ...result.data, list_id: list.id, list_items: includeAll ? items.map((product) => product.name) : purchasedNames(items),
+      }, item.id);
+      if (saved) {
+        notify("Spesa registrata: la lista è stata archiviata.");
+        if (move && remaining > 0) copy(true);
+        else onBack();
+      }
+    } finally {
+      attempt.pending = false;
+      setRegistering(false);
+    }
   };
   const remove = () => {
     const done = remote.removeList(list);
@@ -271,11 +312,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
             {state === 'registered' && expense ? t("Registrata il {p0}: {p1}", { p0: formatDate(expense.expense_date), p1: formatAmount(expense.amount_minor) })
               : t("La spesa di questa lista non è più presente")}</Text>
           <Text variant="bodySmall" style={{ color: colors.onSecondaryContainer }}>
-            {state === 'registered' ? t("Lista archiviata: puoi consultarla o duplicarla per un nuovo acquisto.")
-              : t("Puoi riportarla tra le liste attive e registrarla di nuovo.")}</Text>
+            {t("Lista archiviata: puoi consultarla o duplicarla per un nuovo acquisto.")}</Text>
         </View>
-        {state === 'detached' && <Button mode="text" textColor={colors.onSecondaryContainer}
-          onPress={() => { if (remote.reopenList(list)) notify("Lista riportata tra quelle attive."); }}>{t("Riattiva")}</Button>}
+
       </View>}
 
       {editable && <View>
@@ -296,12 +335,21 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           ))}
         </View></View>}
 
-      {editable && <View style={styles.checkout}>
+      {editable && total > 0 && <View style={styles.checkout}>
+        {list.fund_id && <Text variant="bodyMedium" style={muted}>
+          {t("Fondo: {p0}", { p0: fundChoices.find(({ fund }) => fund.id === list.fund_id)?.fund.name ?? t("Fondo non disponibile") })}
+        </Text>}
+        {remaining > 0 && <ListGroup>
+          <SwitchRow label={t("Includi i non acquistati nella spesa")} supporting={remaining === 1 ? t("1 prodotto non spuntato") : t("{p0} prodotti non spuntati", { p0: remaining })}
+            value={includeAll} disabled={registering} onChange={(value) => { setIncludeAll(value); if (value) setMove(false); }} />
+          <SwitchRow label={t("Sposta i non acquistati in una nuova lista")} supporting={remaining === 1 ? t("1 prodotto non spuntato") : t("{p0} prodotti non spuntati", { p0: remaining })}
+            value={move} disabled={registering} onChange={(value) => { setMove(value); if (value) setIncludeAll(false); }} />
+        </ListGroup>}
+        {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
         <View style={styles.addRow}>
           <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} />
-          {/* Opening the dialog does not write an expense; only its confirmation requires synchronised data. */}
           <Button mode="contained" style={styles.addButton} contentStyle={styles.addContent}
-            onPress={() => { saveTotal(); remote.clearError(); setRegistering(true); }}>{t("Registra spesa")}</Button>
+            loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
         </View>
       </View>}
 
@@ -313,14 +361,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       {editingItem && <ItemEditor item={editingItem} close={() => setEditingItem(null)}
         onSave={(next) => remote.updateItem(editingItem, { name: next })}
         onDelete={() => remote.removeItem(editingItem)} />}
-      {registering && <RegisterListDialog list={list} initialAmount={totalText} items={items} categories={categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
-        canRegister={canRegister} error={remote.error} close={() => setRegistering(false)}
-        onRegister={async (expenseId: string, data: ExpenseData, remember: boolean) => {
-          const saved = await remote.register(list, expenseId, data, remember);
-          if (saved) notify("Spesa registrata: la lista è stata archiviata.");
-          return saved;
-        }}
-        onMoveRemaining={(categoryId) => { const id = remote.createList({ name: list.name, category_id: categoryId }, { listId: list.id, onlyUnchecked: true }); if (id) onOpen(id); }} />}
+
     </View>
   );
 }

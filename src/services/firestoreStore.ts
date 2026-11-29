@@ -71,7 +71,7 @@ const storedReceipt = (r: ScannedReceiptData) => ({ merchant: r.merchant, total_
   discount_minor: r.discount_minor, provider: r.provider });
 const decodeReceipt = (data: DocumentData, id: string) => ({ ...data, items: decodeListItems(data.items), id,
   created_at: data.created_at instanceof Timestamp ? data.created_at.toDate().toISOString() : data.created_at });
-const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, total_minor: data.total_minor, expense_id: data.expense_id });
+const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: data.total_minor, expense_id: data.expense_id });
 
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const expenses = collection(db, 'users', uid, 'expenses');
@@ -208,18 +208,15 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           revision: previous.revision + 1, updated_at: serverTimestamp() });
       });
     },
-    // Deleting the expense that registered a shopping list brings that list back among the active ones in the same
-    // transaction (the purchase can be registered again): no archived list ever points at a deleted expense.
+    // The linked list stays archived.
     async removeExpense(previous: SyncedExpense) {
       await runTransaction(db, async (tx) => {
         const ref = doc(expenses, previous.id);
         const current = await tx.get(ref);
-        const list = previous.list_id ? await tx.get(doc(lists, previous.list_id)) : null;
         if (!current.exists() || current.data().revision !== previous.revision) throw conflict();
         tx.delete(ref);
         // Its scanned receipt goes with it (deleting a missing document is allowed).
         tx.delete(doc(receipts, previous.id));
-        if (list?.exists() && list.data().expense_id === previous.id) tx.update(list.ref, { expense_id: null, updated_at: serverTimestamp() });
       });
     },
     async renameMerchant(merchant: Merchant, name: string) {
@@ -380,22 +377,18 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // Receives the outcome of queued checklist writes rejected by the server (Rules, permissions).
     onQueuedWriteError(handler: (reason: unknown) => void) { writeErrorHandlers.add(handler); return () => { writeErrorHandlers.delete(handler); }; },
     // New list (optionally with items: duplicate, products not bought) in one batch, so it never appears half-made.
-    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id'>, items: readonly { name: string; position: number }[] = []) {
-      const list = { name: normalizeListText(data.name), category_id: data.category_id, total_minor: null, expense_id: null };
+    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id'>, items: readonly { name: string; position: number }[] = []) {
+      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
       const batch = writeBatch(db);
       batch.set(doc(lists, id), { ...list, created_at: serverTimestamp(), updated_at: serverTimestamp() });
       for (const item of items) batch.set(doc(listItems, crypto.randomUUID()), { list_id: id, name: normalizeListText(item.name), checked: false, position: item.position });
       queued(batch.commit());
     },
-    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'total_minor'>>) {
+    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'total_minor'>>) {
       const next = { ...storedList(list), ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
       if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
-      queued(updateDoc(doc(lists, list.id), { ...storedList(next), updated_at: serverTimestamp() }));
-    },
-    // A list whose expense no longer exists (removed outside the app's delete) becomes active again.
-    reopenList(list: SyncedList) {
-      queued(updateDoc(doc(lists, list.id), { expense_id: null, updated_at: serverTimestamp() }));
+      queued(updateDoc(doc(lists, list.id), { ...change, ...(change.name !== undefined ? { name: next.name } : {}), updated_at: serverTimestamp() }));
     },
     removeList(list: SyncedList, items: readonly SyncedListItem[]) {
       const batch = writeBatch(db);
@@ -426,11 +419,10 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     },
     removeTemplate(template: SyncedTemplate) { queued(deleteDoc(doc(templates, template.id))); },
     removeReceipt(receipt: ScannedReceipt) { queued(deleteDoc(doc(receipts, receipt.id))); },
-    // Registers a list: ONE server transaction creates the expense (ID chosen when the confirmation opened) and archives
+    // Registers a list: ONE server transaction creates the expense (ID chosen on the first attempt) and archives
     // the list. Repeating it after an uncertain outcome finds the same expense and does nothing; a list already registered
     // (other device, double press) is refused, so a purchase is never counted twice.
-    // `remember`: the category used becomes the list's default (kept by its duplicates).
-    async registerList(list: SyncedList, expenseId: string, data: ExpenseData, remember = false) {
+    async registerList(list: SyncedList, expenseId: string, data: ExpenseData, itemId: string) {
       if (data.list_id !== list.id || data.recurrence !== null || !parseExpenseRequest({ ...data, expense_id: expenseId }, new Date())) throw new Error('Spesa non valida.');
       await runTransaction(db, async (tx) => {
         const listRef = doc(lists, list.id);
@@ -444,8 +436,10 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         }
         if (!currentList.exists()) throw new Error('La lista non esiste più.');
         if (currentList.data().expense_id !== null) throw new Error('Questa lista è già stata registrata come spesa.');
+        const item = await tx.get(doc(listItems, itemId));
+        if (item.data()?.list_id !== list.id) throw new Error('La lista è vuota o i prodotti sono cambiati.');
         tx.set(expenseRef, { ...stored(data), created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
-        tx.update(listRef, { expense_id: expenseId, total_minor: data.amount_minor, ...(remember ? { category_id: data.category_id } : {}), updated_at: serverTimestamp() });
+        tx.update(listRef, { expense_id: expenseId, total_minor: data.amount_minor, updated_at: serverTimestamp() });
       });
     },
     async exportSnapshot() {

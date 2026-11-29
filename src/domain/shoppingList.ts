@@ -14,6 +14,8 @@ export type ShoppingListData = Readonly<{
   name: string;
   // Category proposed when the list is registered (null = none chosen yet).
   category_id: string | null;
+  // Fund for checkout. Absent on lists saved before the picker was added.
+  fund_id?: string | null;
   // Total typed by hand (no prices per product); null = not entered yet.
   total_minor: number | null;
   // Expense that registered the list; null = active list. A registered list is archived (read-only).
@@ -52,8 +54,9 @@ export function parseListData(v: Record<string, unknown>): ShoppingListData | nu
   const ok = isListName(v.name)
     && (v.category_id === null || isUuid(v.category_id))
     && (total === null || (typeof total === 'number' && Number.isSafeInteger(total) && total > 0 && total <= expensePolicy.maxAmountMinor))
+    && (v.fund_id === undefined || v.fund_id === null || isUuid(v.fund_id))
     && (v.expense_id === null || isUuid(v.expense_id));
-  return ok ? { name: v.name as string, category_id: v.category_id as string | null, total_minor: total as number | null, expense_id: v.expense_id as string | null } : null;
+  return ok ? { name: v.name as string, category_id: v.category_id as string | null, ...(v.fund_id !== undefined ? { fund_id: v.fund_id as string | null } : {}), total_minor: total as number | null, expense_id: v.expense_id as string | null } : null;
 }
 export function parseShoppingList(value: unknown): ShoppingList | null {
   const v = asObject(value);
@@ -103,7 +106,7 @@ export function copyItems(items: readonly { id: string; position: number; checke
 }
 
 // active: still being filled; registered: archived with its expense; detached: archived but the expense no longer exists
-// (deleted by a backup replacement or another tool) — it can be brought back among the active lists.
+// (deleted by a backup replacement or another tool).
 export type ListState = 'active' | 'registered' | 'detached';
 export function listState(list: Pick<ShoppingList, 'expense_id'>, expenseIds: ReadonlySet<string>): ListState {
   if (list.expense_id === null) return 'active';
@@ -121,7 +124,7 @@ export function decodeListItems(value: unknown): string[] | null {
 }
 
 export function sameListRecord(a: ShoppingListRecord, b: ShoppingListRecord): boolean {
-  if (a.name !== b.name || a.category_id !== b.category_id || a.total_minor !== b.total_minor || a.expense_id !== b.expense_id
+  if (a.name !== b.name || a.category_id !== b.category_id || (a.fund_id ?? null) !== (b.fund_id ?? null) || a.total_minor !== b.total_minor || a.expense_id !== b.expense_id
     || a.created_at !== b.created_at || a.items.length !== b.items.length) return false;
   const x = sortItems(a.items), y = sortItems(b.items);
   return x.every((item, i) => item.id === y[i]!.id && item.name === y[i]!.name && item.checked === y[i]!.checked && item.position === y[i]!.position);

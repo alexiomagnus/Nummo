@@ -210,28 +210,32 @@ test('liste locali: modifiche in ordine, registrazione unica, eliminazione della
   // Two quick edits of the same product keep their order.
   store.updateListItem(bread, { checked: true });
   store.updateListItem({ ...bread, checked: true }, { name: 'Pane integrale' });
-  store.updateList(lists.state.value!.records[0] as never, { total_minor: 730 });
+  const fundId = randomUUID();
+  store.updateList(lists.state.value!.records[0] as never, { total_minor: 730, fund_id: fundId });
   await tick();
   assert.deepEqual(items.state.value!.records.find((i) => i.id === bread.id), { ...bread, checked: true, name: 'Pane integrale' });
   assert.equal(lists.state.value!.records[0]!.total_minor, 730);
 
   const list = lists.state.value!.records[0] as never;
   const expenseId = randomUUID();
-  const { expense_id: _, ...data } = expense({ amount_minor: 730, description: 'Sabato', list_id: listId, list_items: ['Pane integrale'] });
-  await assert.rejects(store.registerList(list, expenseId, { ...data, list_id: randomUUID() }), /Spesa non valida/);
-  await store.registerList(list, expenseId, data);
-  await store.registerList(list, expenseId, data);
-  await assert.rejects(store.registerList(list, randomUUID(), data), /già stata registrata/);
+  const { expense_id: _, ...data } = expense({ amount_minor: 730, description: 'Sabato', fund_id: fundId, list_id: listId, list_items: ['Pane integrale'] });
+  await assert.rejects(store.registerList(list, expenseId, { ...data, list_id: randomUUID() }, bread.id), /Spesa non valida/);
+  await assert.rejects(store.registerList(list, expenseId, data, randomUUID()), /lista è vuota/);
+  await store.registerList(list, expenseId, data, bread.id);
+  await store.registerList(list, expenseId, data, bread.id);
+  await assert.rejects(store.registerList(list, randomUUID(), data, bread.id), /già stata registrata/);
   let snapshot = await store.exportSnapshot();
   assert.equal(snapshot.expenses.length, 1);
   assert.deepEqual(snapshot.expenses[0]!.list_items, ['Pane integrale']);
   assert.equal(snapshot.lists[0]!.expense_id, expenseId);
   assert.equal(snapshot.lists[0]!.items.length, 2);
+  assert.equal(snapshot.lists[0]!.fund_id, fundId);
+  assert.equal(snapshot.expenses[0]!.fund_id, fundId);
   assert.throws(() => store.updateList(lists.state.value!.records[0] as never, { name: 'Altro' }), /Lista non valida/, 'lista archiviata');
 
   await store.removeExpense(snapshot.expenses[0]!);
   snapshot = await store.exportSnapshot();
-  assert.equal(snapshot.lists[0]!.expense_id, null);
+  assert.equal(snapshot.lists[0]!.expense_id, expenseId);
   store.removeListItem(bread as never);
   store.removeList(lists.state.value!.records[0] as never, items.state.value!.records as never);
   await tick();
@@ -248,10 +252,11 @@ test('backup locale: esportazione e ripristino completo su un dispositivo vuoto,
   await store.saveBudget([{ month: today.slice(0, 7), amount_minor: 50000 }], null);
   await store.createExpense(expense({ category_id: categoryId, fund_id: fundId }));
   await store.createExpense(expense({ description: 'Musica', recurrence: 'monthly', expense_date: '2026-01-15' }));
-  store.createList(listId, { name: 'Lista', category_id: categoryId }, [{ name: 'Uova', position: 0 }]);
+  store.createList(listId, { name: 'Lista', category_id: categoryId, fund_id: fundId }, [{ name: 'Uova', position: 0 }]);
   await tick();
   const fixed = new Date('2026-11-12T10:00:00.000Z');
   const json = makeBackup(await store.exportSnapshot(), fixed);
+  assert.equal(parseBackup(JSON.parse(json)).lists[0]!.fund_id, fundId);
 
   const fresh = open().store;
   const preview = await fresh.previewImport(parseBackup(JSON.parse(json)));

@@ -572,7 +572,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await owner.store.removeMovement(final.movements.find((m) => m.id === movementId)!);
       assert.equal((await getDocFromServer(movementRef(movementId))).exists(), false);
     });
-    await t.test('liste: regole, prodotti in scrittura diretta, registrazione unica, modifica e ripristino all’eliminazione', async () => {
+    await t.test('liste: regole, prodotti in scrittura diretta, registrazione unica, modifica e archiviazione dopo eliminazione', async () => {
       const listRef = (id: string) => doc(owner.db, 'users', uid, 'lists', id);
       const itemRef = (id: string) => doc(owner.db, 'users', uid, 'listItems', id);
       const listId = randomUUID();
@@ -596,7 +596,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(setDoc(doc(intruder.db, 'users', uid, 'listItems', randomUUID()), { list_id: listId, name: 'x', checked: false, position: 0 }));
       const rawList = { name: 'Lista', category_id: null, total_minor: null, expense_id: null, created_at: serverTimestamp(), updated_at: serverTimestamp() };
       for (const patch of [{ name: '' }, { name: ' x' }, { name: 'x'.repeat(41) }, { total_minor: 0 }, { total_minor: 1.5 }, { total_minor: 100000000000 },
-        { expense_id: 'x' }, { category_id: 'x' }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
+        { expense_id: 'x' }, { category_id: 'x' }, { fund_id: 'x' }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
         await denied(setDoc(listRef(randomUUID()), { ...rawList, ...patch }));
       }
       await denied(setDoc(listRef('not-a-uuid'), rawList));
@@ -638,18 +638,23 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       }
       // Registration: one transaction creates the expense and archives the list; repeating it is harmless; a second one is refused.
       const synced = { id: listId, name: created.name, category_id: null, total_minor: null, expense_id: null, created_at: created.created_at, updated_at: created.created_at };
+      const fundId = randomUUID();
+      owner.store.updateList(synced, { fund_id: fundId });
+      await waitForPendingWrites(owner.db);
       const expenseId = randomUUID();
       const { expense_id: _x, ...one } = expense();
-      const data = { ...one, amount_minor: 3250, description: created.name, list_id: listId, list_items: ['Pane'] };
-      await owner.store.registerList(synced, expenseId, data, true);
-      await owner.store.registerList(synced, expenseId, data, true);
-      await assert.rejects(owner.store.registerList(synced, randomUUID(), data), /già stata registrata/);
-      await assert.rejects(owner.store.registerList(synced, expenseId, { ...data, amount_minor: 1 }), /altra sessione/);
-      await assert.rejects(owner.store.registerList(synced, randomUUID(), { ...data, recurrence: 'monthly' }), /non valida/);
+      const data = { ...one, amount_minor: 3250, description: created.name, fund_id: fundId, list_id: listId, list_items: ['Pane'] };
+      await assert.rejects(owner.store.registerList(synced, expenseId, data, randomUUID()), /lista è vuota/);
+      await owner.store.registerList(synced, expenseId, data, bread.id);
+      await owner.store.registerList(synced, expenseId, data, bread.id);
+      await assert.rejects(owner.store.registerList(synced, randomUUID(), data, bread.id), /già stata registrata/);
+      await assert.rejects(owner.store.registerList(synced, expenseId, { ...data, amount_minor: 1 }, bread.id), /altra sessione/);
+      await assert.rejects(owner.store.registerList(synced, randomUUID(), { ...data, recurrence: 'monthly' }, bread.id), /non valida/);
       let snapshot = await owner.store.exportSnapshot();
       assert.equal(snapshot.expenses.filter((e) => e.list_id === listId).length, 1);
       const archived = snapshot.lists.find((l) => l.id === listId)!;
       assert.deepEqual([archived.expense_id, archived.total_minor], [expenseId, 3250]);
+      assert.equal(archived.fund_id, fundId);
       assert.equal((await getDocFromServer(ref(expenseId))).data()!.list_items, 'Pane');
       // Editing the expense keeps the link and the products; an archived list refuses checklist edits from the app.
       const saved = snapshot.expenses.find((e) => e.id === expenseId)!;
@@ -658,13 +663,13 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.throws(() => owner.store.updateList({ ...synced, expense_id: expenseId }, { name: 'x' }), /non valida/);
       // Backup v4 round trip: the same file merges as identical, nothing added.
       const file = parseBackup(JSON.parse(makeBackup(await owner.store.exportSnapshot())));
-      assert.ok(file.lists.some((l) => l.id === listId && l.items.length === 3));
+      assert.ok(file.lists.some((l) => l.id === listId && l.items.length === 3 && l.fund_id === fundId));
       const preview = await owner.store.previewImport(file);
       assert.deepEqual([preview.merge.addLists.length, preview.merge.conflicts.length], [0, 0]);
-      // Deleting the expense brings the list back among the active ones in the same transaction.
+      // Deleting the expense preserves the archive link.
       snapshot = await owner.store.exportSnapshot();
       await owner.store.removeExpense(snapshot.expenses.find((e) => e.id === expenseId)!);
-      assert.equal((await getDocFromServer(listRef(listId))).data()!.expense_id, null);
+      assert.equal((await getDocFromServer(listRef(listId))).data()!.expense_id, expenseId);
       // Import of a new list with items: repeatable, one list and its items only.
       const imported = { id: randomUUID(), name: `Importata ${suffix}`, category_id: null, total_minor: 1200, expense_id: null, created_at: '2026-01-02T00:00:00.000Z',
         items: [{ id: randomUUID(), name: 'Sale', checked: true, position: 0 }] };

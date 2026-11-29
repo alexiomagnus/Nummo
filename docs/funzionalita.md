@@ -22,8 +22,8 @@
 - Fondi facoltativi. Saldo, ricarica, budget e spesa sono distinti. La data iniziale del fondo è immutabile e le ricariche sono calcolate. Attivare una ricarica per un giorno già trascorso la fa partire dal mese successivo. I piani compatti di Firestore diventano array nel backup.
 - Aggiungi e Trasferisci usano fondi attivi con dati di saldo. I dati di saldo si conservano e i movimenti si possono eliminare da «Tutte le operazioni». Il riepilogo mostra i totali del mese ed evita il saldo disponibile nel modulo spesa. Un fondo usato si archivia. Ricontrollare spese e movimenti prima di eliminare.
 - Conservare `settings/budget`, `general_budget` e relativi decoder e operazioni di backup per compatibilità. Il budget generale è fuori dall'interfaccia.
-- Liste e prodotti si aggiornano con ultima scrittura vincente. La registrazione crea una sola spesa singola ed archivia la lista nella stessa transazione. Eliminare la spesa riattiva la lista, modificarla conserva il collegamento e i nomi dei prodotti spuntati. Il backup conserva i prodotti come array. Nascondere la destinazione Liste conserva i dati.
-- Aggiunta rapida dei prodotti nel flusso, anche con Invio. Spunta immediata. Nuova lista, Modifica lista e Modifica prodotto usano schermi con Indietro. Collaudare registrazione e riattivazione con le [fixture](testing/README.md).
+- Liste e prodotti si aggiornano con ultima scrittura vincente. «Registra spesa» dalla lista con prodotti crea una sola spesa ed archivia la lista nella stessa transazione. Usa il nome, la categoria e il fondo impostati nella lista. I controlli per i prodotti non spuntati sono nella lista. Eliminare la spesa lascia la lista archiviata. Il backup conserva i prodotti come array. Nascondere la destinazione Liste conserva i dati.
+- Aggiunta rapida dei prodotti nel flusso, anche con Invio. Spunta immediata. Nuova lista, Modifica lista e Modifica prodotto usano schermi con Indietro. Collaudare registrazione e archiviazione con le [fixture](testing/README.md).
 
 ## Scontrini
 

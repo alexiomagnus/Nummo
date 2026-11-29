@@ -47,7 +47,7 @@ const fundFields = (data: FundData) => ({ name: data.name, icon: data.icon, colo
 const movementFields = (m: MovementData) => ({ kind: m.kind, amount_minor: m.amount_minor, date: m.date, to_fund_id: m.to_fund_id, from_fund_id: m.from_fund_id, note: m.note });
 const sameMovementData = (a: MovementData, b: MovementData) => a.kind === b.kind && a.amount_minor === b.amount_minor && a.date === b.date
   && a.to_fund_id === b.to_fund_id && a.from_fund_id === b.from_fund_id && a.note === b.note;
-const listFields = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, total_minor: data.total_minor, expense_id: data.expense_id });
+const listFields = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: data.total_minor, expense_id: data.expense_id });
 const sameRequest = (saved: SyncedExpense, data: ExpenseData) => Object.entries(data).every(([key, value]) => sameFieldValue(saved[key as keyof ExpenseData], value));
 
 function openChannel(): ChangeChannel | null {
@@ -217,15 +217,12 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         tx.put('expenses', row);
       });
     },
-    // Deleting the expense that registered a shopping list brings that list back among the active ones, in the same write.
-    // Its scanned receipt goes with it.
+    // The linked list stays archived. The scanned receipt is removed with the expense.
     async removeExpense(previous) {
-      await commit(['expenses', 'lists', 'receipts'], async (tx) => {
+      await commit(['expenses', 'receipts'], async (tx) => {
         await currentExpense(tx, previous);
-        const list = previous.list_id ? await tx.get('lists', previous.list_id) : undefined;
         tx.delete('expenses', previous.id);
         tx.delete('receipts', previous.id);
-        if (list && list.expense_id === previous.id) tx.put('lists', { ...list, expense_id: null, updated_at: now() });
       });
     },
     // Rename/removal of a merchant (22 November): one transaction, the expenses and both merchant records together.
@@ -337,7 +334,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
 
     onQueuedWriteError(handler) { writeErrorHandlers.add(handler); return () => { writeErrorHandlers.delete(handler); }; },
     createList(id, data, items = []) {
-      const list = { name: normalizeListText(data.name), category_id: data.category_id, total_minor: null, expense_id: null };
+      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
       const rows = items.map((item) => ({ id: crypto.randomUUID(), list_id: id, name: normalizeListText(item.name), checked: false, position: item.position }));
       queued(['lists', 'listItems'], async (tx) => {
@@ -351,14 +348,9 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
       queued(['lists'], async (tx) => {
         const current = await tx.get('lists', list.id);
-        if (current) tx.put('lists', { ...current, ...listFields(next), updated_at: now() });
-      });
-    },
-    // A list whose expense no longer exists becomes active again.
-    reopenList(list) {
-      queued(['lists'], async (tx) => {
-        const current = await tx.get('lists', list.id);
-        if (current) tx.put('lists', { ...current, expense_id: null, updated_at: now() });
+        if (current?.expense_id === null) {
+          tx.put('lists', { ...current, ...change, name: change.name === undefined ? current.name : next.name, updated_at: now() });
+        }
       });
     },
     removeList(list, items) {
@@ -402,11 +394,11 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     },
     // ONE write creates the expense and archives the list. Repeating it finds the same expense and does nothing; a list
     // already registered is refused, so a purchase is never counted twice.
-    async registerList(list, expenseId, data, remember = false) {
+    async registerList(list, expenseId, data, itemId) {
       if (data.list_id !== list.id || data.recurrence !== null || !parseExpenseRequest({ ...data, expense_id: expenseId }, new Date())) throw new Error('Spesa non valida.');
       // Checklist edits still in the background queue come first.
       await queue;
-      await commit(['expenses', 'lists'], async (tx) => {
+      await commit(['expenses', 'lists', 'listItems'], async (tx) => {
         const currentList = await tx.get('lists', list.id);
         const existing = await tx.get('expenses', expenseId);
         if (existing) {
@@ -416,9 +408,11 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         }
         if (!currentList) throw new Error('La lista non esiste più.');
         if (currentList.expense_id !== null) throw new Error('Questa lista è già stata registrata come spesa.');
+        const item = await tx.get('listItems', itemId);
+        if (item?.list_id !== list.id) throw new Error('La lista è vuota o i prodotti sono cambiati.');
         const time = now();
         tx.put('expenses', { ...data, id: expenseId, created_at: time, updated_at: time, revision: 1 });
-        tx.put('lists', { ...currentList, expense_id: expenseId, total_minor: data.amount_minor, ...(remember ? { category_id: data.category_id } : {}), updated_at: time });
+        tx.put('lists', { ...currentList, expense_id: expenseId, total_minor: data.amount_minor, updated_at: time });
       });
     },
 

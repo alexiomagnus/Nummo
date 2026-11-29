@@ -63,7 +63,7 @@ export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categorie
     id: m.id, kind: m.kind, amount_minor: m.amount_minor, date: m.date, to_fund_id: m.to_fund_id, from_fund_id: m.from_fund_id, note: m.note, created_at: m.created_at,
   })).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const lists = (data.lists ?? []).map((l) => ({
-    id: l.id, name: l.name, category_id: l.category_id, total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
+    id: l.id, name: l.name, category_id: l.category_id, ...(l.fund_id !== undefined ? { fund_id: l.fund_id } : {}), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
     items: sortItems(l.items).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position })),
   })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const general_budget = (data.budget ?? []).map((c) => ({ month: c.month, amount_minor: c.amount_minor }));
@@ -353,6 +353,7 @@ export function planImport(data: Pick<ImportData, 'expenses' | 'categories'> & P
     categoryTotal: finalCategories.size,
     missingCategoryReferences: data.expenses.filter((e) => e.category_id !== null && !finalCategories.has(e.category_id)).length,
     missingFundReferences: data.expenses.filter((e) => e.fund_id && !finalFunds.has(e.fund_id)).length
+      + (data.lists ?? []).filter((l) => l.fund_id && !finalFunds.has(l.fund_id)).length
       + (data.movements ?? []).filter((m) => !finalFunds.has(m.to_fund_id) || (m.from_fund_id !== null && !finalFunds.has(m.from_fund_id))).length,
   };
 }

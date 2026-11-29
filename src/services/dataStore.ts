@@ -72,9 +72,8 @@ export type DataStore = {
   assignFund(records: readonly SyncedExpense[], fundId: string): Promise<number>;
   // Checklist edits: validated at once (they throw), saved in the background; a failed save reaches this handler.
   onQueuedWriteError(handler: (reason: unknown) => void): Unsubscribe;
-  createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id'>, items?: readonly { name: string; position: number }[]): void;
-  updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'total_minor'>>): void;
-  reopenList(list: SyncedList): void;
+  createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id'>, items?: readonly { name: string; position: number }[]): void;
+  updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'total_minor'>>): void;
   removeList(list: SyncedList, items: readonly SyncedListItem[]): void;
   addListItem(listId: string, name: string, position: number): void;
   updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>): void;
@@ -85,7 +84,7 @@ export type DataStore = {
   removeTemplate(template: SyncedTemplate): void;
   // A receipt alone (its expense stays): plain delete, saved in the background like a template.
   removeReceipt(receipt: ScannedReceipt): void;
-  registerList(list: SyncedList, expenseId: string, data: ExpenseData, remember?: boolean): Promise<void>;
+  registerList(list: SyncedList, expenseId: string, data: ExpenseData, itemId: string): Promise<void>;
   exportSnapshot(): Promise<ArchiveSnapshot>;
   previewImport(data: ImportData): Promise<{ merge: ImportPlan; replace: ImportPlan }>;
   importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode?: ImportMode, fundRecords?: readonly Fund[],
@@ -95,7 +94,7 @@ export type DataStore = {
 
 // Lists of the archive with their items (backups and import plans). Items whose list no longer exists are left out.
 export function listRecords(lists: readonly SyncedList[], items: readonly SyncedListItem[]): ShoppingListRecord[] {
-  return lists.map((l) => ({ id: l.id, name: l.name, category_id: l.category_id, total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
+  return lists.map((l) => ({ id: l.id, name: l.name, category_id: l.category_id, ...(l.fund_id !== undefined ? { fund_id: l.fund_id } : {}), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
     items: sortItems(items.filter((i) => i.list_id === l.id)).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position })) }));
 }
 export const invalidArchive = 'Archivio non valido: esportazione e modifiche bloccate.';
