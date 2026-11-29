@@ -87,7 +87,7 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   cells.push({ key: 'start', icon: icon(iconShapes.calendar), label: t("Inizio"), value: formatDate(entry.expense_date) });
   cells.push({ key: 'next', icon: icon(iconShapes.calendar), label: t(inTrial ? "Primo pagamento" : "Prossimo rinnovo"), value: next ? formatDate(next.date) : t("Nessuno") });
   return <>
-    <DetailHero dense icon={category?.icon ?? null} title={entry.description} amount={formatAmount(amount_minor)} muted={status !== 'active'}>
+    <DetailHero largeIconTile dense icon={category?.icon ?? null} title={entry.description} amount={formatAmount(amount_minor)} muted={status !== 'active'}>
       {merchant && <DetailMerchant name={merchant} label={t("Esercente")} />}
       <DetailMarks><StatusBadge status={status} inTrial={inTrial} /></DetailMarks>
       {when ? <Text variant="bodyMedium" style={[styles.center, { color: muted }]}>{when}</Text> : null}

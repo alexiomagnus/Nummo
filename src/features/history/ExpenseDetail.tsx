@@ -56,7 +56,7 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, onE
       icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
       {t("Prodotti ({p0})", { p0: products.length })}</Button> : undefined} />);
   return <>
-    <DetailHero icon={category?.icon ?? null} title={item.description} amount={formatAmount(item.amount_minor)}>
+    <DetailHero largeIconTile icon={category?.icon ?? null} title={item.description} amount={formatAmount(item.amount_minor)}>
       {merchant && <DetailMerchant name={merchant} label={t("Esercente")} />}
       {(products || pending) && <DetailMarks>
         {products && <Mark icon={iconShapes.checklist} label={t("Lista spesa")} background={colors.secondaryContainer} color={colors.onSecondaryContainer} />}

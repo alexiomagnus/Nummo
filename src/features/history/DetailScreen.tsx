@@ -65,13 +65,13 @@ export function useHeroIconEntry() {
 
 // What the item is and how much: icon, name, the figure first in weight, then what the caller adds (merchant, status, marks).
 // `dense`: tighter gaps, for a screen that must fit one page on a phone (the subscription's detail).
-export function DetailHero({ icon, title, amount, muted, dense, children }: { icon: CategoryIcon | null; title: string; amount: string; muted?: boolean; dense?: boolean; children?: ReactNode }) {
+export function DetailHero({ icon, title, amount, muted, dense, largeIconTile, children }: { icon: CategoryIcon | null; title: string; amount: string; muted?: boolean; dense?: boolean; largeIconTile?: boolean; children?: ReactNode }) {
   const { colors } = useTheme();
   const { tile, glyph } = useHeroIconEntry();
   return (
     <View style={[styles.hero, dense && styles.denseHero]}>
-      <View ref={tile} style={[styles.heroTile, dense && styles.denseTile, { backgroundColor: colors.secondaryContainer }]}>
-        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={56} color={colors.onSecondaryContainer} />
+      <View ref={tile} style={[styles.heroTile, largeIconTile && styles.largeIconTile, dense && styles.denseTile, { backgroundColor: colors.secondaryContainer }]}>
+        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={largeIconTile ? 44 : 56} color={colors.onSecondaryContainer} />
           : <SvgIcon shape={iconShapes.tag} size={40} color={colors.onSecondaryContainer} />}</View>
       </View>
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{title}</Text>
@@ -193,6 +193,7 @@ export const outlinedActionContent = { minHeight: layout.controlHeight - 2 } as 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
   heroTile: { width: 68, height: 68, borderRadius: 34, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  largeIconTile: { width: 76, height: 76, borderRadius: 38 },
   denseHero: { gap: spacing.xs, paddingBottom: 0 },
   denseTile: { marginBottom: spacing.xs },
   gridRow: { flexDirection: 'row' },
