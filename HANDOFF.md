@@ -7,6 +7,10 @@
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (657 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
+## Modifica locale del 30 novembre
+
+- Salto nascosto da 1024 px. Spese, Abbonamenti, rinnovi e dettaglio lista: salto dopo la decima riga. Analisi: salto con «Altre» aperto in Ciambella o Blocchi. Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Check: 658 test e build demo. Chromium a 390 px IT/EN: soglia in Spese, Abbonamenti e Liste, duplicati in aggiunta e modifica. Scheda Blocchi stabile a 320, 390 e 1280 px.
+
 ## Pubblicato il 29 novembre (`89498c7`, `e3a9007`, `36dccb7`: README e guida semplificati)
 
 - Licenza AGPL-3.0-only, `public/fonts/OFL.txt` (Google Sans è OFL), `SECURITY.md`, README solo in inglese. CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action`.
@@ -16,7 +20,7 @@
 ## Pubblicato in precedenza (fino a `0220a1f`)
 
 - Ricerca nascosta senza voci, riepilogo Abbonamenti solo con rinnovi, dettaglio fondo compatto, «Mostra altre spese» a tutta larghezza, focus in Nuova lista e Modifica esercente, grafici stabili al resize.
-- Salto fluttuante (da `aed9881`, esteso con `1866f87`) in Uscite, liste, rinnovi, Lista scontrini, Esercenti e Analisi; disattivabile da Impostazioni → Funzionalità. «Template» anche con elenco vuoto. Prove Chromium a 320, 390 e 1280 px (IT/EN).
+- «Template» anche con elenco vuoto. Il bundle pubblicato include il salto fluttuante nelle liste lunghe, disattivabile da Impostazioni → Funzionalità.
 - Prestazioni: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB; Uscite 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
 
 ## Da vedere sul telefono (APK 0.3.29, IT/EN)

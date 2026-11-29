@@ -1,3 +1,4 @@
+import { listJumpRowCount, listJumpThresholdData } from '../../components/ListJump';
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
@@ -18,13 +19,14 @@ import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
 import { amountInputFits, newDraft, parseAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { itemNameError, listState, progress, purchasedNames, type ListState, type UncheckedMode } from '../../domain/shoppingList';
+import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, type ListState, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
 import { ItemEditor, ListEditor } from './ListDialogs';
+import { useKeyboardOpen } from '../../components/AppShell';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -58,6 +60,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
+  const keyboardOpen = useKeyboardOpen();
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SyncedList | 'new' | null>(null);
   // Mount the editor within the tap so the browser can open the on-screen keyboard.
@@ -70,6 +73,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   const active = sorted.filter((l) => l.expense_id === null);
   const archived = sorted.filter((l) => l.expense_id !== null);
   const open = openId ? remote.lists.find((l) => l.id === openId) ?? null : null;
+  const openItems = open ? remote.itemsFor(open.id) : [];
   // The open list was deleted (here or on another device): back to the overview. Only once it has been seen: a list just
   // created reaches the listener a moment after it is opened.
   const seen = useRef<string | null>(null);
@@ -155,9 +159,9 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         }} />
       {editor}
           {/* The open list, as a screen sliding up from the bottom; the overview stays under it, untouched. */}
-      {open && <Portal><ScreenLayer listJump key={open.id} label={open.name} title={open.name}
+      {open && <Portal><ScreenLayer listJump={!keyboardOpen && openItems.length >= listJumpRowCount} listJumpAfterRows key={open.id} label={open.name} title={open.name}
         backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
-        <ListDetail key={open.id} list={open} items={remote.itemsFor(open.id)} state={listState(open, expenseIds)} remote={remote} categories={categories}
+        <ListDetail key={open.id} list={open} items={openItems} state={listState(open, expenseIds)} remote={remote} categories={categories}
           expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
           fundChoices={fundChoices} canRegister={canRegister} notify={notify} defaultUnchecked={defaultUnchecked}
           onBack={() => setOpenId(null)} onEdit={() => setEditing(open)} onOpen={setOpenId} />
@@ -214,13 +218,14 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const muted = { color: colors.onSurfaceVariant };
 
   const add = () => {
-    const problem = itemNameError(name, total);
+    const problem = itemNameError(name, total) ?? duplicateItemNameError(name, items);
     setNameError(problem);
     if (!problem && remote.addItem(list.id, name)) setName('');
   };
-  // Saved when the field is left (or Enter): '' clears the total, an invalid amount is not saved.
+  // Save drafts on blur; registration stores the final total with the expense.
   const updateList = remote.updateList;
   const saveTotal = useCallback(() => {
+    if (registration.current?.pending) return;
     const minor = totalText.trim() === '' ? null : parseAmountMinor(totalText);
     if (totalText.trim() !== '' && minor === null) { setTotalError("Importo non valido (es. 12,50)."); return; }
     setTotalError(null);
@@ -336,17 +341,14 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item, index) => (
-            <ItemRow key={item.id} item={item} editable={editable} last={index === items.length - 1} onToggle={toggleItem} onEdit={setEditingItem} />
+            <ItemRow key={item.id} item={item} editable={editable} jumpThreshold={index === listJumpRowCount - 1} last={index === items.length - 1} onToggle={toggleItem} onEdit={setEditingItem} />
           ))}
         </View></View>}
 
       {editable && total > 0 && <View style={styles.checkout}>
-        {list.fund_id && <Text variant="bodyMedium" style={muted}>
-          {t("Fondo: {p0}", { p0: fundChoices.find(({ fund }) => fund.id === list.fund_id)?.fund.name ?? t("Fondo non disponibile") })}
-        </Text>}
         {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
         <View style={styles.addRow}>
-          <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} />
+          <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />
           <Button mode="contained" style={styles.addButton} contentStyle={styles.addContent}
             loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
         </View>
@@ -357,7 +359,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           {remaining === 1 ? t("Nuova lista con 1 prodotto non acquistato") : t("Nuova lista con {p0} prodotti non acquistati", { p0: remaining })}</Button>
       </View>}
 
-      {editingItem && <ItemEditor item={editingItem} close={() => setEditingItem(null)}
+      {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
         onSave={(next) => remote.updateItem(editingItem, { name: next })}
         onDelete={() => remote.removeItem(editingItem)} />}
 
@@ -370,8 +372,8 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }: {
-  item: SyncedListItem; editable: boolean; last: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+const ItemRow = memo(function ItemRow({ item, editable, jumpThreshold, last, onToggle, onEdit }: {
+  item: SyncedListItem; editable: boolean; jumpThreshold: boolean; last: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -383,7 +385,7 @@ const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }
   const checked = pending ?? item.checked;
   const toggle = () => { const next = !checked; setPending(next); if (!onToggle(item, next)) setPending(null); };
   return (
-    <View role="listitem" style={styles.itemRow}>
+    <View role="listitem" style={styles.itemRow} {...(jumpThreshold ? { dataSet: listJumpThresholdData } : null)}>
       <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole="checkbox" aria-checked={checked}
         aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.check} onPress={toggle}>
         <View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
@@ -395,24 +397,22 @@ const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }
         icon={pencilIcon} />}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.last === b.last && a.onToggle === b.onToggle && a.onEdit === b.onEdit
+}, (a, b) => a.editable === b.editable && a.last === b.last && a.jumpThreshold === b.jumpThreshold && a.onToggle === b.onToggle && a.onEdit === b.onEdit
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;
 
-// Checklist writes change progress and synchronisation, not this field. Keep its
-// Paper label/outline out of those renders while preserving editing and locale changes.
-const ListTotalField = memo(function ListTotalField({ value, error, onChange, onSave }: {
-  value: string; error: string | null; onChange: (value: string) => void; onSave: () => void;
+function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
+  value: string; error: string | null; onChange: (value: string) => void; onSave: () => void; onSubmit: () => Promise<void>;
 }) {
   const { t } = useI18n();
   return <View style={styles.grow}>
     <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Totale spesa")} value={value} inputMode="decimal"
       placeholder="0,00" error={Boolean(error)} left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
-      onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={onSave} />
+      onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
   </View>;
-});
+}
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: layout.sectionGap },

@@ -7,7 +7,7 @@ import { dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import { parseSyncedExpense, parseSyncedList } from '../src/domain/firestore.ts';
 import { monthOverview, type Fund } from '../src/domain/funds.ts';
 import {
-  copyItems, decodeListItems, encodeListItems, itemNameError, itemsOf, listNameError, listState, nextPosition, parseListItem,
+  copyItems, decodeListItems, duplicateItemNameError, encodeListItems, itemNameError, itemsOf, listNameError, listState, nextPosition, parseListItem,
   parseListRecord, parseShoppingList, progress, purchasedNames, sameListRecord, type ListItem, type ShoppingListRecord,
 } from '../src/domain/shoppingList.ts';
 import { translate } from '../src/i18n/translate.ts';
@@ -22,6 +22,18 @@ const expense = (patch: Partial<ExpenseRecord> = {}): ExpenseRecord => ({
   id: uuid(900), amount_minor: 4250, currency: 'EUR', description: 'Supermercato', category_id: uuid(50), expense_date: '2026-11-02',
   recurrence: null, price_changes: [], status_changes: [], fund_id: uuid(70), list_id: uuid(1), list_items: ['Pane', 'Latte'],
   source: 'web_app', schema_version: 1, created_at: '2026-11-02T10:00:00.000Z', ...patch,
+});
+
+test('liste: i duplicati ignorano maiuscole e spazi ripetuti, anche in modifica', () => {
+  const eggs = item(1, { name: 'Uova' });
+  const salt = item(2, { name: 'Sale fino' });
+  const items = [eggs, salt];
+  assert.equal(duplicateItemNameError('  UOva  ', items), 'Prodotto già presente nella lista.');
+  assert.equal(duplicateItemNameError('sale   FINO', items), 'Prodotto già presente nella lista.');
+  assert.equal(duplicateItemNameError('uova 2', items), null);
+  assert.equal(duplicateItemNameError('salefino', items), null);
+  assert.equal(duplicateItemNameError('UOVA', items, eggs.id), null);
+  assert.equal(duplicateItemNameError('UOVA', items, salt.id), 'Prodotto già presente nella lista.');
 });
 
 test('liste: nomi validati, prodotti ordinati, avanzamento, posizioni e prodotti acquistati', () => {

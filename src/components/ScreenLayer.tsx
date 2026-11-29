@@ -43,6 +43,7 @@ export type ScreenLayerProps = {
   // Wrap the content in a scroll view (details); editors bring their own scroll area and actions.
   scroll?: boolean;
   listJump?: boolean;
+  listJumpAfterRows?: boolean;
   // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
   footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista, Modifica esercente).
@@ -77,7 +78,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, listJump = false, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, listJump = false, listJumpAfterRows, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -451,7 +452,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
             {listJump && <ListJumpClearance gap={spacing.xl} />}
           </ScrollView>
-          {listJump && <ThemeProvider theme={toned}><ListJump scroller={scroller} bottom={insets.bottom + spacing.lg} right={padding + side} /></ThemeProvider>}
+          {listJump && <ThemeProvider theme={toned}><ListJump afterRows={listJumpAfterRows} scroller={scroller} bottom={insets.bottom + spacing.lg} right={padding + side} /></ThemeProvider>}
           {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: padding + insets.bottom }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
           </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>

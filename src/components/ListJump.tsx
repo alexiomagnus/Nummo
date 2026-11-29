@@ -11,6 +11,9 @@ const buttonHeight = 48;
 const clearanceProperty = '--nummo-list-jump-clearance';
 const clearance = buttonHeight + spacing.md;
 const edgeTolerance = 2;
+export const listJumpRowCount = 10;
+const thresholdAttribute = 'data-list-jump-threshold';
+export const listJumpThresholdData = { listJumpThreshold: 'true' };
 const ListJumpContext = createContext(true);
 export const ListJumpProvider = ListJumpContext.Provider;
 
@@ -18,6 +21,7 @@ type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
   bottom: DimensionValue;
   right?: number;
+  afterRows?: boolean;
 };
 
 // End space keeps the last row reachable above the floating action. It exists only on long lists.
@@ -30,7 +34,7 @@ export function ListJump(props: Props) {
   return useContext(ListJumpContext) ? <FloatingListJump {...props} /> : null;
 }
 
-function FloatingListJump({ scroller, bottom, right = spacing.md }: Props) {
+function FloatingListJump({ scroller, bottom, right = spacing.md, afterRows = false }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -44,11 +48,17 @@ function FloatingListJump({ scroller, bottom, right = spacing.md }: Props) {
 
     let long = false;
     let previous = node.scrollTop;
+    const threshold = () => content.querySelector<HTMLElement>(`[${thresholdAttribute}]`);
+    const pastThreshold = (row: HTMLElement | null) => row !== null && row.getClientRects().length > 0 &&
+      row.getBoundingClientRect().bottom <= node.getBoundingClientRect().top + (parseFloat(getComputedStyle(node).scrollPaddingTop) || 0) + edgeTolerance;
     const measure = () => {
       const naturalHeight = node.scrollHeight - (long ? clearance : 0);
       const nextLong = node.clientHeight > buttonHeight * 2 && naturalHeight > node.clientHeight + buttonHeight;
-      if (nextLong === long) return;
-      long = nextLong;
+      const row = afterRows ? threshold() : null;
+      const eligible = nextLong && (!afterRows || row !== null);
+      if (afterRows && !pastThreshold(row)) setDirection(null);
+      if (eligible === long) return;
+      long = eligible;
       if (long) node.style.setProperty(clearanceProperty, `${clearance}px`);
       else {
         node.style.removeProperty(clearanceProperty);
@@ -58,7 +68,7 @@ function FloatingListJump({ scroller, bottom, right = spacing.md }: Props) {
     const onScroll = () => {
       const offset = Math.max(0, node.scrollTop);
       if (long && offset !== previous) {
-        if (offset <= edgeTolerance) setDirection(null);
+        if (offset <= edgeTolerance || (afterRows && !pastThreshold(threshold()))) setDirection(null);
         else if (node.scrollHeight - node.clientHeight - offset <= edgeTolerance || offset < previous) setDirection('up');
         else setDirection('down');
       }
@@ -69,13 +79,16 @@ function FloatingListJump({ scroller, bottom, right = spacing.md }: Props) {
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     observer.observe(content);
+    const changes = afterRows ? new MutationObserver(measure) : null;
+    changes?.observe(content, { childList: true, subtree: true, attributes: true, attributeFilter: [thresholdAttribute] });
     node.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       observer.disconnect();
+      changes?.disconnect();
       node.removeEventListener('scroll', onScroll);
       node.style.removeProperty(clearanceProperty);
     };
-  }, [scroller]);
+  }, [scroller, afterRows]);
 
   if (!direction) return null;
   const up = direction === 'up';

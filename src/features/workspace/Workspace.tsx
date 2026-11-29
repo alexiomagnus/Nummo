@@ -184,7 +184,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
 
 // Navigation is presentation state: switching pages does not rerun the remote hooks or recreate their store objects.
 function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
-  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone'> & AccountPageProps & {
+  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone' | 'onDashboardListJump'> & AccountPageProps & {
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
@@ -223,11 +223,12 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   // «Liste» switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
   const listsEnabled = props.dashboardPreferences.listsEnabled;
   useEffect(() => { if (!listsEnabled && section === 'lists') navigate('list'); }, [listsEnabled, section, navigate]);
-  const listJump = section === 'list' || section === 'receipts' || section === 'merchants' || section === 'dashboard';
-  return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} listJump={listJump} onSelect={navigate}
+  const [dashboardListJump, setDashboardListJump] = useState(false);
+  const listJump = section === 'list' || section === 'receipts' || section === 'merchants' || (section === 'dashboard' && dashboardListJump);
+  return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} listJump={listJump} listJumpAfterRows={section === 'list'} onSelect={navigate}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
-    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} />
+    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} onDashboardListJump={setDashboardListJump} />
   </AppShell>;
 }
 
@@ -275,6 +276,7 @@ function recoveryBackup(expenses: readonly ExpenseRecord[], categories: readonly
 }
 
 type SectionsProps = DashboardSettingsProps & {
+  onDashboardListJump: (enabled: boolean) => void;
   uid: string; section: Section; onNavigate: (section: Section) => void; onDone: () => void; backend: DataStore; store: ExpenseStore;
   listState: RemoteLists; templateState: RemoteTemplates; receiptState: RemoteReceipts;
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
@@ -283,7 +285,7 @@ type SectionsProps = DashboardSettingsProps & {
   fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalArchive;
 };
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+function Sections({ onDashboardListJump, dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -524,7 +526,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       defaultFundId={defaultFundId} onSetDefault={changeDefaultFund} notify={notify}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>
     <VisitedSection active={section === 'dashboard' && !starting}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={fundState.funds}
-      preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
+      preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} onListJump={onDashboardListJump} /></VisitedSection>
     {section === 'settings' && !starting && renderSettings?.(onDone,
       <>
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />

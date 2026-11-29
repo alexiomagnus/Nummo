@@ -1,3 +1,4 @@
+import { listJumpRowCount } from '../../components/ListJump';
 import { useI18n } from '../../i18n/I18nProvider';
 import { Fragment, memo, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -237,7 +238,7 @@ const ExpenseRow = memo(function ExpenseRow({ item, index, heading, summary, cat
           <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{formatAmount(summary.total)}</Text>
         </View>
       )}
-      <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={shortDate}
+      <ListRow jumpThreshold={index === listJumpRowCount - 1} nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={shortDate}
           meta={marks || undefined} subtitleExtra={merchantMark}
           pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (pending ? `, ${t("In attesa di invio")}` : '') })}
           onPress={onOpen ? () => onOpen(item.expenseId) : undefined}

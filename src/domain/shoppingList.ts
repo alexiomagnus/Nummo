@@ -54,6 +54,12 @@ export function itemNameError(name: string, count = 0): string | null {
   return null;
 }
 
+export function duplicateItemNameError(name: string, items: readonly Pick<ListItem, 'id' | 'name'>[], exceptId?: string): string | null {
+  const key = normalizeListText(name).toLowerCase();
+  return items.some((item) => item.id !== exceptId && normalizeListText(item.name).toLowerCase() === key)
+    ? 'Prodotto già presente nella lista.' : null;
+}
+
 const asObject = (value: unknown) => value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;
 const isListName = (value: unknown): value is string => typeof value === 'string' && value !== '' && normalizeListText(value) === value
   && Array.from(value).length <= listPolicy.maxNameLength;

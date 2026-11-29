@@ -10,7 +10,7 @@ import { SelectField } from '../../components/SelectField';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { itemNameError, listNameError, type UncheckedMode } from '../../domain/shoppingList';
+import { duplicateItemNameError, itemNameError, listNameError, type UncheckedMode } from '../../domain/shoppingList';
 import { existingCategory } from '../categories/preferredCategories';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
 import { NoFundAvatar } from '../funds/FundAvatar';
@@ -74,14 +74,14 @@ export function ListEditor({ record, categories, defaultCategoryId = '', fundCho
 }
 
 // Rename or delete one product. Ticking happens in the row itself.
-export function ItemEditor({ item, onSave, onDelete, close }: {
-  item: SyncedListItem; onSave: (name: string) => boolean; onDelete: () => boolean; close: () => void;
+export function ItemEditor({ item, items, onSave, onDelete, close }: {
+  item: SyncedListItem; items: readonly SyncedListItem[]; onSave: (name: string) => boolean; onDelete: () => boolean; close: () => void;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
   const [error, setError] = useState<string | null>(null);
   const save = () => {
-    const problem = itemNameError(name);
+    const problem = itemNameError(name) ?? duplicateItemNameError(name, items, item.id);
     setError(problem);
     if (!problem && onSave(name)) close();
   };

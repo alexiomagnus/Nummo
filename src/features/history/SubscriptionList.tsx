@@ -1,3 +1,4 @@
+import { listJumpRowCount } from '../../components/ListJump';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -140,16 +141,16 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.")
         : found.length > 0 ? t("Nessun abbonamento attivo.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
       <View role="list">
-        {subscriptions.map((summary) => (
-          <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
+        {subscriptions.map((summary, index) => (
+          <SubscriptionRow jumpThreshold={index === listJumpRowCount - 1} key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
             formatDate={formatDate} onOpen={onOpen} />
         ))}
       </View>
       {cancelledAllowed && cancelled.length > 0 && <View style={styles.cancelled}>
         <QuietToggle open={showCancelled} title={t("Annullati ({p0})", { p0: cancelled.length })} onPress={() => setShowCancelled(!showCancelled)} />
         {showCancelled && <Reveal role="list" accessibilityLabel={t("Annullati")}>
-          {cancelled.map((summary) => (
-            <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
+          {cancelled.map((summary, index) => (
+            <SubscriptionRow jumpThreshold={subscriptions.length + index === listJumpRowCount - 1} key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
               formatDate={formatDate} onOpen={onOpen} />
           ))}
         </Reveal>}
@@ -160,8 +161,8 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
 
 // Same card as the expense list (issue #6): amount right-aligned, status badge under the name, a chevron pointing right. A tap
 // opens the detail screen (23 November, on request: it replaced the details opened inside the card, with the actions).
-function SubscriptionRow({ summary, category, formatDate, onOpen }: {
-  summary: SubscriptionSummary; category?: Category; formatDate: (date: string) => string; onOpen: (expenseId: string) => void;
+function SubscriptionRow({ jumpThreshold, summary, category, formatDate, onOpen }: {
+  jumpThreshold: boolean; summary: SubscriptionSummary; category?: Category; formatDate: (date: string) => string; onOpen: (expenseId: string) => void;
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -173,7 +174,7 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
   // « | » with an en space on each side (about twice a normal space): a little more room between the two facts (22 November).
   const subtitle = [frequency, when].filter(Boolean).join('\u2002|\u2002');
   return (
-      <ListRow nativeID={subscriptionCardId(entry.id)} outlined dense opens icon={category?.icon ?? null} title={entry.description} subtitle={subtitle}
+      <ListRow jumpThreshold={jumpThreshold} nativeID={subscriptionCardId(entry.id)} outlined dense opens icon={category?.icon ?? null} title={entry.description} subtitle={subtitle}
         meta={<View style={styles.meta}><StatusBadge status={status} inTrial={inTrial} /></View>}
         pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: entry.description, p1: [inTrial ? t('In prova gratuita') : t(statusLabels[status]), frequency, when].filter(Boolean).join(', ') })}
         onPress={() => onOpen(entry.id)}

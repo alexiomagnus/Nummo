@@ -54,7 +54,7 @@ import { initialSafeAreaMetrics } from './src/theme/initialMetrics';
 import { accentSwatchColor, createTheme } from './src/theme/theme';
 import { fadeTransition } from './src/theme/motion';
 import { motion, spacing } from './src/theme/tokens';
-import { useReducedMotion } from './src/theme/useSizeClass';
+import { useReducedMotion, useSizeClass } from './src/theme/useSizeClass';
 import { ListJumpProvider } from './src/components/ListJump';
 import { I18nProvider, useI18n } from './src/i18n/I18nProvider';
 
@@ -74,6 +74,7 @@ setSystemColors(androidSystemColors());
 export default function App() {
   const systemScheme = useColorScheme();
   const reduceMotion = useReducedMotion();
+  const desktop = useSizeClass() === 'expanded';
   const [preferences, updatePreferences, resetPreferences] = usePreferences();
   const dark = preferences.theme === 'system' ? systemScheme === 'dark' : preferences.theme === 'dark';
   const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
@@ -95,7 +96,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
-        <ListJumpProvider value={preferences.listJumpEnabled}>
+        <ListJumpProvider value={!desktop && preferences.listJumpEnabled}>
         <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>

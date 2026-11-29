@@ -9,7 +9,7 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Breakdown, Series } from '../../domain/history';
 import { transition } from '../../theme/motion';
-import { motion, radius, spacing } from '../../theme/tokens';
+import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { seriesColor, type ChartColors } from './charts';
 import { useHaptics } from '../../components/Haptics';
 import { blockLayout, blockRadius, blockTileBounds, compactBlockHeight } from './categoryPresentation';
@@ -46,6 +46,9 @@ export function BlockChart({ data, colors, active, onActive, percent, onOpen, ma
   const indexOf = new Map<Series, number>(data.series.map((series, index) => [series, index]));
   const { ink, layer } = blockLabelColors(theme.dark, theme.colors.onSurface);
   const muted = { color: theme.colors.onSurfaceVariant };
+  // Reserve both title lines and room for the percentage to wrap below the amount.
+  const panelHeight = 2 * theme.fonts.titleMedium.lineHeight + theme.fonts.titleLarge.lineHeight +
+    theme.fonts.bodyMedium.lineHeight + layout.minTouch + 2 * spacing.lg + 2 * spacing.sm + spacing.xs;
   return (
     <View style={styles.chart}>
       <View onLayout={onLayout} style={{ height }} role="group" accessibilityLabel={t("Blocchi delle spese per categoria")}
@@ -81,7 +84,7 @@ export function BlockChart({ data, colors, active, onActive, percent, onOpen, ma
         })}
       </View>
       {/* Fixed-height details: name, amount, share and transactions of the previewed or selected category. */}
-      <View style={[styles.panel, glassSurface(theme.colors)]} aria-live="polite">
+      <View style={[styles.panel, { minHeight: panelHeight }, glassSurface(theme.colors)]} aria-live="polite">
         {focus ? <>
           <View style={styles.panelHeader}>
             <View style={[styles.swatch, { backgroundColor: seriesColor(focus, colors) }]} />
@@ -105,7 +108,7 @@ const styles = StyleSheet.create({
   tile: { position: 'absolute', overflow: 'hidden' },
   chart: { gap: spacing.md },
   // Tall enough for the selected state (header, facts, link): previews and selections never move the legend below.
-  panel: { minHeight: 132, borderRadius: radius.group, padding: spacing.lg, gap: spacing.sm, justifyContent: 'center' },
+  panel: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.sm, justifyContent: 'center' },
   panelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   swatch: { width: 14, height: 14, borderRadius: 3 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.lg, rowGap: spacing.xs },

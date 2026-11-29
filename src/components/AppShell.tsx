@@ -75,6 +75,7 @@ type Props<T extends string> = {
   destinations?: readonly Destination<T>[];
   selected?: T;
   listJump?: boolean;
+  listJumpAfterRows?: boolean;
   onSelect?: (value: T) => void;
   // Right side of the top app bar (sync chip, theme toggle, account).
   actions?: ReactNode;
@@ -132,7 +133,7 @@ const keyboardFieldMargin = spacing.xl;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, listJump = false, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, listJump = false, listJumpAfterRows, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -304,7 +305,7 @@ export function AppShell<T extends string>({ destinations, selected, listJump = 
             {listJump && <ListJumpClearance />}
           </ScrollView>
           {listJump && !keyboard && <ThemeProvider theme={panelTheme}>
-            <ListJump scroller={scroller} bottom={navRoom ? barHeight + spacing.md : insets.bottom + spacing.lg} right={padding} />
+            <ListJump afterRows={listJumpAfterRows} scroller={scroller} bottom={navRoom ? barHeight + spacing.md : insets.bottom + spacing.lg} right={padding} />
           </ThemeProvider>}
           </View>
         </View>
