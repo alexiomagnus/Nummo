@@ -1,15 +1,15 @@
 # HANDOFF — Nummo
 
-## Stato al 29 novembre 2026
+## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): bundle del commit `36dccb7` (verificato byte per byte sul sito; CSP senza violazioni in Chromium con `e3a9007`). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): bundle del commit `7a96e8a` (HTML e JS identici alla build locale, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: ultima release `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a` (uguale a quello della release Latest), tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
-- **Verifiche locali**: `npm run check` riuscito (657 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
+- **Verifiche locali**: `npm run check` riuscito (658 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-## Modifica locale del 30 novembre
+## Pubblicato il 30 novembre
 
-- Salto nascosto da 1024 px. Spese, Abbonamenti, rinnovi e dettaglio lista: salto dopo la decima riga. Analisi: salto con «Altre» aperto in Ciambella o Blocchi. Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Check: 658 test e build demo. Chromium a 390 px IT/EN: soglia in Spese, Abbonamenti e Liste, duplicati in aggiunta e modifica. Scheda Blocchi stabile a 320, 390 e 1280 px.
+- Salto nascosto da 1024 px. Spese, Abbonamenti, rinnovi e dettaglio lista: salto dopo la decima riga. Analisi: salto con «Altre» aperto in Ciambella o Blocchi. Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Chromium a 390 px IT/EN: soglia in Spese, Abbonamenti e Liste, duplicati in aggiunta e modifica. Scheda Blocchi stabile a 320, 390 e 1280 px.
 
 ## Pubblicato il 29 novembre (`89498c7`, `e3a9007`, `36dccb7`: README e guida semplificati)
 
