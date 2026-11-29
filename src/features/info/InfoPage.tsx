@@ -4,6 +4,7 @@ import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
 import { useBackLayer } from '../../components/BackNavigation';
+import { Disclosure } from '../../components/Disclosure';
 import { Logo } from '../../components/Logo';
 import { MotionBackdrop, useBackgroundAnimation } from '../../components/Orbs';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -47,16 +48,18 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
   useBackLayer(guide, backLevels.detail, () => setGuide(false));
   // The page header drops «Fatto» while the guide is open (27 November, on request): «Torna indietro» is the only way back.
   useEffect(() => { onGuideChange?.(guide); return () => onGuideChange?.(false); }, [guide, onGuideChange]);
-  if (guide) return <Guide onBack={() => setGuide(false)} fill />;
+  if (guide) return <Disclosure open><Guide onBack={() => setGuide(false)} fill /></Disclosure>;
   return (
     <View style={styles.root}>
       <Hero version={version} />
       {version && <Updates />}
-      <Group icon={iconShapes.info} label={t("Progetto")}>
-        <Row icon={iconShapes.info} color={colors.primary} title={t("Cos'è Nummo?")}
-          subtitle={t("Le funzioni principali, dove sono i tuoi dati e gli avvisi")} label={t("Apri la guida Cos'è Nummo")}
-          onPress={() => setGuide(true)} />
-      </Group>
+      <Disclosure open>
+        <Group icon={iconShapes.info} label={t("Progetto")}>
+          <Row icon={iconShapes.info} color={colors.primary} title={t("Cos'è Nummo?")}
+            subtitle={t("Le funzioni principali, dove sono i tuoi dati e gli avvisi")} label={t("Apri la guida Cos'è Nummo")}
+            onPress={() => setGuide(true)} />
+        </Group>
+      </Disclosure>
       <Group icon={iconShapes.user} label={t("Creatore")}>
         <Creator />
       </Group>

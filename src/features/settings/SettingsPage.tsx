@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { CancelButton, ConfirmButton } from '../../components/Button';
+import { ConfirmButton, ResetButton } from '../../components/Button';
 import { Button } from '../../components/Button';
 import { ListGroup, OptionRow, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
 import { DoneButton } from '../../components/DoneButton';
@@ -141,8 +141,10 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           <ChoiceChips label={t("Tema")} options={themeOptions.map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.theme} onChange={(value) => value && onChange({ theme: value })} />
         </OptionRow>
         <RowDivider />
-        <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
-          value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
+        <Disclosure grow open={dark} appear={false}>
+          <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
+            disabled={!dark} value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
+        </Disclosure>
         <RowDivider />
         <MenuSelect panel whole label={t("Animazione dello sfondo")} icon={iconShapes.sparkles} value={preferences.background}
           row={{ title: t("Animazione dello sfondo"), icon: backgroundIcons[preferences.background] }}
@@ -242,7 +244,7 @@ function ApplyBar({ onReset, onApply }: { onReset: () => void; onApply: () => vo
   const { t } = useI18n();
   return (
     <View style={styles.applyBar}>
-      <CancelButton style={styles.applyButton} onPress={onReset}>{t("Reimposta")}</CancelButton>
+      <ResetButton style={styles.applyButton} onPress={onReset}>{t("Reimposta")}</ResetButton>
       <ConfirmButton style={styles.applyButton} onPress={onApply}>{t("Applica")}</ConfirmButton>
     </View>
   );
@@ -277,13 +279,9 @@ function AppIconChoice() {
 
 function ResetAllButton({ phone, onPress }: { phone: boolean; onPress: () => void }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
-  return (
-    <Button mode="outlined" textColor={colors.secondary} style={[styles.reset, phone && styles.resetPhone]} onPress={onPress}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.rotateCcw} size={size} color={color} />}>
-      {t("Ripristina predefiniti")}
-    </Button>
-  );
+  return <ResetButton style={[styles.reset, phone && styles.resetPhone]} onPress={onPress}>
+    {t("Ripristina predefiniti")}
+  </ResetButton>;
 }
 
 const styles = StyleSheet.create({

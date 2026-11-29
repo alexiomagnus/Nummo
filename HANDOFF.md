@@ -13,6 +13,8 @@
 
 - Su smartphone, Template in Nuova spesa e Fondo nei moduli si aprono a piena altezza. Nelle Notifiche le tre card dell’orario sono nello stesso gruppo «Orario delle notifiche».
 
+- In Aspetto, AMOLED si mostra con il tema scuro effettivo. I pulsanti di ripristino dei predefiniti e di reimpostazione usano il pulsante tonale. In Info, sezione Progetto e guida entrano con dissolvenza e scorrimento breve, con supporto al movimento ridotto.
+
 ## Verifiche aperte
 
 - Su telefono, partire da una versione precedente e verificare l'avviso di aggiornamento, «Più tardi», Indietro e l'ordine rispetto al blocco dell'app.

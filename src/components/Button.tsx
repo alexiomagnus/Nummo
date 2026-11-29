@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react';
+import { SvgIcon, iconShapes } from './SvgIcon';
 import { screenActionStyles, useScreenActions } from './screenActions';
 import { StyleSheet } from 'react-native';
 import { Button as PaperButton, useTheme } from 'react-native-paper';
@@ -78,6 +79,14 @@ export function ConfirmButton({ style, narrowOnPhone, small, contentStyle, label
   return <Button {...rest} compact={false} mode="contained" style={[style, useActionStyle(narrowOnPhone, small), onScreen && screenActionStyles.button]}
     contentStyle={[small && dialogActionStyles.smallContent, contentStyle, onScreen && screenActionStyles.content]}
     labelStyle={[small && dialogActionStyles.smallLabel, labelStyle, onScreen && screenActionStyles.label]} />;
+}
+
+export function ResetButton({ style, disabled, children, onPress }: Pick<ComponentProps<typeof PaperButton>, 'style' | 'disabled' | 'children' | 'onPress'>) {
+  const { colors } = useTheme();
+  return <Button mode="contained-tonal" buttonColor={disabled ? undefined : colors.primaryContainer}
+    textColor={disabled ? undefined : colors.onPrimaryContainer} labelStyle={{ fontWeight: '700' }}
+    style={[{ borderRadius: radius.pill }, style]} onPress={onPress} disabled={disabled}
+    icon={({ size, color }) => <SvgIcon shape={iconShapes.rotateCcw} size={size} color={color} />}>{children}</Button>;
 }
 
 // Every «Elimina» (user's request, 23 November: «completamente in rosso, stessa forma e stessa colorazione»): filled in the error

@@ -4,7 +4,7 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { ListGroup, RowBody } from '../../components/ActionList';
-import { Button } from '../../components/Button';
+import { Button, ResetButton } from '../../components/Button';
 import { searchKey } from '../../domain/history';
 import { categoryNameError, isDefaultCategory, maxCategoryNameLength, type Category, type CategoryIcon, type CategoryUsage } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
@@ -130,12 +130,13 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             );
           })}
         </View></ListGroup>}
-        {/* Always offered, with or without categories (user's request, 22 November): adds back the default categories missing by name,
-            nothing else, without a confirmation (user's request, 25 November). Same look as «Ripristina predefiniti» of Settings: pill,
-            label in `secondary`. */}
-        {onResetDefaults && <View style={compact ? undefined : styles.start}><Button mode="outlined" textColor={theme.colors.secondary} style={styles.restore}
-          disabled={!canAddDefaults || busy} onPress={() => { setBusy(true); void onResetDefaults().finally(() => setBusy(false)); }}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.rotateCcw} size={size} color={color} />}>{t("Ripristina le categorie predefinite")}</Button></View>}
+        {/* Restores the default categories that are missing by name, including when the list is empty. */}
+        {onResetDefaults && <View style={compact ? undefined : styles.start}>
+          <ResetButton disabled={!canAddDefaults || busy}
+            onPress={() => { setBusy(true); void onResetDefaults().finally(() => setBusy(false)); }}>
+            {t("Ripristina le categorie predefinite")}
+          </ResetButton>
+        </View>}
         {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
           onSave={async (nextName, nextIcon) => {
@@ -162,5 +163,4 @@ const styles = StyleSheet.create({
   createContent: { height: '100%' },
   empty: { gap: spacing.sm },
   start: { alignSelf: 'flex-start', marginTop: spacing.sm },
-  restore: { borderRadius: radius.pill },
 });
