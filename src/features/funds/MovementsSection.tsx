@@ -54,7 +54,8 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
   const name = (id: string | null) => (id === null ? '' : names.get(id) ?? t("Fondo eliminato"));
   const positive = positiveColor(colors);
   return (
-    <View role="list" accessibilityLabel={t("Entrate e spostamenti")}>{movements.map((movement, index) => {
+    <View role="list" accessibilityLabel={t("Entrate e spostamenti")}
+      style={[styles.card, { backgroundColor: colors.elevation.level1, borderColor: colors.outlineVariant }]}>{movements.map((movement, index) => {
       const income = movement.kind === 'income';
       const title = income ? name(movement.to_fund_id) : t("{p0} → {p1}", { p0: name(movement.from_fund_id), p1: name(movement.to_fund_id) });
       const kind = income ? t("Entrata") : t("Trasferimento");
@@ -67,8 +68,8 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
             <SvgIcon shape={income ? iconShapes.euro : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
           </View>
           <View style={styles.text}>
-            <Text variant="titleMedium" numberOfLines={2}>{title}</Text>
-            <Text variant="bodyMedium" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>
+            <Text variant="titleMedium">{title}</Text>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>
           </View>
           <Text variant="titleMedium" style={[styles.amount, income && { color: positive }]}>{income ? '+' : ''}{amount}</Text>
           <DeleteAction disabled={!canWrite} name={`${kind} ${amount}`}
@@ -83,7 +84,8 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 72, paddingVertical: spacing.sm, paddingLeft: spacing.lg, paddingRight: spacing.sm },
+  card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 72, paddingVertical: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.sm },
   tile: { width: 40, height: 40, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
   amount: { flexShrink: 0, fontWeight: '600', fontVariant: ['tabular-nums'] },

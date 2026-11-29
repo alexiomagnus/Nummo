@@ -71,7 +71,7 @@ export function DetailHero({ icon, title, amount, muted, dense, children }: { ic
   return (
     <View style={[styles.hero, dense && styles.denseHero]}>
       <View ref={tile} style={[styles.heroTile, dense && styles.denseTile, { backgroundColor: colors.secondaryContainer }]}>
-        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={44} color={colors.onSecondaryContainer} />
+        <View ref={glyph}>{icon ? <CategoryGlyph icon={icon} size={56} color={colors.onSecondaryContainer} />
           : <SvgIcon shape={iconShapes.tag} size={40} color={colors.onSecondaryContainer} />}</View>
       </View>
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{title}</Text>
