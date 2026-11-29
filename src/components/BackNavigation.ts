@@ -4,7 +4,12 @@ import { createBackStack, type BackLevel, type BackStack } from '../theme/backSt
 // One stack for the page (see `theme/backStack.ts`), created at the first layer.
 let shared: BackStack | null = null;
 function backStack(): BackStack | null {
-  if (!shared && typeof window !== 'undefined' && typeof window.history?.pushState === 'function') shared = createBackStack(window);
+  if (!shared && typeof window !== 'undefined' && typeof window.history?.pushState === 'function') {
+    shared = createBackStack(window);
+    // The Android app asks the page for Back instead of relying on the WebView's history (MainActivity.handleBack).
+    const stack = shared;
+    (window as unknown as { nummoBack?: () => boolean }).nummoBack = () => stack.dispatchBack();
+  }
   return shared;
 }
 

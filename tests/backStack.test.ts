@@ -244,3 +244,33 @@ test('indietro: senza una voce in avanti (la guida ne ha aggiunta una sua) la gu
   assert.equal(page.left, false);
   assert.equal(stack.depth, 0);
 });
+
+test('indietro: dal host (Android) chiude lo strato in cima senza muovere la history e toglie la voce a fine corsa', () => {
+  const page = fakeWindow();
+  const stack = createBackStack(page.win, page.schedule, page.wait);
+  const closed: string[] = [];
+  assert.equal(stack.dispatchBack(), false); // nothing open: the host leaves
+  stack.register(backLevels.page, () => { closed.push('page'); return true; });
+  stack.register(backLevels.overlay, () => { closed.push('overlay'); return true; });
+  page.flush();
+  assert.equal(page.length, 2);
+  assert.equal(stack.dispatchBack(), true);
+  page.flush();
+  assert.deepEqual(closed, ['overlay']);
+  assert.equal(page.length, 2); // the guard stays while a layer remains
+  assert.equal(stack.dispatchBack(), true);
+  page.flush();
+  assert.deepEqual(closed, ['overlay', 'page']);
+  assert.equal(page.length, 1);
+  assert.equal(page.left, false);
+  assert.equal(stack.dispatchBack(), false);
+});
+
+test('indietro: dal host, uno strato che rifiuta resta e conta come gestito', () => {
+  const page = fakeWindow();
+  const stack = createBackStack(page.win, page.schedule, page.wait);
+  stack.register(backLevels.lock, () => false);
+  page.flush();
+  assert.equal(stack.dispatchBack(), true);
+  assert.equal(stack.depth, 1);
+});

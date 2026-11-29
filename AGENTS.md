@@ -17,7 +17,7 @@ Nummo è un gestionale personale di spese. Il bundle è web (Expo/React Native W
 ## Vincoli operativi
 
 - Nessun commit, push, deploy, intervento su dati cloud reali, cancellazione di dati, modifica a credenziali o fatturazione senza autorizzazione. Tenere fuori da Git e dai log segreti, archivi personali e configurazioni locali. Preservare i file personali legacy.
-- Niente dipendenze o servizi aggiuntivi, `npm audit fix --force`, SQLite, Google Drive come integrazione, Sheets, Cloud Functions o Google Pay senza richiesta. Limitare l'intervento alla fase concordata.
+- Niente dipendenze o servizi aggiuntivi, `npm audit fix --force`, SQLite, Google Drive come integrazione, Sheets, Cloud Functions o Google Pay senza richiesta. Eccezione già concordata: `node:sqlite` solo nel servizio push locale (`push-service/`, vedi `docs/notifiche-push.md`). Limitare l'intervento alla fase concordata.
 - Demo, hybrid e cloud sono distinti. Selezionare il backend dagli script, mantenere backend ed endpoint emulatori fuori dai file dotenv. Specificare il progetto quando si usa la CLI Firebase. Hosting e Rules richiedono autorizzazioni separate.
 - Web Push e notifiche locali Android sono opzionali e partono con consenso. Lo sblocco locale protegge l'accesso dall'interfaccia. Per sicurezza, privacy, compatibilità e limiti leggere le guide pertinenti prima di intervenire.
 

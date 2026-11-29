@@ -96,6 +96,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
+        registerBack()
         root.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             val keyboard = insets.getInsets(WindowInsets.Type.ime())
@@ -197,9 +198,6 @@ class MainActivity : Activity() {
                 pageVisible = true
                 sendTopInset()
             }
-
-            // Also for the page's own history entries (pushState, back, forward): Back is the app's while it can go back.
-            override fun doUpdateVisitedHistory(view: WebView, url: String?, isReload: Boolean) = updateBack()
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 root.removeView(view)
@@ -429,26 +427,28 @@ class MainActivity : Activity() {
         else request.deny()
     }
 
-    // Back: the page's history while there is one (its guard entry closes what is open: theme/backStack.ts), then the
-    // system's own (leaves the app, with the predictive animation). Android 13+ asks for a callback registered only while
-    // the app wants Back.
-    private fun updateBack() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
-        val wanted = webView.canGoBack()
-        val current = backCallback
-        if (wanted && current == null) {
-            val callback = OnBackInvokedCallback { if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true) }
-            onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
-            backCallback = callback
-        } else if (!wanted && current != null) {
-            onBackInvokedDispatcher.unregisterOnBackInvokedCallback(current)
-            backCallback = null
+    // Back: the page decides (window.nummoBack, theme/backStack.ts): it closes the topmost open layer (overlay, detail, page)
+    // and answers true. Not the WebView's history, whose guard entry may be missing at that moment (just after a Back, while
+    // it moves forward again) and then made Back leave the app. With nothing to close the app goes to the background.
+    // A page without the function (an older bundle) falls back to the WebView's history. Android 13+ asks for a callback
+    // registered for the activity's life; Android 12 and earlier use onBackPressed.
+    private fun handleBack() {
+        webView.evaluateJavascript("(window.nummoBack ? window.nummoBack() : false) === true") { handled ->
+            if (handled == "true") return@evaluateJavascript
+            if (webView.canGoBack()) webView.goBack() else moveTaskToBack(true)
         }
     }
 
-    @Deprecated("Android 12 and earlier; Android 13+ uses updateBack")
+    private fun registerBack() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
+        val callback = OnBackInvokedCallback { handleBack() }
+        onBackInvokedDispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback)
+        backCallback = callback
+    }
+
+    @Deprecated("Android 12 and earlier; Android 13+ uses registerBack")
     override fun onBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else @Suppress("DEPRECATION") super.onBackPressed()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) @Suppress("DEPRECATION") super.onBackPressed() else handleBack()
     }
 
     override fun onPause() {

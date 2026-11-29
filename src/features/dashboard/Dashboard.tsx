@@ -222,9 +222,12 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
       colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
   </View>;
   // The legend is always under the donut, in the same box as under the blocks (two columns when wide; user's request, 27 November).
+  // The box under the donut (hint or «Mostra transazioni») is part of the height measured above the navigation: the donut gives it up,
+  // or the hint ends against the bar (29 November, on a phone).
+  const donutMax = maxHeight === undefined ? undefined : Math.max(96, maxHeight - layout.minTouch - spacing.sm);
   return <View style={styles.chartRow}>
     <View style={styles.chartCol}>
-      <View style={{ width: '100%', maxWidth: compact ? Math.min(320, maxHeight ?? 320) : 400, alignSelf: 'center' }}>
+      <View style={{ width: '100%', maxWidth: compact ? Math.min(320, donutMax ?? 320) : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}

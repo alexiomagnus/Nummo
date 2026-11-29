@@ -41,7 +41,10 @@ export type BackLevel = (typeof backLevels)[keyof typeof backLevels];
 
 // `onBack` closes the layer and returns true, or returns false to refuse (a dialog busy with an operation): the layer
 // stays and the guard comes back.
-export type BackStack = { register(level: BackLevel, onBack: () => boolean): () => void; readonly depth: number };
+// `dispatchBack`: Back asked by the host (the Android app) instead of the history: closes the topmost layer like a popstate
+// from the guard would, without moving the history, and returns whether there was a layer (false: nothing open, the host
+// leaves the app). The guard stays while layers remain and goes away at the sync when the last one closes.
+export type BackStack = { register(level: BackLevel, onBack: () => boolean): () => void; dispatchBack(): boolean; readonly depth: number };
 
 const guardKey = 'nummoBack';
 export const guardState = Object.freeze({ [guardKey]: true });
@@ -144,6 +147,14 @@ export function createBackStack(win: BackWindow, schedule: (run: () => void) => 
         layers.splice(index, 1);
         request();
       };
+    },
+    dispatchBack() {
+      const layer = top();
+      if (!layer) return false;
+      layers.splice(layers.indexOf(layer), 1);
+      if (!layer.onBack()) layers.push(layer);
+      request();
+      return true;
     },
     get depth() { return layers.length; },
   };
