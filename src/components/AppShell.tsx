@@ -19,6 +19,7 @@ import { useHaptics } from './Haptics';
 import { Disclosure } from './Disclosure';
 import { usePresence } from './Overlay';
 import { SnackbarProvider } from './SnackbarHost';
+import { ListJump, ListJumpClearance } from './ListJump';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
@@ -73,6 +74,7 @@ function NavPresence({ present, enter, row, children }: { present: boolean; ente
 type Props<T extends string> = {
   destinations?: readonly Destination<T>[];
   selected?: T;
+  listJump?: boolean;
   onSelect?: (value: T) => void;
   // Right side of the top app bar (sync chip, theme toggle, account).
   actions?: ReactNode;
@@ -130,7 +132,7 @@ const keyboardFieldMargin = spacing.xl;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, listJump = false, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -299,7 +301,11 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
               </KeyboardContext.Provider>
               </ScrollTopContext.Provider>
             </ThemeProvider>
+            {listJump && <ListJumpClearance />}
           </ScrollView>
+          {listJump && !keyboard && <ThemeProvider theme={panelTheme}>
+            <ListJump scroller={scroller} bottom={navRoom ? barHeight + spacing.md : insets.bottom + spacing.lg} right={padding} />
+          </ThemeProvider>}
           </View>
         </View>
         {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={!bottomBar} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}

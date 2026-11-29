@@ -152,7 +152,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         }} />
       {editor}
           {/* The open list, as a screen sliding up from the bottom; the overview stays under it, untouched. */}
-      {open && <Portal><ScreenLayer key={open.id} label={open.name} title={open.name}
+      {open && <Portal><ScreenLayer listJump key={open.id} label={open.name} title={open.name}
         backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
         <ListDetail key={open.id} list={open} items={remote.itemsFor(open.id)} state={listState(open, expenseIds)} remote={remote} categories={categories}
           expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}

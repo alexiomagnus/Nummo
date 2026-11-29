@@ -61,7 +61,7 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
       {/* The page's own colours, like every other screen (user's request, 24 November; the card's colour from the 23rd), with the
           summary in the card's colour. On phones it is dragged like the details (whole, peek, closed) and has no Back button (user's
           request, 24 November). */}
-      {open && <Portal><ScreenLayer label={title} backLabel={t("Torna agli abbonamenti")}
+      {open && <Portal><ScreenLayer listJump label={title} backLabel={t("Torna agli abbonamenti")}
         onBack={() => setOpen(false)} onEscape={() => setOpen(false)}>
         <RenewalsContent renewals={renewals} categories={categories} total={total} month={month} today={today} />
       </ScreenLayer></Portal>}

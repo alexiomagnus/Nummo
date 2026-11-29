@@ -11,6 +11,7 @@ import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
+import { ListJump, ListJumpClearance } from './ListJump';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -41,6 +42,7 @@ export type ScreenLayerProps = {
   onEscape: () => boolean | void;
   // Wrap the content in a scroll view (details); editors bring their own scroll area and actions.
   scroll?: boolean;
+  listJump?: boolean;
   // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
   footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista, Nuovo fondo).
@@ -75,7 +77,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, listJump = false, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -447,7 +449,9 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
           <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...(size === 'expanded' ? { dataSet: { panelScroll: 'true' } } : null)}
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : padding + insets.bottom }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
+            {listJump && <ListJumpClearance gap={spacing.xl} />}
           </ScrollView>
+          {listJump && <ThemeProvider theme={toned}><ListJump scroller={scroller} bottom={insets.bottom + spacing.lg} right={padding + side} /></ThemeProvider>}
           {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: padding + insets.bottom }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
           </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>
