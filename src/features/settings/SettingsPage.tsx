@@ -231,7 +231,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
         <RowDivider />
         <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")}>
-          <SegmentedButtons label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
+          <SegmentedButtons haptic label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
             { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>

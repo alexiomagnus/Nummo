@@ -1,12 +1,12 @@
 import { useLayoutEffect, useRef, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { IconButton, Portal, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import type { FundMonth } from '../../domain/funds';
+import { addMonths, type FundMonth } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { positiveColor } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
@@ -19,7 +19,7 @@ import { FundAvatar } from './FundAvatar';
 
 // Screen of one fund (23 November, on request: «fai diventare schermi anche le schede dei fondi»), in place of the summary
 // opened inside the card and of the card's own buttons. The same screen layer as the expenses (components/ScreenLayer.tsx):
-// it slides up from the bottom and back down. The month is the one shown by the page; the
+// it slides up from the bottom and back down. The month starts as the current one and changes with the arrows on this screen; the
 // figures are the same as before (the month's summary, never a list of expenses or movements, no balance).
 
 // DOM id of each fund card (FundsPage), a stable hook for checks in the browser.
@@ -27,7 +27,12 @@ export const fundCardId = (id: string) => `fund-card-${id}`;
 
 export type FundDetailProps = {
   item: FundMonth;
-  monthLabel: string;
+  // The month shown (YYYY-MM) and its bounds: the arrows live here, the Fondi page always shows the current month.
+  month: string;
+  first: string;
+  last: string;
+  currentMonth: string;
+  onMonthChange: (month: string) => void;
   isDefault: boolean;
   // The fund holds money (opening balance, monthly recharge or a transfer, `hasBalanceData`): only then the month has a «Totale».
   hasBalance: boolean;
@@ -48,9 +53,10 @@ export function FundDetail(props: FundDetailProps) {
   </ScreenLayer></Portal>;
 }
 
-function FundContent({ item, monthLabel, isDefault, hasBalance, canWrite, onEdit, onArchive, remove }: FundDetailProps) {
-  const { t, formatAmount } = useI18n();
+function FundContent({ item, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, canWrite, onEdit, onArchive, remove }: FundDetailProps) {
+  const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
+  const monthLabel = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
   // Archiving or restoring changes the screen in place (the «Archiviato» mark, the actions): a soft transition instead of a jump (user's
   // request, 25 November): the avatar settles from a little smaller, the marks and the new actions come in from below, on the spring of
   // the detail icons. Nothing at the opening, nothing with reduced motion.
@@ -106,8 +112,18 @@ function FundContent({ item, monthLabel, isDefault, hasBalance, canWrite, onEdit
       <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 72 : 56} /></View>
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{fund.name}</Text>
       <Text variant="displaySmall" style={[styles.amount, styles.center]}>{formatAmount(spentNow)}</Text>
-      <Text variant="bodyMedium" style={[muted, styles.center]}>
-        {`${forecast ? t("previsti") : t("speso nel mese")}\u2002|\u2002${monthLabel}`}</Text>
+      <Text variant="bodyMedium" style={[muted, styles.center]}>{forecast ? t("previsti") : t("speso nel mese")}</Text>
+      {/* Month arrows (moved here from the page, user's request): past months and forecasts of this fund. «Oggi» comes back. */}
+      <View style={styles.monthBar}>
+        <IconButton size={20} disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => onMonthChange(addMonths(month, -1))}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
+        <View style={styles.monthTitle} aria-live="polite">
+          <Text variant="titleSmall" numberOfLines={1} style={styles.capitalize}>{monthLabel}</Text>
+          {month !== currentMonth && <Text variant="labelMedium" accessibilityRole="button" onPress={() => onMonthChange(currentMonth)} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
+        </View>
+        <IconButton size={20} disabled={month >= last} accessibilityLabel={t("Mese successivo")} onPress={() => onMonthChange(addMonths(month, 1))}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
+      </View>
       {(isDefault || fund.archived) && <View ref={marksRef} style={styles.marks}>
         {isDefault && <View style={[styles.badge, { backgroundColor: colors.secondaryContainer }]}>
           <SvgIcon shape={iconShapes.star} size={16} color={colors.onSecondaryContainer} />
@@ -174,6 +190,9 @@ function FundContent({ item, monthLabel, isDefault, hasBalance, canWrite, onEdit
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
   center: { textAlign: 'center' },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  monthTitle: { alignItems: 'center', minWidth: 120 },
+  capitalize: { textTransform: 'capitalize' },
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   marks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },

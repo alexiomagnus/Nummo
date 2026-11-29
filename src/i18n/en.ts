@@ -774,7 +774,7 @@ export const english: Readonly<Record<string, string>> = {
   "Il cambio di frequenza richiede un backup versione 6 o successiva.": "A frequency change requires a version 6 backup or later.",
   "Altri {p0} di rinnovi previsti": "Another {p0} in expected renewals",
   "I fondi sono facoltativi: Nummo funziona normalmente anche senza.": "Funds are optional: Nummo works normally without them.",
-  "Restano valide. Nel mese mostrato: {p0}.": "They stay valid. In the month shown: {p0}.",
+  "Restano valide. Nel mese in corso: {p0}.": "They stay valid. In the current month: {p0}.",
   "speso nel mese": "spent this month",
   "previsti": "expected",
   "Es. Risparmi": "E.g. Savings",

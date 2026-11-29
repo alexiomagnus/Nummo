@@ -1,7 +1,7 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Portal, Text, useTheme } from 'react-native-paper';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { QuietToggle } from '../../components/ActionList';
@@ -12,7 +12,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
   addMonths, firstOverviewMonth, fundInUse, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
-  type FundMonth, type MonthKind, type MovementKind,
+  type FundMonth, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -39,12 +39,10 @@ type Props = {
   showArchivedFunds: boolean;
 };
 
-const kindLabels: Record<MonthKind, string> = { past: 'Mese concluso', current: 'Mese in corso', future: 'Previsione' };
-
 export const FundsPage = memo(FundsPageView);
 
 function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSetDefault, notify, showArchivedFunds }: Props) {
-  const { t, formatAmount, formatDate } = useI18n();
+  const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
   const compact = sizeClass === 'compact';
@@ -92,8 +90,6 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
   // Earliest month with data (first fund start or oldest expense), up to one year ahead (forecasts only).
   const first = useMemo(() => firstOverviewMonth(funds, expenses, today), [funds, expenses, today]);
   const last = addMonths(monthOf(today), 12);
-  const monthLabel = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
-  const forecast = overview.kind === 'future';
   const muted = { color: colors.onSurfaceVariant };
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
   useEffect(() => { if (detailId && !detail) setDetailId(null); }, [detailId, detail]);
@@ -109,31 +105,14 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
   return (
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-      <View style={styles.monthBar}>
-        <View style={styles.slot} />
-        <IconButton disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => setMonth(addMonths(month, -1))}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
-        <View style={styles.monthTitle} aria-live="polite">
-          <Text variant="titleLarge" numberOfLines={1} style={styles.capitalize}>{monthLabel}</Text>
-          <Text variant="labelMedium" style={[muted, forecast && { color: colors.tertiary }]}>
-            {t(kindLabels[overview.kind])}
-          </Text>
-        </View>
-        <IconButton disabled={month >= last} accessibilityLabel={t("Mese successivo")} onPress={() => setMonth(addMonths(month, 1))}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
-        <View style={styles.slot}>
-          {month !== monthOf(today) && <Text variant="labelLarge" accessibilityRole="button" onPress={() => setMonth(monthOf(today))} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
-        </View>
-      </View>
-
       {/* Short visible labels keep the actions on one row from tablet width up; accessible names stay complete. */}
       <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet]}>
-        <Button compact={tablet} mode="contained" disabled={!canWrite} onPress={() => setEditing('new')}
+        <Button compact={tablet} mode="contained" disabled={!canWrite} onPress={() => setEditing('new')} style={compact ? styles.fullRow : undefined}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo fondo")}</Button>
-        {movableFunds.length > 0 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })}
+        {movableFunds.length > 0 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} style={compact ? styles.halfRow : undefined}
           accessibilityLabel={t("Aggiungi denaro")}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.euro} size={size} color={color} />}>{t("Aggiungi")}</Button>}
-        {movableFunds.length > 1 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })}
+        {movableFunds.length > 1 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} style={compact ? styles.halfRow : undefined}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.swap} size={size} color={color} />}>{t("Trasferisci")}</Button>}
       </View>
       {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
@@ -147,7 +126,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.grow}>
           <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
-          <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese mostrato: {p0}.", { p0: formatAmount(overview.unassigned.spent) })}</Text>
+          <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(overview.unassigned.spent) })}</Text>
         </View>
         <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning(true)}>{t("Assegna a un fondo")}</Button>
       </View>}
@@ -173,8 +152,8 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
         }} />}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
-      {detail && <FundDetail item={detail} monthLabel={monthLabel} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
-        canWrite={canWrite} onClose={() => setDetailId(null)}
+      {detail && <FundDetail item={detail} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
+        canWrite={canWrite} onClose={() => { setDetailId(null); setMonth(monthOf(today)); }}
         onEdit={() => setEditing(detail.fund as SyncedFund)}
         onArchive={(value) => void archive(detail.fund as SyncedFund, value)}
         remove={{ blocked: usageText(detail.fund.id, true),
@@ -277,13 +256,11 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
-  // Two slots of the same width flank the arrows: «Oggi» fills the right one, so the month stays centred and the bar symmetric.
-  slot: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  monthTitle: { alignItems: 'center', flexShrink: 1, minWidth: 0 },
-  capitalize: { textTransform: 'capitalize' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  actionsCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
+  // Phones: «Nuovo fondo» on its own row, «Aggiungi» and «Trasferisci» side by side (one on its own row takes it all).
+  actionsCompact: { alignItems: 'stretch' },
+  fullRow: { flexBasis: '100%' },
+  halfRow: { flexGrow: 1, flexBasis: 0 },
   actionsTablet: { gap: spacing.xs },
   empty: { borderRadius: radius.group, padding: spacing.xl, gap: spacing.sm, alignItems: 'flex-start' },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },

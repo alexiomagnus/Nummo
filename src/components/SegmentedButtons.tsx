@@ -17,7 +17,7 @@ type Props<T extends string> = {
   error?: boolean;
   disabled?: boolean;
   // A `tap` vibration when the choice changes. Off by default: removed from every segmented button on 21 November (user's
-  // request), back only for the Spese/Abbonamenti views on 22 November (user's request, a switch of page view).
+  // request), back for the Spese/Abbonamenti views on 22 November (user's request, a switch of page view) and for «Prodotti non acquistati» (30 November, user's request).
   haptic?: boolean;
 };
 
