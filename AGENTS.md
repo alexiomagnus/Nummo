@@ -4,7 +4,7 @@ Nummo è un gestionale personale di spese. Il bundle è web (Expo/React Native W
 
 ## Architettura e invarianti
 
-- **Standard** usa IndexedDB senza account. **Avanzata** usa Firebase personale (BYOF), Google Auth e Firestore del proprietario. Ogni modalità ha un solo archivio autorevole. La cache dell'SDK serve la sincronizzazione. Il passaggio tra modalità è esplicito, per unione, senza cancellazioni.
+- **Standard** usa IndexedDB senza account. **Avanzata** usa Firebase personale (BYOF), Google Auth e Firestore del proprietario. Ogni modalità ha un solo archivio autorevole. La cache dell'SDK serve la sincronizzazione. Il cambio di modalità seleziona l’archivio da aprire. Il trasferimento è un’azione separata in Avanzata e unisce i dati senza cancellazioni.
 - `App.tsx` monta soltanto la radice della modalità scelta e inizializza Firebase solo in Avanzata. Il workspace remoto si rimonta al cambio UID. Navigazione e presentazione usano stato React e Context. Le pagine dipendono dal contratto `DataStore`.
 - `src/domain/` contiene regole pure e validazione, `src/services/` gli adapter e le integrazioni, `src/features/` le pagine e gli hook, `src/components/` e `src/theme/` i controlli e i token condivisi. Ogni nuova operazione sui dati copre entrambi gli store e i rispettivi test.
 - Validare dati e backup a runtime. Conservare chiavi persistenti, ID, lettori storici e migrazioni già pubblicate. Aggiornare insieme decoder, policy, test e le due copie delle Rules (`firestore.rules` e `public/firestore.rules`). Importi in centesimi interi EUR, date civili Europe/Rome, timestamp server UTC.

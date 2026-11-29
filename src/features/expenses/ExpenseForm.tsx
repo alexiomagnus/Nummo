@@ -2,13 +2,13 @@ import { ListGroup, RowBody } from '../../components/ActionList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
-import { StyleSheet, useWindowDimensions, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button, compactIconPadding } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { layout, radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
+import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
 import { ExpenseFields, type BaseField } from './ExpenseFields';
@@ -52,7 +52,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const haptic = useHaptics();
   const { colors } = useTheme();
   const size = useSizeClass();
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
   // Half of a phone narrower than 380 px cannot hold «Scansiona scontrino» (measured: truncated at 360 px).
   const narrow = size === 'compact' && windowWidth < 380;

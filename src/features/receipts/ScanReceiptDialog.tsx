@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { Image, ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
@@ -18,7 +18,7 @@ import { aiProviderLabels, aiSetupProblem, receiptPrompt } from '../../domain/re
 import { useI18n } from '../../i18n/I18nProvider';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
+import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { ExpenseFields } from '../expenses/ExpenseFields';
 import { useReceiptAi } from './aiSettings';
 import { CameraViewfinder } from './CameraViewfinder';
@@ -54,7 +54,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const wide = useSizeClass() !== 'compact';
-  const { width: windowWidth } = useWindowDimensions();
+  const windowWidth = useWindowWidth();
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
   // said here like a missing service or model, and the scan waits for it.

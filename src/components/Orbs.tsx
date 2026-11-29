@@ -39,17 +39,17 @@ export function MotionBackdrop({ ink }: { ink: string }) {
   return kind === 'circles' || kind === 'none' ? null : <Canvas kind={kind} ink={ink} />;
 }
 
-export function Orbs({ color, page = false }: { color: string; page?: boolean }) {
+export function Orbs({ color, page = false, stableViewport = false }: { color: string; page?: boolean; stableViewport?: boolean }) {
   const kind = useContext(BackgroundChoice);
   if (kind === 'none') return null;
-  return kind === 'circles' ? <Circles color={color} /> : <Canvas kind={kind} page={page} />;
+  return kind === 'circles' ? <Circles color={color} stableViewport={stableViewport} /> : <Canvas kind={kind} page={page} stableViewport={stableViewport} />;
 }
 
-function Circles({ color }: { color: string }) {
+function Circles({ color, stableViewport }: { color: string; stableViewport: boolean }) {
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
   const side = box ? Math.max(Math.min(box.width, 900), 360) : 0;
   return (
-    <View pointerEvents="none" aria-hidden style={styles.orbs} onLayout={(event) => setBox(event.nativeEvent.layout)}>
+    <View pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight]} onLayout={(event) => setBox(event.nativeEvent.layout)}>
       {box && orbLayout.map((orb, index) => (
         <View key={index} {...{ dataSet: { orb: String(index) } }} style={[styles.orb, {
           backgroundColor: color, width: side * orb.size, height: side * orb.size,
@@ -70,7 +70,7 @@ const count = (kind: Background, w: number, h: number) => {
   return Math.round(Math.min(kind === 'space' ? 90 : kind === 'snow' ? 46 : 54, (kind === 'space' ? 70 : kind === 'snow' ? 34 : 40) * Math.max(area, 0.1)));
 };
 
-function Canvas({ kind, ink: given, page = false }: { kind: Background; ink?: string; page?: boolean }) {
+function Canvas({ kind, ink: given, page = false, stableViewport = false }: { kind: Background; ink?: string; page?: boolean; stableViewport?: boolean }) {
   const { colors } = useTheme();
   const host = useRef<unknown>(null);
   const reduce = useReducedMotion();
@@ -165,7 +165,7 @@ function Canvas({ kind, ink: given, page = false }: { kind: Background; ink?: st
     };
     const resize = () => {
       const changed = setup();
-      if (!canAnimate() && (changed || !painted)) {
+      if (changed || !painted) {
         draw(reduce ? 0 : last / 1000, 0);
         painted = true;
       }
@@ -190,15 +190,12 @@ function Canvas({ kind, ink: given, page = false }: { kind: Background; ink?: st
     };
     document.addEventListener('visibilitychange', onVisibility);
     syncAnimation();
-    // CSS follows the viewport immediately. Resize the backing bitmap once the IME settles.
-    let resizeTimer: ReturnType<typeof setTimeout>;
+    // A full-screen backdrop is clipped above the IME. Only a real box resize needs a new bitmap.
     const observer = new ResizeObserver(() => {
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(() => { if (!document.hidden && (!covered() || reduce)) resize(); }, 100);
+      if (!document.hidden && (!covered() || reduce)) resize();
     });
     observer.observe(node);
     return () => {
-      clearTimeout(resizeTimer);
       if (frame !== null) cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', onVisibility);
       revealObserver.disconnect();
@@ -206,8 +203,10 @@ function Canvas({ kind, ink: given, page = false }: { kind: Background; ink?: st
       canvas.remove();
     };
   }, [kind, ink, page, reduce]);
-  return <View ref={host as never} pointerEvents="none" aria-hidden style={styles.orbs} />;
+  return <View ref={host as never} pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight]} />;
 }
+
+const stableHeight = { bottom: 'auto', height: 'var(--nummo-backdrop-height, 100%)' } as const;
 
 const styles = StyleSheet.create({
   orbs: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, overflow: 'hidden' },

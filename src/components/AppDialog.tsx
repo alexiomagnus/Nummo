@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useCallback, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, useWindowDimensions, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
 import { useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
@@ -8,7 +8,7 @@ import { dialogColor } from '../theme/theme';
 import { layout, motion, radius, spacing } from '../theme/tokens';
 import { Scrim, useEscape, useFocusHandoff, useOverlayMotion, usePresence } from './Overlay';
 import { ScreenLayer, type ScreenTone } from './ScreenLayer';
-import { useSizeClass } from '../theme/useSizeClass';
+import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
 import { CancelButton, dialogActionPair } from './Button';
 import { ScreenActionsContext } from './screenActions';
 
@@ -111,7 +111,7 @@ function screenActions(children: ReactNode, dropCancel: boolean, inRow = false):
 function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, style, focusTextEntry = false, children }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useWindowWidth();
   const insets = useInsets();
   const background = dialogColor(theme.colors);
   const modalTheme = useMemo(() => ({ ...theme, colors: { ...theme.colors, background } }), [theme, background]);

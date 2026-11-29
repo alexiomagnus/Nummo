@@ -424,7 +424,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: Math.max(0, frame.height - (compact ? insets.top : 0) - spacing.xxxl) }]
         : [StyleSheet.absoluteFill, styles.surface, { borderRadius: frameRadius, backgroundColor: background }]}>
         {/* The circles of the app's background behind a whole screen (not on a sheet, a coloured screen or a phone panel: those are plain, like the choice panels). */}
-        {!sheet && !tone && !stops && <Orbs color={glassOf(colors).orb} />}
+        {!sheet && !tone && !stops && <Orbs color={glassOf(colors).orb} stableViewport={size === 'compact'} />}
         <View {...part('content')} style={sheet ? styles.sheetContent : styles.content}>
           {sheet ? <View style={[styles.sheetTop, { paddingLeft: padding + side, paddingRight: padding + side }]}>
             {/* The drag handle (user's request, 23 November: «per buttare giù la scheda»); a wide hit area around the small bar. */}

@@ -300,10 +300,29 @@ export function androidBottomInset(scope: unknown = globalThis): number {
   try { return parseTopInset((bridge.bottomInset as () => unknown)()); } catch { return 0; }
 }
 
-type InsetScope = { nummoAndroidInsets?: (top: unknown, bottom?: unknown) => void };
+type InsetScope = { nummoAndroidInsets?: (top: unknown, bottom?: unknown, height?: unknown, navigation?: unknown) => void };
 const insetListeners = new Set<() => void>();
 let topInsetValue: number | undefined;
 let bottomInsetValue: number | undefined;
+let windowHeightValue: number | undefined;
+let navigationInsetValue: number | undefined;
+
+function windowHeight(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
+}
+
+function readWindowMetric(name: 'viewportHeight' | 'navigationInset'): unknown {
+  const bridge = androidBridge() as unknown as Partial<Record<typeof name, () => unknown>> | undefined;
+  try { return bridge?.[name]?.(); } catch { return undefined; }
+}
+
+export function currentAndroidWindowHeight(): number {
+  return windowHeightValue ??= windowHeight(readWindowMetric('viewportHeight'));
+}
+
+export function currentNavigationInset(): number {
+  return navigationInsetValue ??= parseTopInset(readWindowMetric('navigationInset'));
+}
 
 export function currentTopInset(): number {
   topInsetValue ??= androidTopInset();
@@ -317,12 +336,16 @@ export function currentBottomInset(): number {
 
 export function subscribeTopInset(listener: () => void, scope: unknown = globalThis): () => void {
   const target = scope as InsetScope;
-  target.nummoAndroidInsets ??= (top, bottom) => {
+  target.nummoAndroidInsets ??= (top, bottom, height, navigation) => {
     const next = parseTopInset(top);
     const nextBottom = bottom === undefined ? bottomInsetValue ?? 0 : parseTopInset(bottom);
-    if (next === topInsetValue && nextBottom === bottomInsetValue) return;
+    const nextHeight = height === undefined ? windowHeightValue : windowHeight(height);
+    const nextNavigation = navigation === undefined ? navigationInsetValue : parseTopInset(navigation);
+    if (next === topInsetValue && nextBottom === bottomInsetValue && nextHeight === windowHeightValue && nextNavigation === navigationInsetValue) return;
     topInsetValue = next;
     bottomInsetValue = nextBottom;
+    windowHeightValue = nextHeight;
+    navigationInsetValue = nextNavigation;
     insetListeners.forEach((notify) => notify());
   };
   insetListeners.add(listener);

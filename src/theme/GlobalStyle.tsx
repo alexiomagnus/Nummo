@@ -4,8 +4,9 @@ import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from 
 import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
-import { groupGap, radius } from './tokens';
-import { observeScrolling, observeViewportHeight, observeViewportTop, scrollingAttribute, stickyBottomProperty } from './viewport';
+import { groupGap, layout, radius } from './tokens';
+import { androidKeyboardInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
+import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
 // is available from the first render), visible keyboard focus, dynamic
@@ -146,12 +147,17 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         50% { transform: translate(var(--orb-dx, 24px), var(--orb-dy, -32px)) scale(1.08); }
         100% { transform: translate(0, 0) scale(1); }
       }
+      [data-ime-navigation='true'] {
+        transform: translateY(calc(var(--nummo-ime-offset, 0) * 1px));
+        opacity: clamp(0, calc(1 - var(--nummo-ime-offset, 0) / ${layout.floatingBar}), 1);
+      }
       [data-orb] { animation: nummo-orb-drift 17s ease-in-out infinite; will-change: transform; }
       [${themeRevealAttribute}] [data-orb] { animation-play-state: paused; }
       [data-orb='1'] { --orb-dx: -28px; --orb-dy: 36px; animation-duration: 21s; }
       [data-orb='2'] { --orb-dx: 32px; --orb-dy: 20px; animation-duration: 24s; animation-delay: -6s; }
       [data-orb='3'] { --orb-dx: -20px; --orb-dy: -28px; animation-duration: 19s; animation-delay: -9s; }
       @media (prefers-reduced-motion: reduce) {
+        [data-ime-navigation='true'][inert] { opacity: 0; }
         *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
       }`;
     document.head.appendChild(style);
@@ -161,12 +167,57 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
   useEffect(() => {
     try { localStorage.setItem(bootThemeKey, JSON.stringify(makeBootTheme({ theme: mode, accent, colorMode, amoled }))); } catch { /* storage denied */ }
   }, [mode, accent, colorMode, amoled]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     // Height and top of the visible part of the page: #root (index.html) and the lock screen cover exactly that area.
-    const stopHeight = observeViewportHeight(window, (height) => root.style.setProperty('--nummo-viewport-height', `${height}px`));
+    const touchFirst = window.matchMedia('(pointer: coarse)');
+    let lastWidth = 0;
+    let backdropHeight = 0;
+    let clipped = false;
+    const updateIme = (height: number) => {
+      const windowDp = currentAndroidWindowHeight();
+      const offset = androidKeyboardInset(windowDp, height, window.visualViewport?.scale);
+      const value = String(offset);
+      if (root.style.getPropertyValue('--nummo-ime-offset') !== value) root.style.setProperty('--nummo-ime-offset', value);
+      if (windowDp > 0) {
+        // Ignore the pixel rounding tolerance used for keyboard detection when sizing the bitmap.
+        const scale = window.visualViewport?.scale ?? 1;
+        backdropHeight = androidViewportHeight(windowDp, scale);
+        const navigationInset = `${currentNavigationInset() / scale}px`;
+        if (root.style.getPropertyValue('--nummo-navigation-inset') !== navigationInset) {
+          root.style.setProperty('--nummo-navigation-inset', navigationInset);
+        }
+      } else if (touchFirst.matches) {
+        const width = window.innerWidth;
+        const editing = isTextEntry(document.activeElement as HTMLInputElement | null);
+        clipped = width === lastWidth && height < backdropHeight
+          && (editing || (clipped && height < backdropHeight * 0.95));
+        if (!clipped) backdropHeight = height;
+        lastWidth = width;
+      } else {
+        root.style.removeProperty('--nummo-backdrop-height');
+        return;
+      }
+      const backdrop = `${backdropHeight}px`;
+      if (root.style.getPropertyValue('--nummo-backdrop-height') !== backdrop) root.style.setProperty('--nummo-backdrop-height', backdrop);
+    };
+    const stopHeight = observeViewportHeight(window, (height) => {
+      root.style.setProperty('--nummo-viewport-height', `${height}px`);
+      updateIme(height);
+    });
+    const stopInsets = subscribeTopInset(() => {
+      const height = visibleViewportHeight(window.innerHeight, window.visualViewport);
+      if (height !== null) updateIme(height);
+    });
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
-    return () => { stopHeight(); stopTop(); root.style.removeProperty('--nummo-viewport-height'); root.style.removeProperty('--nummo-viewport-top'); };
+    return () => {
+      stopHeight(); stopTop(); stopInsets();
+      root.style.removeProperty('--nummo-viewport-height');
+      root.style.removeProperty('--nummo-viewport-top');
+      root.style.removeProperty('--nummo-ime-offset');
+      root.style.removeProperty('--nummo-backdrop-height');
+      root.style.removeProperty('--nummo-navigation-inset');
+    };
   }, []);
   useEffect(() => observeScrolling(document), []);
   // Safari on iOS ignores user-scalable=no in the viewport meta: its own gesture events are the only way to stop a

@@ -1,3 +1,5 @@
+import { currentAndroidWindowHeight, subscribeTopInset } from '../services/androidApp.ts';
+
 // The keyboard may resize only the visual viewport. Keep pinch zoom independent
 // of layout: resizing the app to the magnified viewport would reflow its contents.
 // The scale the page itself asks for («Scala dell'interfaccia», theme/uiScale.ts: the viewport tag sets the visual viewport's scale to
@@ -11,6 +13,17 @@ export function visibleViewportHeight(layoutHeight: number, visual?: { height: n
   if (visual && isPinchZoom(visual.scale)) return null;
   const height = visual?.height ?? layoutHeight;
   return Number.isFinite(height) && height > 0 ? Math.round(height) : null;
+}
+
+// The native root keeps its full height as Kotlin resizes the WebView above the IME.
+// The difference comes from the very viewport frame being painted, without a second per-frame bridge message.
+export function androidViewportHeight(windowDp: number, scale = pageScale): number {
+  return Math.ceil(windowDp / scale);
+}
+
+export function androidKeyboardInset(windowDp: number, height: number, scale?: number): number {
+  const difference = androidViewportHeight(windowDp, scale) - height;
+  return difference > 1 && Number.isFinite(difference) ? difference : 0;
 }
 
 // Virtual keyboard: no web API reports it everywhere, so it is inferred. A text field with focus and a visibly shorter
@@ -76,6 +89,17 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
     if (confirmed !== publishedConfirmed) { publishedConfirmed = confirmed; onConfirmedChange?.(confirmed); }
   };
   const evaluate = () => {
+    const windowDp = currentAndroidWindowHeight();
+    if (windowDp > 0) {
+      if (height === null || (visual && isPinchZoom(visual.scale))) return;
+      clearTimeout(openingTimer);
+      clearTimeout(closingTimer);
+      opening = false;
+      closingTimer = undefined;
+      confirmed = androidKeyboardInset(windowDp, height, visual?.scale) > 0;
+      publish(confirmed);
+      return;
+    }
     const detected = height !== null && keyboardOpen(reference, height, isTextEntry(doc.activeElement as FocusTarget));
     if (detected) { confirmed = true; opening = false; clearTimeout(openingTimer); clearTimeout(closingTimer); closingTimer = undefined; }
     // Blur often precedes the keyboard's closing animation. Keep navigation out
@@ -103,6 +127,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   // field that already has focus (keyboard closed with Back) anticipates on pointerup itself. A tap that stops a fling
   // focuses nothing and hides nothing.
   const anticipate = () => {
+    if (currentAndroidWindowHeight() > 0) return;
     opening = true;
     publish(true);
     clearTimeout(openingTimer);
@@ -112,6 +137,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   let touchedField: unknown = null;
   let touchedAt = 0;
   const touchEnd = (event: PointerEvent) => {
+    if (currentAndroidWindowHeight() > 0) return;
     touchedField = null;
     if (event.pointerType !== 'touch' || !isTextEntry(event.target as FocusTarget)) return;
     if (event.target === doc.activeElement) { anticipate(); return; }
@@ -138,14 +164,21 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   };
   // Focus moving between two fields passes through <body>: decide after the new field has received focus.
   let pending: ReturnType<typeof setTimeout> | undefined;
-  const focusChange = (event: Event) => { if (event.type === 'focusin') touchFocus(); clearTimeout(pending); pending = setTimeout(evaluate, 0); };
+  const focusChange = (event: Event) => {
+    if (currentAndroidWindowHeight() > 0) return;
+    if (event.type === 'focusin') touchFocus();
+    clearTimeout(pending);
+    pending = setTimeout(evaluate, 0);
+  };
   resize();
+  const unsubscribe = subscribeTopInset(resize);
   target.addEventListener('resize', resize);
   visual?.addEventListener('resize', resize);
   doc.addEventListener('focusin', focusChange);
   doc.addEventListener('focusout', focusChange);
   doc.addEventListener('pointerup', touchEnd, true);
   return () => {
+    unsubscribe();
     clearTimeout(pending);
     clearTimeout(openingTimer);
     clearTimeout(closingTimer);

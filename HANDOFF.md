@@ -1,12 +1,12 @@
 # HANDOFF — Nummo
 
-## Stato al 28 novembre 2026
+## Stato al 29 novembre 2026
 
-- Riferimento applicativo del checkout `1b4f316`. Il registro di rilascio `4eb6788` attesta che il commit è su `origin/main` e pubblicato su Firebase Hosting (`nummo-6b6e2`), con verifica del bundle servito.
+- Riferimento applicativo pubblicato per la 0.3.23: `1b4f316`. Il registro di rilascio `4eb6788` attesta il deploy su Firebase Hosting (`nummo-6b6e2`), con verifica del bundle servito.
 - Android **0.3.23**, versionCode **26**. Il registro attesta la release `android-v0.3.23` con APK, checksum SHA-256 e certificato coincidente con 0.3.22. La WebView carica il sito pubblicato.
 - Ultimo `npm run check` documentato prima della pubblicazione: typecheck, 632 test e build demo riusciti. La suite emulatori non è stata rieseguita per quella release, che non cambiava accesso dati o Rules.
 - Chromium ha verificato le tre schede di configurazione dell'abbonamento a 390×844 e 1280×900. Tastiera e transizioni sono state misurate in emulazione. Procedura e risultati in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
-- Durante il riordino documentale, `npm test` ha superato di nuovo 632 test. Le attestazioni di pubblicazione e le misure in emulazione provengono dal registro precedente.
+- Il checkout applicativo prepara Android **0.3.24**, versionCode **27**. `npm run check` ha superato typecheck, 633 test e build demo. Prove IME su Android 15 emulato con Gboard, navigazione gestuale e a tre pulsanti, nei temi scuro e chiaro e in IT/EN. Tracce e limiti in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
 ## Verifiche aperte
 

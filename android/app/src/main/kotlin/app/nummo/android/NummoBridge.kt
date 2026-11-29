@@ -87,6 +87,12 @@ class NummoBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun bottomInset(): Float = activity.bottomInsetDp
 
+    @JavascriptInterface
+    fun viewportHeight(): Float = activity.viewportHeightDp
+
+    @JavascriptInterface
+    fun navigationInset(): Float = activity.navigationInsetDp
+
     // Material You (0.3.11, 27 November, on request): the system's tonal palettes (Android 12+, taken from the wallpaper) as JSON
     // `{"a1":{"0":"#FFFFFF",…,"1000":"#000000"},"a2":…,"a3":…,"n1":…,"n2":…}`; "" before Android 12. The page validates it.
     @JavascriptInterface

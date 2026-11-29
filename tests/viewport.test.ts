@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('viewport: tastiera e barre browser riducono lo spazio disponibile; fallback senza API e zoom indipendente', () => {
   assert.equal(visibleViewportHeight(900, { height: 750.4, scale: 1 }), 750);
@@ -389,4 +389,14 @@ test('scala dell’interfaccia: lo zoom della pagina non è un pizzico, quello d
     assert.equal(visibleViewportHeight(900, { height: 900, scale: 1 }), null, 'a 75 % anche scala 1 è fuori linea');
   } finally { setPageScale(1); }
   assert.equal(visibleViewportHeight(900, { height: 750, scale: 1 }), 750);
+});
+
+test('Android IME displacement follows the viewport at the interface scale', () => {
+  assert.equal(androidKeyboardInset(900, 900, 1), 0);
+  assert.equal(androidKeyboardInset(900, 899, 1), 0);
+  assert.equal(androidKeyboardInset(900, 890, 1), 10);
+  assert.equal(androidKeyboardInset(900, 600, 1), 300);
+  assert.equal(androidKeyboardInset(900, 700, 1.25), 20);
+  assert.equal(androidKeyboardInset(900, 720, 1.25), 0);
+  assert.equal(androidKeyboardInset(0, 500, 1), 0);
 });

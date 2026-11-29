@@ -126,7 +126,7 @@ Due strade:
 - **Fondi e budget** facoltativi: un fondo è un gruppo di spese (nome, colore, icona) con ricarica mensile e budget mensile facoltativi; la pagina Fondi mostra la spesa del mese e i budget, «Aggiungi»/«Trasferisci» per i fondi con saldo e, aprendo un fondo, solo i totali del mese (aggiunte, trasferimenti, ricariche, speso). Nessuna cifra di saldo mostrata.
 - **Templates** (facoltativi, dal menu account): spese già pronte (descrizione, importo, esercente facoltativo, categoria e fondo) da scegliere con il pulsante «Template» in cima a Nuova spesa (accanto a «Scansiona scontrino») per compilarla in un attimo. Spenti di base; si attivano nella pagina Templates. Inclusi nel backup (versione 11).
 - **Liste della spesa** con checklist, totale manuale e registrazione di una sola spesa per acquisto.
-- **Archiviazione e backup**, dal menu account: dove sono i dati, protezione locale, cambio modalità; CSV per consultazione (Excel/LibreOffice, con le colonne finali «Fondo» ed «Esercente») e backup JSON v12 (con i template e gli scontrini scansionati), unico formato di ripristino, con lettori delle versioni precedenti.
+- **Archiviazione e backup**, dal menu account: dove sono i dati, protezione locale, cambio modalità; CSV per consultazione e importazione di spese singole (Excel/LibreOffice, con le colonne finali «Fondo» ed «Esercente») e backup JSON v12 (con i template e gli scontrini scansionati), unico formato di ripristino, con lettori delle versioni precedenti.
 - Tema chiaro/scuro, colori personalizzabili e tre stili per le icone delle categorie (minimale, colorato o pixel art); layout per smartphone, tablet e desktop.
 - Vibrazione breve, **solo nell'app Android** (dal 23 novembre; nel browser nessuna vibrazione), sempre della stessa intensità: al tocco della
   barra in basso, dei grafici di Analisi (blocchi, ciambella e righe della legenda), di «Salva» e «Crea» e al cambio tra Spese e Abbonamenti e
@@ -137,7 +137,7 @@ Due strade:
 - **Impostazioni → Blocco dell'app**: Nummo chiede impronta, viso o il PIN del dispositivo all'apertura e quando ci torni dopo il tempo scelto
   (subito, 1, 5 o 15 minuti). Nasconde i dati sullo schermo, non li cifra. Se non riesci a sbloccare: in Avanzata esci e riaccedi con Google, in
   Standard lo disattivi con il **PIN di Nummo** (6 cifre) scelto quando lo accendi (con un blocco acceso prima, senza PIN, basta una conferma
-  finché non imposti il PIN dalla stessa scheda). Il PIN è un deterrente come il blocco: resta solo nel browser, come impronta cifrata.
+  finché non imposti il PIN dalla stessa scheda). Il PIN è un deterrente come il blocco: resta solo nel browser come hash PBKDF2-SHA-256 con sale.
 - Modalità Standard: **Impostazioni → Immagine del profilo** per il pulsante del menu, con uno dei cinque avatar proposti o una tua foto (resta solo
   sul dispositivo, non entra nel backup).
 - Interfaccia in italiano e inglese: **Impostazioni → Lingua / Settings → Language**,

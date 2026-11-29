@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Logo } from './Logo';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Animated, Easing, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { FAB, Text, ThemeProvider, useTheme } from 'react-native-paper';
@@ -22,7 +22,7 @@ import { SnackbarProvider } from './SnackbarHost';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
-import { inAndroidApp } from '../services/androidApp';
+import { currentAndroidWindowHeight, inAndroidApp, subscribeTopInset } from '../services/androidApp';
 
 export type Destination<T extends string = string> = { value: T; label: string; icon: string };
 
@@ -192,10 +192,12 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // clamp scrollTop near the bottom, shifting another control under the finger before pointerup/click.
   const navMounted = hasNav && size === 'compact';
   const bottomBar = navMounted && !keyboard;
+  const nativeIme = useSyncExternalStore(subscribeTopInset, currentAndroidWindowHeight, () => 0) > 0;
   // Compact: floating toolbar (destinations pill + round primary action) in the layout flow, above the bottom inset.
   const barBottom = floatingBarBottomSpace(insets.bottom, spacing.md, iPhone);
   const barHeight = layout.floatingBar + spacing.md + barBottom;
-  const showFab = bottomBar && fab && selected !== fab.target;
+  const nativeBarBottom = `calc(${spacing.md}px + var(--nummo-navigation-inset, 0px))` as unknown as number;
+  const showFab = fab && selected !== fab.target;
   // Phones: the top bar and the navigation float over the page, which scrolls under them (blurred glass, as in Morphe: 26 November,
   // on request); the page keeps their room as padding. The navigation keeps its room while it is visible and, as before, while the
   // keyboard is not yet confirmed (the target under the finger must not move between press and release).
@@ -204,6 +206,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // installed web app the system bars keep a fixed colour and a translucent bar next to them looked wrong (28 November, on request).
   const blurBars = inAndroidApp();
   const navRoom = navMounted && (bottomBar || (keyboard && !keyboardConfirmed));
+  const animatedNavRoom = nativeIme && navMounted
+    ? `max(0px, ${layout.floatingBar + 2 * spacing.md}px + var(--nummo-navigation-inset, 0px) - var(--nummo-ime-offset, 0) * 1px)` : null;
   const topRoom = layout.topBarHeight + insets.top;
   const padding = size === 'compact' ? spacing.md : size === 'medium' ? spacing.xl : spacing.xxl;
   const compact = size === 'compact';
@@ -228,8 +232,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     const node = (scroller.current as unknown as { getScrollableNode?: () => HTMLElement } | null)?.getScrollableNode?.();
     if (!node?.style) return;
     node.style.scrollPaddingTop = overlayBars ? `${topRoom}px` : '';
-    node.style.scrollPaddingBottom = overlayBars && navRoom ? `${barHeight}px` : '';
-  }, [overlayBars, topRoom, navRoom, barHeight]);
+    node.style.scrollPaddingBottom = animatedNavRoom ?? (overlayBars && navRoom ? `${barHeight}px` : '');
+  }, [overlayBars, topRoom, navRoom, barHeight, animatedNavRoom]);
   // The scrollbar only when the page really needs it (28 November, on request): the page's own bottom padding does not count. A page that
   // fits but for that padding (Nuova spesa on a window a few pixels short) showed a nearly full thumb for nothing; it appears as soon as the
   // content is taller (Ricorrente opened). Desktop panel only: the phone shows no scrollbar.
@@ -251,7 +255,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
-      <Orbs page color={glass.orb} />
+      <Orbs page stableViewport color={glass.orb} />
       <SnackbarProvider bottomOffset={bottomBar ? barHeight : insets.bottom}>
       {/* `appChrome`: faded out on phones while a whole screen is open (ScreenLayer, holdChrome). On phones a blurred glass bar
           over the page; elsewhere in the flow, on the background. */}
@@ -286,7 +290,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           <View {...{ dataSet: { appPanel: 'true' } }} style={[styles.scroll, panel, styles.panelClip, { backgroundColor: showPanel ? panelBg : 'transparent' }]}>
           <ScrollView ref={scroller} style={styles.scroll} {...scrollMarks} keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, padding, paddingTop: padding + (overlayBars ? topRoom : 0),
-              paddingBottom: padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
+              paddingBottom: animatedNavRoom ? `calc(${padding}px + ${animatedNavRoom})` as unknown as number
+                : padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
             <ThemeProvider theme={panelTheme}>
               <ScrollTopContext.Provider value={scrollToTop}>
               <KeyboardContext.Provider value={keyboard}>
@@ -297,7 +302,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           </ScrollView>
           </View>
         </View>
-        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={!bottomBar} reserveSpace={keyboard && !keyboardConfirmed} />}
+        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={!bottomBar} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
       </SnackbarProvider>
     </View>
   );
@@ -312,7 +317,7 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
 type Fab<T extends string> = { label: string; icon: string; target: T };
 type NavProps<T extends string> = { destinations: readonly Destination<T>[]; entries: NavEntry<T>[]; selected?: T; onSelect: (value: T) => void; fab?: Fab<T> };
 
-function NavigationBar<T extends string>({ destinations, entries, selected, onSelect, bottomSpace, fab, reserveFab, hidden, reserveSpace }: NavProps<T> & { bottomSpace: number; reserveFab: boolean; hidden: boolean; reserveSpace: boolean }) {
+function NavigationBar<T extends string>({ destinations, entries, selected, onSelect, bottomSpace, fab, reserveFab, hidden, reserveSpace, nativeIme }: NavProps<T> & { bottomSpace: number; reserveFab: boolean; hidden: boolean; reserveSpace: boolean; nativeIme: boolean }) {
   const { t } = useI18n();
   const { colors, fonts } = useTheme();
   const glass = glassOf(colors);
@@ -368,49 +373,52 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   const { pill, indicator, focus, suppressPressed } = useSlidingIndicator(destinations, index, onSelect, reduceMotion, haptic);
   const shownIndex = focus ?? index;
   return (
-    <View aria-hidden={hidden} {...{ inert: hidden ? true : undefined, dataSet: { appChrome: 'true' } }} pointerEvents={hidden ? 'none' : 'auto'}
-      onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
-      style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
-      {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
-      <View ref={pill.ref} onLayout={pill.onLayout} role="navigation" aria-label={t("Sezioni")} {...{ dataSet: blurBars ? { glassBar: 'true' } : {} }}
-        style={[styles.pill, { backgroundColor: blurBars ? glass.glassBar : glass.glassSolid }]}>
-        {/* Hairline outline drawn as an overlay, so the border does not change the geometry the indicator is measured on. */}
-        <View pointerEvents="none" style={[styles.pillOutline, { borderColor: glass.glassBorder }]} />
-        {/* One active indicator for the whole pill: it slides between destinations (and follows a finger dragged along
-            the pill) instead of each item switching its own fill. Until the pill is measured, the item draws it. */}
-        {indicator && <Animated.View pointerEvents="none" style={[styles.indicator, indicator.style, { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]} />}
-        {entries.map(({ item, present, enter, visible: i }) => {
-          const active = present && i === shownIndex;
-          const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
-          return (
-            <NavPresence key={item.value} present={present} enter={enter} row>
-            <StateLayerPressable layerColor={focus === null ? color : 'transparent'} radius={radius.pill} accessibilityRole="button"
-              suppressPressed={suppressPressed}
-              aria-current={item.value === selected ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => { haptic(); onSelect(item.value); }}
-              style={[styles.pillItem, active && !indicator && { backgroundColor: colors.primaryContainer, borderWidth: 1, borderColor: colors.primary }]}>
-              <SvgIcon shape={item.icon} size={24} color={color} />
-              <Text variant={tight ? 'labelSmall' : 'labelMedium'} numberOfLines={1} style={{ maxWidth: '100%', textAlign: 'center', color, fontWeight: active ? '700' : '500', ...(tight ? { letterSpacing: 0 } : null) }}>{item.label}</Text>
+    // A screen opening and the IME may fade at the same time. Separate elements let their opacities compose.
+    <View pointerEvents="box-none" {...{ dataSet: { appChrome: 'true' } }} style={styles.floatingChrome}>
+      <View aria-hidden={hidden} {...{ inert: hidden ? true : undefined, dataSet: { imeNavigation: nativeIme ? 'true' : undefined } }} pointerEvents={hidden ? 'none' : 'auto'}
+        onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
+        style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, !nativeIme && hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
+        {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
+        <View ref={pill.ref} onLayout={pill.onLayout} role="navigation" aria-label={t("Sezioni")} {...{ dataSet: blurBars ? { glassBar: 'true' } : {} }}
+          style={[styles.pill, { backgroundColor: blurBars ? glass.glassBar : glass.glassSolid }]}>
+          {/* Hairline outline drawn as an overlay, so the border does not change the geometry the indicator is measured on. */}
+          <View pointerEvents="none" style={[styles.pillOutline, { borderColor: glass.glassBorder }]} />
+          {/* One active indicator for the whole pill: it slides between destinations (and follows a finger dragged along
+              the pill) instead of each item switching its own fill. Until the pill is measured, the item draws it. */}
+          {indicator && <Animated.View pointerEvents="none" style={[styles.indicator, indicator.style, { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]} />}
+          {entries.map(({ item, present, enter, visible: i }) => {
+            const active = present && i === shownIndex;
+            const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
+            return (
+              <NavPresence key={item.value} present={present} enter={enter} row>
+              <StateLayerPressable layerColor={focus === null ? color : 'transparent'} radius={radius.pill} accessibilityRole="button"
+                suppressPressed={suppressPressed}
+                aria-current={item.value === selected ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => { haptic(); onSelect(item.value); }}
+                style={[styles.pillItem, active && !indicator && { backgroundColor: colors.primaryContainer, borderWidth: 1, borderColor: colors.primary }]}>
+                <SvgIcon shape={item.icon} size={24} color={color} />
+                <Text variant={tight ? 'labelSmall' : 'labelMedium'} numberOfLines={1} style={{ maxWidth: '100%', textAlign: 'center', color, fontWeight: active ? '700' : '500', ...(tight ? { letterSpacing: 0 } : null) }}>{item.label}</Text>
+              </StateLayerPressable>
+              </NavPresence>
+            );
+          })}
+        </View>
+        {mounted && action && (
+          // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open «Nuova»),
+          // and aria-hidden on a focused element is blocked by the browser. inert also drops the focus and the a11y node.
+          <Animated.View pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }}
+            style={[styles.actionSlot, {
+              width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, layout.floatingBar] }),
+              marginLeft: progress.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.xs] }),
+              opacity: progress, transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
+            }]}>
+            <StateLayerPressable layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
+              tabIndex={visible ? 0 : -1}
+              onPress={() => { haptic(); onSelect(action.target); }} style={[styles.roundAction, { backgroundColor: colors.primary }]}>
+              <SvgIcon shape={action.icon} size={28} color={colors.onPrimary} />
             </StateLayerPressable>
-            </NavPresence>
-          );
-        })}
+          </Animated.View>
+        )}
       </View>
-      {mounted && action && (
-        // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open «Nuova»),
-        // and aria-hidden on a focused element is blocked by the browser. inert also drops the focus and the a11y node.
-        <Animated.View pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }}
-          style={[styles.actionSlot, {
-            width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, layout.floatingBar] }),
-            marginLeft: progress.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.xs] }),
-            opacity: progress, transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
-          }]}>
-          <StateLayerPressable layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
-            tabIndex={visible ? 0 : -1}
-            onPress={() => { haptic(); onSelect(action.target); }} style={[styles.roundAction, { backgroundColor: colors.primary }]}>
-            <SvgIcon shape={action.icon} size={28} color={colors.onPrimary} />
-          </StateLayerPressable>
-        </Animated.View>
-      )}
     </View>
   );
 }
@@ -689,7 +697,8 @@ const styles = StyleSheet.create({
   // The page always fills the panel, on any monitor: no width cap or centred column.
   content: { width: '100%', flexGrow: 1, gap: spacing.xl },
   // Over the bottom of the page (which keeps its room as padding, see AppShell).
-  floating: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2, flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md, paddingHorizontal: spacing.xs },
+  floatingChrome: { position: 'absolute', left: 0, right: 0, bottom: 0, zIndex: 2 },
+  floating: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md, paddingHorizontal: spacing.xs },
   // display: none also removes it from the accessibility tree and the Tab order while the keyboard is open.
   hidden: { display: 'none' },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: layout.floatingBar, borderRadius: radius.pill, padding: pillPadding, gap: pillGap },

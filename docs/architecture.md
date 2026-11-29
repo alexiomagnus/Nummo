@@ -23,6 +23,6 @@
 
 ## Blocco dell'app
 
-- `platformLock.ts` usa WebAuthn con autenticatore di piattaforma, verifica utente richiesta e flag UP+UV. È una barriera dell'interfaccia. L'archivio rimane leggibile da chi controlla il profilo del browser. Provare WebAuthn su localhost o HTTPS.
+- `platformLock.ts` usa WebAuthn con autenticatore di piattaforma, verifica utente richiesta e flag UP+UV. Nella WebView Android il ponte nativo usa `BiometricPrompt`. Il blocco protegge l’accesso dall’interfaccia. L'archivio rimane leggibile da chi controlla il profilo del browser. Provare WebAuthn su localhost o HTTPS.
 - Il blocco si applica all'avvio e al ritorno secondo il ritardo configurato, anche da bfcache. Il portale del blocco rende la radice inerte e intercetta la navigazione. Una richiesta automatica per blocco, poi «Sblocca».
 - Recupero in Avanzata con sessione tramite uscita riuscita e nuovo accesso Google. In Standard all'attivazione serve un PIN di Nummo a 6 cifre. Salvare soltanto sale e hash PBKDF2-SHA-256 in `nummo.appLock.v1` e mantenere compatibili i blocchi preesistenti senza PIN. Il ripristino delle preferenze riporta il ritardo al predefinito e conserva il blocco.

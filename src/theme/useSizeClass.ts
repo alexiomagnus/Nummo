@@ -1,9 +1,20 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, useWindowDimensions } from 'react-native';
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { AccessibilityInfo, Dimensions } from 'react-native';
 import { sizeClassOf, type SizeClass } from './tokens';
 
+const widthSnapshot = () => Dimensions.get('window').width;
+const sizeSnapshot = () => sizeClassOf(widthSnapshot());
+function subscribeWindowDimensions(notify: () => void): () => void {
+  const subscription = Dimensions.addEventListener('change', notify);
+  return () => subscription.remove();
+}
+
 export function useSizeClass(): SizeClass {
-  return sizeClassOf(useWindowDimensions().width);
+  return useSyncExternalStore(subscribeWindowDimensions, sizeSnapshot, sizeSnapshot);
+}
+
+export function useWindowWidth(): number {
+  return useSyncExternalStore(subscribeWindowDimensions, widthSnapshot, widthSnapshot);
 }
 
 export function useReducedMotion(): boolean {
