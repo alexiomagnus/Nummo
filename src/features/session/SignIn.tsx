@@ -6,45 +6,59 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { spacing } from '../../theme/tokens';
 import { Guide } from './Guide';
+import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
 // `onChangeMode`: back to the choice between the device archive and Firebase.
 // `firebase`: the project connected from this browser (null: the site's one) and the way to change it.
 type Props = { error: string | null; onSignIn: () => void; onChangeMode?: () => void;
   firebase?: { connected: string | null; onOpen: () => void } };
 
-// The guide lives at `#guida` (no router in the app): a direct link and a reload keep working, and the
-// browser's Back button returns to the sign-in. Hosting needs no rewrite for a fragment.
-const guideHash = '#guida';
-const readGuide = () => typeof window !== 'undefined' && window.location.hash === guideHash;
+// The public pages live in the fragment (no router in the app): the guide at `#guida`, the terms at `#termini` and the
+// privacy notice at `#privacy`. A direct link and a reload keep working, and the browser's Back button returns to the
+// first screen. Hosting needs no rewrite for a fragment.
+export type PublicPage = 'guide' | LegalKind;
+const pageHashes: Readonly<Record<PublicPage, string>> = { guide: '#guida', terms: '#termini', privacy: '#privacy' };
+const readPage = (): PublicPage | null => {
+  if (typeof window === 'undefined') return null;
+  const hash = window.location.hash;
+  return (Object.keys(pageHashes) as PublicPage[]).find((page) => pageHashes[page] === hash) ?? null;
+};
 
-// Opened from the sign-in screen: go back in history. Opened by a direct link: just clear the fragment.
-// Also used by the brand in the top bar, outside this component, hence the synthetic popstate. The entry's state is kept:
+// Opened from a first screen: go back in history. Opened by a direct link: just clear the fragment.
+// Also usable outside this component, hence the synthetic popstate. The entry's state is kept:
 // it may be the guard of `theme/backStack.ts` (Settings opened over the guide).
 export function leaveGuide() {
   if ((window.history.state as { guide?: boolean } | null)?.guide) window.history.back();
-  else if (readGuide()) { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); window.dispatchEvent(new PopStateEvent('popstate')); }
+  else if (readPage()) { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); window.dispatchEvent(new PopStateEvent('popstate')); }
 }
 
-// The guide as a route of the signed-out screens (mode choice and sign-in).
-export function useGuide() {
-  const [guide, setGuide] = useState(readGuide);
+// The public pages as routes of the signed-out screens (mode choice and sign-in).
+export function usePublicPage() {
+  const [page, setPage] = useState(readPage);
   useEffect(() => {
-    const sync = () => setGuide(readGuide());
+    const sync = () => setPage(readPage());
     window.addEventListener('popstate', sync);
     window.addEventListener('hashchange', sync);
     return () => { window.removeEventListener('popstate', sync); window.removeEventListener('hashchange', sync); };
   }, []);
-  const openGuide = () => { window.history.pushState({ guide: true }, '', guideHash); setGuide(true); };
-  return { guide, openGuide, closeGuide: leaveGuide };
+  const openPage = (next: PublicPage) => { window.history.pushState({ guide: true }, '', pageHashes[next]); setPage(next); };
+  return { page, openPage, closePage: leaveGuide };
+}
+
+// The page shown in place of a first screen, or null.
+export function PublicPageView({ page, onBack }: { page: PublicPage | null; onBack: () => void }) {
+  if (page === 'guide') return <Guide onBack={onBack} />;
+  if (page) return <LegalDocument kind={page} onBack={onBack} />;
+  return null;
 }
 
 export function SignIn({ error, onSignIn, onChangeMode, firebase }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // No link to the guide here (it stays on the mode choice); a direct `#guida` link still opens it.
-  const { guide, closeGuide } = useGuide();
-  useScrollToTopOn(guide);
-  if (guide) return <Guide onBack={closeGuide} />;
+  // No links to the public pages here (they stay on the mode choice); a direct `#guida`, `#termini` or `#privacy` link still opens them.
+  const { page, closePage } = usePublicPage();
+  useScrollToTopOn(page);
+  if (page) return <PublicPageView page={page} onBack={closePage} />;
   return (
     <View style={styles.wrap}>
       <View style={styles.intro}>

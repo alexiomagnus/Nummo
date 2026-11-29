@@ -15,6 +15,7 @@ import { backLevels } from '../../theme/backStack';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { radius, spacing } from '../../theme/tokens';
 import { Guide } from '../session/Guide';
+import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 import { ReleaseNotesDialog } from '../update/ReleaseNotesDialog';
 import { UpdateDialog } from '../update/UpdateDialog';
 import { useAppUpdate, type UpdateCheck } from '../update/useAppUpdate';
@@ -29,9 +30,8 @@ export const repositoryUrl = `${creatorUrl}/Nummo`;
 // «Contribuisci»: GitHub's page to open a pull request; «Segnala problema»: a new issue.
 export const contributeUrl = `${repositoryUrl}/compare`;
 export const reportIssueUrl = `${repositoryUrl}/issues/new`;
-// The creator's mark: the initial of the name, drawn by the app. No picture file (the earlier one was a frame from a film,
-// not redistributable under the repository's licence) and no request to GitHub.
-const creatorInitial = creatorName.charAt(0).toUpperCase();
+// The creator's GitHub picture, copied into the site (public/images, 192×192): no request to GitHub to show it.
+const creatorPicture = '/images/creator.jpg';
 
 // RN Web draws a View with `href` as <a>: a real link in a new tab (middle click, long press; in the Android app every link
 // outside the site opens outside).
@@ -44,13 +44,16 @@ const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel:
 export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) => void } = {}) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const [guide, setGuide] = useState(false);
+  // The guide, the terms or the privacy notice, shown in place of the page.
+  const [doc, setDoc] = useState<'guide' | LegalKind | null>(null);
+  const open = doc !== null;
   const version = useMemo(() => androidAppVersion(), []);
-  useScrollToTopOn(guide);
-  useBackLayer(guide, backLevels.detail, () => setGuide(false));
-  // The page header drops «Fatto» while the guide is open (27 November, on request): «Torna indietro» is the only way back.
-  useEffect(() => { onGuideChange?.(guide); return () => onGuideChange?.(false); }, [guide, onGuideChange]);
-  if (guide) return <Disclosure open><Guide onBack={() => setGuide(false)} fill /></Disclosure>;
+  useScrollToTopOn(doc);
+  useBackLayer(open, backLevels.detail, () => setDoc(null));
+  // The page header drops «Fatto» while a document is open (27 November, on request): «Torna indietro» is the only way back.
+  useEffect(() => { onGuideChange?.(open); return () => onGuideChange?.(false); }, [open, onGuideChange]);
+  if (doc === 'guide') return <Disclosure open><Guide onBack={() => setDoc(null)} fill /></Disclosure>;
+  if (doc) return <Disclosure open><LegalDocument kind={doc} onBack={() => setDoc(null)} fill /></Disclosure>;
   return (
     <View style={styles.root}>
       <Hero version={version} />
@@ -59,7 +62,11 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
         <Group icon={iconShapes.info} label={t("Progetto")}>
           <Row icon={iconShapes.info} color={colors.primary} title={t("Cos'è Nummo?")}
             subtitle={t("Le funzioni principali, dove sono i tuoi dati e gli avvisi")} label={t("Apri la guida Cos'è Nummo")}
-            onPress={() => setGuide(true)} />
+            onPress={() => setDoc('guide')} />
+          <Row icon={iconShapes.file} color={colors.secondary} title={t("Termini di utilizzo")}
+            subtitle={t("Le condizioni per usare Nummo")} label={t("Apri i termini di utilizzo")} onPress={() => setDoc('terms')} />
+          <Row icon={iconShapes.shield} color={colors.tertiary} title={t("Informativa sulla privacy")}
+            subtitle={t("Quali dati tratta Nummo e dove")} label={t("Apri l'informativa sulla privacy")} onPress={() => setDoc('privacy')} />
         </Group>
       </Disclosure>
       <Group icon={iconShapes.user} label={t("Creatore")}>
@@ -219,8 +226,9 @@ function Creator() {
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="link" {...linkProps(creatorUrl)}
       accessibilityLabel={t("Profilo GitHub di {p0}, creatore di Nummo, si apre in una nuova scheda", { p0: creatorName })} style={styles.creator}>
-      <View aria-hidden style={[styles.picture, { backgroundColor: colors.secondaryContainer, borderColor: colors.primary }]}>
-        <Text variant="headlineMedium" style={[styles.strong, { color: colors.onSecondaryContainer }]}>{creatorInitial}</Text>
+      <View style={[styles.picture, { backgroundColor: colors.secondaryContainer, borderColor: colors.primary }]}>
+        <img src={creatorPicture} alt="" aria-hidden draggable={false} width={64} height={64}
+          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }} />
       </View>
       <View style={styles.text}>
         <Text variant="titleLarge" numberOfLines={1} style={styles.strong}>{creatorName}</Text>
@@ -249,7 +257,7 @@ const styles = StyleSheet.create({
   icon: { width: 28, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
   creator: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
-  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, padding: 2, overflow: 'hidden' },
   strong: { fontWeight: '700' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', borderRadius: radius.pill,
     paddingHorizontal: spacing.md, paddingVertical: 4, marginTop: spacing.xs },

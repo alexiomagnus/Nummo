@@ -7,8 +7,7 @@ import { androidGoogleSignIn, inAndroidApp } from '../../services/androidApp';
 import { activeFirebaseConfig } from '../../services/backendConfig';
 import type { StorageMode } from '../../services/storageMode';
 import { radius, spacing } from '../../theme/tokens';
-import { Guide } from '../session/Guide';
-import { useGuide } from '../session/SignIn';
+import { PublicPageView, usePublicPage } from '../session/SignIn';
 
 type Option = { mode: StorageMode; title: string; badge?: string; text: string; action: string };
 const options: readonly Option[] = [
@@ -30,10 +29,10 @@ export const appOnlyStandard = "Questa versione dell'app Android offre solo la m
 export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const { guide, openGuide, closeGuide } = useGuide();
-  useScrollToTopOn(guide);
+  const { page, openPage, closePage } = usePublicPage();
+  useScrollToTopOn(page);
   const androidApp = appWithoutAdvanced();
-  if (guide) return <Guide onBack={closeGuide} />;
+  if (page) return <PublicPageView page={page} onBack={closePage} />;
   return (
     <View style={styles.wrap}>
       <View style={styles.intro}>
@@ -59,7 +58,14 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
           );
         })}
       </View>
-      <Button mode="text" compact onPress={openGuide} style={styles.guideLink}>{t("Cos'è Nummo e come funziona?")}</Button>
+      <View style={styles.links}>
+        <Button mode="text" compact onPress={() => openPage('guide')} style={styles.guideLink}>{t("Cos'è Nummo e come funziona?")}</Button>
+        {/* Terms and privacy notice, also reachable from Info once inside. */}
+        <View style={styles.legal}>
+          <Button mode="text" compact onPress={() => openPage('terms')} style={styles.guideLink}>{t("Termini di utilizzo")}</Button>
+          <Button mode="text" compact onPress={() => openPage('privacy')}>{t("Privacy")}</Button>
+        </View>
+      </View>
     </View>
   );
 }
@@ -74,5 +80,7 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   text: { flexGrow: 1 },
   action: { alignSelf: 'flex-start' },
+  links: { gap: spacing.xs, alignItems: 'flex-start' },
+  legal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   guideLink: { alignSelf: 'flex-start', marginLeft: -spacing.sm },
 });

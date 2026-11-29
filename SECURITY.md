@@ -7,7 +7,7 @@ versione o commit, modalità (Standard o Avanzata), passi per riprodurre e impat
 è un progetto personale mantenuto da una sola persona.
 
 Non provare la segnalazione sul sito pubblicato o su progetti Firebase altrui: usa la demo locale
-(`npm run emulators`, `npm run emulators:seed`, `npm run dev:demo`) descritta nel [README](README.md#installazione).
+(`npm run emulators`, `npm run emulators:seed`, `npm run dev:demo`) descritta nel [README](README.md#installation).
 
 ## Ambito
 

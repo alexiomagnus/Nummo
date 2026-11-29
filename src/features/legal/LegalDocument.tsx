@@ -1,0 +1,82 @@
+import { StyleSheet, View } from 'react-native';
+import { Text, useTheme } from 'react-native-paper';
+import { BackButton } from '../../components/BackButton';
+import { Button } from '../../components/Button';
+import { useI18n } from '../../i18n/I18nProvider';
+import { spacing } from '../../theme/tokens';
+import { Section } from '../session/Guide';
+
+// «Termini di utilizzo» and «Informativa sulla privacy» (29 November 2026, on request): public pages, like the guide, opened
+// from the mode choice (`#termini`, `#privacy`) and from Info. Static text only. Every statement describes what the app
+// and the published site do today: update the text and `legalUpdated` when a feature that touches data changes
+// (storage, sign-in, notifications, receipt AI, Android updates, Hosting).
+export type LegalKind = 'terms' | 'privacy';
+export const legalUpdated = '2026-11-29';
+
+type Block = Readonly<{ title: string; text: string }>;
+
+const terms: readonly Block[] = [
+  { title: 'Il servizio', text: "Nummo è un'app gratuita per registrare e analizzare le spese personali, offerta da alexiomagnus come progetto personale. Non ci sono abbonamenti, pubblicità o acquisti." },
+  { title: 'Software libero', text: "Il codice è pubblicato su GitHub con licenza GNU AGPL-3.0: puoi studiarlo, modificarlo e ridistribuirlo alle condizioni della licenza. Chi offre una versione modificata come sito deve renderne disponibile il codice ai propri utenti." },
+  { title: 'I tuoi dati', text: "In Standard i dati stanno solo nel tuo browser: se cancelli i dati di navigazione o perdi il dispositivo, li perdi. Scarica regolarmente un backup. In Avanzata i dati stanno nel tuo progetto Firebase: costi, limiti e configurazione del progetto sono a tuo carico e valgono i termini di Google." },
+  { title: 'Servizi di terze parti', text: "Le funzioni facoltative usano servizi esterni, con i loro termini: l'AI che scegli per la scansione degli scontrini (con la tua chiave e a tuo carico), Firebase e l'accesso con Google in Avanzata, il servizio push del browser per le notifiche." },
+  { title: 'Nessuna consulenza', text: "Nummo esegue calcoli sui dati che inserisci. Non è consulenza finanziaria, fiscale o legale: verifica gli importi importanti." },
+  { title: 'Uso corretto', text: "Non usare Nummo per attività illecite e non sovraccaricare o aggirare i servizi che usa, come il servizio di notifiche." },
+  { title: 'Nessuna garanzia', text: "Nummo è fornito «così com'è», senza garanzie di funzionamento, disponibilità o assenza di errori. Nei limiti consentiti dalla legge, l'autore non risponde di perdite di dati o di altri danni derivanti dall'uso. Restano salvi i diritti che la legge riconosce ai consumatori." },
+  { title: 'Modifiche', text: "Questi termini cambiano quando cambia l'app: la data in cima indica l'ultima versione e lo storico è nel repository su GitHub. Il sito o singole funzioni possono essere sospesi in qualsiasi momento." },
+  { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub alexiomagnus oppure una segnalazione (issue) nel repository Nummo." },
+];
+
+const privacy: readonly Block[] = [
+  { title: 'Chi è il titolare', text: "Il sito è gestito da alexiomagnus, titolare dei pochi dati descritti qui. Le tue spese non arrivano mai al gestore. Contatti: profilo GitHub alexiomagnus o una segnalazione (issue) nel repository Nummo." },
+  { title: 'Modalità Standard', text: "Spese, categorie, fondi, liste, impostazioni e chiavi delle funzioni facoltative restano nel tuo browser. Nessun server le riceve. Per cancellarle elimina i dati del sito dal browser o disinstalla l'app." },
+  { title: 'Modalità Avanzata', text: "I dati sono salvati nel progetto Firebase (Google) che colleghi: lo controlli tu e Google lo tratta secondo i propri termini. L'accesso usa il tuo account Google. Se accedi al progetto del sito senza esserne il proprietario, l'accesso ai dati viene negato, ma Firebase registra il tuo account (email, nome e identificativo) nel progetto del gestore: puoi chiederne la cancellazione." },
+  { title: 'Il sito', text: "Il sito è ospitato su Firebase Hosting (Google), che come ogni server tratta i dati tecnici della connessione, come l'indirizzo IP, per consegnare le pagine. Caratteri e immagini arrivano dallo stesso sito: nessuna richiesta a Google Fonts." },
+  { title: 'Notifiche (facoltative)', text: "Se le attivi, il servizio di notifiche di Nummo (su Cloudflare) conserva l'indirizzo di consegna del browser, la lingua e gli orari dei promemoria: mai importi, nomi o descrizioni. L'indirizzo IP serve solo a limitare gli abusi e non viene salvato. I dati si cancellano quando disattivi le notifiche o dopo 120 giorni senza contatti. La consegna passa dal servizio push del browser (Google, Mozilla, Apple o Microsoft)." },
+  { title: 'Scansione degli scontrini (facoltativa)', text: "Se la usi, la foto dello scontrino viene inviata all'AI che scegli (Anthropic, OpenAI o Google Gemini) con la tua chiave, secondo i termini di quel servizio. La chiave resta nel tuo browser. Nummo conserva solo i dati letti, insieme alla spesa." },
+  { title: 'App Android', text: "L'app controlla al massimo una volta al giorno se su GitHub c'è un aggiornamento e lo scarica da lì solo quando lo confermi. GitHub riceve i dati tecnici della richiesta." },
+  { title: 'Cosa non facciamo', text: "Nessuna pubblicità, nessuna statistica d'uso, nessun cookie di tracciamento, nessuna vendita o cessione di dati." },
+  { title: 'I tuoi diritti', text: "Per i dati trattati dal gestore (account registrati nel progetto del sito, iscrizioni alle notifiche) puoi chiedere accesso, rettifica, cancellazione e gli altri diritti previsti dal GDPR, e puoi proporre reclamo al Garante per la protezione dei dati personali. I dati in Standard e nel tuo progetto Firebase li gestisci direttamente tu." },
+  { title: 'Modifiche', text: "Questa informativa cambia quando cambiano le funzioni: la data in cima indica l'ultima versione." },
+];
+
+const documents = {
+  terms: { title: 'Termini di utilizzo', intro: "Usando Nummo accetti questi termini. Se non li accetti, non usare l'app.", blocks: terms },
+  privacy: { title: 'Informativa sulla privacy', intro: 'Nummo è progettato per raccogliere il meno possibile: le tue spese restano a te.', blocks: privacy },
+} as const;
+
+// `fill`: inside the app (the «Info» page) the text takes the whole width of the panel; alone, on the first screens, it stays a column.
+export function LegalDocument({ kind, onBack, fill = false }: { kind: LegalKind; onBack: () => void; fill?: boolean }) {
+  const { t, formatDate } = useI18n();
+  const { colors } = useTheme();
+  const doc = documents[kind];
+  return (
+    <View role="article" aria-label={t(doc.title)} style={[styles.wrap, fill && styles.fill]}>
+      <BackButton onPress={onBack} />
+      <View style={styles.content}>
+        <View style={styles.intro}>
+          <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t(doc.title)}</Text>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+            {t("Ultimo aggiornamento: {p0}", { p0: formatDate(legalUpdated, { day: 'numeric', month: 'long', year: 'numeric' }) })}</Text>
+          <Text variant="bodyLarge" style={[styles.paragraph, { color: colors.onSurfaceVariant }]}>{t(doc.intro)}</Text>
+        </View>
+        {doc.blocks.map((block) => (
+          <Section key={block.title} title={t(block.title)}>
+            <Text variant="bodyLarge" style={styles.paragraph}>{t(block.text)}</Text>
+          </Section>
+        ))}
+      </View>
+      <Button mode="outlined" onPress={onBack} style={styles.bottom}>{t("Torna indietro")}</Button>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: spacing.xl },
+  fill: { maxWidth: '100%' },
+  content: { gap: spacing.lg },
+  intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  title: { fontWeight: '700', letterSpacing: -0.3 },
+  paragraph: { lineHeight: 24 },
+  bottom: { alignSelf: 'stretch' },
+});

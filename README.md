@@ -1,431 +1,465 @@
 # Nummo
 
-Gestionale personale di spese per il web. Registri le spese, le organizzi per categoria,
-gestisci abbonamenti e ricorrenze e guardi l'andamento nella pagina Analisi.
+A personal expense tracker for the web. You record expenses, organise them by category, manage subscriptions and
+recurring payments, and follow your spending on the Analysis page. Built with Expo / React Native Web, React Native
+Paper and strict TypeScript; an Android app wraps the published site.
 
-> **English.** Nummo is a personal expense tracker for the web (Expo / React Native Web, TypeScript), with an Android
-> app that wraps the published site. **Standard** mode keeps data in the browser (IndexedDB, no account); **Advanced**
-> mode stores it in *your own* Firebase project (Google sign-in, Firestore Rules that admit only the owner's UID). The
-> interface is available in Italian and English; the documentation is in Italian. Setup: [Installazione](#installazione)
-> (steps 1–5). Licence: [AGPL-3.0](LICENSE). Security reports: [SECURITY.md](SECURITY.md).
+The interface is available in Italian and English. The technical guides in [`docs/`](docs/README.md) are in Italian.
 
-## Due modalità: Standard e Avanzata
+## Two modes: Standard and Advanced
 
-Alla prima apertura Nummo chiede dove salvare i dati. La scelta resta in questo browser e si cambia da
-**menu → Archiviazione e backup → Cambia modalità**.
+On first launch Nummo asks where to keep your data. The choice is stored in this browser and can be changed from
+**menu → Storage and backup → Change mode**.
 
-| | **Standard** (consigliata) | **Avanzata** (Firebase BYOF) |
+| | **Standard** (recommended) | **Advanced** (Firebase BYOF) |
 | --- | --- | --- |
-| Per chi | Chi vuole usare subito l'app | Chi ha, o vuole creare, un proprio progetto Firebase |
-| Account | **Nessuno**: si entra senza accesso | Account Google del proprietario del progetto |
-| Dove sono i dati | Nel browser del dispositivo (IndexedDB) | In Cloud Firestore, nel tuo progetto |
-| Senza rete | Tutto funziona (con l'app già aperta) | Lettura dalla cache e nuove spese «In attesa di invio»; modifiche e backup richiedono la rete |
-| Più dispositivi | **No**: ogni dispositivo ha il suo archivio | Sì, sincronizzazione di Firestore |
-| Copia di sicurezza | File JSON esportato a mano, con promemoria facoltativo | File JSON (Firestore non è un backup) |
-| Configurazione | Nessuna per l'utente | Progetto Firebase, regole e proprietario (sotto) |
+| For | Anyone who wants to use the app right away | Anyone who has, or wants to create, their own Firebase project |
+| Account | **None**: you go straight in | The Google account of the project owner |
+| Where data lives | In the device's browser (IndexedDB) | In Cloud Firestore, in your own project |
+| Offline | Everything works (once the app is open) | Reads from the cache and new expenses marked «Waiting to be sent»; edits and backups need the network |
+| Several devices | **No**: each device has its own archive | Yes, through Firestore sync |
+| Backup | JSON file exported by hand, with an optional reminder | JSON file (Firestore is not a backup) |
+| Setup | Nothing for the user | Firebase project, rules and owner (below) |
 
-Le due modalità hanno **archivi separati**. Cambiare modalità non copia, non sposta e non cancella nulla: i dati
-dell'altra modalità restano dove sono e si ritrovano tornando indietro. Per portarli dall'una all'altra, in modalità
-Avanzata (l'unica che raggiunge entrambi gli archivi): **menu → Archiviazione e backup → Dal dispositivo a Firebase**
-oppure **Da Firebase al dispositivo**. Si aggiunge solo ciò che manca, con un riepilogo prima di scrivere; le
-categorie con lo stesso nome (per esempio le cinque predefinite) diventano una sola. Resta possibile anche esportare un
-backup JSON e importarlo dopo il cambio. Nummo **non è un servizio**: non esiste un server centrale né un database
-condiviso, in nessuna delle due modalità.
+The two modes have **separate archives**. Changing mode copies, moves and deletes nothing: the other mode's data stays
+where it is and is still there when you switch back. To bring data across, use Advanced mode (the only one that can
+reach both archives): **menu → Storage and backup → From device to Firebase** or **From Firebase to device**. Only
+what is missing is added, with a summary before anything is written; categories with the same name (for example the
+five defaults) are merged. You can also export a JSON backup and import it after switching. Nummo **is not a
+service**: there is no central server and no shared database, in either mode.
 
-### Usare Nummo senza account (Standard)
+### Using Nummo without an account (Standard)
 
-1. Apri l'app e scegli **Standard → Inizia subito**. Non servono registrazione, accesso o Firebase.
-2. Al primo avvio vengono create cinque categorie predefinite; da lì registri spese, abbonamenti, fondi e liste.
-3. Proteggi i dati: **menu → Archiviazione e backup → Scarica backup (JSON)** e conserva il file fuori dal browser
-   (per esempio su Google Drive: Nummo non si collega a Drive, il file lo salvi tu).
-   Il **promemoria backup** (menu → Notifiche) te lo ricorda quando i dati sono cambiati.
+1. Open the app and choose **Standard → Start now**. No sign-up, sign-in or Firebase is needed.
+2. Five default categories are created on first launch; from there you record expenses, subscriptions, funds and lists.
+3. Protect your data: **menu → Storage and backup → Download backup (JSON)** and keep the file outside the browser
+   (for example on Google Drive: Nummo does not connect to Drive, you save the file yourself).
+   The **Backup reminder** (menu → Notifications) reminds you when your data has changed.
 
-**I dati esistono solo su quel dispositivo e in quel browser.** Si perdono se cancelli i dati del sito o la cronologia
-con «cookie e dati dei siti», se disinstalli l'app installata o reimposti il dispositivo, se usi la navigazione privata
-(l'archivio sparisce alla chiusura, o non è disponibile affatto) e, su alcuni browser, se lo spazio si esaurisce o il
-sito non viene aperto per molto tempo (Safari elimina i dati dei siti non usati da alcune settimane, salvo app
-aggiunta alla schermata Home). Un altro browser o un altro profilo sullo stesso dispositivo è un archivio diverso.
-Nummo chiede al browser di rendere l'archivio persistente (una volta che contiene dati, al massimo ogni 30 giorni;
-alcuni browser, come Firefox, mostrano una richiesta). **Archiviazione e backup** mostra l'esito:
-«Archivio locale protetto», «Protezione aggiuntiva non attiva» o «Protezione non disponibile». È una richiesta, non una
-garanzia, e non sostituisce un backup.
+**The data exists only on that device and in that browser.** It is lost if you clear the site's data or your history
+with «cookies and site data», uninstall the installed app or reset the device, use private browsing (the archive
+disappears when the window closes, or is not available at all) and, on some browsers, when storage runs out or the
+site is not opened for a long time (Safari deletes the data of sites unused for a few weeks, unless the app was added
+to the Home screen). Another browser or another profile on the same device is a different archive.
+Nummo asks the browser to make the archive persistent (once it holds data, at most every 30 days; some browsers, such
+as Firefox, show a prompt). **Storage and backup** shows the outcome: «Local archive protected», «Extra protection not
+active» or «Protection not available». It is a request, not a guarantee, and it does not replace a backup.
 
-**Elimina tutte le spese** (Archiviazione e backup, entrambe le modalità): elimina tutte le spese e gli abbonamenti, dopo una conferma
-che propone di scaricare prima un backup completo (JSON; mai in automatico); categorie, fondi, movimenti, liste, template ed esercenti
-restano.
+**Delete all expenses** (Storage and backup, both modes) deletes every expense and subscription after a confirmation
+that offers to download a full JSON backup first (never automatically); categories, funds, movements, lists,
+templates and merchants stay.
 
-**Recupero**: su un dispositivo nuovo o svuotato scegli Standard, poi **Archiviazione e backup → Importa backup (JSON)**. Senza un backup i dati persi non sono recuperabili: nessuno ne ha una copia.
+**Recovery**: on a new or wiped device choose Standard, then **Storage and backup → Import backup (JSON)**. Without a
+backup, lost data cannot be recovered: nobody else has a copy.
 
-### Notifiche
+### Notifications
 
-Dal menu account, **Notifiche** (sotto Impostazioni). Nummo usa **solo le notifiche di sistema**: non mostra avvisi
-dentro l'app.
+From the account menu, **Notifications** (below Settings). Nummo uses **system notifications only**: it shows no
+in-app alerts.
 
-- **Notifiche di sistema** (Web Push, anche **ad app chiusa**): si attivano per dispositivo con «Attiva notifiche di
-  sistema», che chiede il permesso del browser. Richiedono un piccolo servizio di invio (consigliato Cloudflare Workers,
-  piano gratuito) e le variabili `EXPO_PUBLIC_NUMMO_PUSH_URL`/`EXPO_PUBLIC_NUMMO_PUSH_KEY`: configurazione, privacy,
-  compatibilità (iPhone solo con Nummo nella schermata Home) e prove in [docs/notifiche-push.md](docs/notifiche-push.md).
-  Il servizio riceve solo gli orari dei promemoria, mai importi o descrizioni. Nell'app Android (0.3.0) le stesse notifiche
-  le programma l'app sul telefono, senza servizio di invio. I pulsanti di prova («Invia notifica di prova»,
-  «Prova con Nummo chiusa») sono nascosti dal 21 novembre 2026; per il debugging si riattivano con `pushTests` in
+- **System notifications** (Web Push, **even with the app closed**) are turned on per device with «Turn on system
+  notifications», which asks for the browser's permission. They need a small delivery service (Cloudflare Workers on
+  the free plan is recommended) and the variables `EXPO_PUBLIC_NUMMO_PUSH_URL`/`EXPO_PUBLIC_NUMMO_PUSH_KEY`: setup,
+  privacy, compatibility (iPhone only with Nummo on the Home screen) and tests are in
+  [docs/notifiche-push.md](docs/notifiche-push.md). The service receives only reminder times, never amounts or
+  descriptions. In the Android app (0.3.0) the same notifications are scheduled by the app on the phone, without the
+  delivery service. The test buttons («Send test notification», «Test with Nummo closed») have been hidden since
+  21 November 2026; for debugging, turn them back on with `pushTests` in
   `src/features/notifications/NotificationsPage.tsx`.
-- Senza notifiche di sistema (spente, browser che non le supporta, installazione senza servizio) non arriva alcun
-  promemoria o riepilogo; la pagina Notifiche lo dice.
+- Without system notifications (turned off, unsupported browser, deployment without the service) no reminder or
+  summary arrives; the Notifications page says so.
 
-Preferenze e stato restano nel browser (`nummo.notifications.v1`, più lo stato per archivio
-`nummo.notifications.v1.<local|UID>`; `nummo.push.v1` ricorda solo l'ultimo invio degli orari).
+Preferences and state stay in the browser (`nummo.notifications.v1`, plus per-archive state
+`nummo.notifications.v1.<local|UID>`; `nummo.push.v1` only remembers the last time the schedule was sent).
 
-Ogni avviso ha il proprio interruttore, senza un interruttore generale; con le notifiche di sistema attive arriva sia ad
-app aperta sia ad app chiusa.
+Each reminder has its own switch, with no master switch; with system notifications on, it arrives whether the app is
+open or closed.
 
-- **Promemoria backup** (solo Standard; predefinito attivo, ogni settimana; anche ogni 14 giorni o ogni mese): arriva se
-  è trascorso l'intervallo dall'ultimo backup **e** i dati sono cambiati da allora. Toccandolo si apre la pagina
-  Notifiche con «Esporta backup» (esportazione JSON) e «Ricordamelo tra 3 giorni». Ogni download del backup completo,
-  anche da Archiviazione e backup, conta come backup: il browser non dice se il file è stato davvero salvato e Nummo non
-  lo chiede. In Avanzata non c'è: i dati sono in Firestore e il backup JSON resta una scelta manuale.
-- **Riepilogo spese** (entrambe le modalità; predefinito attivo, ogni settimana): alla fine di ogni periodo (settimana
-  lunedì–domenica, blocchi di 14 giorni, mese di calendario) una notifica apre la pagina Notifiche con totale, numero di spese, categoria principale e
-  intervallo. Considera solo spese singole già effettuate: **abbonamenti e loro pagamenti esclusi**. Nessun avviso se
-  nel periodo non ci sono spese; dopo una lunga assenza solo l'ultimo periodo concluso.
+- **Backup reminder** (Standard only; on by default, weekly; also every 14 days or monthly): arrives when the interval
+  since the last backup has passed **and** the data has changed since then. Tapping it opens the Notifications page with
+  «Export backup» (JSON export) and «Remind me in 3 days». Every download of the full backup, including from Storage and
+  backup, counts as a backup: the browser does not report whether the file was actually saved and Nummo does not ask.
+  There is no such reminder in Advanced: the data is in Firestore and the JSON backup remains a manual choice.
+- **Spending summary** (both modes; on by default, weekly): at the end of each period (Monday–Sunday week, 14-day
+  blocks, calendar month) a notification opens the Notifications page with the total, the number of expenses, the top
+  category and the range. Only one-off expenses already made are counted: **subscriptions and their payments are
+  excluded**. No notification when the period has no expenses; after a long absence only the last completed period.
+- **Notification time** (Notifications → «Notification time»): Morning (9:00, default), Lunch (13:00), Evening (19:00)
+  or an hour of your choice between 7 and 22, on the clock of the device's time zone or of one chosen in Settings (24- or
+  12-hour, also chosen there); it applies to backup, summary and renewals.
+- **Subscription renewals** (both modes; on by default): a notification at the chosen time on the day before an active
+  subscription renews («A subscription renews on …»), which opens Outgoings → Subscriptions. The push service receives
+  only the renewal date, never the name or amount; it holds one at a time, and the next is scheduled when the app sends
+  the times again (on every launch and change). No notification for renewals that are already too close.
 
-- **Orario delle notifiche** (Notifiche → «Orario delle notifiche»): Mattina (9:00, predefinito), Pranzo (13:00), Sera (19:00)
-  o un'ora a scelta tra le 7 e le 22, sull'orologio del fuso orario del dispositivo o di uno scelto in Impostazioni (24 o 12 ore, sempre a scelta lì); vale per backup, riepilogo e rinnovi.
-- **Rinnovi degli abbonamenti** (entrambe le modalità; predefinito attivo): una notifica all'orario scelto del giorno prima del
-  rinnovo di un abbonamento attivo («Un abbonamento si rinnova il …»), che apre Uscite → Abbonamenti. Il servizio push
-  riceve solo la data del rinnovo, mai nome o importo; ne tiene uno alla volta, il successivo viene programmato quando
-  l'app invia di nuovo gli orari (a ogni apertura e modifica). Nessun avviso per rinnovi già troppo vicini.
+On first launch, when a reminder is turned back on or the summary frequency changes, counting starts from that moment:
+no immediate notification for time already passed. A reminder that was dismissed or postponed does not come back, not
+even in other tabs.
 
-Al primo avvio, quando si riattiva un avviso o si cambia la frequenza del riepilogo, si parte da quel momento: nessun
-avviso immediato per il tempo già trascorso. Ogni avviso chiuso o rinviato non ricompare, neppure in altre schede.
+Note: `build:cloud` currently still requires the four Firebase variables, so the published site offers both modes;
+choosing Standard never contacts Firebase.
 
-Nota: in questa versione `build:cloud` richiede comunque le quattro variabili Firebase, quindi il sito pubblicato
-offre entrambe le modalità; chi sceglie Standard non contatta mai Firebase.
+## The BYOF model (Advanced mode)
 
-## Il modello BYOF (modalità Avanzata)
+Every installation uses **your own** Firebase project (Google Authentication + Cloud Firestore) and, if you like, your
+own Firebase Hosting. The data stays in your database; only the Google account whose UID is written in `config/owner`
+can read and write it. The project's costs, quotas, backups and security are your responsibility (see
+[Security](#security-and-responsibility)). Two routes:
 
-Ogni installazione usa il **tuo** progetto Firebase (Authentication Google + Cloud Firestore)
-e, se vuoi, il tuo Firebase Hosting. I dati restano nel tuo database; solo l'account Google
-il cui UID è scritto in `config/owner` può leggerli e scriverli. Costi, quote, backup e
-sicurezza del progetto sono una tua responsabilità (vedi [Sicurezza](#sicurezza-e-responsabilità)).
-Due strade:
+- **Connect your Firebase from the app**, without installing anything: in Advanced, «Use your own Firebase project»
+  (sign-in screen) or «Connect your Firebase» («This Nummo is private» screen) walk you through the Console and ask for
+  the `firebaseConfig` block, saved only in that browser (`nummo.firebaseConfig.v1`). After the first sign-in, «Last
+  step» shows the UID to write in `config/owner`. Details in [docs/firebase-personale.md](docs/firebase-personale.md).
+- **Install your own copy**: see [Installation](#installation) and [Publishing](#publishing).
 
-- **Collegare il tuo Firebase dall'app**, senza installare nulla: in Avanzata, «Usa il tuo progetto Firebase» (schermata di
-  accesso) o «Collega il tuo Firebase» (schermata «Questo Nummo è privato») guidano i passaggi nella Console e chiedono il
-  blocco `firebaseConfig`, salvato solo in quel browser (`nummo.firebaseConfig.v1`). Dopo il primo accesso, «Ultimo
-  passaggio» mostra l'UID da scrivere in `config/owner`. Dettagli in [docs/firebase-personale.md](docs/firebase-personale.md).
-- **Installare la tua copia**: le sezioni [Installazione](#installazione) e [Pubblicazione](#pubblicazione).
+## Features
 
-## Funzionalità
+- **Receipt scanning** in New expense, optional and off by default: turned on from the **Receipts** page of the account
+  menu («Receipt analysis with AI»), where you choose the service (Claude, OpenAI or Google Gemini), your personal API key
+  and the model; while it is off the «Scan receipt» button does not appear. The AI proposes amount, date, description,
+  merchant and category for you to check before saving. The key is stored only in this browser (one per service) and
+  the photo is sent to the chosen service only after your consent. No on-device reading. When you save the expense, the
+  data read (merchant, date, total, products and discount, never the photo) stays in **Receipts**, linked to the
+  expense: you can look it up there, delete it on its own or with the expense, and it is part of the JSON backup
+  (version 12).
+- **New expense** with amount, date, description, category and an optional **Merchant** (suggestions from merchants
+  already used, most frequent and recent first; «amazon» and «AMAZON» are the same merchant; a **Merchants** page in the
+  account menu to rename, merge or delete them, removing them from expenses); **Outgoings**, with the **Expenses** and
+  **Subscriptions** views, search, filters, a «< month >» bar (Expenses shows the chosen month), editing and deletion.
+- **Link to fill in New expense** (see [below](#link-to-fill-in-new-expense)): an address such as
+  `…/#nuova?importo=12,50&descrizione=Bar` opens New expense with the fields already filled, for a phone automation
+  after a payment; it is only ever saved with «Save».
+- **Subscriptions** weekly, monthly and yearly, with free trials, price changes, cancellation/reactivation and future
+  frequency changes that keep the payments already due.
+- Customisable **Categories**, with 39 icons in three styles, and **Analysis** with totals and charts.
+- Optional **Funds and budgets**: a fund is a group of expenses (name, colour, icon) with an optional monthly top-up
+  and monthly budget; the Funds page shows the month's budgets, «Add»/«Transfer» for funds with a balance and, when you
+  open a fund, only the month's totals (additions, transfers, top-ups, spent). No balance figure is shown.
+- **Templates** (optional, from the account menu): ready-made expenses (description, amount, optional merchant,
+  category and fund) to pick with the «Template» button at the top of New expense (next to «Scan receipt») to fill it
+  in at once. Off by default; turned on from the Templates page. Included in the JSON backup since version 11.
+- **Shopping lists** with a checklist, a manual total and one expense recorded per shopping trip.
+- **Storage and backup**, from the account menu: where the data is, local protection, mode change; CSV for viewing and
+  for importing one-off expenses (Excel/LibreOffice, with the final «Fund» and «Merchant» columns) and the v12 JSON
+  backup (with templates and scanned receipts), the only restore format, with readers for earlier versions.
+- Light/dark theme, customisable colours and three styles for category icons (minimal, coloured or pixel art); layouts
+  for phone, tablet and desktop.
+- Short vibration, **only in the Android app** (no vibration in the browser), always at the same strength: when
+  tapping the bottom bar, the Analysis charts (blocks, donut and legend rows), «Save» and «Create», and when switching
+  between Expenses and Subscriptions and changing the recurrence; on by default and can be turned off in
+  **Settings → Features → Vibration**. It follows Android's «Haptic feedback» and also works in silent and Do Not
+  Disturb.
+- Android (and browser) **Back** button: closes the open dialog or menu, otherwise returns to the previously visited
+  page, one step at a time; it leaves the app only from New expense with no earlier pages and nothing open.
+- **Settings → App lock**: Nummo asks for fingerprint, face or the device PIN on launch and when you come back after
+  the chosen time (immediately, 1, 5 or 15 minutes). It hides the data on screen; it does not encrypt it. If you cannot
+  unlock: in Advanced, sign out and sign in again with Google; in Standard, turn it off with the **Nummo PIN** (6 digits)
+  chosen when you turned it on (with a lock turned on earlier, without a PIN, a confirmation is enough until you set the
+  PIN from the same card). Like the lock, the PIN is a deterrent: it stays only in the browser as a salted
+  PBKDF2-SHA-256 hash.
+- Standard mode: **Settings → Profile picture** for the menu button, with one of five suggested avatars or your own
+  photo (it stays on the device and is not part of the backup).
+- Interface in Italian and English: **Impostazioni → Lingua / Settings → Language**, from the account menu or from the
+  gear icon before signing in. The choice applies immediately and is saved in the browser; Italian by default. Names
+  and descriptions of existing data are unchanged.
+- Configurable **Notifications**: a reminder for the JSON backup (Standard), a periodic spending summary and a notice
+  the day before a subscription renews, only as system notifications, even with the app closed (Web Push, with a
+  delivery service to set up; app notifications in the Android app). No in-app alerts: where system notifications are
+  not available, the Notifications page says so.
+- **Terms of use** and **Privacy policy**, from the first screen and from **About**, in both languages.
+- **Two storage modes**: Standard (on the device, no account, manual JSON backup) and Advanced (Firestore, with SDK
+  sync). Web only; see the [limits](#installing-as-a-pwa).
 
-- **Scansione dello scontrino** in Nuova spesa, facoltativa e spenta di base: si attiva nella pagina **Lista scontrini** del menu account («Analisi scontrini con AI»; fino al 26 novembre 2026 nelle Impostazioni),
-  dove si scelgono il servizio (Claude, OpenAI o Google Gemini), la chiave API personale e il modello; finché è spenta il pulsante
-  «Scansiona scontrino» non compare. L'AI propone importo, data, descrizione, esercente e categoria da controllare prima di salvare.
-  La chiave resta salvata solo in questo browser (una per servizio) e la foto viene inviata al servizio scelto solo dopo il consenso.
-  Nessuna lettura sul dispositivo (OCR rimosso il 21 novembre 2026). Quando salvi la spesa, i dati letti (esercente, data, totale,
-  prodotti e sconto, mai la foto) restano nella **Lista scontrini**, collegati alla spesa: si consultano lì, si eliminano da soli
-  o insieme alla spesa, e fanno parte del backup JSON (versione 12).
-- **Nuova spesa** con importo, data, descrizione, categoria ed **Esercente** facoltativo (suggerimenti dagli esercenti già usati, più frequenti e recenti per primi; «amazon» e «AMAZON» sono lo stesso esercente; pagina **Esercenti** dal menu account per rinominarli, unirli o eliminarli, togliendoli dalle spese); **Uscite**, con le viste **Spese** e **Abbonamenti**, ricerca, filtri, barra «< mese >» (Spese mostra il mese scelto), modifica ed eliminazione.
-- **Link per compilare Nuova spesa** (vedi [sotto](#link-per-compilare-nuova-spesa)): un indirizzo come `…/#nuova?importo=12,50&descrizione=Bar`
-  apre Nuova spesa con i campi già compilati, per un'automazione del telefono dopo un pagamento; si salva sempre e solo con «Salva».
-- **Abbonamenti** settimanali, mensili e annuali, con prove gratuite, variazioni di prezzo, annullamento/riattivazione e cambi di frequenza futuri che conservano i pagamenti maturati.
-- **Categorie** personalizzabili, con 39 icone selezionabili in tre stili, e **Analisi** con totali e grafici.
-- **Fondi e budget** facoltativi: un fondo è un gruppo di spese (nome, colore, icona) con ricarica mensile e budget mensile facoltativi; la pagina Fondi mostra i budget del mese, «Aggiungi»/«Trasferisci» per i fondi con saldo e, aprendo un fondo, solo i totali del mese (aggiunte, trasferimenti, ricariche, speso). Nessuna cifra di saldo mostrata.
-- **Templates** (facoltativi, dal menu account): spese già pronte (descrizione, importo, esercente facoltativo, categoria e fondo) da scegliere con il pulsante «Template» in cima a Nuova spesa (accanto a «Scansiona scontrino») per compilarla in un attimo. Spenti di base; si attivano nella pagina Templates. Inclusi nel backup JSON dalla versione 11.
-- **Liste della spesa** con checklist, totale manuale e registrazione di una sola spesa per acquisto.
-- **Archiviazione e backup**, dal menu account: dove sono i dati, protezione locale, cambio modalità; CSV per consultazione e importazione di spese singole (Excel/LibreOffice, con le colonne finali «Fondo» ed «Esercente») e backup JSON v12 (con i template e gli scontrini scansionati), unico formato di ripristino, con lettori delle versioni precedenti.
-- Tema chiaro/scuro, colori personalizzabili e tre stili per le icone delle categorie (minimale, colorato o pixel art); layout per smartphone, tablet e desktop.
-- Vibrazione breve, **solo nell'app Android** (dal 23 novembre; nel browser nessuna vibrazione), sempre della stessa intensità: al tocco della
-  barra in basso, dei grafici di Analisi (blocchi, ciambella e righe della legenda), di «Salva» e «Crea» e al cambio tra Spese e Abbonamenti e
-  della ricorrenza; accesa di base e disattivabile in **Impostazioni → Funzionalità → Vibrazione**. Segue il «Feedback tattile» di Android e
-  funziona anche in silenzioso e in Non disturbare.
-- Tasto **Indietro** di Android (e del browser): chiude il dialogo o il menu aperto, altrimenti torna alla pagina visitata prima, un passo
-  alla volta; esce dall'app solo da Nuova spesa senza pagine precedenti né nulla aperto.
-- **Impostazioni → Blocco dell'app**: Nummo chiede impronta, viso o il PIN del dispositivo all'apertura e quando ci torni dopo il tempo scelto
-  (subito, 1, 5 o 15 minuti). Nasconde i dati sullo schermo, non li cifra. Se non riesci a sbloccare: in Avanzata esci e riaccedi con Google, in
-  Standard lo disattivi con il **PIN di Nummo** (6 cifre) scelto quando lo accendi (con un blocco acceso prima, senza PIN, basta una conferma
-  finché non imposti il PIN dalla stessa scheda). Il PIN è un deterrente come il blocco: resta solo nel browser come hash PBKDF2-SHA-256 con sale.
-- Modalità Standard: **Impostazioni → Immagine del profilo** per il pulsante del menu, con uno dei cinque avatar proposti o una tua foto (resta solo
-  sul dispositivo, non entra nel backup).
-- Interfaccia in italiano e inglese: **Impostazioni → Lingua / Settings → Language**,
-  dal menu account o dall'ingranaggio prima dell'accesso. Scelta immediata, salvata
-  nel browser; italiano iniziale. Nomi e descrizioni dei dati esistenti restano invariati.
-- **Notifiche** configurabili: promemoria per il backup JSON (Standard), riepilogo periodico delle spese e avviso il giorno prima del
-  rinnovo di un abbonamento, solo come notifiche di sistema, anche ad app chiusa (Web Push, con servizio di invio da configurare;
-  nell'app Android notifiche dell'app). Nessun avviso dentro l'app: dove le notifiche di sistema non sono disponibili, la pagina
-  Notifiche lo dice.
-- **Due modalità di archiviazione**: Standard (sul dispositivo, senza account, backup JSON manuale) e Avanzata (Firestore, con sincronizzazione dell'SDK). Solo web; vedi i [limiti](#installazione-come-pwa).
+### Link to fill in New expense
 
-### Link per compilare Nuova spesa
+Add `#nuova?` to Nummo's address, followed by the fields to fill in, separated by `&`. The parameter names are Italian:
 
-Aggiungi all'indirizzo di Nummo `#nuova?` e i campi da compilare, separati da `&`:
-
-| Parametro | Esempio | Note |
+| Parameter | Example | Notes |
 | --- | --- | --- |
-| `importo` | `12,50`, `12.50`, `€ 1.234,56` | Simboli di valuta e spazi ignorati; separatore delle migliaia riconosciuto. |
-| `descrizione` | `Bar` | Al massimo 100 caratteri, come nel campo. |
-| `esercente` | `Bar Sport` | Al massimo 30 caratteri, come nel campo. |
-| `data` | `2026-11-24`, `24/11/2026` | Vuota = oggi, come sempre. |
-| `categoria` | `Alimentari` | Nome di una categoria esistente (maiuscole indifferenti); mai creata dal link. |
-| `fondo` | `Casa`, `Nessuno` | Nome di un fondo attivo, oppure `Nessuno`. |
+| `importo` (amount) | `12,50`, `12.50`, `€ 1.234,56` | Currency symbols and spaces ignored; thousands separator recognised. |
+| `descrizione` (description) | `Bar` | At most 100 characters, as in the field. |
+| `esercente` (merchant) | `Bar Sport` | At most 30 characters, as in the field. |
+| `data` (date) | `2026-11-24`, `24/11/2026` | Empty = today, as always. |
+| `categoria` (category) | `Groceries` | Name of an existing category (case-insensitive); never created by the link. |
+| `fondo` (fund) | `Home`, `Nessuno` | Name of an active fund, or `Nessuno` (none). |
 
-Esempio: `https://<il tuo sito>/#nuova?importo=4,20&descrizione=Colazione&esercente=Bar%20Sport&categoria=Alimentari`
-(spazi e caratteri speciali codificati come in ogni indirizzo: `%20` o `+` per lo spazio).
+Example: `https://<your site>/#nuova?importo=4,20&descrizione=Breakfast&esercente=Bar%20Sport&categoria=Groceries`
+(spaces and special characters encoded as in any address: `%20` or `+` for a space).
 
-- Il link **propone soltanto**: apre Nuova spesa, compila i campi indicati (sostituendo quello che contenevano, lasciando gli altri) e
-  aspetta «Salva», con la validazione di sempre. Un valore che non si può usare (importo illeggibile, categoria o fondo che non esiste,
-  parametro sconosciuto) viene lasciato fuori e un avviso lo dice.
-- Funziona in entrambe le modalità; se serve prima l'accesso o lo sblocco, i campi si compilano subito dopo. L'indirizzo viene ripulito
-  appena letto: ricaricare la pagina o tornare indietro non compila di nuovo. I valori restano nel dispositivo: nessun server li riceve.
-- **iPhone (Comandi rapidi):** automazione personale «Transazione» (Wallet) → azione «Testo» con il link, inserendo come variabili
-  l'importo e l'esercente della transazione → «Apri URL». **Android:** Tasker o MacroDroid, sulla notifica della banca, con un'azione
-  «Apri URL» (o «Browse URL») sul link. Il link si apre nel browser, non nell'app Android di Nummo (che non riceve link esterni): in Standard i dati del browser e
-  quelli dell'app sono archivi separati.
+- The link **only proposes**: it opens New expense, fills in the given fields (replacing what they held, leaving the
+  others) and waits for «Save», with the usual validation. A value that cannot be used (unreadable amount, category or
+  fund that does not exist, unknown parameter) is left out and a notice says so.
+- It works in both modes; if sign-in or unlocking is needed first, the fields are filled right after. The address is
+  cleaned as soon as it is read: reloading the page or going back does not fill it in again. The values stay on the
+  device: no server receives them.
+- **iPhone (Shortcuts):** personal automation «Transaction» (Wallet) → a «Text» action with the link, inserting the
+  transaction's amount and merchant as variables → «Open URLs». **Android:** Tasker or MacroDroid, on the bank's
+  notification, with an «Open URL» (or «Browse URL») action on the link. The link opens in the browser, not in Nummo's
+  Android app (which does not receive external links): in Standard the browser's data and the app's data are separate
+  archives.
 
-Stato: progetto personale con rilasci Hosting documentati in [HANDOFF.md](HANDOFF.md).
-Le verifiche automatiche e in Chromium emulato sono distinte dai collaudi su dispositivi reali, ancora da completare.
+Status: a personal project; Hosting releases are recorded in [HANDOFF.md](HANDOFF.md). Automated checks and checks in
+emulated Chromium are distinct from tests on real devices, which are not complete yet.
 
-## Requisiti
+## Requirements
 
-| Cosa | Dettaglio |
+| What | Details |
 | --- | --- |
-| Node.js | `^22.18`, `^24.3` o `^26` (meglio una LTS) e npm |
-| Java | solo per gli emulatori locali (verificato con Java 21) |
-| Account Google | solo per la modalità Avanzata (progetto Firebase e accesso) |
-| Progetto Firebase | Authentication, Cloud Firestore e, per pubblicare, Hosting. Non servono Cloud Functions, service account né Blaze |
+| Node.js | `^22.18`, `^24.3` or `^26` (preferably an LTS) and npm |
+| Java | only for the local emulators (tested with Java 21) |
+| Google account | only for Advanced mode (Firebase project and sign-in) |
+| Firebase project | Authentication, Cloud Firestore and, to publish, Hosting. No Cloud Functions, service accounts or Blaze plan needed |
 
-Hosting e Firestore hanno quote gratuite: controllale nella Console e nella
-[documentazione dei limiti](https://firebase.google.com/docs/firestore/quotas), senza darle per illimitate.
+Hosting and Firestore have free quotas: check them in the Console and in the
+[limits documentation](https://firebase.google.com/docs/firestore/quotas) rather than assuming they are unlimited.
 
-## Installazione
+## Installation
 
-Guida BYOF per la modalità Avanzata e per pubblicare il sito. Tutti i passaggi sono obbligatori, salvo dove indicato.
+BYOF guide for Advanced mode and for publishing the site. Every step is required unless marked otherwise.
 
-### 1. Prova locale senza Firebase (facoltativa)
+### 1. Local trial without Firebase (optional)
 
 ```sh
-git clone <URL-del-repository> nummo
+git clone <repository-URL> nummo
 cd nummo
 npm ci
-npm run emulators        # terminale 1: Auth e Firestore locali
-npm run emulators:seed   # terminale 2, dopo l'avvio
-npm run dev:demo              # demo con account simulati
+npm run emulators        # terminal 1: local Auth and Firestore
+npm run emulators:seed   # terminal 2, once they are running
+npm run dev:demo         # demo with simulated accounts
 ```
 
-La demo usa il progetto fittizio `demo-nummo` e ignora ogni configurazione reale. Nella schermata iniziale scegli
-**Avanzata** per gli account simulati, oppure **Standard** per l'archivio sul dispositivo (non servono gli emulatori).
+The demo uses the fictitious project `demo-nummo` and ignores any real configuration. On the first screen choose
+**Advanced** for the simulated accounts, or **Standard** for the on-device archive (the emulators are not needed).
 
-### 2. Crea il progetto Firebase
+### 2. Create the Firebase project
 
-Nella [Console Firebase](https://console.firebase.google.com):
+In the [Firebase Console](https://console.firebase.google.com):
 
-1. Crea un progetto e registra un'app **Web** (Impostazioni progetto → Le tue app).
-2. **Authentication** → Metodo di accesso → abilita **Google**.
-3. **Firestore Database** → crea il database `(default)`, edizione **Standard**, scegliendo la regione. Avvia in modalità **production**, non test.
-4. Copia i quattro valori di `firebaseConfig`: `apiKey`, `authDomain`, `projectId`, `appId`. Sono pubblici, non segreti.
+1. Create a project and register a **Web** app (Project settings → Your apps).
+2. **Authentication** → Sign-in method → enable **Google**.
+3. **Firestore Database** → create the `(default)` database, **Standard** edition, choosing the region. Start in
+   **production** mode, not test mode.
+4. Copy the four `firebaseConfig` values: `apiKey`, `authDomain`, `projectId`, `appId`. They are public, not secrets.
 
-### 3. Configura le variabili
+### 3. Configure the variables
 
 ```sh
-cp .env.example .env.local              # sviluppo (usato da npm run dev)
-cp .env.example .env.production.local   # produzione (usato da build:cloud)
+cp .env.example .env.local              # development (used by npm run dev)
+cp .env.example .env.production.local   # production (used by build:cloud)
 ```
 
-In entrambi compila le quattro variabili `EXPO_PUBLIC_FIREBASE_*`. Non aggiungere
-`EXPO_PUBLIC_NUMMO_BACKEND` né variabili `*_EMULATOR`: l'ambiente lo scelgono i comandi npm,
-e gli script si fermano se le trovano. I file `.env*` sono ignorati da Git.
+Fill in the four `EXPO_PUBLIC_FIREBASE_*` variables in both. Do not add `EXPO_PUBLIC_NUMMO_BACKEND` or `*_EMULATOR`
+variables: the npm commands choose the environment, and the scripts stop if they find them. `.env*` files are ignored
+by Git.
 
-### 4. Pubblica le regole Firestore
+### 4. Publish the Firestore rules
 
 ```sh
 npx firebase login
-npx firebase deploy --only firestore:rules --project ID_PROGETTO
+npx firebase deploy --only firestore:rules --project PROJECT_ID
 ```
 
-`ID_PROGETTO` è il `projectId` del passaggio 2. Il repository non ha un progetto
-predefinito: il flag `--project` è sempre richiesto.
+`PROJECT_ID` is the `projectId` from step 2. The repository has no default project: the `--project` flag is always
+required.
 
-### 5. Primo accesso e proprietario
+### 5. First sign-in and owner
 
-1. Avvia l'app di produzione in locale: `npm run build:cloud && npm run preview:cloud`.
-2. Accedi con Google. L'accesso riesce ma i dati risultano negati: è corretto, il proprietario non è ancora impostato.
-3. Console → Authentication → Utenti: copia il tuo **UID** (non l'email).
-4. Console → Firestore → crea la collezione `config`, documento `owner`, con un solo campo stringa `uid` uguale all'UID.
-5. Ricarica l'app: ora puoi inserire una spesa. Verifica con un secondo account Google che l'accesso sia rifiutato.
+1. Run the production app locally: `npm run build:cloud && npm run preview:cloud`.
+2. Sign in with Google. Sign-in succeeds but data access is denied: this is expected, the owner is not set yet.
+3. Console → Authentication → Users: copy your **UID** (not your email).
+4. Console → Firestore → create the `config` collection, document `owner`, with a single string field `uid` equal to
+   the UID.
+5. Reload the app: you can now add an expense. Check with a second Google account that access is refused.
 
-Dettagli, motivazioni e sviluppo con Google reale: [docs/firebase-personale.md](docs/firebase-personale.md).
+Details, reasons and development with real Google sign-in: [docs/firebase-personale.md](docs/firebase-personale.md).
 
-## Pubblicazione
+## Publishing
 
-Richiede Hosting attivo nel progetto (Console → Hosting → Inizia) e `npx firebase login`.
+Requires Hosting to be enabled in the project (Console → Hosting → Get started) and `npx firebase login`.
 
 ```sh
-npm run deploy:hosting -- --dry-run            # build e controlli, mostra progetto e comando, non pubblica
-npm run deploy:hosting -- --channel anteprima  # URL temporaneo (7 giorni), sito live invariato
-npm run deploy:hosting                         # sito definitivo: https://ID_PROGETTO.web.app
+npm run deploy:hosting -- --dry-run            # build and checks, shows project and command, does not publish
+npm run deploy:hosting -- --channel preview    # temporary URL (7 days), live site unchanged
+npm run deploy:hosting                         # final site: https://PROJECT_ID.web.app
 ```
 
-Lo script legge il progetto da `EXPO_PUBLIC_FIREBASE_PROJECT_ID` (`.env.production.local` o shell),
-ricostruisce con `build:cloud` e pubblica **solo Hosting**. Controlla sempre il progetto nel `--dry-run`.
+The script reads the project from `EXPO_PUBLIC_FIREBASE_PROJECT_ID` (`.env.production.local` or the shell), rebuilds
+with `build:cloud` and publishes **Hosting only**. Always check the project in the `--dry-run` output.
 
-**Domini per il login Google**: i domini `*.web.app` e `*.firebaseapp.com` del progetto sono autorizzati di
-default. Aggiungi in Authentication → Impostazioni → Domini autorizzati gli URL dei canali di anteprima e
-ogni dominio personalizzato.
+**Domains for Google sign-in**: the project's `*.web.app` and `*.firebaseapp.com` domains are authorised by default.
+Add the preview channel URLs and any custom domain in Authentication → Settings → Authorised domains.
 
-**Accesso**: da desktop e smartphone basta aprire l'URL; in Standard si entra subito, in Avanzata accede l'account proprietario.
+**Access**: on desktop and phone just open the URL; in Standard you go straight in, in Advanced the owner account signs
+in.
 
-### Installazione come PWA
+### Installing as a PWA
 
-Esistono manifest e icone, quindi dal browser mobile (es. Chrome Android: ⋮ → «Installa app» o
-«Aggiungi a schermata Home») si può aggiungere Nummo alla schermata Home. Limiti reali:
+There is a manifest and icons, so from a mobile browser (e.g. Chrome on Android: ⋮ → «Install app» or «Add to Home
+screen») you can add Nummo to the Home screen. Actual limits:
 
-- Il service worker (`sw.js`) serve alle notifiche di sistema e, senza rete, mostra la pagina «Sei offline» di Nummo al posto di quella del browser;
-  non mette in cache l'app né i dati: **non è garantita l'apertura a freddo senza rete**.
-- In modalità Avanzata, con l'app aperta e senza rete, si possono inserire più spese di fila: restano sul dispositivo con l'etichetta
-  «In attesa di invio» e partono al ritorno della connessione. Modifiche, eliminazioni, backup e importazioni richiedono la rete.
-- L'installazione e il login da app installata non sono ancora stati provati su dispositivi reali (iOS compreso).
+- The service worker (`sw.js`) serves system notifications and, offline, shows Nummo's «You're offline» page instead
+  of the browser's; it does not cache the app or the data: **a cold start without network is not guaranteed**.
+- In Advanced mode, with the app open and no network, you can add several expenses in a row: they stay on the device
+  marked «Waiting to be sent» and are sent when the connection returns. Edits, deletions, backups and imports need the
+  network.
+- Installation and sign-in from the installed app have not yet been tested on real devices (iOS included).
 
-## Sviluppo e aggiornamenti
+## Development and updates
 
-| Comando | Ambiente | Cosa fa |
+| Command | Environment | What it does |
 | --- | --- | --- |
-| `npm run dev:demo` | emulator | Tutto locale (`demo-nummo`), account simulati. Richiede `emulators` e `emulators:seed` |
-| `npm run dev` | hybrid | Avvia o riusa Firestore locale, poi Expo; Google reale da `.env.local` |
-| `npm run check:hybrid` | hybrid | Verifica l'endpoint locale prima di Expo; non avvia Firestore né controlla il proprietario |
-| `npm run build:cloud` | cloud | Build di produzione in `dist/` con controlli bloccanti |
-| `npm run preview:cloud` | cloud | Serve `dist/` in locale: usa il progetto reale |
-| `npm run check` | – | Typecheck, test e build demo (`dist-demo/`, mai da pubblicare) |
-| `npm run test:emulator` | emulator | Test di SDK e Security Rules su Auth/Firestore locali |
-| `npm run test:hybrid` | emulator | Test isolati di avvio, riuso, arresto, persistenza e guasti del runner |
+| `npm run dev:demo` | emulator | Fully local (`demo-nummo`), simulated accounts. Requires `emulators` and `emulators:seed` |
+| `npm run dev` | hybrid | Starts or reuses local Firestore, then Expo; real Google sign-in from `.env.local` |
+| `npm run check:hybrid` | hybrid | Checks the local endpoint before Expo; does not start Firestore or check the owner |
+| `npm run build:cloud` | cloud | Production build in `dist/` with blocking checks |
+| `npm run preview:cloud` | cloud | Serves `dist/` locally: uses the real project |
+| `npm run check` | – | Typecheck, tests and demo build (`dist-demo/`, never to be published) |
+| `npm run test:emulator` | emulator | SDK and Security Rules tests on local Auth/Firestore |
+| `npm run test:hybrid` | emulator | Isolated tests of the runner's start-up, reuse, shutdown, persistence and failures |
 
-Con le quattro variabili Firebase in `.env.local`, basta un comando:
+With the four Firebase variables in `.env.local`, one command is enough:
 
 ```sh
 npm run dev
 ```
 
-Il comando riusa Firestore solo se l'Emulator Hub lo identifica come appartenente al
-progetto previsto; altrimenti lo avvia con i dati in `emulator-data/`. Ctrl+C attende
-l'export e arresta solo i servizi avviati dal comando. Gli emulatori preesistenti
-rimangono attivi. Il progetto locale deve avere `config/owner`: solo al primo uso,
-da un secondo terminale, `npm run emulators:seed:owner -- ID_PROGETTO UID`.
-Non viene copiato automaticamente dal cloud. Dettagli e recupero di export falliti
-in [docs/firebase-personale.md](docs/firebase-personale.md).
+The command reuses Firestore only if the Emulator Hub identifies it as belonging to the expected project; otherwise it
+starts it with the data in `emulator-data/`. Ctrl+C waits for the export and stops only the services the command
+started. Emulators that were already running stay up. The local project needs `config/owner`: once, from a second
+terminal, `npm run emulators:seed:owner -- PROJECT_ID UID`. It is not copied from the cloud automatically. Details and
+recovery of failed exports in [docs/firebase-personale.md](docs/firebase-personale.md).
 
-Per aggiornare il tuo sito: scarica le modifiche (`git pull`, `npm ci`), esegui `npm run check`, poi `npm run deploy:hosting`.
-Le **regole Firestore non vengono pubblicate da `deploy:hosting`**: dopo un aggiornamento che modifica `firestore.rules`
-ripeti a mano `npx firebase deploy --only firestore:rules --project ID_PROGETTO`. Non usare `firebase deploy`
-senza `--only`.
+To update your site: fetch the changes (`git pull`, `npm ci`), run `npm run check`, then `npm run deploy:hosting`.
+**`deploy:hosting` does not publish the Firestore rules**: after an update that changes `firestore.rules`, run
+`npx firebase deploy --only firestore:rules --project PROJECT_ID` by hand. Do not use `firebase deploy` without
+`--only`.
 
-Architettura e convenzioni: [AGENTS.md](AGENTS.md) e [docs/architecture.md](docs/architecture.md).
+Architecture and conventions: [AGENTS.md](AGENTS.md) and [docs/architecture.md](docs/architecture.md).
 
-## App Android
+## Android app
 
-`android/` contiene un'app Android che apre il sito pubblicato in una WebView. Esiste per due cose che una pagina in Chrome non
-può fare: la vibrazione come nelle app native, che funziona anche in silenzioso e in Non disturbare, e le barre di sistema del
-colore dell'app. Dalla versione 0.2.0 offre anche l'**Avanzata**, con l'accesso Google del telefono, ma solo per il progetto Firebase
-per cui è configurata (niente «Collega il tuo Firebase» nell'app). Dalla 0.3.0 ha anche le **notifiche**: le stesse della pagina
-Notifiche, mostrate dall'app stessa all'orario scelto, anche ad app chiusa e senza il servizio di invio. I dati della Standard sono separati da
-quelli di Chrome: per spostarli, esporta un backup dal browser e ripristinalo nell'app.
+`android/` contains an Android app that opens the published site in a WebView. It exists for two things a page in
+Chrome cannot do: native-style vibration, which also works in silent and Do Not Disturb, and system bars in the app's
+colour. Since version 0.2.0 it also offers **Advanced**, with the phone's Google sign-in, but only for the Firebase
+project it is configured for (no «Connect your Firebase» in the app). Since 0.3.0 it also has **notifications**: the
+same as the Notifications page, shown by the app itself at the chosen time, even when closed and without the delivery
+service. Standard data in the app is separate from Chrome's: to move it, export a backup from the browser and restore
+it in the app.
 
-Serve l'SDK Android (`sdkmanager`: platform 36, build-tools) e un JDK 17 o più recente. In `android/local.properties`, personale e
-ignorato da Git:
+You need the Android SDK (`sdkmanager`: platform 36, build-tools) and JDK 17 or newer. In `android/local.properties`,
+personal and ignored by Git:
 
 ```properties
-sdk.dir=/percorso/Android/Sdk
-nummo.url=https://ID_PROGETTO.web.app/
-# Avanzata: client web OAuth del progetto (client_type 3 di `firebase apps:sdkconfig ANDROID ID_APP`)
-nummo.firebaseProject=ID_PROGETTO
+sdk.dir=/path/to/Android/Sdk
+nummo.url=https://PROJECT_ID.web.app/
+# Advanced: the project's OAuth web client (client_type 3 of `firebase apps:sdkconfig ANDROID APP_ID`)
+nummo.firebaseProject=PROJECT_ID
 nummo.googleClientId=…apps.googleusercontent.com
 ```
 
-Per l'accesso Google registra nel progetto Firebase un'app Android con il pacchetto `app.nummo.android` e le impronte SHA-1 e
-SHA-256 della tua chiave di firma (`firebase apps:create ANDROID`, poi `firebase apps:android:sha:create`).
+For Google sign-in, register an Android app in the Firebase project with the package `app.nummo.android` and the
+SHA-1 and SHA-256 fingerprints of your signing key (`firebase apps:create ANDROID`, then
+`firebase apps:android:sha:create`).
 
-Per la release serve una chiave di firma tua, anche questa ignorata da Git (`android/keystore.properties` con `storeFile`,
-`storePassword`, `keyAlias`, `keyPassword`). **Conservane una copia:** senza la stessa chiave l'app non si aggiorna e va
-disinstallata, perdendo i dati non salvati in un backup.
+A release needs your own signing key, also ignored by Git (`android/keystore.properties` with `storeFile`,
+`storePassword`, `keyAlias`, `keyPassword`). **Keep a copy of it:** without the same key the app cannot be updated and
+must be uninstalled, losing any data not saved in a backup.
 
 ```bash
 cd android
-./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk, da installare sul telefono
-./gradlew assembleDebug     # prova sull'export locale: npm run build:demo, servire dist-demo su 127.0.0.1:8095, adb reverse tcp:8095 tcp:8095
+./gradlew assembleRelease   # app/build/outputs/apk/release/app-release.apk, to install on the phone
+./gradlew assembleDebug     # test against the local export: npm run build:demo, serve dist-demo on 127.0.0.1:8095, adb reverse tcp:8095 tcp:8095
 ```
 
-L'app mostra sempre il sito pubblicato: le novità dell'interfaccia arrivano con `npm run deploy:hosting`, senza reinstallarla.
+The app always shows the published site: interface changes arrive with `npm run deploy:hosting`, without reinstalling.
 
-Gli APK firmati sono nelle **Releases** di GitHub (repository pubblico), una per versione dell'app, con tag `android-v<versione>`
-sul commit da cui sono compilati. I rilasci del sito non hanno tag.
+Signed APKs are in the GitHub **Releases** of this public repository, one per app version, tagged
+`android-v<version>` on the commit they were built from. Site releases have no tags.
 
-### Aggiornamenti dall'app (dalla 0.3.6)
+### In-app updates (since 0.3.6)
 
-L'app controlla le Releases a ogni apertura (API pubblica di GitHub, senza token né backend) e, se c'è una
-versione più recente di quella installata, mostra «Aggiornamento disponibile» con le note della release come prima cosa sopra l'app: **non è obbligatorio**
-(«Più tardi» o Indietro la chiudono) e ricompare a ogni apertura finché non aggiorni. Senza rete il controllo tace e l'app si usa normalmente. Da menu account → **Info** → «Aggiornamenti» si controlla subito («Controlla aggiornamenti») e si leggono le note delle
-ultime versioni («Note di rilascio»). «Aggiorna» scarica l'APK dentro l'app con una barra di avanzamento, lo verifica (SHA-256 della
-release, stesso pacchetto, versione più alta, **stessa chiave di firma**) e lo passa all'installatore di Android, che chiede sempre la
-conferma; la prima volta Android chiede anche di consentire a Nummo di installare app («Consenti da questa fonte»). I dati restano:
-un aggiornamento conserva l'archivio dell'app. L'app 0.3.5 (e precedenti) non sa scaricare da sola: il suo «Aggiorna» apre la
-pagina della release su GitHub; dalla 0.3.4 in giù non conosce la propria versione e non propone nulla.
+The app checks the Releases on every launch (GitHub's public API, no token or backend) and, if there is a newer
+version than the installed one, shows «Update available» with the release notes on top of the app: **it is not
+mandatory** («Later» or Back close it) and it comes back on every launch until you update. Without network the check
+stays silent and the app works normally. From the account menu → **About** → «Updates» you can check at once («Check for
+updates») and read the notes of the latest versions («Release notes»). «Update» downloads the APK inside the app with a
+progress bar, verifies it (the release's SHA-256, same package, higher version, **same signing key**) and hands it to
+Android's installer, which always asks for confirmation; the first time Android also asks to allow Nummo to install
+apps («Allow from this source»). Data is kept: an update preserves the app's archive. App 0.3.5 (and earlier) cannot
+download by itself: its «Update» opens the release page on GitHub; 0.3.4 and earlier do not know their own version and
+propose nothing.
 
-Perché una release sia vista dagli aggiornamenti, pubblicala così:
+For a release to be seen by the updater, publish it like this:
 
-1. alza `versionCode` (sempre) e `versionName` in `android/app/build.gradle.kts`; la versione è solo numerica (per esempio `0.3.20`);
-2. compila con la **stessa chiave** (`./gradlew assembleRelease`) e rinomina l'APK in `nummo-<versione>.apk`;
-3. calcola l'impronta: `sha256sum nummo-<versione>.apk > nummo-<versione>.apk.sha256`;
-4. crea la release, pubblicata (non bozza né pre-release) e marcata come «Latest», con tag `android-v<versione>` già inviato:
-   `gh release create android-v<versione> nummo-<versione>.apk nummo-<versione>.apk.sha256 --verify-tag --title "Nummo Android <versione>" --notes-file note.md`.
+1. raise `versionCode` (always) and `versionName` in `android/app/build.gradle.kts`; the version is numeric only (for
+   example `0.3.20`);
+2. build with the **same key** (`./gradlew assembleRelease`) and rename the APK to `nummo-<version>.apk`;
+3. compute the fingerprint: `sha256sum nummo-<version>.apk > nummo-<version>.apk.sha256`;
+4. create the release, published (not a draft or pre-release) and marked «Latest», with the `android-v<version>` tag
+   already pushed:
+   `gh release create android-v<version> nummo-<version>.apk nummo-<version>.apk.sha256 --verify-tag --title "Nummo Android <version>" --notes-file notes.md`.
 
-Il corpo della release (Markdown: titoli `##`, elenchi, **grassetto**, `codice`) è il testo mostrato come «Novità». Una release con
-un altro tag, senza `nummo-<versione>.apk` o con un nome di file diverso viene ignorata. GitHub fornisce da sé lo SHA-256 dell'APK
-(`digest`); il file `.sha256` resta come riserva. Una release non può far installare un APK firmato con un'altra chiave, né una
-versione precedente: Android e l'app la rifiutano.
+The release body (Markdown: `##` headings, lists, **bold**, `code`) is the text shown as «What's new». A release with
+another tag, without `nummo-<version>.apk` or with a different file name is ignored. GitHub provides the APK's SHA-256
+itself (`digest`); the `.sha256` file remains as a fallback. A release cannot make the app install an APK signed with
+another key, or an older version: Android and the app refuse it.
 
-## Sicurezza e responsabilità
+## Security and responsibility
 
-- **Standard**: i dati non lasciano il dispositivo, salvo i file di backup che esporti tu. Chiunque usi quel browser li vede: non c'è accesso.
-- **Avanzata**: l'accesso è riservato all'UID in `config/owner`, creato solo dalla Console: l'app non può nominare il proprietario, nemmeno per un progetto collegato dall'app.
-- Le regole in `firestore.rules` sono la vera protezione dei dati (la `apiKey` è pubblica). Pubblicale prima dell'uso e non usare la modalità test.
-- `.env.local`, `.env.production.local`, `.firebaserc` ed `emulator-data/` sono ignorati da Git: non versionarli e non pubblicarli. Non inserire chiavi di servizio nel frontend.
-- **Backup**: da menu account → «Archiviazione e backup» scarichi il backup JSON (il CSV serve a consultare le spese e, importandolo, ad aggiungerne di nuove come spese singole; non ripristina il resto); fallo con regolarità e conservalo fuori dal sito. Firestore non è un backup.
-- Cache su disco (`EXPO_PUBLIC_FIRESTORE_CACHE=persistent`): contiene dati personali finché resti connesso; «Esci» (in Archiviazione e backup) la cancella e ricarica la pagina sulla scelta della modalità (se un'altra scheda di Nummo è aperta la cancellazione non riesce e la cache resta fino a un'uscita successiva con una sola scheda). Su un dispositivo condiviso esci sempre.
-- Costi, quote, fatturazione e conformità del progetto Firebase sono a tuo carico. Il software è fornito senza garanzie.
+- **Standard**: data never leaves the device, except for the backup files you export. Anyone using that browser can see
+  it: there is no sign-in.
+- **Advanced**: access is restricted to the UID in `config/owner`, created only from the Console: the app cannot
+  appoint the owner, not even for a project connected from the app.
+- The rules in `firestore.rules` are the real protection of the data (the `apiKey` is public). Publish them before use
+  and do not use test mode.
+- `.env.local`, `.env.production.local`, `.firebaserc` and `emulator-data/` are ignored by Git: do not commit or publish
+  them. Never put service keys in the frontend.
+- **Backup**: from the account menu → «Storage and backup» you download the JSON backup (the CSV is for viewing expenses
+  and, when imported, for adding new one-off expenses; it does not restore anything else); do it regularly and keep it
+  outside the site. Firestore is not a backup.
+- On-disk cache (`EXPO_PUBLIC_FIRESTORE_CACHE=persistent`): it holds personal data while you stay signed in; «Sign out»
+  (in Storage and backup) clears it and reloads the page on the mode choice (if another Nummo tab is open the clearing
+  fails and the cache stays until a later sign-out with a single tab). Always sign out on a shared device.
+- The Firebase project's costs, quotas, billing and compliance are your responsibility. The software comes with no
+  warranty.
+- To report a vulnerability, see [SECURITY.md](SECURITY.md).
 
-## Risoluzione dei problemi
+## Troubleshooting
 
-| Sintomo | Causa e rimedio |
+| Symptom | Cause and fix |
 | --- | --- |
-| `PERMISSION_DENIED` / accesso negato dopo il login | `config/owner` manca, o le regole non sono pubblicate nel progetto giusto. Controlla i passaggi 4 e 5 |
-| Accesso negato con l'account giusto | L'`uid` in `config/owner` non coincide: va copiato da Authentication → Utenti (non email né ID Google) e il campo deve essere una stringa |
-| `auth/unauthorized-domain` | Il dominio non è tra quelli autorizzati: Authentication → Impostazioni → Domini autorizzati |
-| Popup di login bloccato | Consenti i popup per il sito e riprova dal tocco/clic |
-| «Configurazione mancante» o `build:cloud` si ferma | Mancano le quattro `EXPO_PUBLIC_FIREBASE_*`, o hai valori in conflitto tra file e shell, o un file `.env*` contiene `EXPO_PUBLIC_NUMMO_BACKEND`/`*_EMULATOR` |
-| Le modifiche a `.env.local` non hanno effetto | Riavvia Expo, se serve con `npx expo start --web --clear` (le variabili sono incorporate nel bundle); per la produzione ricostruisci |
-| Porta degli emulatori occupata (9099, 8180, 4000) | Usa porte dedicate senza arrestare servizi preesistenti; vedi [Firebase personale](docs/firebase-personale.md#porte-occupate-nei-test) |
-| `build:cloud`: «EXPO_PUBLIC_GOOGLE_CLIENT_ID non è ammessa» | Il backup su Google Drive è stato rimosso: togli la variabile da `.env.production.local` o dalla shell |
-| «Dati non disponibili su questo dispositivo» | IndexedDB è bloccato (navigazione privata, dati dei siti disattivati): cambia impostazione o browser |
-| La CLI Firebase non trova il progetto | Il repository non ha un progetto predefinito: aggiungi sempre `--project ID_PROGETTO` |
+| `PERMISSION_DENIED` / access denied after sign-in | `config/owner` is missing, or the rules are not published in the right project. Check steps 4 and 5 |
+| Access denied with the right account | The `uid` in `config/owner` does not match: copy it from Authentication → Users (not the email or Google ID); the field must be a string |
+| `auth/unauthorized-domain` | The domain is not authorised: Authentication → Settings → Authorised domains |
+| Sign-in popup blocked | Allow popups for the site and try again from a tap/click |
+| The app reports a configuration error, or `build:cloud` stops | The four `EXPO_PUBLIC_FIREBASE_*` are missing, file and shell values conflict, or a `.env*` file contains `EXPO_PUBLIC_NUMMO_BACKEND`/`*_EMULATOR` |
+| Changes to `.env.local` have no effect | Restart Expo, if needed with `npx expo start --web --clear` (variables are embedded in the bundle); rebuild for production |
+| Emulator port in use (9099, 8180, 4000) | Use dedicated ports without stopping existing services; see [Firebase personale](docs/firebase-personale.md#porte-occupate-nei-test) |
+| `build:cloud`: «EXPO_PUBLIC_GOOGLE_CLIENT_ID non è ammessa in una build cloud» | Google Drive backup was removed: remove the variable from `.env.production.local` or the shell |
+| «Data unavailable on this device» | IndexedDB is blocked (private browsing, site data disabled): change the setting or browser |
+| The Firebase CLI cannot find the project | The repository has no default project: always add `--project PROJECT_ID` |
 
-## Struttura del repository
+## Repository layout
 
-| Percorso | Contenuto |
+| Path | Contents |
 | --- | --- |
-| `App.tsx`, `src/` | App web: `domain/` regole pure, `services/` archivi e integrazioni, `features/` pagine, `components/` e `theme/` controlli condivisi, `i18n/` testi inglesi |
-| `tests/` | Test Node (`npm test`), emulatore (`tests/emulator/`) e runner hybrid |
-| `firestore.rules`, `firebase.json`, `emulator-seed/` | Regole, Hosting ed emulatori (`public/firestore.rules` è la copia servita) |
-| `android/` | App Android (WebView del sito pubblicato) |
-| `push-service/` | Servizio facoltativo delle notifiche Web Push (Cloudflare Workers o Node locale) |
-| `scripts/` | Build, controlli di ambiente, misure e generatori di dati di prova |
-| `docs/` | Guide tematiche; `docs/testing/` backup di prova fittizi; `docs/design/` studi del logo |
-| `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` | Istruzioni e stato operativo per gli assistenti di sviluppo |
-| `recap.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Archivio storico: decisioni e prove delle fasi passate, non necessario per usare o modificare l'app |
+| `App.tsx`, `src/` | Web app: `domain/` pure rules, `services/` storage and integrations, `features/` pages, `components/` and `theme/` shared controls, `i18n/` English strings |
+| `tests/` | Node tests (`npm test`), emulator tests (`tests/emulator/`) and the hybrid runner |
+| `firestore.rules`, `firebase.json`, `emulator-seed/` | Rules, Hosting and emulators (`public/firestore.rules` is the served copy) |
+| `android/` | Android app (WebView of the published site) |
+| `push-service/` | Optional Web Push notification service (Cloudflare Workers or local Node) |
+| `scripts/` | Build, environment checks, measurements and test-data generators |
+| `docs/` | Topic guides (Italian); `docs/testing/` fictitious test backups; `docs/design/` logo studies |
+| `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` | Instructions and operational status for development assistants |
+| `recap.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Historical archive: decisions and tests of past phases, not needed to use or modify the app |
 
-## Licenza
+## Licence
 
-Nummo è distribuito con la [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). Chi pubblica una
-versione modificata, anche solo come sito, deve offrire agli utenti il codice sorgente di quella versione (nell'app,
-Info → «Codice sorgente» rimanda a questo repository). Il carattere Google Sans in `public/fonts/` è di Google e segue la
-[SIL Open Font License 1.1](public/fonts/OFL.txt).
+Nummo is distributed under the [GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). Anyone who
+publishes a modified version, even only as a website, must offer its users the source code of that version (in the
+app, About → «Source code» links to this repository). The Google Sans typeface in `public/fonts/` belongs to Google and
+is licensed under the [SIL Open Font License 1.1](public/fonts/OFL.txt).
 
-## Documentazione
+## Documentation
 
-Vedi l’[indice delle guide, delle istruzioni condivise e degli archivi](docs/README.md).
+See the [index of guides, shared instructions and archives](docs/README.md) (in Italian).

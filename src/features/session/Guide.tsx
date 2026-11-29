@@ -10,7 +10,7 @@ import { radius, spacing } from '../../theme/tokens';
 // Public introduction, shown on the mode choice and sign-in screens. Static text only: no data access and no
 // dependency on the session. Every statement below describes something the app does today. Wording rule: short,
 // plain sentences an average user understands at once (no technical terms unless they are named in the interface).
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   const { colors } = useTheme();
   return (
     <View role="region" aria-label={title} style={[styles.section, glassSurface(colors)]}>
