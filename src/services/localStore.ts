@@ -13,7 +13,7 @@ import {
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { todayInRome } from '../domain/policy.ts';
-import { itemNameError, listNameError, normalizeListText, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { itemNameError, listNameError, normalizeListText, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, type TemplateRecord } from '../domain/template.ts';
@@ -47,7 +47,7 @@ const fundFields = (data: FundData) => ({ name: data.name, icon: data.icon, colo
 const movementFields = (m: MovementData) => ({ kind: m.kind, amount_minor: m.amount_minor, date: m.date, to_fund_id: m.to_fund_id, from_fund_id: m.from_fund_id, note: m.note });
 const sameMovementData = (a: MovementData, b: MovementData) => a.kind === b.kind && a.amount_minor === b.amount_minor && a.date === b.date
   && a.to_fund_id === b.to_fund_id && a.from_fund_id === b.from_fund_id && a.note === b.note;
-const listFields = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: data.total_minor, expense_id: data.expense_id });
+const listFields = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...optionalListFields(data), total_minor: data.total_minor, expense_id: data.expense_id });
 const sameRequest = (saved: SyncedExpense, data: ExpenseData) => Object.entries(data).every(([key, value]) => sameFieldValue(saved[key as keyof ExpenseData], value));
 
 function openChannel(): ChangeChannel | null {
@@ -334,7 +334,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
 
     onQueuedWriteError(handler) { writeErrorHandlers.add(handler); return () => { writeErrorHandlers.delete(handler); }; },
     createList(id, data, items = []) {
-      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: null, expense_id: null };
+      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...optionalListFields(data), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
       const rows = items.map((item) => ({ id: crypto.randomUUID(), list_id: id, name: normalizeListText(item.name), checked: false, position: item.position }));
       queued(['lists', 'listItems'], async (tx) => {

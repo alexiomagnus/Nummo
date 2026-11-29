@@ -71,10 +71,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         if (!summary.offsetWidth) return;
         const navRoom = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
         // Measure from the top of the page even when the user has scrolled into the legend.
-        // The opened filters push the summary down; the chart keeps the size it has with them closed (the page scrolls instead).
-        const extra = summary.querySelector<HTMLElement>('[data-filter-extra]');
-        const filtersRoom = extra ? extra.offsetHeight + spacing.md : 0;
-        const available = scroller.getBoundingClientRect().bottom - navRoom - (summary.getBoundingClientRect().bottom - filtersRoom)
+        // The opened filters push the summary down, and the header card drops its second line meanwhile: the chart keeps the size it
+        // had with them closed (the page scrolls instead). Subtracting the panel's height was not exact (the card changes height too),
+        // so each opening made the donut a little larger (4 December, on report): nothing is measured while they are open.
+        if (summary.querySelector('[data-filter-extra]')) return;
+        const available = scroller.getBoundingClientRect().bottom - navRoom - summary.getBoundingClientRect().bottom
           - scroller.scrollTop - layout.sectionGap;
         setChartHeight(Math.max(96, Math.floor(available)));
       });

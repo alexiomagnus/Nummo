@@ -13,7 +13,7 @@ import { categoryNameError, normalizeCategoryName, type Category, type CategoryI
 import { decodeStatusChanges, encodeStatusChanges } from '../domain/subscription.ts';
 import { decodeSkippedPayments, encodeSkippedPayments } from '../domain/skippedPayments.ts';
 import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem, parseSyncedMovement, parseSyncedTemplate, type SyncedTemplate, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement } from '../domain/firestore.ts';
-import { decodeListItems, encodeListItems, listNameError, itemNameError, normalizeListText, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { decodeListItems, encodeListItems, listNameError, itemNameError, normalizeListText, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
@@ -71,7 +71,7 @@ const storedReceipt = (r: ScannedReceiptData) => ({ merchant: r.merchant, total_
   discount_minor: r.discount_minor, provider: r.provider });
 const decodeReceipt = (data: DocumentData, id: string) => ({ ...data, items: decodeListItems(data.items), id,
   created_at: data.created_at instanceof Timestamp ? data.created_at.toDate().toISOString() : data.created_at });
-const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: data.total_minor, expense_id: data.expense_id });
+const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...optionalListFields(data), total_minor: data.total_minor, expense_id: data.expense_id });
 
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const expenses = collection(db, 'users', uid, 'expenses');
@@ -377,15 +377,15 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // Receives the outcome of queued checklist writes rejected by the server (Rules, permissions).
     onQueuedWriteError(handler: (reason: unknown) => void) { writeErrorHandlers.add(handler); return () => { writeErrorHandlers.delete(handler); }; },
     // New list (optionally with items: duplicate, products not bought) in one batch, so it never appears half-made.
-    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id'>, items: readonly { name: string; position: number }[] = []) {
-      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), total_minor: null, expense_id: null };
+    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked'>, items: readonly { name: string; position: number }[] = []) {
+      const list = { name: normalizeListText(data.name), category_id: data.category_id, ...optionalListFields(data), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
       const batch = writeBatch(db);
       batch.set(doc(lists, id), { ...list, created_at: serverTimestamp(), updated_at: serverTimestamp() });
       for (const item of items) batch.set(doc(listItems, crypto.randomUUID()), { list_id: id, name: normalizeListText(item.name), checked: false, position: item.position });
       queued(batch.commit());
     },
-    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'total_minor'>>) {
+    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_minor'>>) {
       const next = { ...storedList(list), ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
       if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
       queued(updateDoc(doc(lists, list.id), { ...change, ...(change.name !== undefined ? { name: next.name } : {}), updated_at: serverTimestamp() }));

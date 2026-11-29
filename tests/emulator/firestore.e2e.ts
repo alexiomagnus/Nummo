@@ -596,9 +596,10 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(setDoc(doc(intruder.db, 'users', uid, 'listItems', randomUUID()), { list_id: listId, name: 'x', checked: false, position: 0 }));
       const rawList = { name: 'Lista', category_id: null, total_minor: null, expense_id: null, created_at: serverTimestamp(), updated_at: serverTimestamp() };
       for (const patch of [{ name: '' }, { name: ' x' }, { name: 'x'.repeat(41) }, { total_minor: 0 }, { total_minor: 1.5 }, { total_minor: 100000000000 },
-        { expense_id: 'x' }, { category_id: 'x' }, { fund_id: 'x' }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
+        { expense_id: 'x' }, { category_id: 'x' }, { fund_id: 'x' }, { unchecked: 'all' }, { unchecked: 'leave' }, { unchecked: null }, { unchecked: 1 }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
         await denied(setDoc(listRef(randomUUID()), { ...rawList, ...patch }));
       }
+      for (const unchecked of ['include', 'move']) await setDoc(listRef(randomUUID()), { ...rawList, unchecked });
       await denied(setDoc(listRef('not-a-uuid'), rawList));
       await denied(updateDoc(listRef(listId), { created_at: Timestamp.fromMillis(1), updated_at: serverTimestamp() }));
       const rawItem = { list_id: listId, name: 'Mele', checked: false, position: 3 };

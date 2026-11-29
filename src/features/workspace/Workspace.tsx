@@ -28,7 +28,7 @@ import type { Category } from '../../domain/category';
 import { categoryUsage, missingDefaultCategories } from '../../domain/category';
 import { CategorySettings } from '../categories/CategorySettings';
 import { useRemoteCategories } from '../categories/useRemoteCategories';
-import type { DashboardPreferences } from '../settings/preferences';
+import type { DashboardPreferences, StartPage } from '../settings/preferences';
 import { Dashboard } from '../dashboard/Dashboard';
 import { ExpenseForm } from '../expenses/ExpenseForm';
 import { ExpenseEditor } from '../expenses/ExpenseEditor';
@@ -92,6 +92,11 @@ type ListView = 'expenses' | 'subscriptions';
 // Short labels keep the segmented button on one line at every width; the accessible name of the second is the full one.
 const listViews = [{ value: 'expenses', label: 'Spese', full: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti', full: 'Pagamenti ricorrenti' }] as const;
 const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'Lista scontrini', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
+
+// The page the app opens on (Settings → Funzionalità); «Liste» switched off opens «Nuova spesa». The startup placeholder uses it too,
+// so the title and the selected destination are the final ones from the first frame.
+export const startSection = (preferences: Pick<DashboardPreferences, 'startPage' | 'listsEnabled'>): StartPage =>
+  preferences.startPage === 'lists' && !preferences.listsEnabled ? 'expense' : preferences.startPage;
 
 // Pages of the account menu: outside the destinations, «Fatto» returns where they were opened from.
 const accountPages: ReadonlySet<Section> = new Set(['categories', 'templates', 'receipts', 'backup', 'merchants', 'info', 'settings', 'notifications']);
@@ -182,7 +187,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
-  const [{ section, returnTo, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: props.dashboardPreferences.startPage === 'lists' && !props.dashboardPreferences.listsEnabled ? 'expense' : props.dashboardPreferences.startPage, returnTo: 'list', trail: [] }));
+  const [{ section, returnTo, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: startSection(props.dashboardPreferences), returnTo: 'list', trail: [] }));
   const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
@@ -239,16 +244,16 @@ function useRequest(request: number, open: () => void) {
 // The shell is available during Auth restoration; do not draw a second form with fake empty data.
 const loadingSync = describeSync({ ready: false, online: true, pending: false, cached: false, error: null });
 
-export function StartupWorkspace({ topActions }: { topActions?: ReactNode }) {
+export function StartupWorkspace({ start = 'expense', lists = true, topActions }: { start?: StartPage; lists?: boolean; topActions?: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   return (
-    <AppShell destinations={destinations.map((entry) => ({ ...entry, label: t(entry.label) }))} selected="expense" onSelect={() => {}}
+    <AppShell destinations={destinations.filter((entry) => lists || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={start} onSelect={() => {}}
       fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }}
       actions={<><SyncChip status={loadingSync} />{topActions}
         {/* Where the account avatar will appear: the buttons beside it do not move. */}
         <View style={styles.avatarSlot}><View style={[styles.avatarDot, { backgroundColor: colors.primaryContainer }]} /></View></>}>
-      <PageHeader title={t(headings.expense)} />
+      <PageHeader title={t(headings[start])} />
       {/* Same structure as the real page (a growing form area with the spinner overlaid at its top): on phones the shell
           centres short pages vertically, so a bare spinner would put the title mid-screen and make it jump when the form
           replaces this placeholder (issue #5). */}
@@ -284,8 +289,6 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [listView, setListView] = useState<ListView>('expenses');
   const [defaultFundId, setDefaultFundId] = useState(() => readDefaultFund(uid));
   const changeDefaultFund = useCallback((id: string) => { setDefaultFundId(id); writeDefaultFund(uid, id); }, [uid]);
-  const [defaultListFundId, setDefaultListFundId] = useState(() => readDefaultFund(uid, 'list'));
-  const changeDefaultListFund = useCallback((id: string) => { setDefaultListFundId(id); writeDefaultFund(uid, id, 'list'); }, [uid]);
   const [preferred, setPreferred] = useState(() => readPreferredCategories(uid));
   const changePreferred = useCallback((value: PreferredCategories) => { setPreferred(value); writePreferredCategories(uid, value); }, [uid]);
   // Remaining budget of this month, for the fund field of the forms (same figures as the Funds page).
@@ -509,8 +512,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} />}
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
-      fundChoices={listFundChoices} defaultFundId={defaultListFundId} canRegister={synchronized && listState.ready} notify={notify}
-      showArchivedLists={dashboardPreferences.showArchivedLists} /></VisitedSection>}
+      fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
+      showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} /></VisitedSection>}
     <VisitedSection active={section === 'funds' && !starting}><FundsPage remote={fundState} expenses={store.expenses} today={today} canWrite={synchronized}
       defaultFundId={defaultFundId} onSetDefault={changeDefaultFund} notify={notify}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>
@@ -520,8 +523,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <>
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundState.funds.some((fund) => !fund.archived) && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
-          expense={defaultFundId} list={defaultListFundId} onExpenseChange={changeDefaultFund} onListChange={changeDefaultListFund} />}
-      </>, () => { changePreferred(noPreferredCategories); changeDefaultFund(''); changeDefaultListFund(''); })}
+          value={defaultFundId} onChange={changeDefaultFund} />}
+      </>, () => { changePreferred(noPreferredCategories); changeDefaultFund(''); })}
     {section === 'notifications' && !starting && <NotificationsPage notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={fundChoices}

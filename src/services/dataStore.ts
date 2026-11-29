@@ -11,7 +11,7 @@ import type { TemplateData, TemplateRecord } from '../domain/template.ts';
 import type { ScannedReceipt, ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import type { BudgetChange, Fund, FundData, Movement, MovementData } from '../domain/funds.ts';
 import { parseMerchant, type Merchant } from '../domain/merchant.ts';
-import { sortItems, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { optionalListFields, sortItems, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 
 export type SnapshotState<T> = { records: T[]; fromCache: boolean; pending: boolean; pendingIds: string[] };
 export type BudgetSnapshot = { budget: SyncedBudget | null; fromCache: boolean; pending: boolean };
@@ -72,8 +72,8 @@ export type DataStore = {
   assignFund(records: readonly SyncedExpense[], fundId: string): Promise<number>;
   // Checklist edits: validated at once (they throw), saved in the background; a failed save reaches this handler.
   onQueuedWriteError(handler: (reason: unknown) => void): Unsubscribe;
-  createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id'>, items?: readonly { name: string; position: number }[]): void;
-  updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'total_minor'>>): void;
+  createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked'>, items?: readonly { name: string; position: number }[]): void;
+  updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_minor'>>): void;
   removeList(list: SyncedList, items: readonly SyncedListItem[]): void;
   addListItem(listId: string, name: string, position: number): void;
   updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>): void;
@@ -94,7 +94,7 @@ export type DataStore = {
 
 // Lists of the archive with their items (backups and import plans). Items whose list no longer exists are left out.
 export function listRecords(lists: readonly SyncedList[], items: readonly SyncedListItem[]): ShoppingListRecord[] {
-  return lists.map((l) => ({ id: l.id, name: l.name, category_id: l.category_id, ...(l.fund_id !== undefined ? { fund_id: l.fund_id } : {}), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
+  return lists.map((l) => ({ id: l.id, name: l.name, category_id: l.category_id, ...optionalListFields(l), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
     items: sortItems(items.filter((i) => i.list_id === l.id)).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position })) }));
 }
 export const invalidArchive = 'Archivio non valido: esportazione e modifiche bloccate.';

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { randomUUID } from 'node:crypto';
 import { backupVersion, exportCsv, makeBackup, parseBackup, planImport, validateBackupData } from '../src/domain/backup.ts';
 import { parseExpenseRecord, parseExpenseRequest, type ExpenseRecord } from '../src/domain/contract.ts';
 import { dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
@@ -155,4 +156,18 @@ test('liste: fino a 500 prodotti (100 fino al 22 novembre), il 501° rifiutato i
   assert.equal(parseExpenseRecord(expense({ list_items: [...names, 'Uno di troppo'] })), null);
   // Older data (up to 100 products) stays valid.
   assert.equal(parseListRecord(list({ items: items(100) }))?.items.length, 100);
+});
+
+test('prodotti non acquistati: modo opzionale, solo i tre valori, conservato da lettura, confronto e backup', () => {
+  const base = { id: randomUUID(), name: 'Sabato', category_id: null, total_minor: null, expense_id: null, created_at: '2026-11-01T10:00:00.000Z', items: [] };
+  assert.equal(parseShoppingList(base)?.unchecked, undefined); // liste salvate prima della scelta
+  for (const mode of ['include', 'move']) assert.equal(parseShoppingList({ ...base, unchecked: mode })?.unchecked, mode);
+  for (const bad of ['all', 'leave', '', null, 1, true]) assert.equal(parseShoppingList({ ...base, unchecked: bad }), null);
+  const moved = parseListRecord({ ...base, unchecked: 'move' })!;
+  assert.equal(sameListRecord(moved, parseListRecord(base)!), false);
+  assert.equal(sameListRecord(moved, parseListRecord({ ...base, unchecked: 'move' })!), true);
+  const file = JSON.parse(makeBackup({ expenses: [], categories: [], lists: [moved] }));
+  assert.equal(file.lists[0].unchecked, 'move');
+  assert.equal(parseBackup(file).lists[0]!.unchecked, 'move');
+  assert.equal(JSON.parse(makeBackup({ expenses: [], categories: [], lists: [parseListRecord(base)!] })).lists[0].unchecked, undefined);
 });

@@ -60,8 +60,9 @@ const styles = StyleSheet.create({
   // The search field is 56 dp tall with 6 dp of label notch above its outline: the top padding gives those 6 back, so the card's space
   // is the same on every side of what is drawn.
   searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
-  reset: { alignSelf: 'stretch', marginTop: spacing.md },
-  resetFlush: { alignSelf: 'stretch' },
+  // Oval, like the other pills of the app (4 December, on request).
+  reset: { alignSelf: 'stretch', marginTop: spacing.md, borderRadius: radius.pill },
+  resetFlush: { alignSelf: 'stretch', borderRadius: radius.pill },
   button: { height: layout.fieldBoxHeight, borderRadius: radius.input },
   content: { height: layout.fieldBoxHeight - 2, minHeight: 0, paddingHorizontal: spacing.xs },
 });

@@ -195,3 +195,10 @@ test('pagina iniziale: Nuova spesa di default, valori sconosciuti ignorati', () 
   for (const bad of ['"settings"', '0', 'null']) assert.equal(parsePreferences(`{"startPage":${bad}}`).startPage, 'expense');
   for (const page of ['expense', 'list', 'dashboard', 'funds', 'lists']) assert.equal(parsePreferences(`{"startPage":"${page}"}`).startPage, page);
 });
+
+test('prodotti non acquistati: include di base, solo i tre modi accettati', () => {
+  assert.equal(defaultPreferences.listUnchecked, 'include');
+  assert.equal(parsePreferences('{"dashboardTrend":false}').listUnchecked, 'include'); // preferenze salvate prima della scelta
+  for (const mode of ['include', 'move']) assert.equal(parsePreferences(`{"listUnchecked":"${mode}"}`).listUnchecked, mode);
+  for (const bad of ['"leave"', '"all"', '0', 'null', 'true']) assert.equal(parsePreferences(`{"listUnchecked":${bad}}`).listUnchecked, 'include');
+});

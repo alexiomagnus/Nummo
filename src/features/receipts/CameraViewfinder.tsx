@@ -16,6 +16,8 @@ type Props = {
   // Only when the camera reports a torch (`getCapabilities().torch`): otherwise no button.
   torch: { on: boolean; toggle: () => void } | null;
   galleryDisabled: boolean;
+  // A shot is being prepared: the frame is frozen, the shutter and the gallery wait.
+  busy?: boolean;
   onShoot: () => void;
   onGallery: () => void;
   onClose: () => void;
@@ -27,7 +29,7 @@ type Props = {
 // preview is cropped only on screen: the shot keeps the whole native frame (`shoot` in ScanReceiptDialog draws
 // `videoWidth × videoHeight`). Mounted in `#root`, which is the visible area (iOS keyboard and safe areas included) and
 // which the lock screen makes inert; Escape and Back close it (overlay level), the status bar turns dark meanwhile.
-export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onShoot, onGallery, onClose }: Props) {
+export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy = false, onShoot, onGallery, onClose }: Props) {
   const { t } = useI18n();
   // The status bar's height: in the Android app the page draws under it and `env(safe-area-inset-top)` is 0 (28 November, on report:
   // the title sat under the clock).
@@ -85,7 +87,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onSh
         <div style={styles.hintRow} aria-live="polite">
           <div style={styles.hint}>
             <Text variant="bodySmall" style={{ color: c.onMedia, textAlign: 'center' }}>
-              {ready ? t("Inquadra tutto lo scontrino, ben illuminato e senza pieghe.") : t("Avvio della fotocamera…")}</Text>
+              {busy ? t("Sto preparando la foto…") : ready ? t("Inquadra tutto lo scontrino, ben illuminato e senza pieghe.") : t("Avvio della fotocamera…")}</Text>
           </div>
         </div>
         <div ref={flash} aria-hidden="true" style={styles.flash} />
@@ -93,7 +95,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, onSh
           <RoundButton ref={back} label={t("Torna indietro")} onPress={onClose} style={styles.control}>
             <SvgIcon shape={iconShapes.chevronLeft} size={26} color={c.onMedia} />
           </RoundButton>
-          <RoundButton ref={shutter} label={t("Scatta")} disabled={!ready} onPress={shoot} style={styles.shutter}>
+          <RoundButton ref={shutter} label={t("Scatta")} disabled={!ready || busy} onPress={shoot} style={styles.shutter}>
             <span aria-hidden="true" style={styles.shutterFill} />
           </RoundButton>
           <RoundButton label={t("Scegli un’immagine")} disabled={galleryDisabled} onPress={onGallery} style={styles.control}>

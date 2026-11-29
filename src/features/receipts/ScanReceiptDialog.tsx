@@ -130,26 +130,32 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   };
   const shoot = async () => {
     const source = video.current;
-    if (!source || !source.videoWidth) return;
+    if (!source || !source.videoWidth || preparing) return;
+    // The camera layer stays up with the frame frozen until the picture is ready: encoding and preparing it take seconds on a phone,
+    // and closing the layer at once showed the empty dialog, as if nothing had been taken (user's report, 4 December).
+    setPreparing(true);
+    source.pause();
     const canvas = document.createElement('canvas');
     canvas.width = source.videoWidth; canvas.height = source.videoHeight;
     canvas.getContext('2d')?.drawImage(source, 0, 0);
     const shot = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.95));
     canvas.width = 0; canvas.height = 0;
+    if (!shot) { setPreparing(false); stopCamera(); setError('Non è stato possibile usare la fotocamera: scegli un’immagine.'); setStage(image ? 'ready' : 'pick'); return; }
+    const done = await choose(shot);
     stopCamera();
-    if (!shot) { setError('Non è stato possibile usare la fotocamera: scegli un’immagine.'); setStage(image ? 'ready' : 'pick'); return; }
-    setStage(image ? 'ready' : 'pick');
-    await choose(shot);
+    if (!done) setStage(image ? 'ready' : 'pick');
   };
 
-  const choose = async (file: Blob | undefined) => {
-    if (!file) return;
+  const choose = async (file: Blob | undefined): Promise<boolean> => {
+    if (!file) return false;
     setPreparing(true); setError(null); setFailed(false);
     try {
       const prepared = await prepareImage(file);
       setImage(prepared); setPreview(URL.createObjectURL(prepared)); setProposal(null); setZoomed(false); setStage('ready');
+      return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Formato non supportato: usa una foto JPEG, PNG o WebP.');
+      return false;
     } finally { setPreparing(false); }
   };
 
@@ -336,7 +342,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     {/* `actions` is a button or an array of keyed buttons (or a keyed View holding a pair), never a Fragment: Dialog.Actions clones each child to add
         `compact` and its margin, and a Fragment cannot take them («Invalid prop `compact` supplied to React.Fragment»). */}
     {actions && <Dialog.Actions style={dialogActionsRow}>{actions}</Dialog.Actions>}
-    {stage === 'camera' && <CameraViewfinder videoRef={video} ready={cameraReady} galleryDisabled={preparing}
+    {stage === 'camera' && <CameraViewfinder videoRef={video} ready={cameraReady} galleryDisabled={preparing} busy={preparing}
       torch={torch === null ? null : { on: torch, toggle: toggleTorch }}
       onShoot={() => void shoot()} onGallery={() => gallery.current?.click()} onClose={closeCamera} />}
   </Dialog></Portal>;

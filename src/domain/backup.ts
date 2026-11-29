@@ -4,7 +4,7 @@ import { categoryNameKey, validateImportedExpense } from './firestore.ts';
 import { expandOccurrences } from './history.ts';
 import { fundNameError, parseBudgets, parseFund, parseMovement, sameBudgets, type BudgetChange, type Fund, type Movement } from './funds.ts';
 import { todayInRome } from './policy.ts';
-import { parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
+import { optionalListFields, parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
 import { recurrenceLabels } from './recurrence.ts';
 import { parseMerchant, type Merchant } from './merchant.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
@@ -63,7 +63,7 @@ export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categorie
     id: m.id, kind: m.kind, amount_minor: m.amount_minor, date: m.date, to_fund_id: m.to_fund_id, from_fund_id: m.from_fund_id, note: m.note, created_at: m.created_at,
   })).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const lists = (data.lists ?? []).map((l) => ({
-    id: l.id, name: l.name, category_id: l.category_id, ...(l.fund_id !== undefined ? { fund_id: l.fund_id } : {}), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
+    id: l.id, name: l.name, category_id: l.category_id, ...optionalListFields(l), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
     items: sortItems(l.items).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position })),
   })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const general_budget = (data.budget ?? []).map((c) => ({ month: c.month, amount_minor: c.amount_minor }));

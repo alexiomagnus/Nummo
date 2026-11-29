@@ -7,27 +7,20 @@ import type { SyncedFund } from '../../domain/firestore';
 
 const none = 'none';
 
-// Separate defaults for the expense form and the fund saved with a new list.
-export function PreferredFundCard({ funds, expense, list, onExpenseChange, onListChange }: {
-  funds: readonly SyncedFund[]; expense: string; list: string;
-  onExpenseChange: (id: string) => void; onListChange: (id: string) => void;
+// One preferred fund, for «Nuova spesa» and for a new list alike (a single choice since 29 November, on request).
+export function PreferredFundCard({ funds, value, onChange }: {
+  funds: readonly SyncedFund[]; value: string; onChange: (id: string) => void;
 }) {
   const { t } = useI18n();
   const options = [
     { value: none, label: t("Nessuno"), icon: <NoFundAvatar size={24} /> },
     ...funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> })),
   ];
-  const fields = [
-    { label: t("Nuova spesa"), value: expense, onChange: onExpenseChange },
-    { label: t("Nuova lista"), value: list, onChange: onListChange },
-  ];
   return (
     <ListGroup icon={iconShapes.wallet} label={t("Fondo preferito")}>
-      {fields.map(({ label, value, onChange }) => (
-        <RowBody key={label}><SelectField panel whole label={label} options={options}
-          value={funds.some((fund) => fund.id === value) ? value : none}
-          onChange={(next) => onChange(next === none ? '' : next)} /></RowBody>
-      ))}
+      <RowBody><SelectField panel whole label={t("Nuova spesa e nuova lista")} options={options}
+        value={funds.some((fund) => fund.id === value) ? value : none}
+        onChange={(next) => onChange(next === none ? '' : next)} /></RowBody>
     </ListGroup>
   );
 }

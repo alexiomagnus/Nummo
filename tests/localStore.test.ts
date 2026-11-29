@@ -199,12 +199,14 @@ test('liste locali: modifiche in ordine, registrazione unica, eliminazione della
   const lists = latest<SnapshotState<{ id: string; expense_id: string | null; name: string; total_minor: number | null }>>(store.watchLists);
   const items = latest<SnapshotState<{ id: string; list_id: string; name: string; checked: boolean; position: number }>>(store.watchListItems);
   const listId = randomUUID();
-  store.createList(listId, { name: ' Sabato ', category_id: null }, [{ name: 'Latte', position: 0 }]);
+  store.createList(listId, { name: ' Sabato ', category_id: null, unchecked: 'move' }, [{ name: 'Latte', position: 0 }]);
   store.addListItem(listId, 'Pane', 1);
   assert.throws(() => store.addListItem(listId, '', 2), /Prodotto non valido/);
   assert.throws(() => store.createList(randomUUID(), { name: '', category_id: null }), /Lista non valida/);
+  assert.throws(() => store.createList(randomUUID(), { name: 'X', category_id: null, unchecked: 'all' as never }), /Lista non valida/);
   await tick();
   assert.equal(lists.state.value!.records[0]!.name, 'Sabato');
+  assert.equal((lists.state.value!.records[0] as { unchecked?: string }).unchecked, 'move');
   assert.deepEqual(items.state.value!.records.map((i) => i.name).sort(), ['Latte', 'Pane']);
   const bread = items.state.value!.records.find((i) => i.name === 'Pane')!;
   // Two quick edits of the same product keep their order.

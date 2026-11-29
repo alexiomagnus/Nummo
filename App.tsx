@@ -14,7 +14,7 @@ import { AppUpdateCheck } from './src/features/update/AppUpdateCheck';
 import { useOverlayMotion, usePresence } from './src/components/Overlay';
 import { ThemeIcon } from './src/components/ThemeIcon';
 import { SvgIcon, iconShapes } from './src/components/SvgIcon';
-import type { Preferences } from './src/features/settings/preferences';
+import type { Preferences, StartPage } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
 import { switchTheme } from './src/theme/themeTransition';
@@ -29,7 +29,7 @@ import { switchFirebase } from './src/features/session/firebaseConnection';
 import { SignIn, leaveGuide } from './src/features/session/SignIn';
 import { useSession } from './src/features/session/useSession';
 import { readSessionHint, writeSessionHint } from './src/services/sessionHint';
-import { DataWorkspace, RemoteWorkspace, StartupWorkspace, type StorageSlot } from './src/features/workspace/Workspace';
+import { DataWorkspace, RemoteWorkspace, StartupWorkspace, startSection, type StorageSlot } from './src/features/workspace/Workspace';
 import { ModeChoice } from './src/features/storage/ModeChoice';
 import { useBackLayer } from './src/components/BackNavigation';
 import { ProfileAvatar, StandardAvatar, accountAvatarSize, type ProfileScope } from './src/features/settings/ProfileImageCard';
@@ -167,7 +167,7 @@ function ChoiceRoot({ themeToggle, renderSettings, onChangeMode }: ModeProps) {
 // «Standard»: the archive in IndexedDB on this device. No account, no sign-in, no Firebase.
 function StandardRoot(props: ModeProps) {
   const { t } = useI18n();
-  const { themeToggle, renderSettings, onChangeMode } = props;
+  const { themeToggle, renderSettings, onChangeMode, preferences } = props;
   const [opened, setOpened] = useState<{ store: LocalStore } | { error: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   useBackLayer(settingsOpen, backLevels.page, () => setSettingsOpen(false));
@@ -182,7 +182,7 @@ function StandardRoot(props: ModeProps) {
     return () => { cancelled = true; store?.close(); };
   }, []);
   if (opened && 'store' in opened) return <StandardWorkspace {...props} store={opened.store} />;
-  if (!opened) return <View style={styles.fill} aria-hidden><div inert style={fillDiv}><StartupWorkspace topActions={themeToggle} /></div></View>;
+  if (!opened) return <View style={styles.fill} aria-hidden><div inert style={fillDiv}><StartupWorkspace start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} /></div></View>;
   // The device cannot keep data (private browsing, storage blocked): say so; the other mode stays reachable.
   return (
     <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>}>
@@ -224,7 +224,7 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
           dashboardPreferences={preferences} onChangeDashboardPreferences={onChangePreferences}
           topActions={<>{themeToggle}{menu}</>} />
       </View>
-      <StartupCover visible={!released} topActions={themeToggle} />
+      <StartupCover visible={!released} start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />
     </>
   );
 }
@@ -341,7 +341,7 @@ function AdvancedRoot({ themeToggle, renderSettings, onChangeMode, preferences, 
             topActions={<>{themeToggle}{account}</>} />
         </View>
       ) : null}
-      <StartupCover visible={showStartup} topActions={themeToggle} />
+      <StartupCover visible={showStartup} start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />
       {!signedIn && !showStartup ? (
         <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("accesso"), onPress: leaveGuide }}>
           {configMissing && !settingsOpen && !connectOpen && (
@@ -366,12 +366,12 @@ function AdvancedRoot({ themeToggle, renderSettings, onChangeMode, preferences, 
 
 // Covers the real screen until it is ready; decorative (hidden from assistive technology, not focusable). It appears at
 // once and leaves with a short fade, so the form does not pop in (issue #5); with reduced motion it leaves at once.
-function StartupCover({ visible, topActions }: { visible: boolean; topActions: ReactNode }) {
+function StartupCover({ visible, start, lists, topActions }: { visible: boolean; start: StartPage; lists: boolean; topActions: ReactNode }) {
   const { mounted } = usePresence(visible, motion.short, useOverlayMotion());
   if (!mounted) return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.startup, fadeTransition, { opacity: visible ? 1 : 0 }]} pointerEvents={visible ? 'auto' : 'none'} aria-hidden>
-      <div inert style={fillDiv}><StartupWorkspace topActions={topActions} /></div>
+      <div inert style={fillDiv}><StartupWorkspace start={start} lists={lists} topActions={topActions} /></div>
     </View>
   );
 }

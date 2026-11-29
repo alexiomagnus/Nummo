@@ -196,10 +196,11 @@ service cloud.firestore {
     // by the registration transaction together with the expense, and kept when that expense is deleted.
     function shoppingList(d) {
       return d.keys().hasAll(['name', 'category_id', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
-        && d.keys().hasOnly(['name', 'category_id', 'fund_id', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
+        && d.keys().hasOnly(['name', 'category_id', 'fund_id', 'unchecked', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
         && (d.category_id == null || uuid(d.category_id))
         && (d.get('fund_id', null) == null || uuid(d.fund_id))
+        && (!('unchecked' in d) || d.unchecked in ['include', 'move'])
         && (d.total_minor == null || (d.total_minor is int && d.total_minor > 0 && d.total_minor <= 99999999999))
         && (d.expense_id == null || uuid(d.expense_id))
         && d.created_at is timestamp && d.created_at <= request.time && d.updated_at == request.time;

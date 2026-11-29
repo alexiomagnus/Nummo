@@ -7,8 +7,7 @@ import { Button, compactIconPadding, DangerButton } from '../../components/Butto
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
-import { SwitchRow } from '../../components/SwitchRow';
-import { ListGroup, QuietToggle } from '../../components/ActionList';
+import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -18,7 +17,7 @@ import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
 import { amountInputFits, newDraft, parseAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { itemNameError, listState, progress, purchasedNames, type ListState } from '../../domain/shoppingList';
+import { itemNameError, listState, progress, purchasedNames, type ListState, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
@@ -44,6 +43,8 @@ type Props = {
   notify: (message: string) => void;
   // Display preference (Settings → Features): without it the archived lists are not offered at all.
   showArchivedLists: boolean;
+  // Preferred mode for the products left unticked (Settings → Funzionalità), the starting point of a new list.
+  defaultUnchecked: UncheckedMode;
 };
 
 const fillTransition = transition(['transform'], 400);
@@ -52,7 +53,7 @@ const fillTransition = transition(['transform'], 400);
 // The page draws its own header, so the open list's name is the page title.
 export const ListsPage = memo(ListsPageView);
 
-function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundChoices, defaultFundId, canRegister, notify, showArchivedLists }: Props) {
+function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundChoices, defaultFundId, canRegister, notify, showArchivedLists, defaultUnchecked }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -73,14 +74,14 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   useEffect(() => { if (openId && !open && seen.current === openId) setOpenId(null); }, [openId, open]);
   const muted = { color: colors.onSurfaceVariant };
 
-  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} fundChoices={fundChoices} defaultFundId={defaultFundId} close={() => setEditing(null)}
-    onSave={(name, categoryId, fundId) => {
+  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} fundChoices={fundChoices} defaultFundId={defaultFundId} defaultUnchecked={defaultUnchecked} close={() => setEditing(null)}
+    onSave={(name, categoryId, fundId, unchecked) => {
       if (editing === 'new') {
-        const id = remote.createList({ name, category_id: categoryId, fund_id: fundId });
+        const id = remote.createList({ name, category_id: categoryId, fund_id: fundId, unchecked });
         if (id) { setOpenId(id); notify("Lista creata."); }
         return id !== null;
       }
-      const done = remote.updateList(editing, { name, category_id: categoryId, fund_id: fundId });
+      const done = remote.updateList(editing, { name, category_id: categoryId, fund_id: fundId, unchecked });
       if (done) notify("Lista aggiornata.");
       return done;
     }} />;
@@ -155,7 +156,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
         <ListDetail key={open.id} list={open} items={remote.itemsFor(open.id)} state={listState(open, expenseIds)} remote={remote} categories={categories}
           expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
-          fundChoices={fundChoices} canRegister={canRegister} notify={notify}
+          fundChoices={fundChoices} canRegister={canRegister} notify={notify} defaultUnchecked={defaultUnchecked}
           onBack={() => setOpenId(null)} onEdit={() => setEditing(open)} onOpen={setOpenId} />
       </ScreenLayer></Portal>}
 </View>
@@ -183,10 +184,10 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 type DetailProps = {
   list: SyncedList; items: readonly SyncedListItem[]; state: ListState; expense?: ExpenseRecord; remote: RemoteLists;
   categories: readonly Category[]; fundChoices: readonly FundChoice[]; canRegister: boolean;
-  notify: (message: string) => void; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
+  notify: (message: string) => void; defaultUnchecked: UncheckedMode; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
 };
 
-function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, onBack, onEdit, onOpen }: DetailProps) {
+function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, defaultUnchecked, onBack, onEdit, onOpen }: DetailProps) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const editable = state === 'active';
@@ -197,8 +198,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
   const [registering, setRegistering] = useState(false);
   const registration = useRef<{ id: string; pending: boolean } | null>(null);
-  const [includeAll, setIncludeAll] = useState(false);
-  const [move, setMove] = useState(false);
+  // The list's own choice (Modifica lista); lists saved before it follow the preferred mode.
+  const unchecked = list.unchecked ?? defaultUnchecked;
   const [registerError, setRegisterError] = useState<string | null>(null);
   const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
   const [totalText, setTotalText] = useState(typedTotal(list.total_minor));
@@ -239,7 +240,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   }, [shownRows, items.length]);
   const shownItems = shownRows >= items.length ? items : items.slice(0, shownRows);
   const copy = (onlyUnchecked: boolean) => {
-    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id }, { listId: list.id, onlyUnchecked });
+    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id, ...(list.unchecked ? { unchecked: list.unchecked } : {}) }, { listId: list.id, onlyUnchecked });
     if (id) { notify(onlyUnchecked ? "Nuova lista creata con i prodotti non acquistati." : "Lista duplicata."); onOpen(id); }
   };
   const register = async () => {
@@ -267,11 +268,11 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     setRegistering(true);
     try {
       const saved = await remote.register(list, attempt.id, {
-        ...result.data, list_id: list.id, list_items: includeAll ? items.map((product) => product.name) : purchasedNames(items),
+        ...result.data, list_id: list.id, list_items: unchecked === 'include' ? items.map((product) => product.name) : purchasedNames(items),
       }, item.id);
       if (saved) {
         notify("Spesa registrata: la lista è stata archiviata.");
-        if (move && remaining > 0) copy(true);
+        if (unchecked === 'move' && remaining > 0) copy(true);
         else onBack();
       }
     } finally {
@@ -340,12 +341,6 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         {list.fund_id && <Text variant="bodyMedium" style={muted}>
           {t("Fondo: {p0}", { p0: fundChoices.find(({ fund }) => fund.id === list.fund_id)?.fund.name ?? t("Fondo non disponibile") })}
         </Text>}
-        {remaining > 0 && <ListGroup>
-          <SwitchRow label={t("Includi i non acquistati nella spesa")} supporting={remaining === 1 ? t("1 prodotto non spuntato") : t("{p0} prodotti non spuntati", { p0: remaining })}
-            value={includeAll} disabled={registering} onChange={(value) => { setIncludeAll(value); if (value) setMove(false); }} />
-          <SwitchRow label={t("Sposta i non acquistati in una nuova lista")} supporting={remaining === 1 ? t("1 prodotto non spuntato") : t("{p0} prodotti non spuntati", { p0: remaining })}
-            value={move} disabled={registering} onChange={(value) => { setMove(value); if (value) setIncludeAll(false); }} />
-        </ListGroup>}
         {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
         <View style={styles.addRow}>
           <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} />

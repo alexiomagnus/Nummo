@@ -31,7 +31,7 @@ export function useRemoteLists(backend: DataStore) {
     try { action(); setErrors(actionCleared); return true; } catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
   }, []);
   // Keep the total field's save handler stable while checklist snapshots arrive.
-  const updateList = useCallback((list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'total_minor'>>) =>
+  const updateList = useCallback((list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_minor'>>) =>
     run(() => backend.updateList(list, change)), [backend, run]);
   const byList = useMemo(() => {
     const map = new Map<string, SyncedListItem[]>();
@@ -43,7 +43,7 @@ export function useRemoteLists(backend: DataStore) {
     lists, items, itemsFor, error: visibleError(errors), ready: listsReady && itemsReady,
     sync: { fromCache: listSync.fromCache || itemSync.fromCache, pending: listSync.pending || itemSync.pending },
     // Returns the new list's ID (chosen here, once), or null when refused.
-    createList: (data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id'>, from?: { listId: string; onlyUnchecked: boolean }) => {
+    createList: (data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked'>, from?: { listId: string; onlyUnchecked: boolean }) => {
       const id = crypto.randomUUID();
       const copied = from ? copyItems(itemsFor(from.listId), from.onlyUnchecked) : [];
       return run(() => backend.createList(id, data, copied)) ? id : null;

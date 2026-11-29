@@ -101,7 +101,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <TextInput outlineStyle={inputOutline} label={fundFilter !== undefined ? t("Nome") : t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
+    <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
       onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={compact ? styles.searchGrow : styles.search}
       left={leadingIcon(iconShapes.search)}
       right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}
@@ -184,7 +184,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         {occurrences.length > 0 && results.length === 0 && (searching || filter !== ALL) && (
           <View style={styles.empty}>
             <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>
-            <View style={styles.start}><Button mode="outlined" onPress={() => { setQuery(''); setCategoryFilter(ALL); setVisibleCount(pageSize); }}>{t("Azzera filtri")}</Button></View>
           </View>
         )}
       </View>

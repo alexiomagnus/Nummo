@@ -15,6 +15,7 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { accentLabels, accentSwatches, accents, hasSystemColors, type ColorMode } from '../../theme/palette';
 import { layout, radius, spacing } from '../../theme/tokens';
+import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { startPages, type FontChoice, type Preferences, type StartPage, type ThemeChoice } from './preferences';
 import type { TimeFormat } from '../../domain/timeFormat';
 import { deviceTimeZone } from '../../domain/pushSchedule';
@@ -228,6 +229,12 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
           value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
+        <RowDivider />
+        <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")}>
+          <SegmentedButtons label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
+            { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
+            { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
+        </OptionRow>
         <RowDivider />
         <ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
           value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
