@@ -2,7 +2,7 @@
 
 ## Stato al 29 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): serve il bundle del commit `b89ff4d` (`index-a737f88dd142a87e4c80e77adb7be737…`), verificato sul sito dopo il deploy. Le Rules attive restano quelle pubblicate con `883dfba`.
+- **Hosting** (`nummo-6b6e2`): serve il bundle del commit `1c48281` (`index-2cfd9f37…`), verificato sul sito dopo il deploy. Le Rules attive restano quelle pubblicate con `883dfba`.
 - **Android**: ultima release `android-v0.3.25` (versionCode 28), firmata con il certificato `00b1c85c…0fcf` (`apksigner`), SHA-256 dell'APK `01ced325…fb22`, uguale a quello scaricato dalla release. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Verifiche locali**: typecheck e 639 test riusciti. Le 25 prove delle Rules sugli emulatori demo risalgono a `883dfba`. Prove IME, tastiera e transizioni in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo). Guida verificata in Chromium a 320, 390 e 1280 px, IT/EN, tema chiaro e scuro.
 - **Pubblicate il 29 novembre, ancora da vedere sul telefono** (da vedere a 320 e 390 px, IT/EN): Analisi con «Filtri» aperti non rimpicciolisce il grafico; anello senza giunzione con una sola categoria e senza fotogramma vuoto al cambio mese; conteggio accanto all'importo in «Rinnovi del mese»; «Tutte le operazioni» come gruppo di schede; «Pagina iniziale» in Impostazioni → Funzionalità; la virgola negli importi aggiunge `00` selezionati (caret da provare su Gboard); «Filtri» di Analisi con il fondo della scheda; Scansiona e Template insieme al primo avvio (provare su Pixel 8 e con Ctrl+Maiusc+R); scheda dei suggerimenti Esercente; animazione di apertura e scatto della fotocamera.
