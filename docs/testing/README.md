@@ -1,9 +1,9 @@
 # Backup di collaudo
 
-Sei file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
+Otto file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
 `dev:demo`) o in un archivio Standard di prova: casi limite (v5), utente medio (v6), pagamenti eliminati (v9), esercenti (v10),
-template (v11) e scontrini scansionati (v12). Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
-`Medio ·`, `V9`, `V10`, `V11`, `V12`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
+template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12) e volume (v12). Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
+`Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
 tra file, come «Esselunga» o «Q8», hanno lo stesso nome e si riconoscono come lo stesso esercente).
 
 ## Casi limite (backup v5)
@@ -334,6 +334,19 @@ conflitto: tutto coperto dal test.
   numeri (somma 1453,91), accenti e «·» intatti. Tema scuro a 1280×900 e 390×844: lista, dettagli (anche «Totale non letto»), prodotti
   e conferma «Eliminare questo scontrino?» leggibili, senza scorrimento orizzontale né errori JS.
 - **Non provati:** smartphone reale, inglese.
+
+## Collaudo dell'interfaccia e volume (backup v12)
+
+- [`nummo-collaudo-gui-v12.json`](nummo-collaudo-gui-v12.json), 29 novembre 2026, prefisso `GUI ·`: 12 spese (6 ricorrenti, tra cui
+  un abbonamento annullato), 7 categorie, 5 fondi, 2 movimenti, 3 liste, 3 esercenti, 1 template, 4 scontrini e il budget generale.
+  Serve a provare a mano Abbonamenti (anche «Annullati»), Fondi, Liste e Scontrini sulle larghezze dei telefoni.
+- [`nummo-collaudo-volume-v12.json`](nummo-collaudo-volume-v12.json), 29 novembre 2026, circa 4,6 MB: 7515 spese dal 30 novembre 2024
+  al 29 novembre 2026 (12 ricorrenti), 100 categorie, 8 fondi, 8 liste, 48 esercenti, 24 scontrini e il budget generale. Serve a
+  misurare scorrimento, filtri, Analisi e import con molti dati; importarlo solo nella demo locale o in un archivio Standard di prova.
+
+Dati interamente fittizi. Il file volume non ha prefissi (categorie come «Alimentari | Forno»): non unirlo ad archivi con dati da conservare. Il mese corrente del file (novembre 2026) contiene 1.406 spese singole. Nessuno dei due è verificato da `tests/testingBackups.test.ts`; `tests/fundsVolume.test.ts` confronta i saldi dei fondi del file volume con il calcolo da zero e si salta se il file manca.
+
+Volumi sintetici: `node --experimental-strip-types scripts/generate-volume.ts DIR [--sizes 100,1000,…]` scrive in `DIR` backup v12 da 100 a 50.000 spese. Categorie, fondi, esercenti, liste e scontrini vengono dal file volume. Le spese singole oltre le sue 7.515 sono copie con nuovi UUID, circa 10 al giorno all'indietro da oggi. La dimensione 7.515 coincide con il file. Scrivere `DIR` fuori dal repository. Misure: `scripts/bench-data.ts` (funzioni di dominio, Node) e `scripts/measure-volume.mjs` (build web, Chromium). Procedura in [Avvio e prestazioni](../avvio-prestazioni.md#volumi-di-dati).
 
 ## Fixture dei test automatici
 

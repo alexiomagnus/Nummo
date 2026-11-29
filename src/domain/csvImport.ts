@@ -15,7 +15,7 @@ import type { ImportData } from './backup.ts';
 // so importing the same file twice finds everything identical and adds nothing. The result goes through the same merge as a
 // JSON backup (preview, nothing overwritten); this module is pure.
 
-export const maxCsvRows = 20_000;
+export const maxCsvRows = 100_000;
 
 export type CsvSkipped = { line: number; reason: string };
 export type CsvImport = {
@@ -97,7 +97,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
   const [dateAt, descriptionAt, amountAt] = [column('data'), column('descrizione'), column('importo')];
   if (dateAt < 0 || descriptionAt < 0 || amountAt < 0) throw new Error('Il file non ha le colonne Data, Descrizione e Importo.');
   const [categoryAt, currencyAt, fundAt, merchantAt] = [column('categoria'), column('valuta'), column('fondo'), column('esercente')];
-  if (table.length - 1 > maxCsvRows) throw new Error('Troppe righe (massimo 20.000).');
+  if (table.length - 1 > maxCsvRows) throw new Error('Troppe righe (massimo 100.000).');
   const cell = (row: readonly string[], at: number) => at < 0 ? '' : unprotect(row[at] ?? '').trim();
 
   const categories = [...current.categories];

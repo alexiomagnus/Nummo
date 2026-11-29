@@ -109,9 +109,9 @@ export function StatusRow(content: Content & { value?: string }) {
 
 // A setting with its choices: the title row (icon, title, optional line) and the control under it, the whole width of the card
 // (connected choices, a select). Used by the pages of options (Impostazioni, Notifiche, Templates).
-export function OptionRow({ children, ...content }: Content & { children: ReactNode }) {
+export function OptionRow({ children, disabled, ...content }: Content & { children: ReactNode; disabled?: boolean }) {
   return (
-    <View style={styles.option}>
+    <View aria-disabled={disabled} style={[styles.option, disabled && { opacity: 0.5, filter: "grayscale(1)" }]}>
       <View style={styles.optionHead}><RowContent {...content} /></View>
       {children}
     </View>

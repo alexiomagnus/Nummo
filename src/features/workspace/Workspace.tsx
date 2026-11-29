@@ -223,7 +223,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   // «Liste» switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
   const listsEnabled = props.dashboardPreferences.listsEnabled;
   useEffect(() => { if (!listsEnabled && section === 'lists') navigate('list'); }, [listsEnabled, section, navigate]);
-  const listJump = section === 'list' || (section === 'dashboard' && props.dashboardPreferences.dashboardChart === 'bars');
+  const listJump = section === 'list' || section === 'receipts' || section === 'merchants' || section === 'dashboard';
   return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} listJump={listJump} onSelect={navigate}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
@@ -492,7 +492,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     </View>
     <VisitedSection active={section === 'list' && !starting}>
       <View style={styles.list}>
-        <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView} haptic
+        <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
           options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
         {/* The fund filter is a row of the «Filtri» panel at every size (30 November, on request: the desktop toolbar was dropped). */}
         {listView === 'expenses' && <ExpenseList onResetFund={() => setFundChoice(allFunds)} month={expenseMonth} onMonth={setExpenseMonth} today={today} fundActive={fundFilter !== allFunds}

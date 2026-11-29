@@ -29,11 +29,20 @@ export function todayInRome(now = new Date()): string {
   return `${part('year')}-${part('month')}-${part('day')}`;
 }
 
-// Civil date «YYYY-MM-DD» that exists in the calendar.
+// Days of a month in the proleptic Gregorian calendar (the one of Date and toISOString).
+export function daysInMonth(year: number, month: number): number {
+  if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;
+  return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
+}
+
+// Civil date «YYYY-MM-DD» that exists in the calendar. Checked arithmetically: the same answer as a round trip through
+// Date and toISOString (tests/dateValidation.test.ts), without building a Date for each of the thousands of records that
+// every read of the archive validates (29 November 2026: a third of the time of reading 7 500 expenses).
 export function isValidDate(value: string): boolean {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  return month >= 1 && month <= 12 && day >= 1 && day <= daysInMonth(Number(value.slice(0, 4)), month);
 }
 
 // Shopping lists (mirrored by firestore.rules). Item names are joined by '\n' in the expense that registers a list.

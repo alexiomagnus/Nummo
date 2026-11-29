@@ -23,7 +23,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour («auto» = the device's, or an IANA name).
 // `templatesEnabled`: the Template field of «Nuova spesa» (off by default; the saved templates are archive data). Reintroduced
 // on 21 November 2026: a value saved before the 16 November removal applies again.
-// `haptics`: short vibration on the phone navigation bar, the Analisi charts, «Salva», «Crea» and the Spese/Abbonamenti views (on by default; does nothing where the
+// `haptics`: short vibration on the phone navigation bar, some Analisi charts, «Salva» and «Crea» (on by default; does nothing where the
 // browser cannot vibrate).
 // `listsEnabled`: the «Liste» destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
 // `drawerToggle`: the «Comprimi» row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).

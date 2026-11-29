@@ -112,12 +112,21 @@ const days = (from: string, to: string) => Math.max(0, (Date.parse(`${to}T00:00:
 export function rankMerchants(merchants: readonly Merchant[], expenses: readonly MerchantUse[], today: string): RankedMerchant[] {
   const stats = new Map<string, { uses: number; lastUsed: string | null; score: number }>();
   for (const m of merchants) stats.set(m.id, { uses: 0, lastUsed: null, score: 0 });
+  // The weight of a date, computed once per distinct date (an archive has many expenses per day): the same formula, so the
+  // same scores; NaN marks an invalid date.
+  const weights = new Map<string, number>();
   for (const e of expenses) {
     const s = e.merchant_id ? stats.get(e.merchant_id) : undefined;
-    if (!s || !isValidDate(e.expense_date)) continue;
+    if (!s) continue;
+    let weight = weights.get(e.expense_date);
+    if (weight === undefined) {
+      weight = isValidDate(e.expense_date) ? Math.pow(0.5, days(e.expense_date, today) / merchantPolicy.halfLifeDays) : Number.NaN;
+      weights.set(e.expense_date, weight);
+    }
+    if (Number.isNaN(weight)) continue;
     s.uses++;
     if (!s.lastUsed || e.expense_date > s.lastUsed) s.lastUsed = e.expense_date;
-    s.score += Math.pow(0.5, days(e.expense_date, today) / merchantPolicy.halfLifeDays);
+    s.score += weight;
   }
   return merchants.map((m) => ({ ...m, ...stats.get(m.id)! }))
     .sort((a, b) => b.score - a.score || (b.lastUsed ?? '').localeCompare(a.lastUsed ?? '') || a.name.localeCompare(b.name, 'it') || a.id.localeCompare(b.id));

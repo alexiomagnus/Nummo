@@ -44,7 +44,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
   const [errors, setErrors] = useState<Partial<Record<'amount' | 'to' | 'from' | 'note', string>>>({});
   const [busy, setBusy] = useState(false);
   const blocked = busy || !ready;
-  const options = funds.map((fund) => ({ value: fund.id, label: `${fund.name} · ${formatAmount(balances.get(fund.id) ?? 0)}`, icon: <FundAvatar fund={fund} size={24} /> }));
+  const options = funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }));
   const save = async () => {
     if (blocked) return;
     const next: typeof errors = {};

@@ -167,3 +167,37 @@ Per l'audit dello sfondo in modalità Standard, Chromium headless a 390×844 con
 Nel confronto per Android 0.3.24, Pixel 8 virtuale con Android 15 e Gboard, la WebView di riferimento ha mantenuto lo stesso canvas. La sua altezza CSS è passata da 915 a 623 e 578 px durante il cambio di tastiera, con riallocazione del bitmap da 1830 a 1246 e 1156 px. La barra ha cambiato opacità e `display` a scatti. Con la correzione, durante due cicli nello stesso viewport, il canvas è rimasto a 915 px CSS e 1830 px bitmap, con ridisegni progressivi. La barra ha mantenuto posizione, larghezza e nodo DOM. Con tre pulsanti e viewport 366×732, lo sfondo Anelli è rimasto a 732 px CSS. Per i contratti della barra vedere [Interfaccia](interfaccia.md#overlay-indietro-e-tastiera).
 
 Le registrazioni e i contatori dei frame provengono da un emulatore con rendering software. Le prove fisiche e la misura delle prestazioni a 90/120 Hz sono ancora aperte. Vedi [HANDOFF](../HANDOFF.md).
+
+## Volumi di dati
+
+Audit del 29 novembre 2026 con dati sintetici (100–50.000 spese, [fixture](testing/README.md)). Misure in emulazione: build di produzione demo, modalità Standard, Chromium headless 412×915 (DPR 2,625), CPU 4×, rendering software, import dall'interfaccia. Numeri in ms dal tocco allo stato visibile per due fotogrammi. Non sono misure su Pixel 8.
+
+Procedura: `node --experimental-strip-types scripts/generate-volume.ts DIR`, build con `EXPO_NO_DOTENV=1 EXPO_PUBLIC_NUMMO_BACKEND=emulator npx expo export --platform web --output-dir DIST`, poi `node scripts/measure-volume.mjs DIST DIR/nummo-volume-7515.json --runs 2 [--out F] [--vp 390x844] [--lang en] [--shots DIR] [--profile passo] [--trace passo]`. DIST e DIR fuori dal repository. Funzioni di dominio: `node --experimental-strip-types scripts/bench-data.ts`.
+
+Cause trovate e correzioni:
+
+- «Mostra transazioni» di «Altre categorie» montava tutte le righe: con 3.769 righe 18,3 s di thread principale (script 12,8 s, stili 3,0 s, layout 2,4 s), 68.774 nodi, heap 249 MB, pause di scorrimento fino a 1,3 s. Ora `WindowedList` ([Interfaccia](interfaccia.md#aspetto-controlli-e-feedback)), anche per Storico dei pagamenti e Tutte le operazioni.
+- L'import rifiutava file oltre 5 MB, cioè backup di Nummo oltre circa 8.000 spese. Ora 64 MB.
+- `fundMonth` rifaceva per ogni fondo, fino a tre volte, il raggruppamento di tutte le spese, l'espansione della storia e l'ordinamento delle voci. Ora raggruppamento ed espansione una volta per archivio e giorno (`WeakMap` legate agli array) e somme senza ordinare.
+- `rankMerchants` ricalcolava data e peso per ogni spesa: ora una volta per data.
+- `isValidDate` e `isUtcTimestamp` creavano un `Date` per ogni record letto: ora controllo aritmetico equivalente (`tests/dateValidation.test.ts`).
+
+Risultati identici: panoramiche dei fondi, saldi, voci e classifica esercenti confrontati in profondità con la versione precedente su 240 mesi, a 7.515 e 50.000 spese.
+
+| Misura (CPU 4×) | 7.515 prima | 7.515 dopo | 50.000 dopo |
+| --- | --- | --- | --- |
+| Altre categorie, apertura | 19.410 | 268 | 294 |
+| Altre categorie, nodi DOM / heap | 68.774 / 249 MB | 2.374 / 40 MB | 2.374 / 70 MB |
+| Scorrimento a 100 px per fotogramma, 2 s | 3 fotogrammi, pausa max 1.035 | 85, max 67 | 76, max 117 |
+| Analisi / Fondi, seconda apertura | 664 / 866 | 442 / 452 | 463 / 496 |
+| Import con unione | 2.863 | 3.707 | 10.989 |
+| Ricarica fino alla navigazione, seconda | 1.373 | 1.301 | 1.552 |
+
+Prima delle correzioni 10.000, 25.000 e 50.000 spese non erano importabili. In Node, CPU desktop, 7.515 → 50.000 spese: fondi su archivio appena cambiato da 57/332 a 14/76 ms, esercenti da 20/130 a 3/20 ms, lettura e validazione delle spese da 72/438 a 36/207 ms.
+
+Limiti rimasti:
+
+- Uscite: la pagina da 50 righe costa circa 650 ms di render React a CPU 4×. Con 1.406 spese nel mese corrente l'apertura misura 1,7–2,8 s, uguale da 7.515 a 50.000 spese; con il mese vuoto circa 0,3 s. Non cresce con l'archivio. Un intervento richiede la finestra anche in Uscite, con le intestazioni dei mesi come parte della riga.
+- Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
+- L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
+- Fluidità reale a 90/120 Hz, memoria nativa e prove su Pixel 8 restano da misurare (procedura sopra, con `chrome://inspect`).

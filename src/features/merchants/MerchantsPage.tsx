@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
-import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { ConfirmButton } from '../../components/Button';
+import { ScreenLayer } from '../../components/ScreenLayer';
 import { DeleteAction } from '../../components/DeleteAction';
 import { leadingIcon } from '../../components/FieldIcon';
 import { ListRow, listRowStyles } from '../../components/ListRow';
@@ -95,29 +95,23 @@ function RenameDialog({ merchant, merchants, backend, notify, close }: { merchan
     finally { setBusy(false); }
   };
   return <Portal>
-    <Dialog detents opensHalf fitPeek="shrink" visible onDismiss={() => { if (!busy) close(); }}>
-      <Dialog.Title>{t("Modifica esercente")}</Dialog.Title>
-      <Dialog.ScrollArea style={styles.area}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}
-            accessibilityLabel={t("Nuovo nome per {p0}", { p0: merchant.name })} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
-            onChangeText={(next) => { setName(clipToLength(next, merchantPolicy.maxTypedLength)); setError(null); }} onSubmitEditing={() => void save()} />
-          {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-          {other && <Text variant="bodyMedium" accessibilityLiveRegion="polite">
-            {t("Esiste già l’esercente {p0}: i due diventeranno uno solo, con il nome che hai scritto, e le loro spese useranno quello.", { p0: other.name })}
-          </Text>}
-        </ScrollView>
-      </Dialog.ScrollArea>
-      <Dialog.Actions style={dialogActionsRow}>
-        <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-        <ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>
-      </Dialog.Actions>
-    </Dialog>
+    <ScreenLayer label={t("Modifica esercente")} title={t("Modifica esercente")} backLabel={t("Torna agli esercenti")}
+      onBack={close} backDisabled={busy} onEscape={() => { if (busy) return false; close(); }}
+      footer={<ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>}>
+      <View style={styles.content}>
+        <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}
+          accessibilityLabel={t("Nuovo nome per {p0}", { p0: merchant.name })} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
+          onChangeText={(next) => { setName(clipToLength(next, merchantPolicy.maxTypedLength)); setError(null); }} onSubmitEditing={() => void save()} />
+        {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+        {other && <Text variant="bodyMedium" accessibilityLiveRegion="polite">
+          {t("Esiste già l’esercente {p0}: i due diventeranno uno solo, con il nome che hai scritto, e le loro spese useranno quello.", { p0: other.name })}
+        </Text>}
+      </View>
+    </ScreenLayer>
   </Portal>;
 }
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.md },
 });

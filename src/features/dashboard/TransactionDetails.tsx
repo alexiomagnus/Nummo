@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog } from '../../components/AppDialog';
 import { ListScrollView } from '../../components/ListScrollView';
 import { ListRow } from '../../components/ListRow';
+import { WindowedList } from '../../components/WindowedList';
 import type { Category } from '../../domain/category';
 import type { Fund } from '../../domain/funds';
 import { FundAvatar } from '../funds/FundAvatar';
@@ -24,10 +25,38 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const fundById = useMemo(() => new Map(funds.map((fund) => [fund.id, fund])), [funds]);
+  const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
   const compact = useSizeClass() === 'compact';
-  const mixed = new Set(items.map((item) => item.category_id ?? '')).size > 1;
-  const total = items.reduce((sum, item) => sum + item.amount_minor, 0);
+  // Sorted, counted and summed once per list (not at every render): «Altre categorie» can hold thousands of rows.
+  const sorted = useMemo(() => [...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)), [items]);
+  const mixed = useMemo(() => new Set(items.map((item) => item.category_id ?? '')).size > 1, [items]);
+  const total = useMemo(() => items.reduce((sum, item) => sum + item.amount_minor, 0), [items]);
   const count = items.length === 1 ? t('1 transazione') : t('{p0} transazioni', { p0: items.length });
+  const renderRow = useCallback((item: Occurrence) => {
+    const category = categoryById.get(item.category_id ?? '');
+    const amount = <Text style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(item.amount_minor)}</Text>;
+    const fund = fundById.get(item.fund_id ?? '');
+    // Date, then the category in another colour, then the fund with its avatar: on one line from medium; on phones the
+    // fund has a line of its own under date and category (user's requests, 21 November: briefly beside the category in
+    // 278b016, then back below).
+    const categoryName = <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.primary }]}>{category?.label ?? t('Senza categoria')}</Text>;
+    const fundMark = fund && <View style={[styles.fund, compact && styles.fundBelow]}>
+      <FundAvatar fund={fund} size={16} />
+      <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.onSurfaceVariant }]}>{fund.name}</Text>
+    </View>;
+    if (!mixed) {
+      const fundInline = fund && <View style={styles.fund}>
+        <FundAvatar fund={fund} size={16} />
+        <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.onSurfaceVariant }]}>{fund.name}</Text>
+      </View>;
+      return <ListRow key={item.key} outlined dense icon={null} iconless title={item.description}
+        subtitle={formatDate(item.date)} subtitleExtra={fundInline || undefined} trailing={amount} />;
+    }
+    const extra = compact ? categoryName : <View style={styles.extra}>{categoryName}{fundMark}</View>;
+    return <ListRow key={item.key} outlined dense icon={category?.icon ?? null} title={item.description}
+      subtitle={formatDate(item.date)} subtitleExtra={extra} subtitleBelow={compact ? fundMark : undefined}
+      meta={compact ? amount : undefined} trailing={compact ? undefined : amount} />;
+  }, [categoryById, fundById, mixed, compact, colors, formatAmount, formatDate, t]);
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{title}</AppDialog.Title>
     <AppDialog.Content>
@@ -44,35 +73,16 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
     </AppDialog.Content>
     <AppDialog.ScrollArea style={styles.area}><ListScrollView contentContainerStyle={items.length > 0 && styles.transactions}>
       {!items.length && <Text>{t('Nessuna spesa')}</Text>}
-      {[...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)).map((item) => {
-        const category = categories.find(category => category.id === item.category_id);
-        const amount = <Text style={{ fontVariant: ['tabular-nums'] }}>{formatAmount(item.amount_minor)}</Text>;
-        const fund = fundById.get(item.fund_id ?? '');
-        // Date, then the category in another colour, then the fund with its avatar: on one line from medium; on phones the
-        // fund has a line of its own under date and category (user's requests, 21 November: briefly beside the category in
-        // 278b016, then back below).
-        const categoryName = <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.primary }]}>{category?.label ?? t('Senza categoria')}</Text>;
-        const fundMark = fund && <View style={[styles.fund, compact && styles.fundBelow]}>
-          <FundAvatar fund={fund} size={16} />
-          <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.onSurfaceVariant }]}>{fund.name}</Text>
-        </View>;
-        if (!mixed) {
-          const fundInline = fund && <View style={styles.fund}>
-            <FundAvatar fund={fund} size={16} />
-            <Text variant="labelMedium" numberOfLines={1} style={[styles.shrink, { color: colors.onSurfaceVariant }]}>{fund.name}</Text>
-          </View>;
-          return <ListRow key={item.key} outlined dense icon={null} iconless title={item.description}
-            subtitle={formatDate(item.date)} subtitleExtra={fundInline || undefined} trailing={amount} />;
-        }
-        const extra = compact ? categoryName : <View style={styles.extra}>{categoryName}{fundMark}</View>;
-        return <ListRow key={item.key} outlined dense icon={category?.icon ?? null} title={item.description}
-          subtitle={formatDate(item.date)} subtitleExtra={extra} subtitleBelow={compact ? fundMark : undefined}
-          meta={compact ? amount : undefined} trailing={compact ? undefined : amount} />;
-      })}
+      {/* Only the rows near the visible band are drawn (WindowedList); same rows, order and look as the full list. */}
+      <WindowedList items={sorted} keyOf={keyOf} estimate={rowEstimate} gap={groupGap} renderItem={renderRow} />
     </ListScrollView></AppDialog.ScrollArea>
     {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }
+
+const keyOf = (item: Occurrence) => item.key;
+// A dense outlined row (52 + 2 × 4 padding + 2 border) and the gap after it; rows with the fund on a line of their own are taller.
+const rowEstimate = 66;
 
 const styles = StyleSheet.create({
   // Only ListRow draws separators; the area's dividers appear only on an edge that hides rows (AppDialog.ScrollArea).

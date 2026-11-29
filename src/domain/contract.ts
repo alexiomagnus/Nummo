@@ -43,11 +43,11 @@ export function isUuid(value: unknown): value is string {
   return typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(value);
 }
 
+// «YYYY-MM-DDTHH:MM:SS(.sss)Z» naming a real instant: the same answer as a round trip through Date.parse and toISOString
+// (tests/dateValidation.test.ts), checked without building a Date (every read of the archive validates each record's times).
 export function isUtcTimestamp(value: unknown): value is string {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value)) return false;
-  const time = Date.parse(value);
-  const canonical = value.includes('.') ? value : value.replace('Z', '.000Z');
-  return Number.isFinite(time) && new Date(time).toISOString() === canonical;
+  return isValidDate(value.slice(0, 10)) && Number(value.slice(11, 13)) <= 23 && Number(value.slice(14, 16)) <= 59 && Number(value.slice(17, 19)) <= 59;
 }
 
 function asObject(value: unknown): Record<string, unknown> | null {

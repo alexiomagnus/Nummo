@@ -61,7 +61,7 @@ export function ListEditor({ record, categories, defaultCategoryId = '', fundCho
       {/* What «Registra spesa» does with the products left unticked. */}
       <View style={styles.unchecked}>
         <Text variant="labelLarge">{t("Prodotti non acquistati")}</Text>
-        <SegmentedButtons haptic label={t("Cosa fare dei prodotti non acquistati")} value={unchecked} onChange={setUnchecked} options={[
+        <SegmentedButtons label={t("Cosa fare dei prodotti non acquistati")} value={unchecked} onChange={setUnchecked} options={[
           { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
           { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
       </View>

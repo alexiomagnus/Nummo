@@ -14,7 +14,9 @@ import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, t
 import { androidBridge } from '../../services/androidApp';
 import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
-const maxFileBytes = 5_000_000;
+// Guard against a wrong file, not a limit on the archive: 50 000 expenses make a backup of about 29 MB (5 MB, the earlier
+// limit, refused archives above ~8 000 expenses that Nummo itself had exported; docs/avvio-prestazioni.md).
+const maxFileBytes = 64_000_000;
 const icon = (shape: string) => ({ size, color }: { size: number; color: string }) => <SvgIcon shape={shape} size={size} color={color} />;
 
 // What a merge would do, before any write: the kinds of data it adds, or what blocks it (at most three names). Shared by
@@ -149,7 +151,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     input.onchange = () => { void run(async () => {
       setPreview(null); setCsvNote('');
       const file = input.files?.[0]; if (!file) return;
-      if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 5 MB).");
+      if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 64 MB).");
       const data = await backend.exportSnapshot();
       const result = csvToImport(await file.text(), data);
       if (result.data.expenses.length === 0) throw new Error(result.skipped.length ? "Nessuna riga del file si può importare." : "Il file non contiene righe.");
@@ -170,7 +172,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
       setPreview(null); setCsvNote('');
       const file = input.files?.[0]; if (!file) return;
       if (file.name.toLowerCase().endsWith('.csv')) throw new Error("Per importare un CSV usa «Importa transazioni (CSV)».");
-      if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 5 MB).");
+      if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 64 MB).");
       let json: unknown;
       try { json = JSON.parse(await file.text()); } catch { throw new Error("Il file non è un backup JSON valido."); }
       const data = parseBackup(json);

@@ -1,12 +1,14 @@
+import { useCallback } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog } from '../../components/AppDialog';
 import { ListScrollView } from '../../components/ListScrollView';
 import { DeleteAction } from '../../components/DeleteAction';
 import { listRowStyles } from '../../components/ListRow';
+import { WindowedList } from '../../components/WindowedList';
 import type { Occurrence } from '../../domain/history';
 import { useI18n } from '../../i18n/I18nProvider';
-import { spacing } from '../../theme/tokens';
+import { groupGap, spacing } from '../../theme/tokens';
 
 // Payment history of a subscription (paid occurrences up to today, newest first), opened from its details. A payment can be
 // removed — e.g. a renewal charged because a pause or cancellation was forgotten — only that one: the others never move.
@@ -17,6 +19,21 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const count = payments.length === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: payments.length });
+  // A weekly series of years holds hundreds of payments, each with its own delete action: only those near the visible band are drawn.
+  const renderPayment = useCallback((payment: Occurrence) => {
+    const date = formatDate(payment.date);
+    return (
+      <View key={payment.key} role="listitem">
+        <View style={styles.row}>
+        <Text variant="bodyLarge" style={styles.date}>{date}</Text>
+        <Text variant="bodyLarge" style={listRowStyles.amount}>{formatAmount(payment.amount_minor)}</Text>
+        <DeleteAction disabled={!canRemove} name={t("pagamento del {p0}", { p0: date })} title={t("Eliminare il pagamento del {p0}?", { p0: date })}
+          description={t("Non verrà più contato in spese, totali, analisi ed esportazioni. Gli altri pagamenti non cambiano.")}
+          onDelete={() => onRemove(payment)} />
+        </View>
+      </View>
+    );
+  }, [canRemove, formatAmount, formatDate, onRemove, t]);
   // The page's own colours, like every other screen (user's request, 24 November; the row's tonal colour from the 23rd).
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Storico dei pagamenti")}</AppDialog.Title>
@@ -27,26 +44,17 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
     </AppDialog.Content>
     <AppDialog.ScrollArea style={styles.area}><ListScrollView>
       {payments.length === 0 && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Nessun pagamento.")}</Text>}
-      <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Storico dei pagamenti")}>
-        {payments.map((payment) => {
-          const date = formatDate(payment.date);
-          return (
-            <View key={payment.key} role="listitem">
-              <View style={styles.row}>
-              <Text variant="bodyLarge" style={styles.date}>{date}</Text>
-              <Text variant="bodyLarge" style={listRowStyles.amount}>{formatAmount(payment.amount_minor)}</Text>
-              <DeleteAction disabled={!canRemove} name={t("pagamento del {p0}", { p0: date })} title={t("Eliminare il pagamento del {p0}?", { p0: date })}
-                description={t("Non verrà più contato in spese, totali, analisi ed esportazioni. Gli altri pagamenti non cambiano.")}
-                onDelete={() => onRemove(payment)} />
-              </View>
-            </View>
-          );
-        })}
-      </View></View>
+      <View {...{ dataSet: { glassGroup: 'true' } }}>
+        <WindowedList items={payments} keyOf={paymentKey} estimate={paymentEstimate} gap={groupGap} label={t("Storico dei pagamenti")} renderItem={renderPayment} />
+      </View>
     </ListScrollView></AppDialog.ScrollArea>
     {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }
+
+const paymentKey = (payment: Occurrence) => payment.key;
+// Row of 52 + the card's border (2) + the gap.
+const paymentEstimate = 52 + 2 + groupGap;
 
 const styles = StyleSheet.create({
   intro: { gap: spacing.xs },

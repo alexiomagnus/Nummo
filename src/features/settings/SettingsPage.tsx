@@ -236,15 +236,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
-          value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
-        <RowDivider />
-        <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")}>
-          <SegmentedButtons haptic label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
-            { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
-            { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
-        </OptionRow>
-        <RowDivider />
         <ToggleRow icon={iconShapes.chevronDown} title={t("Pulsante di scorrimento")} subtitle={t("Nelle liste lunghe, mostra il pulsante per andare alla fine o tornare all’inizio.")}
           value={preferences.listJumpEnabled} onChange={(listJumpEnabled) => onChange({ listJumpEnabled })} />
         {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
@@ -253,6 +244,16 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         {/* Only in the Android app: never in the browser (23 November, on request). */}
         {vibrationAvailable && <><RowDivider /><ToggleRow icon={iconShapes.flash} title={t("Vibrazione")} subtitle={t(vibrationNote)}
           value={preferences.haptics} onChange={(haptics) => onChange({ haptics })} /></>}
+      </ListGroup>
+      <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
+        <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
+          value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
+        <RowDivider />
+        <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")} disabled={!preferences.listsEnabled}>
+          <SegmentedButtons disabled={!preferences.listsEnabled} label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
+            { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
+            { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
+        </OptionRow>
       </ListGroup>
       {/* «Nascondi» (user's request, 29 November): the switches that show or hide a list of what is already saved. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>

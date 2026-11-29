@@ -197,7 +197,7 @@ Da «Archiviazione e backup» (menu account) ci sono due cose distinte:
 - **Scarica backup (JSON)**: tutte le spese, categorie e ricorrenze con gli ID e i prezzi programmati, senza UID,
   progetto o altri dati dell'account. Il file ha formato e versione (`nummo-backup`, `version`). È l'unico formato di ripristino.
 
-**Importa backup (JSON)** legge file fino a 5 MB, valida ogni elemento (un solo errore rifiuta l'intero file), confronta
+**Importa backup (JSON)** legge file fino a 64 MB (circa 100.000 spese), valida ogni elemento (un solo errore rifiuta l'intero file), confronta
 il contenuto con i dati salvati sul server e mostra un riepilogo: elementi nel backup, da aggiungere, già presenti e
 identici, conflitti. «Unisci ai dati esistenti» aggiunge soltanto ciò che manca; un conflitto (stesso ID o stesso nome
 categoria con contenuto diverso) blocca l'unione prima di qualsiasi scrittura.

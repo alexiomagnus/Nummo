@@ -105,8 +105,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       /* Glass language (26 November, on request, after Morphe). Grouped rows (ListGroup, data-glass-group): every direct child
          of the group, and every item of a list inside it, is a translucent card of its own, a little apart from the next; the
          outer corners of the group are large and the corners where two cards meet small. Radii win over the inline corners
-         of the pressable rows (StateLayerPressable sets them inline); an inline background (a selected row) still wins. */
-      [data-glass-group] > :not([role='list']), [data-glass-group] > [role='list'] > * {
+         of the pressable rows (StateLayerPressable sets them inline); an inline background (a selected row) still wins.
+         The spacers of a WindowedList (rows not drawn) are not cards. */
+      [data-glass-group] > :not([role='list']), [data-glass-group] > [role='list'] > :not([data-list-spacer]) {
         background-color: ${glass.glass}; border: 1px solid ${glass.glassBorder}; border-radius: ${radius.groupInner}px !important; overflow: hidden;
       }
       [data-glass-group] > [role='list'] { gap: ${groupGap}px; }
@@ -121,12 +122,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
          floating label: the page colour on the page, the card's colour in a card (ListGroup), the panel's or the sheet's
          colour there, so the notch always matches. */
       /* Cards of a list (ListRow outlined, data-glass-item: Spese, Abbonamenti): consecutive cards form one group, broken by
-         anything else (a month heading, «Carica altre»), so the outer corners of each run are large and the inner ones small. */
+         anything else (a month heading, «Carica altre»), so the outer corners of each run are large and the inner ones small.
+         The spacers of a WindowedList stand for rows not drawn: they never break a run. */
       [data-glass-item] { border-radius: ${radius.groupInner}px !important; }
-      [data-glass-item]:first-child, :not([data-glass-item]) + [data-glass-item] {
+      [data-glass-item]:first-child, :not([data-glass-item]):not([data-list-spacer]) + [data-glass-item] {
         border-top-left-radius: ${radius.group}px !important; border-top-right-radius: ${radius.group}px !important;
       }
-      [data-glass-item]:last-child, [data-glass-item]:has(+ :not([data-glass-item])) {
+      [data-glass-item]:last-child, [data-glass-item]:has(+ :not([data-glass-item]):not([data-list-spacer])) {
         border-bottom-left-radius: ${radius.group}px !important; border-bottom-right-radius: ${radius.group}px !important;
       }
       /* «Scala dell'interfaccia» (ScaleSlider): a pill bar filled up to the handle, a vertical handle on a real range input. */

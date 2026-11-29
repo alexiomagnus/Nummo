@@ -307,55 +307,95 @@ type Sources = Readonly<{
   funds: readonly Fund[]; movements: readonly Movement[]; expenses: readonly (ExpenseEntry & { fund_id?: string | null })[];
 }>;
 
-// Which fund pays each expense series; unknown or missing funds = «Senza fondo».
-function fundOfExpense(sources: Sources): Map<string, string> {
+type Owners = Readonly<{ funds: readonly Fund[]; byFund: ReadonlyMap<string, Sources['expenses']>; orphans: Sources['expenses'] }>;
+// The expenses of each fund, and those of no (known) fund («Senza fondo»), grouped once per archive: every figure of the Funds
+// page and of the forms reads them, once per fund and up to three times per fund (29 November 2026: with 7 500 expenses and
+// 8 funds each figure scanned the whole archive again, ~60 ms per overview on a computer, 330 ms with 50 000). Kept only while
+// the same expense array is in use (a WeakMap entry, collected with it), recomputed when the funds change.
+const ownersCache = new WeakMap<object, Owners>();
+function owners(sources: Sources): Owners {
+  const cached = ownersCache.get(sources.expenses);
+  if (cached && cached.funds === sources.funds) return cached;
   const known = new Set(sources.funds.map((fund) => fund.id));
-  const map = new Map<string, string>();
-  for (const expense of sources.expenses) if (expense.fund_id && known.has(expense.fund_id)) map.set(expense.id, expense.fund_id);
-  return map;
+  const byFund = new Map<string, (Sources['expenses'][number])[]>();
+  const orphans: (Sources['expenses'][number])[] = [];
+  for (const expense of sources.expenses) {
+    if (expense.fund_id && known.has(expense.fund_id)) {
+      const own = byFund.get(expense.fund_id);
+      if (own) own.push(expense); else byFund.set(expense.fund_id, [expense]);
+    } else orphans.push(expense);
+  }
+  const result = { funds: sources.funds, byFund, orphans };
+  ownersCache.set(sources.expenses, result);
+  return result;
 }
 
-// Every entry of one fund between `from` and `until` (inclusive). Entries after `today` are forecasts: recharges still to
-// come and renewals of recurring expenses. One-off expenses and movements are never in the future.
-export function fundEntries(sources: Sources, fundId: string, from: string, until: string, today: string): FundEntry[] {
-  const fund = sources.funds.find((item) => item.id === fundId);
-  if (!fund) return [];
-  const owner = fundOfExpense(sources);
-  const own = sources.expenses.filter((expense) => owner.get(expense.id) === fundId);
-  const entries: FundEntry[] = [];
+// Paid occurrences up to `today` of a group of expenses (owners), kept for the day: expandOccurrences up to an earlier day
+// is the part of this list dated up to that day (the calendar only moves forward; paidChecker), so the opening balance,
+// the month and today's balance of a fund share one expansion instead of three.
+const paidCache = new WeakMap<object, { today: string; occurrences: Occurrence[] }>();
+function paidOccurrences(expenses: Sources['expenses'], today: string): Occurrence[] {
+  const cached = paidCache.get(expenses);
+  if (cached && cached.today === today) return cached.occurrences;
+  const occurrences = expandOccurrences(expenses, today);
+  paidCache.set(expenses, { today, occurrences });
+  return occurrences;
+}
+
+// Every entry of one fund between `from` and `until` (inclusive), unsorted, handed to `add`. Entries after `today` are
+// forecasts: recharges still to come and renewals of recurring expenses. One-off expenses and movements are never in the future.
+function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string, today: string, add: (entry: FundEntry) => void): void {
+  const fundId = fund.id;
   if (fund.start_date >= from && fund.start_date <= until) {
-    entries.push({ key: `${fundId}:initial`, fundId, date: fund.start_date, kind: 'initial', amount_minor: fund.initial_minor, label: '', forecast: false });
+    add({ key: `${fundId}:initial`, fundId, date: fund.start_date, kind: 'initial', amount_minor: fund.initial_minor, label: '', forecast: false });
   }
   for (const credit of rechargeCredits(fund, from, until)) {
-    entries.push({ key: `${fundId}:recharge:${credit.date}`, fundId, date: credit.date, kind: 'recharge', amount_minor: credit.amount_minor, label: '', forecast: credit.date > today });
+    add({ key: `${fundId}:recharge:${credit.date}`, fundId, date: credit.date, kind: 'recharge', amount_minor: credit.amount_minor, label: '', forecast: credit.date > today });
   }
   for (const movement of sources.movements) {
     if (movement.date < from || movement.date > until) continue;
     if (movement.to_fund_id === fundId) {
-      entries.push({ key: `${movement.id}:in`, fundId, date: movement.date, kind: movement.kind === 'income' ? 'income' : 'transfer-in', amount_minor: movement.amount_minor,
+      add({ key: `${movement.id}:in`, fundId, date: movement.date, kind: movement.kind === 'income' ? 'income' : 'transfer-in', amount_minor: movement.amount_minor,
         label: movement.note, otherFundId: movement.from_fund_id ?? undefined, movementId: movement.id, forecast: false });
     } else if (movement.from_fund_id === fundId) {
-      entries.push({ key: `${movement.id}:out`, fundId, date: movement.date, kind: 'transfer-out', amount_minor: -movement.amount_minor,
+      add({ key: `${movement.id}:out`, fundId, date: movement.date, kind: 'transfer-out', amount_minor: -movement.amount_minor,
         label: movement.note, otherFundId: movement.to_fund_id, movementId: movement.id, forecast: false });
     }
   }
-  const actual = expandOccurrences(own, until < today ? until : today);
+  const own = owners(sources).byFund.get(fundId) ?? [];
+  // Paid occurrences up to `until` are those up to today with a date ≤ `until` (the loop below keeps the window).
+  const actual = paidOccurrences(own, today);
   const planned = until > today ? forecastOccurrences(own, today, until) : [];
   for (const occurrence of [...actual, ...planned]) {
     if (occurrence.date < from || occurrence.date > until) continue;
-    entries.push({ key: occurrence.key, fundId, date: occurrence.date, kind: 'expense', amount_minor: -occurrence.amount_minor,
+    add({ key: occurrence.key, fundId, date: occurrence.date, kind: 'expense', amount_minor: -occurrence.amount_minor,
       label: occurrence.description, expenseId: occurrence.expenseId, forecast: occurrence.date > today, recurring: occurrence.recurrence !== null });
   }
+}
+
+export function fundEntries(sources: Sources, fundId: string, from: string, until: string, today: string): FundEntry[] {
+  const fund = sources.funds.find((item) => item.id === fundId);
+  if (!fund) return [];
+  const entries: FundEntry[] = [];
+  eachFundEntry(sources, fund, from, until, today, (entry) => { entries.push(entry); });
   return entries.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.key.localeCompare(b.key));
 }
 const order: Record<FundEntryKind, number> = { initial: 0, recharge: 1, income: 2, 'transfer-in': 3, 'transfer-out': 4, expense: 5 };
 
 const sum = (entries: readonly FundEntry[]) => entries.reduce((total, entry) => total + entry.amount_minor, 0);
+// Same total as sum(fundEntries(…)) (integer cents, any order), without listing and sorting the whole history.
+function fundTotal(sources: Sources, fund: Fund, from: string, until: string, today: string): number {
+  let total = 0;
+  eachFundEntry(sources, fund, from, until, today, (entry) => { total += entry.amount_minor; });
+  return total;
+}
 
 // Balance actually available at the end of `date` (≤ today: only received credits, paid expenses and recorded movements).
 export function balanceAt(sources: Sources, fundId: string, date: string, today: string): number {
+  const fund = sources.funds.find((item) => item.id === fundId);
+  if (!fund) return 0;
   const until = date < today ? date : today;
-  return sum(fundEntries(sources, fundId, expensePolicy.minDate, until, today));
+  return fundTotal(sources, fund, expensePolicy.minDate, until, today);
 }
 
 export type MonthKind = 'past' | 'current' | 'future';
@@ -401,7 +441,7 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
   const kind = monthKind(month, today);
   const before = previousDay(from);
   // Opening balance: actual up to the day before the month; a future month also adds everything forecast before it.
-  const opening = sum(fundEntries(sources, fundId, expensePolicy.minDate, before, today));
+  const opening = fundTotal(sources, fund, expensePolicy.minDate, before, today);
   const entries = fundEntries(sources, fundId, from, to, today);
   const pick = (k: FundEntryKind, forecast: boolean) => sum(entries.filter((e) => e.kind === k && e.forecast === forecast));
   const spent = 0 - pick('expense', false);
@@ -417,7 +457,7 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
     forecastRecharges: pick('recharge', true), forecastSpent,
     subscriptions, singles: measured - subscriptions,
     closing: opening + sum(entries),
-    balance: balanceAt(sources, fundId, today, today),
+    balance: fundTotal(sources, fund, expensePolicy.minDate, today, today),
     budget, remaining: budget === null ? null : budget - measured, state: budgetState(measured, budget),
   };
 }
@@ -445,10 +485,9 @@ export function monthOverview(sources: Sources, month: Month, today: string): Mo
   const budgeted = active.filter((item) => item.budget !== null);
   const budget = budgeted.length ? budgeted.reduce((total, item) => total + item.budget!, 0) : null;
   const budgetSpent = budgeted.reduce((total, item) => total + (kind === 'future' ? item.forecastSpent : item.spent), 0);
-  const owner = fundOfExpense(sources);
-  const orphan = sources.expenses.filter((expense) => !owner.has(expense.id));
+  const orphan = owners(sources).orphans;
   const { from, to } = monthBounds(month);
-  const orphanPaid = expandOccurrences(orphan, to < today ? to : today).filter((o) => o.date >= from && o.date <= to);
+  const orphanPaid = paidOccurrences(orphan, today).filter((o) => o.date >= from && o.date <= to);
   const orphanPlanned = to > today ? forecastOccurrences(orphan, today, to).filter((o) => o.date >= from) : [];
   const total = (items: readonly Occurrence[]) => items.reduce((value, item) => value + item.amount_minor, 0);
   return {
