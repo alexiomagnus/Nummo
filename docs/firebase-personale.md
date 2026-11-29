@@ -159,6 +159,10 @@ proprietario o Rules. `npm run emulators:personal -- --project ID_PROGETTO` e
 Non avviare Auth Emulator in hybrid; non esporre porte in rete. Se Firestore cade
 dopo l'avvio, l'avviso UI dopo 10 s resta informativo, senza reinviare le spese.
 
+### Porte occupate nei test
+
+Lascia attivi gli emulatori dell'utente. Per una prova isolata crea una config temporanea nella radice, passa `--config` e un progetto demo esplicito. Imposta `AUTH_PORT` e `FIRESTORE_PORT` per suite e seed, `EXPO_PUBLIC_AUTH_EMULATOR` e `EXPO_PUBLIC_FIRESTORE_EMULATOR` per la demo web. Elimina a fine prova soltanto la config temporanea che hai creato.
+
 ### Offline e dispositivi
 
 Per un dispositivo fidato puoi aggiungere:

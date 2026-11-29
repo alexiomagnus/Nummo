@@ -155,3 +155,13 @@ nessun ricaricamento, nessun logo centrale disegnato dalla pagina. Emulazione, n
 4. Classificare il video: due splash consecutive prima della pagina = splash di sistema + WebAPK (piattaforma); titolo che salta =
    regressione di questa correzione; pagina visibile e poi di nuovo splash completa con nuova navigazione = da analizzare (non
    riprodotto in emulazione).
+
+## Tastiera e ridisegni dello sfondo
+
+Nel checkout della 0.3.23 gli schermi compatti seguono il viewport via CSS. Il canvas conserva le posizioni durante il resize e rinvia il ridimensionamento del bitmap a viewport stabile. La shell sospende il proprio canvas dietro schermi opachi senza posizioni intermedie, dopo l'ingresso. I canvas si fermano a pagina nascosta e durante il cambio tema. Il cursore degli interruttori si muove via CSS, con percorso per movimento ridotto.
+
+Dati dal registro del 28 novembre 2026. In Chromium a 390×844 sono stati provati Importo, Nuova lista e Uscite → Modifica spesa → Categoria. In Modifica spesa con tastiera simulata in sei passi la radice ha seguito il viewport e i campi sono rimasti in vista. Rilevati sei task da 51–54 ms.
+
+Per l'audit dello sfondo in modalità Standard, Chromium headless a 390×844 con CPU 4×, tre prove prima e tre dopo. Con Nuova lista aperta i ridisegni in un secondo sono passati da 104–116 su due canvas a 61 su uno, il p95 degli intervalli tra callback da 33,3–33,4 a 16,7–16,8 ms. La mediana di `TaskDuration` CDP in tre finestre da due secondi è scesa da 1.990 a 1.506 ms. Heap JS dopo GC circa 10,6 MiB. L'avvio fino al modulo è variato da 2,5–4,3 s a 2,5–4,0 s, con ampia sovrapposizione. Sono riusciti `npm run check` e `assembleDebug` offline.
+
+Le misure sono di emulazione. Le prove fisiche ancora aperte sono in [HANDOFF](../HANDOFF.md).

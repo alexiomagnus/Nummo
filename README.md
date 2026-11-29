@@ -118,7 +118,7 @@ Due strade:
   Nessuna lettura sul dispositivo (OCR rimosso il 21 novembre 2026). Quando salvi la spesa, i dati letti (esercente, data, totale,
   prodotti e sconto, mai la foto) restano nella **Lista scontrini**, collegati alla spesa: si consultano lì, si eliminano da soli
   o insieme alla spesa, e fanno parte del backup JSON (versione 12).
-- **Nuova spesa** con importo, data, descrizione, categoria ed **Esercente** facoltativo (suggerimenti dagli esercenti già usati, più frequenti e recenti per primi; «amazon» e «AMAZON» sono lo stesso esercente; pagina **Esercenti** dal menu account per rinominarli, unirli o eliminarli, togliendoli dalle spese); **Spese** con ricerca, filtri, modifica ed eliminazione.
+- **Nuova spesa** con importo, data, descrizione, categoria ed **Esercente** facoltativo (suggerimenti dagli esercenti già usati, più frequenti e recenti per primi; «amazon» e «AMAZON» sono lo stesso esercente; pagina **Esercenti** dal menu account per rinominarli, unirli o eliminarli, togliendoli dalle spese); **Uscite**, con le viste **Spese** e **Abbonamenti**, ricerca, filtri, modifica ed eliminazione.
 - **Link per compilare Nuova spesa** (vedi [sotto](#link-per-compilare-nuova-spesa)): un indirizzo come `…/#nuova?importo=12,50&descrizione=Bar`
   apre Nuova spesa con i campi già compilati, per un'automazione del telefono dopo un pagamento; si salva sempre e solo con «Salva».
 - **Abbonamenti** settimanali, mensili e annuali, con prove gratuite, variazioni di prezzo, pausa/annullamento e cambi di frequenza futuri che conservano i pagamenti maturati.
@@ -395,14 +395,11 @@ versione precedente: Android e l'app la rifiutano.
 | Popup di login bloccato | Consenti i popup per il sito e riprova dal tocco/clic |
 | «Configurazione mancante» o `build:cloud` si ferma | Mancano le quattro `EXPO_PUBLIC_FIREBASE_*`, o hai valori in conflitto tra file e shell, o un file `.env*` contiene `EXPO_PUBLIC_NUMMO_BACKEND`/`*_EMULATOR` |
 | Le modifiche a `.env.local` non hanno effetto | Riavvia Expo, se serve con `npx expo start --web --clear` (le variabili sono incorporate nel bundle); per la produzione ricostruisci |
-| Porta degli emulatori occupata (9099, 8180, 4000) | Usa porte dedicate senza arrestare servizi preesistenti; vedi [AGENTS.md](AGENTS.md) (config temporanea e `FIRESTORE_PORT`/`AUTH_PORT`) |
+| Porta degli emulatori occupata (9099, 8180, 4000) | Usa porte dedicate senza arrestare servizi preesistenti; vedi [Firebase personale](docs/firebase-personale.md#porte-occupate-nei-test) |
 | `build:cloud`: «EXPO_PUBLIC_GOOGLE_CLIENT_ID non è ammessa» | Il backup su Google Drive è stato rimosso: togli la variabile da `.env.production.local` o dalla shell |
 | «Dati non disponibili su questo dispositivo» | IndexedDB è bloccato (navigazione privata, dati dei siti disattivati): cambia impostazione o browser |
 | La CLI Firebase non trova il progetto | Il repository non ha un progetto predefinito: aggiungi sempre `--project ID_PROGETTO` |
 
 ## Documentazione
 
-- [Guida Firebase personale (dettagli)](docs/firebase-personale.md)
-- [Migrazione e analisi BYOF](docs/migrazione-byof.md)
-- [Architettura](docs/architecture.md) · [Istruzioni agenti](AGENTS.md) · [Stato operativo](HANDOFF.md)
-- [Storico](docs/progress.md) · [Specifica originale](recap.md)
+Vedi l’[indice delle guide, delle istruzioni condivise e degli archivi](docs/README.md).

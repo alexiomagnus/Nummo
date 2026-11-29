@@ -1,7 +1,6 @@
 # Notifiche di sistema (Web Push)
 
-Stato al 15 novembre 2026: **fase 1** (sistema push, verificato in locale e pubblicato) e **fase 2** (rimozione degli
-avvisi in-app, su richiesta dell'utente) eseguite. Nummo avvisa solo con le notifiche di sistema.
+Nummo usa solo notifiche di sistema. Il browser usa Web Push e richiede il permesso da un gesto nella pagina Notifiche. L’app Android pianifica notifiche locali con il ponte nativo. Per pubblicazione e prove correnti consultare [HANDOFF](../HANDOFF.md).
 
 ## Come funziona
 
@@ -28,19 +27,18 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
     vero (totale, numero, categoria principale, abbonamenti esclusi) è calcolato **all'apertura**, sui dati attuali.
   - Backup (solo Standard): «I dati di Nummo sono cambiati dall'ultimo backup.» È vero per costruzione:
     in Standard i dati cambiano solo con l'app aperta, e ogni cambio o backup scaricato ricalcola l'orario.
-- **Regole mantenute**: riepilogo alle 9:00 (Europe/Rome) del giorno dopo la fine del periodo di calendario
+- **Regole mantenute**: riepilogo all’ora scelta del giorno dopo la fine del periodo di calendario
   (settimana lunedì–domenica, blocchi di 14 giorni dal 1° gennaio 2024, mese), solo se il periodo contiene già almeno
   una spesa singola (abbonamenti esclusi), mai per periodi conclusi prima dell'attivazione. Promemoria backup
   quando è passato l'intervallo dall'ultimo backup (o dall'attivazione) e i dati sono cambiati, ripetuto a
-  ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull'orologio del fuso orario del dispositivo, predefinito 9:00; 24 o 12 ore a scelta in Impostazioni: Mattina/Pranzo/Sera/Altra); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. «Ricordamelo tra 3 giorni» c'è sia sulla
+  ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull’orologio del fuso configurato, predefinito 9:00; fuso e formato 24/12 ore in Impostazioni, orario in Notifiche. Il fuso automatico usa quello del dispositivo con ripiego Europe/Rome e le date civili dei periodi restano di Roma); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. «Ricordamelo tra 3 giorni» c'è sia sulla
   notifica (dove il sistema mostra le azioni: Chrome desktop/Android) sia nella pagina Notifiche. Il backup conta al
   download del backup completo, senza conferma (dal 15 novembre).
   - Rinnovo (entrambe le modalità, dal 15 novembre): «Rinnovo in arrivo — Un abbonamento si rinnova il 18 novembre. Tocca per
-    vedere i rinnovi.» Il tocco apre Spese → Abbonamenti. Orario: l'ora scelta del giorno prima del primo rinnovo di un abbonamento
+    vedere i rinnovi.» Il tocco apre Uscite → Abbonamenti. Orario: l'ora scelta del giorno prima del primo rinnovo di un abbonamento
     attivo (`renewalJob`, finestra di 45 giorni); un rinnovo il cui promemoria è già passato si salta. Il servizio tiene un solo
     promemoria `renewal` alla volta (chiave `renewal:AAAA-MM-GG`, mai consegnato due volte): il successivo viene programmato
-    quando l'app invia di nuovo gli orari. **Il Worker va ripubblicato** prima dell'Hosting: la versione precedente rifiuta il
-    nuovo tipo e quindi l'intero elenco degli orari.
+    quando l'app invia di nuovo gli orari. Quando si aggiunge un tipo di promemoria, il Worker deve accettarlo prima del rilascio del client, perché una versione precedente può rifiutare l’intero elenco.
 - **Nessun duplicato**: un solo promemoria in attesa per tipo e sottoscrizione; un riepilogo già consegnato per quel
   periodo non viene rinviato; un backup già consegnato non viene anticipato da un nuovo invio degli orari; tag per tipo
   nel sistema (`nummo-backup`, `nummo-summary`) e header `Topic` presso il servizio push. Non esistono avvisi in-app.
@@ -66,6 +64,8 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   tolto lo stesso giorno, su richiesta: per una TWA servirebbe il file vero (pacchetto e impronta SHA-256 del certificato
   di firma) in `public/.well-known/`, che l'export di Expo copia e la CLI di Firebase carica (`**/.*` esclude solo i nomi
   che iniziano col punto); esistendo in `dist/`, il rewrite della SPA non lo intercetta.
+
+I pulsanti di prova restano nascosti dietro `pushTests` e servono al debug. Una notifica mostrata localmente verifica la resa. Per verificare la consegna ad app chiusa usare una prova push ritardata.
 
 ### File
 

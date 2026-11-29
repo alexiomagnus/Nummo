@@ -1,0 +1,24 @@
+# Interfaccia, navigazione e input
+
+## Shell e pagine
+
+- Pillola mobile con slot uguali e un indicatore animato che segue il trascinamento, cambiando destinazione al rilascio. Riservare spazio al FAB e misurare le etichette IT/EN anche in grassetto. Desktop con rail o drawer e pannello a tutta larghezza, senza colonna centrata. La rail scorre nelle finestre basse.
+- Le pagine del menu account nell'ordine sono Impostazioni, Notifiche, Categorie, Templates, Lista scontrini, Archiviazione e backup, Esercenti e Info. «Fatto» torna alla pagina di partenza e rimuove il percorso nel menu. Impostazioni è disponibile anche prima dell'accesso.
+- Il cambio pagina riparte dall'alto. Usare `useScrollToTopOn` per cambi di contenuto nella stessa pagina. Il dettaglio di spesa, abbonamento o fondo è uno schermo separato e conserva posizione e filtri della lista sottostante. Le sezioni visitate conservano stato via `Activity`.
+- Nuova spesa apre senza focus automatico. Le azioni restano nel flusso e «Salva spesa» è a pillola e a tutta larghezza. Verificare che a 390×844 stia sopra la navigazione anche con fondo e scansione. Il contatore Descrizione non cambia normalmente l'altezza del modulo. La disposizione dei campi si adatta allo spazio effettivo.
+
+## Overlay, Indietro e tastiera
+
+- Usare `Overlay`, `ScreenLayer`, `AppDialog`, `ChoiceScreen` e i controlli condivisi. Gli schermi si muovono dal basso, coprono la shell su compact e il pannello da medium. Bloccare interazioni sottostanti, gestire focus iniziale e ritorno con `preventScroll`. Su touch il campo scrivibile aspetta il tocco, anche in Nuova lista e Nuovo fondo.
+- Indietro ed Escape agiscono sulla cima della stessa pila. Registrare ogni livello chiudibile con `useBackLayer` e una chiave se cambia identità. Una sola guardia in history. Dopo Indietro riusarla con `history.forward()` finché restano livelli. Evitare nuovi `pushState` dopo un pop, perché Chrome può saltare le voci aggiunte senza gesto. La guida pubblica ha una voce propria.
+- Su smartphone i pannelli di scelta si aprono aderenti alle righe. `whole` apre interi Categoria di Nuova/Modifica spesa, filtro Categoria di Uscite, Categoria predefinita delle liste, categorie preferite, Modello, Fuso e Animazione dello sfondo. Fondo e Template usano l'apertura aderente. I pannelli si trascinano dalla maniglia o dal contenuto già in cima. Gli schermi di dettaglio, editor di lista e scansione usano Indietro. Il ricalcolo `fitPeek` aspetta la fine dell'animazione. Un velo separa i pannelli dalla pagina.
+- All'apertura della tastiera, anticipare l'occultamento della pillola dopo un rilascio che prende focus, preservando il suo spazio fino alla conferma del viewport. Il movimento iniziato su un campo e il focus da tastiera fisica non devono spostare il bersaglio. Applicare viewport, riserva e scroll del campo nello stesso fotogramma, compresi i restringimenti successivi. `#root` segue altezza e offset del visual viewport e gli schermi compact ne ereditano il 100% in CSS.
+- I campi-azione hanno un solo bersaglio interattivo, con input e icone interni inerti. Il solo `pointerEvents` non neutralizza le superfici Paper. Usare `role`, `aria-*` e `readonly` dove pertinenti. I menu misurano il testo e rispettano i margini. Per le barre sticky usare `reserveScrollPadding` per il focus da tastiera fisica.
+
+## Aspetto, controlli e feedback
+
+- Pannello desktop, schede, campi e pulsanti outlined sono opachi. Nei gruppi il fondo della tacca coincide con la scheda. Su mobile la barra superiore e la pillola sfocano lo sfondo nella WebView Android e sono opache in browser e PWA. I menu ancorati hanno il proprio trattamento. Le righe tagliate dal pannello restano senza sfumatura.
+- Raggruppamento e raggi condivisi in `GlobalStyle` tramite `data-glass-group` e `data-glass-item`. Segmenti a pulsanti connessi, scelta attiva riconoscibile per forma oltre che per colore. «Elimina» con etichetta usa la pillola rossa piena e `DeleteAction`; riusare le azioni condivise dei dialoghi. Conservare renderer stabili per FAB e icone Paper animate.
+- Lo sfondo predefinito è Particelle, con conservazione delle scelte salvate. Il cambio tema usa `switchTheme`; accenti e barre di sistema seguono la rivelazione. Sospendere i canvas durante la rivelazione, quando nascosti e dietro schermi opachi compatibili. Con movimento ridotto usare il percorso dedicato.
+- In Impostazioni «Visualizzazione» raggruppa scala (quando disponibile, fuori dal desktop) e icona con Reimposta/Applica senza dialogo. «Animazione dello sfondo» è un selettore a riga. In Notifiche «Altra ora» è un gruppo separato con interruttore e campo ora inerte quando spento.
+- Vibrazione solo tramite ponte Android. Riusare l'effetto condiviso evitando impulsi doppi. Per dettagli su installazione e icone vedere [Icone](icone-installazione.md). Arco è il marchio adottato; i bozzetti in `design/logo-concepts` restano studi separati.
