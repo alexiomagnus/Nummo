@@ -256,6 +256,16 @@ test('tastiera virtuale: la barra torna anche se il viewport non recupera l’al
   doc.activeElement = body; doc.dispatchEvent(new Event('focusout')); context.mock.timers.tick(0);
   resize(859);
   assert.deepEqual(states, [true, false, true, false, true, false], 'misure in background ignorate');
+  resize(480);
+  doc.visibilityState = 'hidden';
+  resize(859);
+  doc.visibilityState = 'visible';
+  doc.dispatchEvent(new Event('visibilitychange'));
+  assert.deepEqual(states.slice(-2), [true, false], 'la barra torna anche se il resize è avvenuto in background');
+  resize(480);
+  visual.height = 859;
+  target.dispatchEvent(new Event('pageshow'));
+  assert.deepEqual(states.slice(-2), [true, false]);
   stop();
 });
 

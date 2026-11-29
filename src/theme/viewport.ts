@@ -174,6 +174,8 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   const unsubscribe = subscribeTopInset(resize);
   target.addEventListener('resize', resize);
   visual?.addEventListener('resize', resize);
+  doc.addEventListener('visibilitychange', resize);
+  target.addEventListener('pageshow', resize);
   doc.addEventListener('focusin', focusChange);
   doc.addEventListener('focusout', focusChange);
   doc.addEventListener('pointerup', touchEnd, true);
@@ -184,6 +186,8 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
     clearTimeout(closingTimer);
     target.removeEventListener('resize', resize);
     visual?.removeEventListener('resize', resize);
+    doc.removeEventListener('visibilitychange', resize);
+    target.removeEventListener('pageshow', resize);
     doc.removeEventListener('focusin', focusChange);
     doc.removeEventListener('focusout', focusChange);
     doc.removeEventListener('pointerup', touchEnd, true);
