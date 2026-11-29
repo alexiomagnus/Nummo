@@ -106,24 +106,6 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
     }
   };
 
-  // The month's spending is the page's key figure: highlighted like the «Totale» card of Spese.
-  const highlight = (label: string, value: string, detail?: string) => {
-    const tone = { color: colors.onPrimaryContainer };
-    return (
-      <View style={[styles.highlight, { backgroundColor: colors.primaryContainer }]} role="group"
-        aria-label={`${label}: ${value}${detail ? `, ${detail}` : ''}`}>
-        <View style={[styles.highlightIcon, { backgroundColor: colors.primary }]}>
-          <SvgIcon shape={iconShapes.wallet} size={26} color={colors.onPrimary} />
-        </View>
-        <View style={styles.highlightText}>
-          <Text variant="titleMedium" style={[tone, styles.strong]}>{label}</Text>
-          <Text variant="headlineMedium" style={[tone, styles.number, styles.strong]}>{value}</Text>
-          {detail ? <Text variant="bodySmall" style={tone}>{detail}</Text> : null}
-        </View>
-      </View>
-    );
-  };
-
   return (
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
@@ -136,12 +118,9 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
         </View>
         <IconButton disabled={month >= last} accessibilityLabel={t("Mese successivo")} onPress={() => setMonth(addMonths(month, 1))}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
-        {month !== monthOf(today) && <Button mode="text" compact onPress={() => setMonth(monthOf(today))}>{t("Oggi")}</Button>}
+        {month !== monthOf(today) && <Button mode="text" compact style={styles.today} onPress={() => setMonth(monthOf(today))}>{t("Oggi")}</Button>}
       </View>
 
-      {/* What was spent in the month (every fund and «Senza fondo»). */}
-      {funds.length > 0 && highlight(forecast ? t("Spese previste") : t("Speso nel mese"), formatAmount(forecast ? overview.forecastSpent : overview.spent),
-          !forecast && overview.forecastSpent > 0 ? t("Altri {p0} di rinnovi previsti", { p0: formatAmount(overview.forecastSpent) }) : undefined)}
       {/* Short visible labels keep the actions on one row from tablet width up; accessible names stay complete. */}
       <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet]}>
         <Button compact={tablet} mode="contained" disabled={!canWrite} onPress={() => setEditing('new')}
@@ -293,13 +272,11 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
-  monthBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap' },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  // Out of the flow: the arrows and the month stay centred whether «Oggi» is shown or not.
+  today: { position: 'absolute', right: 0 },
   monthTitle: { alignItems: 'center', minWidth: 160 },
   capitalize: { textTransform: 'capitalize' },
-  highlight: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 96, borderRadius: radius.group,
-    paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  highlightIcon: { width: 48, height: 48, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
-  highlightText: { flex: 1, minWidth: 0, gap: 2 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actionsCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   actionsTablet: { gap: spacing.xs },

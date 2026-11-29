@@ -31,7 +31,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
   return (
     <View role="article" aria-label={t("Cos'è Nummo e come funziona")} style={[styles.wrap, fill && styles.fill]}>
       <BackButton onPress={onBack} />
-      <View style={[styles.content, { backgroundColor: colors.elevation.level1 }]}>
+      <View style={[styles.content, { backgroundColor: colors.elevation.level1, borderColor: colors.outlineVariant }]}>
         <View style={styles.intro}>
           <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Cos'è Nummo")}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, muted]}>
@@ -45,7 +45,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Template per le spese", "Se attivi i Template dal menu, puoi salvare spese già pronte (descrizione, importo, esercente, categoria e fondo) e sceglierle in Nuova spesa per compilare tutto in un attimo.")}
           {item("Link per compilare Nuova spesa", "Un link come …/#nuova?importo=12,50&descrizione=Bar apre Nuova spesa con i campi già compilati: controlli e premi Salva. Puoi usarlo in un’automazione del telefono, per esempio dopo un pagamento con lo smartphone.")}
           {item("Liste della spesa intelligenti", "Prepara la lista, scegli la categoria e il fondo, poi spunta i prodotti mentre fai la spesa. Inserisci il totale e tocca Registra spesa: Nummo crea una spesa e archivia la lista. Puoi includere i prodotti non spuntati o spostarli in una nuova lista.")}
-          {item("Abbonamenti e spese fisse", "Imposta pagamenti ricorrenti (settimanali, mensili o annuali), gestendo anche periodi di prova gratuiti e prezzi promozionali. Puoi mettere in pausa, modificare o annullare un abbonamento in qualsiasi momento. Se ti eri dimenticato di farlo, scegli da quale data vale e i pagamenti successivi non vengono più contati. Dallo «Storico dei pagamenti» puoi anche eliminare un singolo pagamento che non andava contato.")}
+          {item("Abbonamenti e spese fisse", "Imposta pagamenti ricorrenti (settimanali, mensili o annuali), gestendo anche periodi di prova gratuiti e prezzi promozionali. Puoi mettere in pausa, modificare o annullare un abbonamento in qualsiasi momento. Se ti eri dimenticato di farlo, scegli da quale data vale e i pagamenti successivi non vengono più contati. Dallo «Storico dei pagamenti» puoi anche eliminare un singolo pagamento che non andava contato. In Uscite, sotto la ricerca, scorri i mesi con le frecce: in Spese vedi le spese del mese scelto, in Abbonamenti i rinnovi previsti.")}
           {item("Fondi e budget (facoltativi)", "Raggruppa le spese per obiettivo (es. Casa, Vacanze, Università) e imposta tetti di spesa mensili. Nella pagina Fondi vedi quanto hai speso e se sei vicino al limite o l’hai superato, senza mai bloccarti. Da Uscite e Analisi puoi filtrare i pagamenti per fondo.")}
           {item("Blocco con impronta o viso", "Nelle Impostazioni puoi chiedere a Nummo di bloccarsi: quando lo apri, e quando ci torni dopo il tempo che scegli, chiede impronta, viso o il PIN del telefono. Nasconde i tuoi dati sullo schermo a chi prende in mano il dispositivo.")}
           {item("Analisi e grafici", "Controlla dove vanno i tuoi soldi da 1 a 12 mesi con grafici interattivi (a ciambella, a barre o a blocchi) e andamento giornaliero.")}
@@ -72,7 +72,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: spacing.xl },
   fill: { maxWidth: '100%' },
-  content: { gap: spacing.xl, borderRadius: radius.card, padding: spacing.lg },
+  content: { gap: spacing.xl, borderRadius: radius.card, borderWidth: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.xl + spacing.xs },
   intro: { gap: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },
   section: { gap: spacing.sm },

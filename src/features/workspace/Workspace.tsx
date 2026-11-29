@@ -320,6 +320,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // Only the change itself is written (see subscription.ts). Confirmed by the server transaction.
   // Fund filter of the Spese page (both views, the renewals card included): presentation only, the setting can turn it off.
   const [fundChoice, setFundChoice] = useState(allFunds);
+  // Month of the «< mese >» bar of Uscite, shared by Spese and Abbonamenti (3 December, on request).
+  const [listMonth, setListMonth] = useState(() => monthOf(today));
   const phone = useSizeClass() === 'compact';
   const fundFilterShown = fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
@@ -480,12 +482,12 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
         {/* Page-wide fund filter: under the two views, over the whole width of the section. */}
         {fundFilterShown && !phone && <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} />}
-        {listView === 'expenses' && <ExpenseList fundActive={fundFilter !== allFunds}
+        {listView === 'expenses' && <ExpenseList month={listMonth} onMonth={setListMonth} today={today} fundActive={fundFilter !== allFunds}
           fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
           <UpcomingRenewals renewals={renewals} categories={categoryState.categories} soon={soon} days={forecastDays} />
-          <SubscriptionList categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList month={listMonth} onMonth={setListMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>

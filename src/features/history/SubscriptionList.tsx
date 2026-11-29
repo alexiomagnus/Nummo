@@ -14,6 +14,9 @@ import { MenuSelect } from '../../components/MenuSelect';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { recurrenceLabels } from '../../domain/recurrence';
 import { statusLabels, type SubscriptionStatus } from '../../domain/subscription';
+import { MonthBar } from './MonthBar';
+import { monthRange } from '../../domain/monthSpending';
+import type { Month } from '../../domain/funds';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
 
 type Props = {
@@ -31,6 +34,8 @@ type Props = {
   // Category filter, kept by the page because it also narrows the «Prossimo mese» card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
+  // Month of the «< mese >» bar (kept by the page, shared with Spese) and today's date: the card under the search adds up that month's payments.
+  month: Month; onMonth: (month: Month) => void; today: string;
 };
 
 export const allCategories = 'all';
@@ -55,7 +60,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -75,6 +80,11 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       options={[{ value: allCategories, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
         ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))]} />
   );
+  const entries = useMemo(() => allSeries.map((summary) => summary.entry), [allSeries]);
+  const range = useMemo(() => monthRange(entries, today, true), [entries, today]);
+  const monthCard = (
+    <MonthBar month={month} onMonth={onMonth} first={range.first} last={range.last} today={today} />
+  );
   const panel = fundFilter !== undefined;
   const searchField = (
     <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
@@ -93,6 +103,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   if (allSeries.length === 0 && categoryFilter === allCategories) {
     return <View style={styles.root}>
       {filtersBar}
+      {monthCard}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessun abbonamento.")}</Text>
     </View>;
@@ -100,6 +111,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   return (
     <View style={styles.root}>
       {panel ? filtersBar : <>{searchField}<View style={styles.selects}>{sortSelect}{categorySelect}</View></>}
+      {monthCard}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
       <View role="list">

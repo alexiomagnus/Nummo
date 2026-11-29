@@ -181,3 +181,14 @@ test('occorrenze: stati e pagamenti eliminati con cronologie lunghe danno lo ste
   subscriptionSummary(series, '2026-11-22');
   assert.ok(performance.now() - started < 250);
 });
+
+test('mese di Uscite: intervallo della barra', async () => {
+  const { monthRange } = await import('../src/domain/monthSpending.ts');
+  const base = { category_id: null, created_at: '2026-01-01T00:00:00.000Z' };
+  const entries = [
+    { ...base, id: 'a', description: 'Caffè', amount_minor: 150, expense_date: '2026-11-03', recurrence: null },
+    { ...base, id: 'c', description: 'Musica', amount_minor: 999, expense_date: '2026-09-10', recurrence: 'monthly' as const },
+  ];
+  assert.deepEqual(monthRange(entries, '2026-11-15', false), { first: '2026-09', last: '2026-11' });
+  assert.deepEqual(monthRange(entries, '2026-11-15', true), { first: '2026-09', last: '2027-11' });
+});

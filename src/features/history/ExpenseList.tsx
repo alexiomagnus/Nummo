@@ -17,6 +17,9 @@ import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
+import { MonthBar } from './MonthBar';
+import { monthRange } from '../../domain/monthSpending';
+import { monthOf, type Month } from '../../domain/funds';
 
 type Props = {
   occurrences: readonly Occurrence[];
@@ -36,6 +39,8 @@ type Props = {
   fundActive?: boolean;
   // Shown instead of «Nessuna spesa.» when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
+  // Month shown by the «< mese >» bar (kept by the page, shared with Abbonamenti) and today's date: without a search the list is that month's.
+  month: Month; onMonth: (month: Month) => void; today: string;
 };
 
 const shortDateFormat = (locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -51,7 +56,7 @@ const pageSize = 50;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundActive }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundActive, month, onMonth, today }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -82,8 +87,15 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const results = useMemo(() => {
     const scoped = filter === ALL ? occurrences
       : occurrences.filter((item) => item.category_id === filter);
-    return searchAndSort(scoped, query, sort, periodText);
-  }, [occurrences, filter, query, sort, periodText]);
+    // A search looks through every month; otherwise the list is the month chosen in the bar (3 December, on request).
+    const inMonth = query.trim() === '' ? scoped.filter((item) => monthOf(item.date) === month) : scoped;
+    return searchAndSort(inMonth, query, sort, periodText);
+  }, [occurrences, filter, query, sort, periodText, month]);
+  const searching = query.trim() !== '';
+  const monthEntries = useMemo(() => occurrences.filter((item) => filter === ALL || item.category_id === filter).map((item) => ({
+    id: item.key, amount_minor: item.amount_minor, description: item.description, category_id: item.category_id, expense_date: item.date,
+    recurrence: null, created_at: '' })), [occurrences, filter]);
+  const range = useMemo(() => monthRange(monthEntries, today, false), [monthEntries, today]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
   const resultsTotal = useMemo(() => results.reduce((sum, item) => sum + item.amount_minor, 0), [results]);
   const byDate = sort === 'date-desc' || sort === 'date-asc';
@@ -136,11 +148,13 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   );
 
   const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
-  const narrowed = query.trim() !== '' || filter !== ALL || Boolean(fundActive);
+  const narrowed = searching;
 
   return (
     <View style={styles.root}>
       {filters}
+      <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
+        last={range.last < month ? month : range.last} today={today} />
       {/* Total of every result (all months, not only the loaded page): only while a search or a filter is on, as a quiet line (28 November,
           on request: with the plain list it repeated the monthly totals and led the page with a big figure). */}
       {results.length > 0 && narrowed && (
@@ -152,13 +166,16 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       <View role="list">
         {results.slice(0, visibleCount).map((item, index) => {
           return <ExpenseRow key={item.key} item={item} index={index}
-            heading={byDate && (index === 0 || results[index - 1]!.date.slice(0, 7) !== item.date.slice(0, 7))}
+            heading={byDate && searching && (index === 0 || results[index - 1]!.date.slice(0, 7) !== item.date.slice(0, 7))}
             summary={summaries.get(item.date.slice(0, 7))!} category={categoryById.get(item.category_id ?? '')}
             products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false}
             shortDates={shortDates} months={months} amounts={amounts} onOpen={onOpen} />;
         })}
         {occurrences.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessuna spesa.")}</Text>}
-        {occurrences.length > 0 && results.length === 0 && (
+        {occurrences.length > 0 && results.length === 0 && !searching && filter === ALL && (
+          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessuna spesa in questo mese.")}</Text>
+        )}
+        {occurrences.length > 0 && results.length === 0 && (searching || filter !== ALL) && (
           <View style={styles.empty}>
             <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>
             <View style={styles.start}><Button mode="outlined" onPress={() => { setQuery(''); setCategoryFilter(ALL); setVisibleCount(pageSize); }}>{t("Azzera filtri")}</Button></View>
