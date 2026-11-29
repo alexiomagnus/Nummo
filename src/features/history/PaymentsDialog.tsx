@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog } from '../../components/AppDialog';
+import { ListScrollView } from '../../components/ListScrollView';
 import { DeleteAction } from '../../components/DeleteAction';
 import { listRowStyles } from '../../components/ListRow';
 import type { Occurrence } from '../../domain/history';
@@ -24,7 +25,7 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
       {!canRemove && payments.length > 0 && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
         {t("Per eliminare un pagamento serve la connessione con la sincronizzazione completata.")}</Text>}
     </AppDialog.Content>
-    <AppDialog.ScrollArea style={styles.area}><ScrollView>
+    <AppDialog.ScrollArea style={styles.area}><ListScrollView>
       {payments.length === 0 && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Nessun pagamento.")}</Text>}
       <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Storico dei pagamenti")}>
         {payments.map((payment) => {
@@ -42,7 +43,7 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
           );
         })}
       </View></View>
-    </ScrollView></AppDialog.ScrollArea>
+    </ListScrollView></AppDialog.ScrollArea>
     {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog } from '../../components/AppDialog';
+import { ListScrollView } from '../../components/ListScrollView';
 import { ListRow } from '../../components/ListRow';
 import type { Category } from '../../domain/category';
 import type { Fund } from '../../domain/funds';
@@ -41,7 +42,7 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
         <Text variant="titleSmall" style={{ color: colors.onPrimaryContainer }}>{count}</Text>
       </View>
     </AppDialog.Content>
-    <AppDialog.ScrollArea style={styles.area}><ScrollView contentContainerStyle={items.length > 0 && styles.transactions}>
+    <AppDialog.ScrollArea style={styles.area}><ListScrollView contentContainerStyle={items.length > 0 && styles.transactions}>
       {!items.length && <Text>{t('Nessuna spesa')}</Text>}
       {[...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)).map((item) => {
         const category = categories.find(category => category.id === item.category_id);
@@ -68,7 +69,7 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
           subtitle={formatDate(item.date)} subtitleExtra={extra} subtitleBelow={compact ? fundMark : undefined}
           meta={compact ? amount : undefined} trailing={compact ? undefined : amount} />;
       })}
-    </ScrollView></AppDialog.ScrollArea>
+    </ListScrollView></AppDialog.ScrollArea>
     {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }

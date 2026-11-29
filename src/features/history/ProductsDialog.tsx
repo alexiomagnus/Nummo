@@ -1,6 +1,7 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog } from '../../components/AppDialog';
+import { ListScrollView } from '../../components/ListScrollView';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
@@ -18,7 +19,7 @@ export function ProductsDialog({ description, products, onClose }: {
     <AppDialog.Content>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} · ${count}`}</Text>
     </AppDialog.Content>
-    <AppDialog.ScrollArea style={styles.area}><ScrollView>
+    <AppDialog.ScrollArea style={styles.area}><ListScrollView>
       <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti acquistati")}>
         {products.map((name, index) => (
           <View key={index} role="listitem" style={styles.item}>
@@ -29,7 +30,7 @@ export function ProductsDialog({ description, products, onClose }: {
           </View>
         ))}
       </View></View>
-    </ScrollView></AppDialog.ScrollArea>
+    </ListScrollView></AppDialog.ScrollArea>
     {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }

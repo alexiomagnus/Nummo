@@ -60,8 +60,8 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   // Half of a phone narrower than 380 px cannot hold «Scansiona scontrino» (measured: truncated at 360 px).
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
-  // Saved templates, given only when they are turned on (Templates page); the button needs at least one.
-  const templateShown = templates !== undefined && templates.length > 0;
+  // Templates are supplied when the feature is enabled, including an empty list.
+  const templateShown = templates !== undefined;
   const [draft, setDraft] = useState<ExpenseDraft>(() => newDraft());
   const [errors, setErrors] = useState<FieldErrors>({});
   // Remounts the fields after a saved expense, so the «Altra data» field closes with the cleared draft.
@@ -208,8 +208,6 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
       </View></RowBody></ListGroup>}
       {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so «Salva spesa» fits above the navigation. */}
       <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight>
-      {/* Templates turned on but none saved yet: the button cannot appear, so say why. */}
-      {templates && templates.length === 0 && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Il pulsante Template compare quando crei un template nella pagina Templates.")}</Text>}
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}

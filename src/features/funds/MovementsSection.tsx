@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { ActionRow, ListGroup } from '../../components/ActionList';
 import { AppDialog } from '../../components/AppDialog';
+import { ListScrollView } from '../../components/ListScrollView';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { SyncedFund, SyncedMovement } from '../../domain/firestore';
@@ -38,9 +39,9 @@ function AllMovements({ movements, funds, canWrite, onRemove, onClose }: {
   const sorted = useMemo(() => [...movements].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)), [movements]);
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Tutte le operazioni")}</AppDialog.Title>
-    <AppDialog.ScrollArea style={{ minHeight: 0 }}><ScrollView>
+    <AppDialog.ScrollArea style={{ minHeight: 0 }}><ListScrollView>
       <MovementRows movements={sorted} funds={funds} canWrite={canWrite} onRemove={onRemove} />
-    </ScrollView></AppDialog.ScrollArea>
+    </ListScrollView></AppDialog.ScrollArea>
   </AppDialog></Portal>;
 }
 
