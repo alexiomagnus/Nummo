@@ -92,7 +92,7 @@ export function upcomingRenewals(entries: readonly ExpenseEntry[], today: string
 
 export type SubscriptionSummary = Readonly<{
   entry: ExpenseEntry; status: SubscriptionStatus; inTrial: boolean;
-  // Price of the next paid renewal; for paused/cancelled series, the price of the next calendar slot.
+  // Price of the next paid renewal; for cancelled series, the price of the next calendar slot.
   amount_minor: number;
   // Frequency in force for the next calendar slot (the last one after a frequency change); null for one-off expenses.
   frequency: Recurrence | null;
@@ -113,8 +113,8 @@ export function subscriptionSummary(entry: ExpenseEntry, today: string): Subscri
   };
 }
 
-const statusOrder: Record<SubscriptionStatus, number> = { active: 0, paused: 1, cancelled: 2 };
-// Active first (soonest renewal first), then paused, then cancelled; alphabetical within a group.
+const statusOrder: Record<SubscriptionStatus, number> = { active: 0, cancelled: 1 };
+// Active first (soonest renewal first), then cancelled; alphabetical within a group.
 export function subscriptionSummaries(entries: readonly ExpenseEntry[], today: string): SubscriptionSummary[] {
   return entries.filter((entry) => entry.recurrence !== null).map((entry) => subscriptionSummary(entry, today))
     .sort((a, b) => statusOrder[a.status] - statusOrder[b.status] || (a.next?.date ?? '').localeCompare(b.next?.date ?? '')
@@ -130,7 +130,7 @@ export function paymentsRemoved(entry: ExpenseEntry, next: readonly StatusChange
 
 // Order of the subscriptions list (the «Ordina» field of the phones' filters panel, 28 November, on request): by next renewal (the
 // default, the order `subscriptionSummaries` already gives), by the price of the next renewal, or by name. Active series always
-// come before paused and cancelled ones (their «next renewal» is only a calendar slot); the sort is stable.
+// come before cancelled ones (their «next renewal» is only a calendar slot); the sort is stable.
 export const subscriptionSortOptions = ['renewal', 'amount-desc', 'amount-asc', 'name'] as const;
 export type SubscriptionSort = (typeof subscriptionSortOptions)[number];
 export const subscriptionSortLabels: Record<SubscriptionSort, string> = {

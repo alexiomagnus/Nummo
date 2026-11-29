@@ -12,7 +12,7 @@ export function MonthTotalCard({ total, count }: { total: number; count: number 
   if (count === 0) return null;
   const tone = { color: colors.onPrimaryContainer };
   return (
-    <View role="group" aria-label={`${t("Speso nel mese")}: ${formatAmount(total)}. ${t("Abbonamenti esclusi: sono in Analisi")}`} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
+    <View role="group" aria-label={`${t("Speso nel mese")}: ${formatAmount(total)}. ${t("Abbonamenti esclusi")}`} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
       <View style={[styles.tile, { backgroundColor: colors.primary }]}>
         <SvgIcon shape={iconShapes.wallet} size={26} color={colors.onPrimary} />
       </View>
@@ -20,7 +20,7 @@ export function MonthTotalCard({ total, count }: { total: number; count: number 
         <Text variant="titleMedium" style={[tone, styles.strong]}>{t("Speso nel mese")}</Text>
         <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
         {/* Analisi adds the subscriptions too, so its total is usually higher (4 December, on request). */}
-        <Text variant="bodySmall" style={tone}>{t("Abbonamenti esclusi: sono in Analisi")}</Text>
+        <Text variant="bodySmall" style={tone}>{t("Abbonamenti esclusi")}</Text>
       </View>
     </View>
   );

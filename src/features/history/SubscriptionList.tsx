@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
-import { ListGroup } from '../../components/ActionList';
+import { ListGroup, QuietToggle } from '../../components/ActionList';
 import { FiltersButton, ResetFiltersButton, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { leadingIcon } from '../../components/FieldIcon';
@@ -41,6 +41,8 @@ type Props = {
   monthCard?: ReactNode;
   // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
   onResetFund?: () => void;
+  // Settings → Funzionalità: false hides the «Annullati» section (the data stays).
+  showCancelled?: boolean;
 };
 
 export const allCategories = 'all';
@@ -55,17 +57,16 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   const { colors } = useTheme();
   // Three distinct tones, always with the text label (colour is never the only cue).
   const tone = status === 'active' ? { backgroundColor: colors.secondaryContainer, color: colors.onSecondaryContainer }
-    : status === 'paused' ? { backgroundColor: colors.tertiaryContainer, color: colors.onTertiaryContainer }
-      : { backgroundColor: colors.surfaceVariant, color: colors.onSurfaceVariant };
+    : { backgroundColor: colors.surfaceVariant, color: colors.onSurfaceVariant };
   return (
     <View style={[styles.badge, { backgroundColor: tone.backgroundColor }]}>
-      <SvgIcon shape={status === 'active' ? iconShapes.check : status === 'paused' ? iconShapes.pause : iconShapes.close} size={14} color={tone.color} />
+      <SvgIcon shape={status === 'active' ? iconShapes.check : iconShapes.close} size={14} color={tone.color} />
       <Text variant="labelMedium" style={{ color: tone.color }}>{inTrial ? t('In prova gratuita') : t(statusLabels[status])}</Text>
     </View>
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -74,7 +75,12 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const [query, setQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<SubscriptionSort>('renewal');
-  const subscriptions = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
+  const [showCancelled, setShowCancelled] = useState(false);
+  const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
+  // Cancelled series wait in their own collapsed section (30 November, on request), so a new subscription with the same name
+  // does not appear twice among the active ones.
+  const subscriptions = useMemo(() => found.filter((item) => item.status === 'active'), [found]);
+  const cancelled = useMemo(() => found.filter((item) => item.status !== 'active'), [found]);
   const sortIcons: Record<SubscriptionSort, string> = { renewal: iconShapes.sortNewest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow, name: iconShapes.sort };
   const sortSelect = (
     <MenuSelect panel iconOnPhones label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={setSort} style={styles.select}
@@ -131,13 +137,23 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       {monthSection}
       {panel ? filtersBar : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View></SearchCard>}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
+      {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.")
+        : found.length > 0 ? t("Nessun abbonamento attivo.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
       <View role="list">
         {subscriptions.map((summary) => (
           <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
             formatDate={formatDate} onOpen={onOpen} />
         ))}
       </View>
+      {cancelledAllowed && cancelled.length > 0 && <View style={styles.cancelled}>
+        <QuietToggle open={showCancelled} title={t("Annullati ({p0})", { p0: cancelled.length })} onPress={() => setShowCancelled(!showCancelled)} />
+        {showCancelled && <Reveal role="list" accessibilityLabel={t("Annullati")}>
+          {cancelled.map((summary) => (
+            <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
+              formatDate={formatDate} onOpen={onOpen} />
+          ))}
+        </Reveal>}
+      </View>}
     </View>
   );
 }
@@ -153,7 +169,7 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
   const since = entry.status_changes?.[entry.status_changes.length - 1]?.date;
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
   const when = status === 'active' ? (next ? t(inTrial ? 'Primo pagamento {p0}' : 'Prossimo rinnovo {p0}', { p0: formatDate(next.date) }) : '')
-    : since ? t(status === 'paused' ? "In pausa dal {p0}" : "Annullato dal {p0}", { p0: formatDate(since) }) : '';
+    : since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
   // « | » with an en space on each side (about twice a normal space): a little more room between the two facts (22 November).
   const subtitle = [frequency, when].filter(Boolean).join('\u2002|\u2002');
   return (
@@ -167,6 +183,7 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  cancelled: { gap: spacing.md },
   grow: { flex: 1, minWidth: 0 },
   // As the toolbar of Spese: the search and the selectors in one row, wrapping when space runs out.
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },

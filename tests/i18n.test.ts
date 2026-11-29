@@ -107,12 +107,12 @@ test('catalogo: parametri corrispondenti, opzioni e testi statici UI coperti', (
 });
 
 test('abbonamenti: stati e azioni tradotti, nomi delle serie mai tradotti', () => {
-  for (const [it, en] of [['Attivo', 'Active'], ['In pausa', 'Paused'], ['Annullato', 'Cancelled'], ['Pagamenti ricorrenti', 'Recurring payments'], ['Abbonamenti', 'Subscriptions'], ['Settimana', 'Week'], ['Anno', 'Year'],
-    ['Metti in pausa', 'Pause'], ['Pausa', 'Pause'], ['Riattiva', 'Resume'], ['Annulla abbonamento', 'Cancel subscription']] as const) {
+  for (const [it, en] of [['Attivo', 'Active'], ['Annullato', 'Cancelled'], ['Pagamenti ricorrenti', 'Recurring payments'], ['Abbonamenti', 'Subscriptions'], ['Settimana', 'Week'], ['Anno', 'Year'],
+    ['Riattiva', 'Resume'], ['Riattivato il', 'Reactivated on'], ['Annulla abbonamento', 'Cancel subscription']] as const) {
     assert.equal(translate('it', it), it);
     assert.equal(translate('en', it), en);
   }
-  assert.equal(translate('en', 'In pausa dal {p0}', { p0: '10 Feb 2026' }), 'Paused since 10 Feb 2026');
+  assert.equal(translate('en', 'Annullato dal {p0}', { p0: '10 Feb 2026' }), 'Cancelled since 10 Feb 2026');
   assert.equal(translate('en', 'Storico dei pagamenti ({p0})', { p0: 30 }), 'Payment history (30)');
 });
 

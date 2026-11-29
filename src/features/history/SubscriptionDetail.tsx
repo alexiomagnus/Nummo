@@ -21,7 +21,7 @@ import { StatusBadge, subscriptionCardId } from './SubscriptionList';
 // Detail screen of one subscription (recurring series) of the Spese page, «Abbonamenti» view (23 November, on request:
 // the same screen as the expenses, in place of the details opened inside the card). Shell and Back in
 // DetailScreen.tsx. The actions of the old details live here: payment history (a dialog, a payment can be removed there),
-// Modifica, cancel and pause/resume (pause and cancellation ask «from when?» first, resuming acts at once).
+// Modifica, cancel and resume (both ask for the day first).
 
 export type SubscriptionDetailValue = {
   summary: SubscriptionSummary; category?: Category;
@@ -35,7 +35,7 @@ type Actions = {
   canChange: boolean;
   today: string;
   onEdit: (expenseId: string) => void;
-  onSetStatus: (expenseId: string, status: SubscriptionStatus, from?: string) => Promise<boolean>;
+  onSetStatus: (expenseId: string, status: SubscriptionStatus, from?: string, restart?: boolean) => Promise<boolean>;
   onRemovePayment: (expenseId: string, index: number) => Promise<boolean>;
 };
 
@@ -57,19 +57,15 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   // Phones: short visible labels so the two status actions never cut theirs; the accessible name stays the full action.
   const compact = useSizeClass() === 'compact';
   const { entry, status, inTrial, amount_minor, frequency: inForce, next, payments, total } = summary;
-  const [busy, setBusy] = useState(false);
-  const [asking, setAsking] = useState<'paused' | 'cancelled' | null>(null);
+  const [asking, setAsking] = useState<'active' | 'cancelled' | null>(null);
   const [history, setHistory] = useState(false);
-  const change = async (to: SubscriptionStatus) => {
-    if (busy) return;
-    if (to !== 'active') { setAsking(to); return; }
-    setBusy(true);
-    try { await onSetStatus(entry.id, to); } finally { setBusy(false); }
+  const change = (to: SubscriptionStatus) => {
+    setAsking(to === 'active' ? 'active' : 'cancelled');
   };
   const since = entry.status_changes?.[entry.status_changes.length - 1]?.date;
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
-  // Under the badge only since when it is paused or cancelled: the next renewal already has its row in the details.
-  const when = status !== 'active' && since ? t(status === 'paused' ? "In pausa dal {p0}" : "Annullato dal {p0}", { p0: formatDate(since) }) : '';
+  // Under the badge only since when it is cancelled: the next renewal already has its row in the details.
+  const when = status !== 'active' && since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
   const icon = (shape: string) => <SvgIcon shape={shape} size={26} color={muted} />;
   const paid = payments.length === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: payments.length });
   // Two columns so that the whole detail fits one phone screen (user's request, 23 November); the payments and their total
@@ -98,25 +94,21 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
       <View style={compact ? styles.actions : detailActions.line}>
       <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: entry.description })} icon={iconShapes.pencil} onPress={() => onEdit(entry.id)}
         style={!compact && detailActions.part} />
-      {/* Status actions side by side, equal halves (one when cancelled: only resuming is left). The pressed one stays visible
-          while the «from when?» sheet is up, as every origin of a screen since the slide (24 November). */}
-      <View style={[styles.statusRow, !compact && [detailActions.part, { flexGrow: status === 'cancelled' ? 1 : 2 }]]}>
-        {status !== 'cancelled' && <Button mode="outlined" textColor={dark ? cancelInk : colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange || busy}
+      {/* One status action: «Annulla abbonamento» while active, «Riattiva» (it asks the day) once cancelled. */}
+      <View style={[styles.statusRow, !compact && detailActions.part]}>
+        {status === 'active' ? <Button mode="outlined" textColor={dark ? cancelInk : colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange}
           accessibilityLabel={t("Annulla abbonamento")} icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}
-          onPress={() => void change('cancelled')}>{compact ? t("Annulla") : t("Annulla abbonamento")}</Button>}
-        {status === 'active' ? <Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange || busy} loading={busy}
-          accessibilityLabel={t("Metti in pausa")} icon={({ size, color }) => <SvgIcon shape={iconShapes.pause} size={size} color={color} />}
-          onPress={() => void change('paused')}>{compact ? t("Pausa") : t("Metti in pausa")}</Button>
-          : <Button mode="contained-tonal" style={styles.half} contentStyle={secondaryActionContent} disabled={!canChange || busy} loading={busy}
+          onPress={() => change('cancelled')}>{compact ? t("Annulla") : t("Annulla abbonamento")}</Button>
+          : <Button mode="contained-tonal" style={styles.half} contentStyle={secondaryActionContent} disabled={!canChange}
             icon={({ size, color }) => <SvgIcon shape={iconShapes.play} size={size} color={color} />}
-            onPress={() => void change('active')}>{t("Riattiva")}</Button>}
+            onPress={() => change('active')}>{t("Riattiva")}</Button>}
       </View>
       </View>
       {!canChange && <Text variant="bodySmall" style={[styles.center, { color: muted }]}>
         {t("Per cambiare stato serve la connessione con la sincronizzazione completata.")}</Text>}
     </View>
     {asking && <StatusDialog summary={summary} status={asking} today={today}
-      onConfirm={(from) => onSetStatus(entry.id, asking, from)} close={() => setAsking(null)} />}
+      onConfirm={(from, restart) => onSetStatus(entry.id, asking, from, restart)} close={() => setAsking(null)} />}
     {history && <PaymentsDialog description={entry.description} payments={payments} total={total}
       canRemove={canChange} onRemove={(payment) => onRemovePayment(entry.id, payment.index)} onClose={() => setHistory(false)} />}
   </>;

@@ -238,6 +238,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
           value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
+          value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
           value={preferences.drawerToggle} onChange={(drawerToggle) => onChange({ drawerToggle })} /></>}

@@ -11,6 +11,7 @@ import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
 import { listPolicy, todayInRome } from '../../src/domain/policy.ts';
 import { dataOf } from '../../src/domain/expense.ts';
+import { applyReactivation } from '../../src/domain/reactivation.ts';
 import { maxStatusChanges } from '../../src/domain/subscription.ts';
 import { maxCalendarChanges } from '../../src/domain/recurrence.ts';
 import { maxSkippedPayments } from '../../src/domain/skippedPayments.ts';
@@ -259,6 +260,30 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.deepEqual((await owner.store.exportSnapshot()).budget, []);
       await deleteDoc(budgetRef);
     });
+    await t.test('riattivazione con nuovo giorno: annullamento, ripresa con calendario nuovo (schema 3) e secondo ciclo', async () => {
+      const { expense_id, ...base } = expense();
+      const series = { ...base, recurrence: 'monthly' as const, expense_date: '2026-01-05', amount_minor: 999, status_changes: [] };
+      await owner.store.createExpense({ expense_id, ...series });
+      let saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      const cancelled = applyReactivation({ ...series, status_changes: [{ date: '2026-03-10', status: 'cancelled' }] }, '2026-05-18', true);
+      assert.ok(cancelled.ok);
+      await owner.store.updateExpense(saved, { ...series, status_changes: [{ date: '2026-03-10', status: 'cancelled' }] });
+      saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      await owner.store.updateExpense(saved, { ...dataOf(saved), status_changes: cancelled.status_changes, calendar_changes: cancelled.calendar_changes, schema_version: 3 });
+      saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      const raw = (await getDocFromServer(ref(expense_id))).data()!;
+      assert.equal(raw.schema_version, 3);
+      assert.equal(raw.calendar_changes, '5:2026-05-18:m');
+      assert.equal(raw.status_changes, '2026-03-10:cancelled;2026-05-17:active');
+      assert.deepEqual(saved.calendar_changes, cancelled.calendar_changes);
+      // A second cancellation and reactivation add a change to the first: the field only grows.
+      const again = applyReactivation({ ...saved, status_changes: [...saved.status_changes!, { date: '2026-07-20', status: 'cancelled' }] }, '2026-10-02', true);
+      assert.ok(again.ok);
+      await owner.store.updateExpense(saved, { ...dataOf(saved), status_changes: again.status_changes, calendar_changes: again.calendar_changes, schema_version: 3 });
+      saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      assert.equal(saved.calendar_changes?.length, 2);
+      await owner.store.removeExpense(saved);
+    });
     await t.test('frequenza: calendario con cambi (schema 3), compatibilità, storico, versione non regredibile e budget Rules', async () => {
       const { expense_id, ...base } = expense();
       const series = { ...base, recurrence: 'monthly' as const, expense_date: '2026-08-15', amount_minor: 999 };
@@ -374,11 +399,11 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.ok(!('status_changes' in raw), 'campo omesso quando vuoto');
       const saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
       assert.deepEqual(saved.status_changes, []);
-      const paused = { ...series, status_changes: [{ date: '2026-03-10', status: 'paused' as const }] };
+      const paused = { ...series, status_changes: [{ date: '2026-03-10', status: 'cancelled' as const }] };
       await owner.store.updateExpense(saved, paused);
       const afterPause = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
       assert.deepEqual(afterPause.status_changes, paused.status_changes);
-      assert.equal((await getDocFromServer(ref(expense_id))).data()!.status_changes, '2026-03-10:paused');
+      assert.equal((await getDocFromServer(ref(expense_id))).data()!.status_changes, '2026-03-10:cancelled');
       assert.equal(afterPause.revision, saved.revision + 1);
       // Back to no status at all (same-day resume): the stored field is removed.
       await owner.store.updateExpense(afterPause, series);

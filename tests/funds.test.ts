@@ -155,7 +155,7 @@ test('movimenti: entrate aumentano il saldo; i trasferimenti spostano denaro sen
 });
 
 test('spese: ogni occorrenza pagata scala dal fondo; modifica di fondo e importo ricalcolano; pause rispettate', () => {
-  const series = expense(1, { recurrence: 'monthly', expense_date: '2026-01-10', amount_minor: 999, status_changes: [{ date: '2026-03-01', status: 'paused' }] });
+  const series = expense(1, { recurrence: 'monthly', expense_date: '2026-01-10', amount_minor: 999, status_changes: [{ date: '2026-03-01', status: 'cancelled' }] });
   const today = '2026-05-31';
   const sources = (expenses: ExpenseRecord[]) => ({ funds: [university, fund(2)], movements: [], expenses });
   // Paid: Jan and Feb only (paused from March).

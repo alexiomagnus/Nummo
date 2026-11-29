@@ -19,7 +19,7 @@ export const chartTypes = ['donut', 'bars', 'blocks'] as const;
 export type ChartType = (typeof chartTypes)[number];
 // `listUnchecked`: what a new list does with the unticked products at registration (include them in the expense by default; each list keeps its own choice).
 // `showArchivedLists` hides the archived lists of the Lists page,
-// `showArchivedFunds` the archived funds of the Funds page,
+// `showArchivedFunds` the archived funds of the Funds page, `showCancelledSubscriptions` the «Annullati» section of Abbonamenti,
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour («auto» = the device's, or an IANA name).
 // `templatesEnabled`: the Template field of «Nuova spesa» (off by default; the saved templates are archive data). Reintroduced
 // on 21 November 2026: a value saved before the 16 November removal applies again.
@@ -32,7 +32,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
-export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; showArchivedFunds: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
+export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; font: FontChoice; language: Language; iconStyle: IconStyle };
 
 export const preferencesKey = 'nummo.preferences.v1';
@@ -42,7 +42,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // `background`: the animation behind the glass, particles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
 // `colorMode`: «Material You» by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as «Palette» with «Grigio»);
 // «Palette» by default from 22 November (before «Monocolore»). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'it', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', showArchivedFunds: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'it', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -70,6 +70,7 @@ export function parsePreferences(raw: string | null): Preferences {
     showArchivedLists: typeof o.showArchivedLists === 'boolean' ? o.showArchivedLists : defaultPreferences.showArchivedLists,
     listUnchecked: oneOf(uncheckedModes, o.listUnchecked, defaultPreferences.listUnchecked),
     showArchivedFunds: typeof o.showArchivedFunds === 'boolean' ? o.showArchivedFunds : defaultPreferences.showArchivedFunds,
+    showCancelledSubscriptions: typeof o.showCancelledSubscriptions === 'boolean' ? o.showCancelledSubscriptions : defaultPreferences.showCancelledSubscriptions,
     templatesEnabled: typeof o.templatesEnabled === 'boolean' ? o.templatesEnabled : defaultPreferences.templatesEnabled,
     drawerToggle: typeof o.drawerToggle === 'boolean' ? o.drawerToggle : defaultPreferences.drawerToggle,
     listsEnabled: typeof o.listsEnabled === 'boolean' ? o.listsEnabled : defaultPreferences.listsEnabled,

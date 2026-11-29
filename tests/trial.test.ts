@@ -35,13 +35,13 @@ test('prova: Spotify, nessuna spesa fino al primo pagamento, poi calendario mens
 });
 
 test('prova: annullare o mettere in pausa prima del primo addebito salta anche l’indice zero', () => {
-  for (const status of ['cancelled', 'paused'] as const) {
+  for (const status of ['cancelled'] as const) {
     const e = trial({ status_changes: [{ date: today, status }] });
     assert.deepEqual(dates(e, '2027-02-09'), []);
     assert.equal(subscriptionSummary(e, today).inTrial, false);
     assert.equal(subscriptionSummary(e, today).next, null);
   }
-  const paused = trial({ status_changes: [{ date: today, status: 'paused' }, { date: '2026-12-20', status: 'active' }] });
+  const paused = trial({ status_changes: [{ date: today, status: 'cancelled' }, { date: '2026-12-20', status: 'active' }] });
   assert.deepEqual(dates(paused, '2027-01-09'), ['2027-01-09']);
   assert.deepEqual(dates(trial({ status_changes: [{ date: first, status: 'cancelled' }] }), '2027-01-09'), [first]);
   const cancelled = setStatus([], 'cancelled', '2026-12-08')!;

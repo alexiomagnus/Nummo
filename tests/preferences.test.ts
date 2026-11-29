@@ -108,6 +108,9 @@ test('fondi archiviati: visibili di base, solo booleani accettati, scelta conser
   // «Filtra per fondo» was removed (the filter is always there): a saved value is ignored.
   assert.equal('showFundFilter' in parsePreferences('{"showFundFilter":false}'), false);
   for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showArchivedFunds":${bad}}`).showArchivedFunds, true);
+  assert.equal(defaultPreferences.showCancelledSubscriptions, true);
+  assert.equal(parsePreferences('{"showCancelledSubscriptions":false}').showCancelledSubscriptions, false);
+  for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showCancelledSubscriptions":${bad}}`).showCancelledSubscriptions, true);
   const saved = { ...defaultPreferences, showArchivedFunds: false };
   assert.deepEqual(parsePreferences(JSON.stringify(saved)), saved);
 });

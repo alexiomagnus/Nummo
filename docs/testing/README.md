@@ -41,7 +41,7 @@ Su un archivio misto i totali cambiano; con il passare dei giorni maturano altre
 | Fondo `TEST Quotidiano` | Ricarica il giorno 31: febbraio usa il 28, aprile il 30. Budget ordinario **400,00 €**, eccezione novembre **300,00 €**, dicembre senza budget. La ricarica del 30 novembre è ancora prevista, non ricevuta. |
 | Fondo archiviato | Non disponibile per nuove spese; storico e saldo **650,00 €** conservati. Ricarica sospesa da marzo 2024. |
 | Movimenti | Entrata manuale **123,45 €**; trasferimento **50,00 €** tra due fondi, escluso da entrate e spese complessive. |
-| Pagamenti ricorrenti | Sei serie: attive, in pausa, annullata, riattivata con otto cambi di stato e settimanale messa in pausa oggi. Il pagamento settimanale dell’8 novembre resta nello storico. |
+| Pagamenti ricorrenti | Sei serie: attive, annullate (alcune dai vecchi stati «in pausa», oggi letti come annullati), riattivata con otto cambi di stato. Il pagamento settimanale dell’8 novembre resta nello storico. |
 | Date e prezzi | Mensile dal 31 gennaio con promozione e otto variazioni (una una tantum); annuale dal 29 febbraio 2024 con scadenza il 28 febbraio negli anni non bisestili. Passato conservato. |
 | Importi limite | **0,01 €** e **99.999,99 €**, massimo per una spesa: nessun arrotondamento/troncamento. La spesa massima è senza fondo e domina intenzionalmente i grafici. |
 | Dashboard | Oltre otto categorie con spese nel mese: gruppo virtuale Altre, dettaglio completo, nomi lunghi e accenti; verificare tre grafici e selezione persistente della ciambella. Una categoria è senza spese. |
@@ -77,7 +77,7 @@ categorie predefinite né con gli altri file); descrizioni naturali. Agosto con 
   palestra, Spotify), `Auto` (senza budget: carburante, tagliando, assicurazione). 75 spese «Senza fondo» (affitto, caffè,
   farmacia, shopping, viaggi…), da assegnare esplicitamente se si vuole provare la funzione.
 - **Abbonamenti all'11 novembre:** Affitto 750 € (7 pagamenti); Internet fibra 27,90 €; Telefono 9,99 € → **11,99 €
-  dal 5° rinnovo** (totale 63,94 €); Netflix 13,99 € **in pausa dal 1° settembre** (4 pagamenti); Palestra 39 €
+  dal 5° rinnovo** (totale 63,94 €); Netflix 13,99 € **annullato dal 1° settembre** (4 pagamenti); Palestra 39 €
   **annullata dal 1° ottobre** (5 pagamenti); Amazon Prime annuale 49,90 €; Assicurazione auto annuale 420 € (giugno);
   Spazio cloud 2,99 € mensile, **cambio di frequenza** (schema 3) ad annuale 29,99 € dal 20 novembre; Spotify
   **in prova gratuita** (schema 2), primo addebito 1° dicembre a 10,99 €, nessun pagamento.
@@ -114,7 +114,7 @@ Valori calcolati con il dominio al **20 novembre 2026**, su archivio contenente 
 | Abbonamento | Caso | Pagamenti eliminati | Storico | Prossimo |
 | --- | --- | --- | --- | --- |
 | `V9 Streaming` 12,99 € mensile | uno solo | 15 ago (n. 7) | 10 · **129,90 €** | 15 dic, 12,99 € |
-| `V9 Palestra` 39,00 € mensile | in pausa dal 10 ott | 1 set (n. 6) | 7 · **273,00 €** | nessuno (in pausa) |
+| `V9 Palestra` 39,00 € mensile | annullata dal 10 ott | 1 set (n. 6) | 7 · **273,00 €** | nessuno (annullata) |
 | `V9 Telefono` 9,99 € → 11,99 € dal n. 4 | due di fila, sul cambio di prezzo | 5 lug e 5 ago (n. 3, 4) | 6 · **65,94 €** (tre a 9,99, tre a 11,99) | 5 dic, 11,99 € |
 | `V9 Spazio cloud` 2,99 € mensile → annuale 29,99 € dal 10 ott | il primo pagamento annuale (schema 3) | 10 ott (n. 8) | 8 · **23,92 €** | 10 ott 2027, 29,99 € |
 | `V9 Lavanderia` 5,00 € settimanale dal 22 nov 2024 | **limite di 60** | dal 22 nov 2024 al 9 gen 2026 (n. 0–59) | 45 · **225,00 €** | 27 nov, 5,00 € |

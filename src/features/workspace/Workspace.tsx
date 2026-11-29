@@ -19,6 +19,7 @@ import { HybridConnectionNotice } from './HybridConnectionNotice';
 import { allFunds, effectiveFundFilter, expandOccurrences, filterByFund, matchesFund, subscriptionSummaries } from '../../domain/history';
 import { monthRenewals } from '../../domain/monthSpending';
 import { dataOf } from '../../domain/expense';
+import { applyReactivation } from '../../domain/reactivation';
 import { setStatus, statusChangeProblem, type SubscriptionStatus } from '../../domain/subscription';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { todayInRome } from '../../domain/policy';
@@ -343,22 +344,26 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
   const renewals = useMemo(() => monthRenewals(renewalEntries, subscriptionMonth, today), [renewalEntries, subscriptionMonth, today]);
   const renewalsTotal = useMemo(() => renewals.reduce((sum, item) => sum + item.occurrence.amount_minor, 0), [renewals]);
-  // `from`: today, or an earlier day chosen in the dialog to correct a pause/cancellation that was forgotten (never before
-  // the last change, never in the future). The payments after it stop being counted; the dialog listed them first.
-  const changeStatus = async (id: string, status: SubscriptionStatus, from: string = todayInRome()) => {
+  // `from`: today, or an earlier day chosen in the dialog to correct a cancellation that was forgotten or to reactivate on a chosen
+  // day (never before the last change, never in the future). After a cancellation the payments after it stop being counted; the dialog listed them first.
+  const changeStatus = async (id: string, status: SubscriptionStatus, from: string = todayInRome(), restart = false) => {
     const record = store.expenses.find((r) => r.id === id);
     if (!record || !store.update || from > todayInRome()) return false;
-    const changes = setStatus(record.status_changes, status, from);
+    // Reactivating also decides the calendar: from the chosen day (a new first payment) or the original one.
+    const resumed = status === 'active' ? applyReactivation(record, from, restart) : null;
+    const changes = resumed ? (resumed.ok ? resumed.status_changes : null) : setStatus(record.status_changes, status, from);
     if (!changes) {
-      notify(statusChangeProblem(record.status_changes, status, from) === 'too-many' ? "Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo."
+      const problem = resumed ? (resumed.ok ? null : resumed.error) : statusChangeProblem(record.status_changes, status, from);
+      notify(problem === 'too-many' || problem === 'calendar' ? "Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo."
         : "Questo abbonamento ha già un cambio di stato dopo questa data.");
       return false;
     }
-    const saved = await store.update(record, { ...dataOf(record), status_changes: changes });
-    if (saved) notify(status === 'paused' ? "Abbonamento messo in pausa." : status === 'cancelled' ? "Abbonamento annullato." : "Abbonamento riattivato.");
+    const calendar = resumed?.ok ? { calendar_changes: resumed.calendar_changes, ...(resumed.schema_version ? { schema_version: resumed.schema_version } : {}) } : {};
+    const saved = await store.update(record, { ...dataOf(record), status_changes: changes, ...calendar });
+    if (saved) notify(status === 'cancelled' ? "Abbonamento annullato." : "Abbonamento riattivato.");
     return saved;
   };
-  // Removes one payment from a subscription's history (e.g. charged because a pause/cancellation was forgotten): only that
+  // Removes one payment from a subscription's history (e.g. charged because a cancellation was forgotten): only that
   // occurrence stops counting, the others keep their dates and prices.
   const removePayment = async (id: string, index: number) => {
     const record = store.expenses.find((r) => r.id === id);
@@ -493,7 +498,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
-          <SubscriptionList onResetFund={() => setFundChoice(allFunds)} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>

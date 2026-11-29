@@ -49,7 +49,7 @@ test('calendario: prezzi per numero di rinnovo e frequenza per occorrenza seguon
 
 test('calendario: pause e annullamenti per data restano validi dopo il cambio', () => {
   const changes: CalendarChange[] = [{ index: 3, start: '2026-12-01', recurrence: 'weekly' }];
-  const series = entry({ calendar_changes: changes, status_changes: [{ date: '2026-12-09', status: 'paused' }, { date: '2026-12-20', status: 'active' }] });
+  const series = entry({ calendar_changes: changes, status_changes: [{ date: '2026-12-09', status: 'cancelled' }, { date: '2026-12-20', status: 'active' }] });
   const dates = forecastOccurrences([series], today, '2026-12-31').map((o) => o.date);
   assert.deepEqual(dates, ['2026-12-01', '2026-12-08', '2026-12-22', '2026-12-29']);
 });

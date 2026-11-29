@@ -7,10 +7,13 @@ import type { CalendarChange, Recurrence } from './recurrence.ts';
 // never alters a payment that is already in the history. Dates are strictly increasing; the status
 // in force before the first change is 'active'. Skipped occurrences keep their number, so price
 // schedules (which refer to occurrence numbers of the original calendar) stay valid after a pause.
-export const subscriptionStatuses = ['active', 'paused', 'cancelled'] as const;
+export const subscriptionStatuses = ['active', 'cancelled'] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 export type StatusChange = Readonly<{ date: string; status: SubscriptionStatus }>;
-export const statusLabels: Record<SubscriptionStatus, string> = { active: 'Attivo', paused: 'In pausa', cancelled: 'Annullato' };
+export const statusLabels: Record<SubscriptionStatus, string> = { active: 'Attivo', cancelled: 'Annullato' };
+// «In pausa» was removed on 30 November (on request: only cancelling and reactivating). Stored records and backups may still
+// say 'paused'; it has always counted no payments, like a cancellation, so every reader maps it to 'cancelled'.
+const legacyPaused = 'paused';
 
 // Mirrored by firestore.rules. 8 until 22 November (when the Rules checked each entry); since the field is one compact
 // string checked by a single regex, the count no longer weighs on the expression budget: 40 (about 20 pause/resume
@@ -19,11 +22,11 @@ export const statusLabels: Record<SubscriptionStatus, string> = { active: 'Attiv
 // repetition of 1000 around the date's `{4}` is refused by RE2 (nested counts above 1000), whatever the emulator accepts.
 export const maxStatusChanges = 1000;
 
-function isStatus(value: unknown): value is SubscriptionStatus {
-  return typeof value === 'string' && (subscriptionStatuses as readonly string[]).includes(value);
+function isStatus(value: unknown): value is SubscriptionStatus | typeof legacyPaused {
+  return typeof value === 'string' && (value === legacyPaused || (subscriptionStatuses as readonly string[]).includes(value));
 }
 
-function isChange(value: unknown): value is StatusChange {
+function isChange(value: unknown): value is { date: string; status: SubscriptionStatus | typeof legacyPaused } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const v = value as Record<string, unknown>;
   return Object.keys(v).length === 2 && typeof v.date === 'string' && isValidDate(v.date) && isStatus(v.status);
@@ -34,7 +37,7 @@ export function parseStatusChanges(value: unknown): StatusChange[] | null {
   if (value === undefined) return [];
   if (!Array.isArray(value) || value.length > maxStatusChanges || !value.every(isChange)) return null;
   for (let i = 1; i < value.length; i++) if (!(value[i - 1]!.date < value[i]!.date)) return null;
-  return value.map((c) => ({ date: c.date, status: c.status }));
+  return value.map((c) => ({ date: c.date, status: c.status === legacyPaused ? 'cancelled' : c.status }));
 }
 
 // Firestore form: one string "YYYY-MM-DD:status;…" (firestore.rules validates it with a single regex to stay

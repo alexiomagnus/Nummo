@@ -6,24 +6,26 @@ import { ConfirmButton, dialogActionsRow, useDangerColors } from '../../componen
 import { DateField } from '../../components/DateField';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { paymentsRemoved, type SubscriptionSummary } from '../../domain/history';
+import { applyReactivation, reactivationMinDate } from '../../domain/reactivation';
 import { setStatus, statusChangeProblem, type SubscriptionStatus } from '../../domain/subscription';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 
 type Props = {
   summary: SubscriptionSummary;
-  // The status being set: a pause or a cancellation (resuming always takes effect today).
-  status: Extract<SubscriptionStatus, 'paused' | 'cancelled'>;
+  // The status being set: a cancellation (today or a past day) or a reactivation (any day from the last change to today).
+  status: Extract<SubscriptionStatus, 'active' | 'cancelled'>;
   today: string;
   // Writes the new schedule as of `from`; resolves true when the server confirmed it.
-  onConfirm: (from: string) => Promise<boolean>;
+  // `restart` (reactivation only): the chosen day is the first payment of a new calendar.
+  onConfirm: (from: string, restart: boolean) => Promise<boolean>;
   close: () => void;
 };
 
 type When = 'today' | 'date';
 const previewLimit = 5;
 
-// «From when?» for a pause or cancellation. Today is the normal case; a past date corrects a pause or cancellation that
+// «From when?» for a cancellation, or the day of a reactivation. Today is the normal case; a past date corrects a pause or cancellation that
 // was forgotten: the payments dated after it stop being counted, and the dialog lists them before anything is saved.
 // Earlier changes are never touched, so the date cannot precede the last one (nor the start of the subscription).
 export function StatusDialog({ summary, status, today, onConfirm, close }: Props) {
@@ -32,22 +34,28 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
   const danger = useDangerColors();
   const { entry } = summary;
   const changes = entry.status_changes ?? [];
-  const minDate = [entry.expense_date, changes[changes.length - 1]?.date ?? ''].reduce((a, b) => (b > a ? b : a));
+  const resume = status === 'active';
+  const [restart, setRestart] = useState(() => resume && reactivationMinDate(entry, true) <= today);
+  const minDate = resume ? reactivationMinDate(entry, restart)
+    : [entry.expense_date, changes[changes.length - 1]?.date ?? ''].reduce((a, b) => (b > a ? b : a));
   const [when, setWhen] = useState<When>('today');
   const [date, setDate] = useState(today);
+  const effective = resume && date < minDate ? minDate : date;
   const [busy, setBusy] = useState(false);
-  const from = when === 'today' ? today : date;
-  const next = useMemo(() => setStatus(changes, status, from), [changes, status, from]);
+  const from = when === 'today' && !resume ? today : effective;
+  const reactivation = useMemo(() => resume ? applyReactivation(entry, from, restart) : null, [resume, entry, from, restart]);
+  const next = useMemo(() => resume ? (reactivation?.ok ? reactivation.status_changes : null) : setStatus(changes, status, from), [resume, reactivation, changes, status, from]);
   // Why it is refused: the two cases have different remedies (22 November: one message said «too many» for both).
-  const problem = next ? null : statusChangeProblem(changes, status, from);
-  const removed = useMemo(() => next && when === 'date' ? paymentsRemoved(entry, next, today) : [], [next, when, entry, today]);
+  const future = from > today;
+  const problem = future ? 'future' : next ? null : resume ? (reactivation && !reactivation.ok ? reactivation.error : null) : statusChangeProblem(changes, status, from);
+  const removed = useMemo(() => next && !resume && when === 'date' ? paymentsRemoved(entry, next, today) : [], [next, when, resume, entry, today]);
   const removedTotal = removed.reduce((sum, item) => sum + item.amount_minor, 0);
   const cancel = status === 'cancelled';
-  const title = cancel ? t("Annulla abbonamento") : t("Metti in pausa");
+  const title = cancel ? t("Annulla abbonamento") : t("Riattiva");
   const submit = async () => {
     if (busy || !next) return;
     setBusy(true);
-    try { if (await onConfirm(from)) close(); } finally { setBusy(false); }
+    try { if (await onConfirm(from, restart)) close(); } finally { setBusy(false); }
   };
   return <Portal>
     <Dialog variant="sheet" visible onDismiss={() => { if (!busy) close(); }}>
@@ -55,12 +63,21 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
       <Dialog.ScrollArea style={styles.area}>
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{entry.description}</Text>
-          <Text variant="bodyMedium">{cancel ? t("Da quando non rinnovi più questo abbonamento?") : t("Da quando è in pausa questo abbonamento?")}</Text>
-          <SegmentedButtons label={t("Da quando")} value={when} onChange={setWhen}
-            options={[{ value: 'today', label: t("Da oggi") }, { value: 'date', label: t("Da una data passata") , accessibilityLabel: t("Da una data passata") }]} />
-          {when === 'date' && <>
+          <Text variant="bodyMedium">{cancel ? t("Da quando non rinnovi più questo abbonamento?") : t("Da quale giorno riattivi questo abbonamento?")}</Text>
+          {!resume && <SegmentedButtons label={t("Da quando")} value={when} onChange={setWhen}
+            options={[{ value: 'today', label: t("Da oggi") }, { value: 'date', label: t("Da una data passata") , accessibilityLabel: t("Da una data passata") }]} />}
+          {resume && <>
+            <DateField value={effective} onChange={setDate} minDate={minDate} maxDate={today} disabled={busy}
+              label={t("Riattivato il")} name={t("Data della riattivazione")} />
+            {entry.recurrence && <SegmentedButtons label={t("Rinnovi")} value={restart ? 'new' : 'old'} onChange={(value) => setRestart(value === 'new')}
+              options={[{ value: 'new', label: t("Da questo giorno") }, { value: 'old', label: t("Come prima") }]} />}
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{restart && entry.recurrence
+              ? t("Il pagamento di questo giorno è il primo e i rinnovi seguono da qui, con la stessa frequenza.")
+              : t("I pagamenti tornano dal giorno dopo questa data, secondo il calendario dell’abbonamento.")}</Text>
+          </>}
+          {!resume && when === 'date' && <>
             <DateField value={date} onChange={setDate} minDate={minDate} maxDate={today} disabled={busy}
-              label={cancel ? t("Annullato il") : t("In pausa dal")} name={cancel ? t("Data dell’annullamento") : t("Data della pausa")} />
+              label={t("Annullato il")} name={t("Data dell’annullamento")} />
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("I pagamenti dopo questa data non vengono più contati.")}</Text>
             {next && (removed.length === 0
               ? <Text variant="bodyMedium">{t("Nessun pagamento già registrato verrà tolto.")}</Text>
@@ -79,14 +96,15 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
                 <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Spariscono dallo storico, dalle spese e dai totali.")}</Text>
               </View>)}
           </>}
-          {problem && <HelperText type="error" accessibilityRole="alert">{problem === 'too-many'
+          {problem && <HelperText type="error" accessibilityRole="alert">{problem === 'future' ? t("Annullato oggi: per riattivare oggi scegli «Come prima».")
+            : problem === 'too-many' || problem === 'calendar'
             ? t("Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo.")
             : t("Questo abbonamento ha già un cambio di stato dopo questa data: scegline una dal {p0} in poi.", { p0: formatDate(minDate) })}</HelperText>}
         </ScrollView>
       </Dialog.ScrollArea>
       <Dialog.Actions style={dialogActionsRow}>
         {/* No «Indietro»: the sheet closes with its handle, a tap above it or Back (user's request, 23 November). */}
-        <ConfirmButton disabled={busy || !next} loading={busy}
+        <ConfirmButton disabled={busy || !next || future} loading={busy}
           buttonColor={cancel ? danger.fill : undefined} textColor={cancel ? danger.ink : undefined} onPress={() => void submit()}>{title}</ConfirmButton>
       </Dialog.Actions>
     </Dialog>

@@ -158,7 +158,7 @@ test('occorrenze: fino a 5000 per serie (1000 fino al 22 novembre), calcolate so
 
 test('occorrenze: stati e pagamenti eliminati con cronologie lunghe danno lo stesso risultato del calcolo semplice', () => {
   const day = (n: number) => new Date(Date.UTC(2000, 0, 1 + n)).toISOString().slice(0, 10);
-  const status_changes: StatusChange[] = Array.from({ length: 1000 }, (_, i) => ({ date: day(3 + i * 9), status: i % 3 === 0 ? 'paused' : i % 3 === 1 ? 'active' : 'cancelled' }));
+  const status_changes: StatusChange[] = Array.from({ length: 1000 }, (_, i) => ({ date: day(3 + i * 9), status: i % 2 === 0 ? 'cancelled' : 'active' }));
   const skipped_payments = Array.from({ length: 1000 }, (_, i) => i * 3 + 1);
   const series = entry({ recurrence: 'weekly', expense_date: '2000-01-01', status_changes, skipped_payments,
     price_changes: Array.from({ length: 8 }, (_, i) => ({ index: 600 * (i + 1), amount_minor: 200 + i, once: i % 2 === 1 })) });
