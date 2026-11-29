@@ -2,7 +2,7 @@
 
 ## Stato al 29 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): bundle del commit `accad48` (deploy riuscito, non riverificato sul sito). Rules invariate: restano quelle di `2263471` (con `unchecked`).
+- **Hosting** (`nummo-6b6e2`): bundle del commit `accad48` (verificato sul sito: stesso bundle). Rules invariate: restano quelle di `2263471` (con `unchecked`).
 - **Android**: ultima release `android-v0.3.26` (versionCode 29), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `b3e35264…39eb` (uguale a quello della release), tag sul commit `accad48`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Verifiche locali**: typecheck e 643 test riusciti. Prove Rules riuscite (25/25) il 29 novembre, dopo aver fermato il runner `npm run dev`. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 - **Pubblicato il 29 novembre, da vedere (320, 390, 768, 1280 px, IT/EN)**: vibrazione su «Prodotti non acquistati» (Nuova lista e Impostazioni, APK).  Fondi senza barra del mese, sempre sul mese in corso. Le frecce dei mesi sono nella scheda del fondo («Oggi» torna al mese in corso, chiudere la scheda lo ripristina). «Aggiungi» e «Trasferisci» stanno su una riga sui telefoni.
