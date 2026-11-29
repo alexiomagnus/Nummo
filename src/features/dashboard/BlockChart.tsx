@@ -47,8 +47,8 @@ export function BlockChart({ data, colors, active, onActive, percent, onOpen, ma
   const { ink, layer } = blockLabelColors(theme.dark, theme.colors.onSurface);
   const muted = { color: theme.colors.onSurfaceVariant };
   // Reserve both title lines and room for the percentage to wrap below the amount.
-  const panelHeight = 2 * theme.fonts.titleMedium.lineHeight + theme.fonts.titleLarge.lineHeight +
-    theme.fonts.bodyMedium.lineHeight + layout.minTouch + 2 * spacing.lg + 2 * spacing.sm + spacing.xs;
+  const panelHeight = theme.fonts.titleMedium.lineHeight + theme.fonts.titleLarge.lineHeight +
+    theme.fonts.bodyMedium.lineHeight + layout.minTouch + 2 * spacing.md + spacing.sm + spacing.xs;
   return (
     <View style={styles.chart}>
       <View onLayout={onLayout} style={{ height }} role="group" accessibilityLabel={t("Blocchi delle spese per categoria")}

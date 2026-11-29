@@ -7,7 +7,7 @@
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche locali**: `npm run check` riuscito (658 test). Rules: 25 sottoprove riuscite il 29 novembre. Prove IME e tastiera in [Avvio e prestazioni](docs/avvio-prestazioni.md#tastiera-e-ridisegni-dello-sfondo).
 
-Ciambella e Blocchi: 12 voci e nota in Categorie, verificate a 320 px IT e 1280 px EN.
+Ciambella e Blocchi: 10 voci e nota in Categorie, verificate a 320 px IT e 1280 px EN.
 
 ## Pubblicato il 30 novembre
 

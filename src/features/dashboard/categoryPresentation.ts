@@ -2,7 +2,7 @@ import { otherCategoriesKey, uncategorizedKey, type Breakdown, type Series } fro
 import { treemap, type Rect } from './treemap.ts';
 
 // Donut and blocks group categories to keep their charts readable.
-export const categoryChartEntryLimit = 12;
+export const categoryChartEntryLimit = 10;
 export function categoryPresentation(source: Breakdown): { data: Breakdown; others: Series[] } {
   const ranked = source.series.filter((series) => series.total > 0)
     .sort((a, b) => b.total - a.total || a.key.localeCompare(b.key));

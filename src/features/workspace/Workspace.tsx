@@ -224,7 +224,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   const listsEnabled = props.dashboardPreferences.listsEnabled;
   useEffect(() => { if (!listsEnabled && section === 'lists') navigate('list'); }, [listsEnabled, section, navigate]);
   const [dashboardListJump, setDashboardListJump] = useState(false);
-  const listJump = section === 'list' || section === 'receipts' || section === 'merchants' || (section === 'dashboard' && dashboardListJump);
+  const listJump = section === 'list' || section === 'receipts' || section === 'merchants' || (section === 'dashboard' && (dashboardListJump || props.dashboardPreferences.dashboardChart === 'bars'));
   return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} listJump={listJump} listJumpAfterRows={section === 'list'} onSelect={navigate}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>

@@ -25,7 +25,7 @@ for (const count of [3, 10, 15, 20, 30]) for (const skewed of [false, true]) {
     assert.equal(data.total, source.total);
     assert.deepEqual(data.totals, source.totals);
     assert.equal(data.count, source.count);
-    assert.ok(data.series.length <= 12);
+    assert.ok(data.series.length <= 10);
     assert.equal(data.series.reduce((sum, series) => sum + series.total, 0), source.total);
     const details = [...data.series.filter((series) => series.key !== otherCategoriesKey), ...others];
     assert.equal(details.length, count);
@@ -88,7 +88,7 @@ test('Senza categoria e riferimenti orfani restano leggibili separatamente da Al
   const { data, others } = categoryPresentation(source);
   assert.equal(data.series.find((s) => s.key === uncategorizedKey)?.total, 2);
   assert.ok(!others.some((s) => s.key === uncategorizedKey));
-  assert.equal(data.series.length, 12);
+  assert.equal(data.series.length, 10);
   assert.equal(source.series.some((s) => s.key === otherCategoriesKey), false);
 });
 
@@ -104,17 +104,17 @@ test('tutti i periodi mantengono contatori e totali nel passaggio alla proiezion
   }
 });
 
-test('raggruppamento solo sopra dodici serie, principali per importo e non per posizione nell’elenco', () => {
-  const twelve = fixture(12);
+test('raggruppamento solo sopra dieci serie, principali per importo e non per posizione nell’elenco', () => {
+  const twelve = fixture(10);
   const ungrouped = categoryPresentation(breakdown(twelve.items, twelve.categories, 'month', today));
   assert.equal(ungrouped.others.length, 0);
-  assert.equal(ungrouped.data.series.length, 12);
-  const thirteen = fixture(13);
-  const items = thirteen.items.map((item, i) => ({ ...item, amount_minor: i === 12 ? 100000 : 100 }));
+  assert.equal(ungrouped.data.series.length, 10);
+  const thirteen = fixture(11);
+  const items = thirteen.items.map((item, i) => ({ ...item, amount_minor: i === 10 ? 100000 : 100 }));
   const grouped = categoryPresentation(breakdown(items, thirteen.categories, 'month', today));
-  assert.equal(grouped.data.series[0]!.key, thirteen.categories[12]!.id);
+  assert.equal(grouped.data.series[0]!.key, thirteen.categories[10]!.id);
   assert.equal(grouped.others.length, 2);
-  assert.equal(grouped.data.series.length, 12);
+  assert.equal(grouped.data.series.length, 10);
   assert.equal(grouped.data.series.at(-1)!.key, otherCategoriesKey);
 });
 
@@ -133,13 +133,13 @@ test('blocchi: treemap proporzionale anche su mobile, gutter ridotti per i retta
 });
 
 test('blocchi: squarified con molte categorie e importi molto diversi, aree esatte e altezza adattiva', () => {
-  // 12 categories from 1 cent to thousands of euros: the projection keeps all 12 series.
+  // 12 categories from 1 cent to thousands of euros: the projection keeps all 10 series.
   const categories = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, label: `Categoria ${i}`, icon: null }));
   const amounts = [500000, 120000, 40000, 9000, 2500, 800, 300, 120, 40, 10, 3, 1];
   const entries = categories.map((category, i) => ({ id: category.id, amount_minor: amounts[i]!, description: category.label,
     category_id: category.id, expense_date: today, recurrence: null, created_at: `${today}T10:00:00Z` }));
   const { data } = categoryPresentation(breakdown(expandOccurrences(entries, today), categories, 'month', today));
-  assert.equal(data.series.length, 12);
+  assert.equal(data.series.length, 10);
   for (const width of [288, 360, 600, 1100]) {
     const layout = blockLayout(data.series, width);
     assert.equal(layout.height, blockHeight(width));
