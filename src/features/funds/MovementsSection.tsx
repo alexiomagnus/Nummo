@@ -57,9 +57,9 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
     <View role="list" accessibilityLabel={t("Entrate e spostamenti")}
       style={[styles.card, { backgroundColor: colors.elevation.level1, borderColor: colors.outlineVariant }]}>{movements.map((movement, index) => {
       const income = movement.kind === 'income';
-      const title = income ? name(movement.to_fund_id) : t("{p0} → {p1}", { p0: name(movement.from_fund_id), p1: name(movement.to_fund_id) });
       const kind = income ? t("Entrata") : t("Trasferimento");
-      const subtitle = [kind, formatDate(movement.date), movement.note].filter(Boolean).join(' · ');
+      // «Kind · date» on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
+      const subtitle = `${kind} · ${formatDate(movement.date)}`;
       const amount = formatAmount(movement.amount_minor);
       return <View key={movement.id} role="listitem">
         {index > 0 && <RowDivider />}
@@ -68,15 +68,21 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
             <SvgIcon shape={income ? iconShapes.euro : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
           </View>
           <View style={styles.text}>
-            <Text variant="titleMedium">{title}</Text>
-            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>
+            {/* A transfer reads as two short lines, «from» then «→ to», each on one line; an income names its fund. */}
+            {income ? <Text variant="titleSmall" numberOfLines={1}>{name(movement.to_fund_id)}</Text> : <>
+              <Text variant="titleSmall" numberOfLines={1}>{name(movement.from_fund_id)}</Text>
+              <Text variant="titleSmall" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>{`→ ${name(movement.to_fund_id)}`}</Text></>}
+            <Text variant="bodySmall" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text>
+            {!!movement.note && <Text variant="bodySmall" numberOfLines={2} style={{ color: colors.onSurfaceVariant }}>{movement.note}</Text>}
           </View>
-          <Text variant="titleMedium" style={[styles.amount, income && { color: positive }]}>{income ? '+' : ''}{amount}</Text>
-          <DeleteAction disabled={!canWrite} name={`${kind} ${amount}`}
-            title={income ? t("Eliminare questa entrata?") : t("Eliminare questo trasferimento?")}
-            description={income ? t("Il saldo del fondo cala dell’importo. Le spese non cambiano. L’operazione non può essere annullata.")
-              : t("I saldi dei due fondi tornano come prima del trasferimento. Le spese non cambiano. L’operazione non può essere annullata.")}
-            onDelete={() => onRemove(movement)} />
+          <View style={styles.side}>
+            <Text variant="titleMedium" style={[styles.amount, income && { color: positive }]}>{income ? '+' : ''}{amount}</Text>
+            <DeleteAction disabled={!canWrite} name={`${kind} ${amount}`}
+              title={income ? t("Eliminare questa entrata?") : t("Eliminare questo trasferimento?")}
+              description={income ? t("Il saldo del fondo cala dell’importo. Le spese non cambiano. L’operazione non può essere annullata.")
+                : t("I saldi dei due fondi tornano come prima del trasferimento. Le spese non cambiano. L’operazione non può essere annullata.")}
+              onDelete={() => onRemove(movement)} />
+          </View>
         </View>
       </View>;
     })}</View>
@@ -85,8 +91,10 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 72, paddingVertical: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 72, paddingVertical: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs },
   tile: { width: 40, height: 40, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
-  amount: { flexShrink: 0, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  // Amount over the bin: the text column keeps the width of the row.
+  side: { flexShrink: 0, alignItems: 'flex-end', justifyContent: 'center' },
+  amount: { paddingRight: spacing.sm, fontWeight: '600', fontVariant: ['tabular-nums'] },
 });
