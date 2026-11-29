@@ -64,17 +64,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
-  // Month of a date as the search reads it, in the current language: full and short name («novembre nov»); the year is added
-  // by the search itself.
-  const periodText = useMemo(() => {
-    const long = new Intl.DateTimeFormat(locale, { month: 'long', timeZone: 'UTC' });
-    const short = new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' });
-    const names = Array.from({ length: 12 }, (_, month) => {
-      const day = new Date(Date.UTC(2000, month, 1));
-      return `${long.format(day)} ${short.format(day)}`;
-    });
-    return (date: string) => names[Number(date.slice(5, 7)) - 1] ?? '';
-  }, [locale]);
   const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
   const theme = useTheme();
   const size = useSizeClass();
@@ -93,8 +82,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       : occurrences.filter((item) => item.category_id === filter);
     // A search looks through every month; otherwise the list is the month chosen in the bar (3 December, on request).
     const inMonth = query.trim() === '' ? scoped.filter((item) => monthOf(item.date) === month) : scoped;
-    return searchAndSort(inMonth, query, sort, periodText);
-  }, [occurrences, filter, query, sort, periodText, month]);
+    return searchAndSort(inMonth, query, sort);
+  }, [occurrences, filter, query, sort, month]);
   const searching = query.trim() !== '';
   const monthEntries = useMemo(() => occurrences.filter((item) => filter === ALL || item.category_id === filter).map((item) => ({
     id: item.key, amount_minor: item.amount_minor, description: item.description, category_id: item.category_id, expense_date: item.date,
@@ -112,7 +101,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <TextInput outlineStyle={inputOutline} label={compact && fundFilter !== undefined ? t("Nome, mese o anno") : t("Cerca per nome, mese o anno")} accessibilityLabel={t("Cerca per nome, mese o anno")} mode="outlined" value={query}
+    <TextInput outlineStyle={inputOutline} label={compact && fundFilter !== undefined ? t("Nome") : t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
       onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={compact ? styles.searchGrow : styles.search}
       left={leadingIcon(iconShapes.search)}
       right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}

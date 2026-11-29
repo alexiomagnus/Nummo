@@ -33,20 +33,14 @@ test('ricerca per nome senza distinzione di maiuscole e accenti', () => {
   assert.equal(searchAndSort(items, '', 'date-desc').length, 2);
   assert.equal(searchAndSort(items, 'pizza', 'date-desc').length, 0);
 });
-test('ricerca anche per periodo: mese e anno nella lingua dell’interfaccia, parole combinabili col nome', () => {
-  const items = expandOccurrences([entry({ id: 'a', description: 'Pane', expense_date: '2026-10-05' }),
+test('la ricerca guarda solo il nome: mese e anno non contano, le parole si combinano', () => {
+  const items = expandOccurrences([entry({ id: 'a', description: 'Pane integrale', expense_date: '2026-10-05' }),
     entry({ id: 'b', description: 'Pane', expense_date: '2025-11-20' }), entry({ id: 'c', description: 'Caffè', expense_date: '2026-11-01' })], '2026-11-02');
-  const months = new Intl.DateTimeFormat('it', { month: 'long', timeZone: 'UTC' });
-  const short = new Intl.DateTimeFormat('it', { month: 'short', timeZone: 'UTC' });
-  const dateText = (date: string) => { const d = new Date(`${date}T00:00:00Z`); return `${months.format(d)} ${short.format(d)}`; };
-  const ids = (query: string) => searchAndSort(items, query, 'date-asc', dateText).map((item) => item.expenseId);
-  assert.deepEqual(ids('novembre'), ['b', 'c']);
-  assert.deepEqual(ids('2026'), ['a', 'c']);
-  assert.deepEqual(ids('pane 2026'), ['a']);
-  assert.deepEqual(ids('Ott 2026'), ['a']);
-  assert.deepEqual(ids('pane novembre 2025'), ['b']);
-  // Without `dateText` only the name counts (as before).
-  assert.deepEqual(searchAndSort(items, 'novembre', 'date-asc').length, 0);
+  const ids = (query: string) => searchAndSort(items, query, 'date-asc').map((item) => item.expenseId);
+  assert.deepEqual(ids('pane'), ['b', 'a']);
+  assert.deepEqual(ids('integrale pane'), ['a']);
+  assert.deepEqual(ids('novembre'), []);
+  assert.deepEqual(ids('2026'), []);
 });
 test('ordinamento per data e importo, stabile a parità', () => {
   const items = expandOccurrences([

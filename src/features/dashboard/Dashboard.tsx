@@ -1,7 +1,7 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
+import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { chartTypes, type ChartType, type DashboardPreferences } from '../settings/preferences';
 import { Card } from '../../components/Card';
@@ -15,7 +15,6 @@ import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, buckets
 import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
-import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { FiltersButton, ResetFiltersButton } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
@@ -35,6 +34,7 @@ import { chartPalette } from '../../theme/chartPalette';
 import { CategoryLegend } from './CategoryLegend';
 
 const chartLabels: Record<ChartType, string> = { donut: 'Ciambella', blocks: 'Blocchi', bars: 'Barre' };
+const chartIcons: Record<ChartType, string> = { donut: iconShapes.donut, bars: iconShapes.bars, blocks: iconShapes.blocks };
 // An icon for each choice of Periodo (user's request, 24 November).
 const periodIcons: Record<Period, string> = { week: iconShapes.calendarWeek, month: iconShapes.calendarToday, 'calendar-year': iconShapes.calendarYear, 'previous-month': iconShapes.calendarPrevious, quarter: iconShapes.calendarQuarter, year: iconShapes.calendarYear };
 
@@ -121,18 +121,23 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
       {filtersOpen && <Reveal>
         <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
       </Reveal>}
-      {/* The chart type is a view of the data, not a filter (4 December, on request): in the same block as the filters but not one of them: it is not counted and «Azzera filtri» leaves it alone. */}
-      <SegmentedButtons label={t("Grafico")} value={chart} onChange={changeChart}
-        options={chartTypes.map((value) => ({ value, label: t(chartLabels[value]) }))} />
       </View>
 
       {steppable && <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />}
 
-      {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise). */}
-      <View style={styles.metric}>
-        <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
-        <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
-        <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+      {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
+          The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
+      <View style={styles.metricRow}>
+        <View style={styles.metric}>
+          <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
+          <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
+          <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+        </View>
+        <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
+          {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
+            aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
+            icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
+        </View>
       </View>
 
       {source.count === 0 ? <Text variant="bodyMedium" style={muted}>{t('Nessuna spesa in questo periodo.')}</Text> :
@@ -197,7 +202,9 @@ const styles = StyleSheet.create({
   chartCol: { minWidth: 0, gap: spacing.sm },
   // Two glass tiles side by side, a little apart (the connected cards of the glass language).
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
-  metric: { minWidth: 0, gap: spacing.xs, paddingHorizontal: spacing.sm },
+  metric: { flex: 1, minWidth: 0, gap: spacing.xs, paddingHorizontal: spacing.sm },
+  metricRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  chartSwitch: { flexDirection: 'row', flexShrink: 0 },
 });
 
 // «< periodo >» bar of Analisi for the week, the month and the year (4 December, on request): back through the periods that hold data,

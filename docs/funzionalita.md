@@ -34,4 +34,4 @@
 ## Uscite e Analisi
 
 - Uscite contiene le viste Spese e Abbonamenti. Ricerca e filtri conservano lo stato aprendo un dettaglio. In Spese mostrare il totale dei risultati solo con ricerca o filtro attivi. Il filtro Categoria mostra l'icona e la voce «Tutte le categorie».
-- Analisi mostra un solo totale del periodo con date e numero di transazioni. Separare aggregazione completa e proiezione visiva. La legenda e la tabella mantengono la corrispondenza con i colori deterministici delle categorie. Tradurre solo le serie sintetiche. I gruppi virtuali non si salvano.
+- In Analisi il tipo di grafico (ciambella, barre, blocchi) si sceglie con tre icone accanto al totale, non tra i filtri: il grafico sale nello schermo. Analisi mostra un solo totale del periodo con date e numero di transazioni. Separare aggregazione completa e proiezione visiva. La legenda e la tabella mantengono la corrispondenza con i colori deterministici delle categorie. Tradurre solo le serie sintetiche. I gruppi virtuali non si salvano.

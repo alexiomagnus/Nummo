@@ -180,18 +180,11 @@ export function searchKey(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it').trim().replace(/\s+/gu, ' ');
 }
 
-// Search by name and, with `dateText` (the UI gives the month and year of a date in the current language, e.g. «novembre 2026
-// nov»), by period too. Every word of the query must appear in the name or in that text: «novembre», «2026», «pane nov 2026».
-export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption, dateText?: (date: string) => string): Occurrence[] {
+// Search by name only. Every word of the query must appear in the description.
+export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption): Occurrence[] {
   const words = searchKey(query).split(' ').filter(Boolean);
-  const keys = new Map<string, string>();
-  const periodKey = (date: string) => {
-    const month = date.slice(0, 7);
-    if (!keys.has(month)) keys.set(month, searchKey(`${dateText?.(date) ?? ''} ${month.slice(0, 4)}`));
-    return keys.get(month)!;
-  };
   const found = words.length ? items.filter((item) => {
-    const text = `${searchKey(item.description)} ${dateText ? periodKey(item.date) : ''}`;
+    const text = searchKey(item.description);
     return words.every((word) => text.includes(word));
   }) : [...items];
   const byDate = (a: Occurrence, b: Occurrence) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key);
