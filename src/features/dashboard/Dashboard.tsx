@@ -1,9 +1,10 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { memo, useCallback, useMemo, useState } from 'react';
+import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { chartTypes, type ChartType, type DashboardPreferences } from '../settings/preferences';
+import { useHaptics } from '../../components/Haptics';
 import { Card } from '../../components/Card';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -50,8 +51,42 @@ export const Dashboard = memo(DashboardView);
 function DashboardView({ occurrences: all, categories, funds, preferences, onChangePreferences }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const theme = useTheme();
+  const haptic = useHaptics();
   const size = useSizeClass();
-  const sideBySide = size !== 'compact';
+  const compact = size === 'compact';
+  const summaryRef = useRef<ComponentRef<typeof View>>(null);
+  const [chartHeight, setChartHeight] = useState<number>();
+  useLayoutEffect(() => {
+    if (!compact) return;
+    const summary = summaryRef.current as unknown as HTMLElement | null;
+    const scroller = summary?.closest<HTMLElement>('[data-page-scroll]');
+    if (!summary || !scroller) return;
+    let frame = 0;
+    const measure = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (!summary.offsetWidth) return;
+        const navRoom = Number.parseFloat(getComputedStyle(scroller).scrollPaddingBottom) || 0;
+        // Measure from the top of the page even when the user has scrolled into the legend.
+        const available = scroller.getBoundingClientRect().bottom - navRoom - summary.getBoundingClientRect().bottom
+          - scroller.scrollTop - layout.sectionGap;
+        setChartHeight(Math.max(96, Math.floor(available)));
+      });
+    };
+    const resize = new ResizeObserver(measure);
+    resize.observe(scroller);
+    resize.observe(summary);
+    const navStyle = new MutationObserver(measure);
+    navStyle.observe(scroller, { attributes: true, attributeFilter: ['style'] });
+    window.visualViewport?.addEventListener('resize', measure);
+    measure();
+    return () => {
+      cancelAnimationFrame(frame);
+      resize.disconnect();
+      navStyle.disconnect();
+      window.visualViewport?.removeEventListener('resize', measure);
+    };
+  }, [compact]);
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
   // The «Fondo» filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
@@ -89,7 +124,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 
   // A new period or fund starts without a selected category: the chart section is keyed on both (below).
   const changePeriod = (value: Period | '') => { if (value) { setOffset(0); onChangePreferences({ dashboardPeriod: value }); } };
-  const changeChart = (value: ChartType | '') => { if (value) { onChangePreferences({ dashboardChart: value }); } };
+  const changeChart = (value: ChartType) => {
+    if (value === chart) return;
+    haptic();
+    onChangePreferences({ dashboardChart: value });
+  };
   const changeFund = (value: string) => { setFundChoice(value); };
 
   const fundSelect = fundFilterShown && <FundFilter funds={funds} value={fundFilter} onChange={changeFund} large={false} grouped />;
@@ -100,51 +139,54 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 
   return (
     <View style={styles.layout}>
-      {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
-      <View style={styles.filters}>
-      <View style={[styles.header, glassSurface(theme.colors)]}>
-        {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
-        <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
-          {selectedFund ? <FundAvatar fund={selectedFund} size={40} /> : fundFilter === noFund ? <NoFundAvatar size={40} />
-            : <SvgIcon shape={fundFilterShown ? iconShapes.wallet : periodIcons[period]} size={22} color={theme.colors.onSecondaryContainer} />}
+      <View ref={summaryRef} style={styles.layout}>
+        {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
+        <View style={styles.filters}>
+        <View style={[styles.header, glassSurface(theme.colors)]}>
+          {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
+          <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
+            {selectedFund ? <FundAvatar fund={selectedFund} size={40} /> : fundFilter === noFund ? <NoFundAvatar size={40} />
+              : <SvgIcon shape={fundFilterShown ? iconShapes.wallet : periodIcons[period]} size={22} color={theme.colors.onSecondaryContainer} />}
+          </View>
+          <View style={styles.summary} role="group" aria-label={t("Filtri attivi")}>
+            <Text variant="titleMedium" numberOfLines={1} style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
+              {fundFilterShown ? (fundFilter === allFunds ? t("Tutti i fondi") : fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? '') : t(periodLabels[period])}</Text>
+            {/* Open, the rows below say the same: the line goes, so the card does not repeat them. */}
+            {!filtersOpen && fundFilterShown && <Text variant="bodyMedium" numberOfLines={1} style={{ color: theme.colors.primary }}>
+              {t(periodLabels[period])}</Text>}
+          </View>
+          <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
         </View>
-        <View style={styles.summary} role="group" aria-label={t("Filtri attivi")}>
-          <Text variant="titleMedium" numberOfLines={1} style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-            {fundFilterShown ? (fundFilter === allFunds ? t("Tutti i fondi") : fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? '') : t(periodLabels[period])}</Text>
-          {/* Open, the rows below say the same: the line goes, so the card does not repeat them. */}
-          {!filtersOpen && fundFilterShown && <Text variant="bodyMedium" numberOfLines={1} style={{ color: theme.colors.primary }}>
-            {t(periodLabels[period])}</Text>}
+        {filtersOpen && <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>}
+        {filtersOpen && <Reveal>
+          <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
+        </Reveal>}
         </View>
-        <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-      </View>
-      {filtersOpen && <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>}
-      {filtersOpen && <Reveal>
-        <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
-      </Reveal>}
-      </View>
 
-      {steppable && <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />}
+        {steppable && <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />}
 
-      {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
-          The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
-      <View style={styles.metricRow}>
-        <View style={styles.metric}>
-          <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
-          <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
-          <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+        {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
+            The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
+        <View style={styles.metricRow}>
+          <View style={styles.metric}>
+            <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
+            <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
+            <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+          </View>
+          <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
+            {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
+              aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
+              icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
+          </View>
         </View>
-        <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
-          {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
-            aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
-            icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
-        </View>
+
       </View>
 
       {source.count === 0 ? <Text variant="bodyMedium" style={muted}>{t('Nessuna spesa in questo periodo.')}</Text> :
         <Card>
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} categories={categories} colors={colors}
-              sideBySide={sideBySide} onOpen={openCategory} />}
+              maxHeight={compact ? chartHeight : undefined} compact={compact} onOpen={openCategory} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
@@ -154,11 +196,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 }
 
 type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: readonly Series[]; categories: readonly Category[];
-  colors: ChartColors; sideBySide: boolean; onOpen: (key: string) => void };
+  colors: ChartColors; compact: boolean; maxHeight?: number; onOpen: (key: string) => void };
 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
-const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, sideBySide, onOpen }: CategoryChartProps) {
+const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, maxHeight, onOpen }: CategoryChartProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -168,7 +210,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
   const muted = { color: theme.colors.onSurfaceVariant };
   const donutHint = t('Tocca una sezione per vedere i dettagli della categoria.');
   if (chart === 'blocks') return <View style={styles.chartRow}>
-    <BlockChart data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
+    <BlockChart maxHeight={maxHeight} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     {/* Every category, by amount, identified by colour; «Altre» expands to the categories it groups. */}
     <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
       colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
@@ -176,7 +218,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
   // The legend is always under the donut, in the same box as under the blocks (two columns when wide; user's request, 27 November).
   return <View style={styles.chartRow}>
     <View style={styles.chartCol}>
-      <View style={{ width: '100%', maxWidth: sideBySide ? 400 : 320, alignSelf: 'center' }}>
+      <View style={{ width: '100%', maxWidth: compact ? Math.min(320, maxHeight ?? 320) : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {active !== null && <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>}

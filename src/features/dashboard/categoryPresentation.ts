@@ -26,8 +26,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 export function blockHeight(width: number): number {
   return Math.round(width < 600 ? clamp(width * 0.85, 240, 380) : clamp(width * 0.45, 300, 440));
 }
-export function blockLayout(series: readonly Series[], width: number) {
-  const height = blockHeight(width);
+export function blockLayout(series: readonly Series[], width: number, maxHeight = Infinity) {
+  const height = Math.min(blockHeight(width), maxHeight);
   const tiles = treemap(series.map((item) => ({ item, value: item.total })), width, height);
   return { height, tiles };
 }

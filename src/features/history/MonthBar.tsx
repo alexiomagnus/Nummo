@@ -3,6 +3,7 @@ import { IconButton, Text, useTheme } from 'react-native-paper';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { addMonths, monthKind, monthOf, type Month } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
+import { useSizeClass } from '../../theme/useSizeClass';
 import { spacing } from '../../theme/tokens';
 
 type StepProps = {
@@ -17,17 +18,18 @@ type StepProps = {
 export function StepBar({ title, status, forecast = false, canPrevious, canNext, onPrevious, onNext, previousLabel, nextLabel, onToday }: StepProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const compact = useSizeClass() === 'compact';
   return (
     <View style={styles.root}>
       <View style={styles.bar}>
         <View style={styles.slot} />
-        <IconButton disabled={!canPrevious} accessibilityLabel={previousLabel} onPress={onPrevious}
+        <IconButton size={20} style={styles.arrow} disabled={!canPrevious} accessibilityLabel={previousLabel} onPress={onPrevious}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
         <View style={styles.title} aria-live="polite">
-          <Text variant="titleLarge" numberOfLines={1} style={styles.capitalize}>{title}</Text>
+          <Text variant={compact ? "titleMedium" : "titleLarge"} numberOfLines={1} style={styles.capitalize}>{title}</Text>
           <Text variant="labelMedium" style={{ color: forecast ? colors.tertiary : colors.onSurfaceVariant }}>{status}</Text>
         </View>
-        <IconButton disabled={!canNext} accessibilityLabel={nextLabel} onPress={onNext}
+        <IconButton size={20} style={styles.arrow} disabled={!canNext} accessibilityLabel={nextLabel} onPress={onNext}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
         <View style={styles.slot}>
           {onToday && <Text variant="labelLarge" accessibilityRole="button" onPress={onToday} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
@@ -54,9 +56,10 @@ export function MonthBar({ month, onMonth, first, last, today }: Props) {
 
 const styles = StyleSheet.create({
   root: { gap: spacing.xs },
-  bar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 380 },
+  arrow: { margin: 0 },
   // Two slots of the same width flank the arrows: «Oggi» fills the right one, so the month stays centred and the bar symmetric.
   slot: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
-  title: { alignItems: 'center', flexShrink: 1, minWidth: 0 },
+  title: { alignItems: 'center', flex: 1, minWidth: 0 },
   capitalize: { textTransform: 'capitalize' },
 });

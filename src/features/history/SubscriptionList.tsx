@@ -35,7 +35,7 @@ type Props = {
   // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
-  // Month of the «< mese >» bar (kept by the page, shared with Spese) and today's date: the card under the search adds up that month's payments.
+  // Month of the «< mese >» bar (kept separately from Spese) and today's date: the card under the month bar adds up that month's payments.
   month: Month; onMonth: (month: Month) => void; today: string;
   // The month's renewals card, drawn under the bar (4 December, on request).
   monthCard?: ReactNode;

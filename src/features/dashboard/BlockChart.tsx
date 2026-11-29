@@ -17,6 +17,7 @@ import { blockLabelColors } from './blockLabels';
 
 type Props = {
   data: Breakdown;
+  maxHeight?: number;
   colors: ChartColors;
   active: number | null;
   onActive: (index: number | null) => void;
@@ -31,7 +32,7 @@ const tileTransition = transition(['left', 'top', 'width', 'height', 'opacity', 
 // Squarified treemap of the spending by category (proportional areas, see treemap.ts). Hover previews a tile, a click or
 // tap selects it (second press clears); the panel below always shows the previewed or selected category, so the page does
 // not jump while the pointer moves.
-export function BlockChart({ data, colors, active, onActive, percent, onOpen }: Props) {
+export function BlockChart({ data, colors, active, onActive, percent, onOpen, maxHeight }: Props) {
   const { t, formatAmount } = useI18n();
   const theme = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
@@ -40,7 +41,7 @@ export function BlockChart({ data, colors, active, onActive, percent, onOpen }: 
   const focus = shown === null ? null : data.series[shown] ?? null;
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width));
-  const { height, tiles } = blockLayout(data.series, width);
+  const { height, tiles } = blockLayout(data.series, width, maxHeight);
   const indexOf = new Map<Series, number>(data.series.map((series, index) => [series, index]));
   const { ink, layer } = blockLabelColors(theme.dark, theme.colors.onSurface);
   const muted = { color: theme.colors.onSurfaceVariant };

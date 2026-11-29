@@ -41,7 +41,7 @@ type Props = {
   fundActive?: boolean;
   // Shown instead of «Nessuna spesa.» when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
-  // Month shown by the «< mese >» bar (kept by the page, shared with Abbonamenti) and today's date: without a search the list is that month's.
+  // Month shown by the «< mese >» bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
   month: Month; onMonth: (month: Month) => void; today: string;
   // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
   onResetFund?: () => void;
@@ -155,7 +155,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   );
 
   const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
-  const narrowed = searching;
 
   return (
     <View style={styles.root}>
@@ -163,9 +162,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         last={range.last < month ? month : range.last} today={today} />
       <MonthTotalCard total={monthTotal} count={monthItems.length} />
       {filters}
-      {/* Total of every result (all months, not only the loaded page): only while a search or a filter is on, as a quiet line (28 November,
-          on request: with the plain list it repeated the monthly totals and led the page with a big figure). */}
-      {results.length > 0 && narrowed && (
+      {/* Search total across every matching month, including results beyond the visible page. */}
+      {results.length > 0 && searching && (
         <Text variant="bodyMedium" role="group" style={{ color: theme.colors.onSurfaceVariant }}
           accessibilityLabel={t("Totale: {p0}, {p1}", { p0: amounts.format(resultsTotal / 100), p1: totalCount })}>
           {totalCount}{'\u2002|\u2002'}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>

@@ -7,20 +7,27 @@ import type { SyncedFund } from '../../domain/firestore';
 
 const none = 'none';
 
-// Settings section, shown only with an archive open and at least one active fund: the fund «Nuova spesa» (and the
-// registration of a list) starts with. Replaces the «Usa come predefinito» button of the Funds page.
-export function PreferredFundCard({ funds, value, onChange }: {
-  funds: readonly SyncedFund[]; value: string; onChange: (id: string) => void;
+// Separate defaults for the expense form and the fund saved with a new list.
+export function PreferredFundCard({ funds, expense, list, onExpenseChange, onListChange }: {
+  funds: readonly SyncedFund[]; expense: string; list: string;
+  onExpenseChange: (id: string) => void; onListChange: (id: string) => void;
 }) {
   const { t } = useI18n();
   const options = [
     { value: none, label: t("Nessuno"), icon: <NoFundAvatar size={24} /> },
     ...funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> })),
   ];
-  const current = funds.some((fund) => fund.id === value) ? value : none;
+  const fields = [
+    { label: t("Nuova spesa"), value: expense, onChange: onExpenseChange },
+    { label: t("Nuova lista"), value: list, onChange: onListChange },
+  ];
   return (
     <ListGroup icon={iconShapes.wallet} label={t("Fondo preferito")}>
-      <RowBody><SelectField panel whole label={t("Nuova spesa")} options={options} value={current} onChange={(next) => onChange(next === none ? '' : next)} /></RowBody>
+      {fields.map(({ label, value, onChange }) => (
+        <RowBody key={label}><SelectField panel whole label={label} options={options}
+          value={funds.some((fund) => fund.id === value) ? value : none}
+          onChange={(next) => onChange(next === none ? '' : next)} /></RowBody>
+      ))}
     </ListGroup>
   );
 }

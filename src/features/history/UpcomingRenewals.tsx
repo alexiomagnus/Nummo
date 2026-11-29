@@ -26,7 +26,7 @@ function useMonthTexts({ renewals, month, today }: Pick<Props, 'renewals' | 'mon
   const past = monthKind(month, today) === 'past';
   const n = renewals.length;
   const count = past ? (n === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: n })) : (n === 1 ? t("1 rinnovo") : t("{p0} rinnovi", { p0: n }));
-  return { title: past ? t("Pagati nel mese") : t("Rinnovi del mese"), count, label: formatDate(`${month}-01`, { month: 'long', year: 'numeric' }) };
+  return { empty: past ? t("Nessun pagamento.") : t("Nessun rinnovo in questo mese."), title: past ? t("Pagati nel mese") : t("Rinnovi del mese"), count, label: formatDate(`${month}-01`, { month: 'long', year: 'numeric' }) };
 }
 
 // Forecast, kept apart from the spending list: these payments have not happened yet, so they are not in the totals, the
@@ -38,7 +38,6 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  if (renewals.length === 0) return null;
   const { title, count, label } = useMonthTexts({ renewals, month, today });
   const tone = { color: colors.onPrimaryContainer };
   return (
@@ -68,7 +67,7 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
 
 function RenewalsContent({ renewals, categories, total, month, today }: Props) {
   const { t, locale, formatAmount } = useI18n();
-  const { title, count, label } = useMonthTexts({ renewals, month, today });
+  const { title, count, label, empty } = useMonthTexts({ renewals, month, today });
   const { colors } = useTheme();
   // The list in the page's colours; the summary on top in the colours of the card it was opened from (container, its ink, the icon
   // tile as on the card), so the screen keeps the colour of the card (user's request, 24 November).
@@ -86,6 +85,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
       <Text variant="displaySmall" style={[card, styles.amount, styles.bold, styles.center]}>{formatAmount(total)}</Text>
       <Text variant="bodyLarge" style={[card, styles.soft, styles.center, styles.capitalize]}>{count}{'\u2002|\u2002'}{label}</Text>
     </View>
+    {renewals.length === 0 && <Text variant="bodyMedium" style={muted}>{empty}</Text>}
     <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list">
       {renewals.map(({ occurrence, previous }) => {
         const category = categories.find((c) => c.id === occurrence.category_id);
