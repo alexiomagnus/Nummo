@@ -11,36 +11,48 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { Renewal } from '../../domain/history';
+import { monthKind, type Month } from '../../domain/funds';
 import { radius, spacing } from '../../theme/tokens';
 
 const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-type Props = { renewals: readonly Renewal[]; categories: readonly Category[]; soon: number; days: number };
+// The payments of the month chosen in the bar of Abbonamenti (4 December, on request: the «Prossimo mese» card moved under the bar and
+// follows the month): `total` adds them all, due and still to come.
+type Props = { renewals: readonly Renewal[]; categories: readonly Category[]; total: number; month: Month; today: string };
+
+// Texts of the card and of its screen: the past month lists payments made, the others renewals.
+function useMonthTexts({ renewals, month, today }: Pick<Props, 'renewals' | 'month' | 'today'>) {
+  const { t, formatDate } = useI18n();
+  const past = monthKind(month, today) === 'past';
+  const n = renewals.length;
+  const count = past ? (n === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: n })) : (n === 1 ? t("1 rinnovo") : t("{p0} rinnovi", { p0: n }));
+  return { title: past ? t("Pagati nel mese") : t("Rinnovi del mese"), count, label: formatDate(`${month}-01`, { month: 'long', year: 'numeric' }) };
+}
 
 // Forecast, kept apart from the spending list: these payments have not happened yet, so they are not in the totals, the
 // dashboard or the exports. A prominent summary card; a tap opens the renewals on a screen of their own, sliding up from
 // the bottom (23 November, on request: in place of the list opened inside the card).
 const cardId = 'upcoming-renewals-card';
 
-export function UpcomingRenewals({ renewals, categories, soon, days }: Props) {
+export function UpcomingRenewals({ renewals, categories, total, month, today }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   if (renewals.length === 0) return null;
-  const count = renewals.length === 1 ? t("1 rinnovo") : t("{p0} rinnovi", { p0: renewals.length });
+  const { title, count, label } = useMonthTexts({ renewals, month, today });
   const tone = { color: colors.onPrimaryContainer };
   return (
     <View nativeID={cardId} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
       <StateLayerPressable onPress={() => setOpen(true)} layerColor={colors.onPrimaryContainer} radius={radius.group}
-        accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={t("Prossimo mese, {p0} entro {p1} giorni", { p0: formatAmount(soon), p1: days })}
+        accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${title}: ${formatAmount(total)}, ${count}, ${label}`}
         style={styles.header}>
         <View style={[styles.tile, { backgroundColor: colors.primary }]}>
           <SvgIcon shape={iconShapes.calendar} size={26} color={colors.onPrimary} />
         </View>
         <View style={styles.text}>
-          <Text variant="titleMedium" style={[tone, styles.strong]}>{t("Prossimo mese")}</Text>
+          <Text variant="titleMedium" style={[tone, styles.strong]}>{title}</Text>
           <View style={styles.figures}>
-            <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(soon)}</Text>
+            <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
             <View aria-hidden style={[styles.figureDivider, { backgroundColor: colors.onPrimaryContainer }]} />
             <Text variant="bodyLarge" style={tone}>{count}</Text>
           </View>
@@ -50,16 +62,17 @@ export function UpcomingRenewals({ renewals, categories, soon, days }: Props) {
       {/* The page's own colours, like every other screen (user's request, 24 November; the card's colour from the 23rd), with the
           summary in the card's colour. On phones it is dragged like the details (whole, peek, closed) and has no Back button (user's
           request, 24 November). */}
-      {open && <Portal><ScreenLayer label={t("Prossimo mese")} backLabel={t("Torna agli abbonamenti")}
+      {open && <Portal><ScreenLayer label={title} backLabel={t("Torna agli abbonamenti")}
         onBack={() => setOpen(false)} onEscape={() => setOpen(false)}>
-        <RenewalsContent renewals={renewals} categories={categories} soon={soon} count={count} days={days} />
+        <RenewalsContent renewals={renewals} categories={categories} total={total} month={month} today={today} />
       </ScreenLayer></Portal>}
     </View>
   );
 }
 
-function RenewalsContent({ renewals, categories, soon, count, days }: Props & { count: string }) {
+function RenewalsContent({ renewals, categories, total, month, today }: Props) {
   const { t, locale, formatAmount } = useI18n();
+  const { title, count, label } = useMonthTexts({ renewals, month, today });
   const { colors } = useTheme();
   // The list in the page's colours; the summary on top in the colours of the card it was opened from (container, its ink, the icon
   // tile as on the card), so the screen keeps the colour of the card (user's request, 24 November).
@@ -73,9 +86,9 @@ function RenewalsContent({ renewals, categories, soon, count, days }: Props & { 
       <View ref={tile} style={[styles.heroTile, { backgroundColor: colors.primary }]}>
         <View ref={glyph}><SvgIcon shape={iconShapes.calendar} size={32} color={colors.onPrimary} /></View>
       </View>
-      <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={[card, styles.center]}>{t("Prossimo mese")}</Text>
-      <Text variant="displaySmall" style={[card, styles.amount, styles.bold, styles.center]}>{formatAmount(soon)}</Text>
-      <Text variant="bodyLarge" style={[card, styles.soft, styles.center]}>{t("{p0} entro {p1} giorni", { p0: count, p1: days })}</Text>
+      <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={[card, styles.center]}>{title}</Text>
+      <Text variant="displaySmall" style={[card, styles.amount, styles.bold, styles.center]}>{formatAmount(total)}</Text>
+      <Text variant="bodyLarge" style={[card, styles.soft, styles.center, styles.capitalize]}>{count}{'\u2002|\u2002'}{label}</Text>
     </View>
     <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list">
       {renewals.map(({ occurrence, previous }) => {
@@ -117,6 +130,7 @@ const styles = StyleSheet.create({
   heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   soft: { opacity: 0.85 },
   center: { textAlign: 'center' },
+  capitalize: { textTransform: 'capitalize' },
   bold: { fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   rowIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },

@@ -152,9 +152,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 
   return (
     <View style={styles.root}>
-      {filters}
       <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
         last={range.last < month ? month : range.last} today={today} />
+      {filters}
       {/* Total of every result (all months, not only the loaded page): only while a search or a filter is on, as a quiet line (28 November,
           on request: with the plain list it repeated the monthly totals and led the page with a big figure). */}
       {results.length > 0 && narrowed && (

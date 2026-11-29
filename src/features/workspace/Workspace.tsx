@@ -16,7 +16,8 @@ import { layout, radius, spacing } from '../../theme/tokens';
 import { describeSync, hasUsableCategorySnapshot } from './syncStatus';
 import { seededKey, shouldSeedDefaultCategories } from './seedDefaults';
 import { HybridConnectionNotice } from './HybridConnectionNotice';
-import { addDays, allFunds, effectiveFundFilter, expandOccurrences, filterByFund, forecastOccurrences, matchesFund, subscriptionSummaries, upcomingRenewals } from '../../domain/history';
+import { allFunds, effectiveFundFilter, expandOccurrences, filterByFund, matchesFund, subscriptionSummaries } from '../../domain/history';
+import { monthRenewals } from '../../domain/monthSpending';
 import { dataOf } from '../../domain/expense';
 import { setStatus, statusChangeProblem, type SubscriptionStatus } from '../../domain/subscription';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
@@ -77,7 +78,6 @@ import { useRemoteTemplates, type RemoteTemplates } from '../templates/useRemote
 import { ReceiptsPage } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
-const forecastDays = 30;
 type Section = 'expense' | 'list' | 'dashboard' | 'funds' | 'lists' | 'categories' | 'templates' | 'receipts' | 'backup' | 'merchants' | 'info' | 'settings' | 'notifications';
 // «Nuova spesa» is the primary action (FAB), not a destination: one primary navigation only.
 // Categories and import/export open from the account menu, outside the main destinations.
@@ -326,16 +326,16 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const fundFilterShown = fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
   const shownOneOff = useMemo(() => filterByFund(oneOff, fundFilter), [oneOff, fundFilter]);
-  // Category filter of the subscriptions view (28 November, on request): narrows the list and, like Fondo, the «Prossimo mese» card.
+  // Category filter of the subscriptions view (28 November, on request): narrows the list and, like Fondo, the month's renewals card.
   const [subCategoryChoice, setSubCategoryChoice] = useState(allCategories);
   const subCategory = subCategoryChoice === allCategories || categoryState.categories.some((category) => category.id === subCategoryChoice) ? subCategoryChoice : allCategories;
   const inCategory = (item: { category_id?: string | null }) => subCategory === allCategories || item.category_id === subCategory;
   const shownSubscriptions = useMemo(() => subscriptions.filter((item) => matchesFund(item.entry, fundFilter) && inCategory(item.entry)), [subscriptions, fundFilter, subCategory]);
-  // Same window for the card's total and its list: it lists only the renewals its total counts (the next 30 days).
+  // The «Rinnovi del mese» card follows the month of the bar and the page's filters (fund, category).
   const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter), [store.expenses, fundFilter]);
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
-  const renewals = useMemo(() => upcomingRenewals(renewalEntries, today, addDays(today, forecastDays)), [renewalEntries, today]);
-  const soon = useMemo(() => forecastOccurrences(renewalEntries, today, addDays(today, forecastDays)).reduce((sum, item) => sum + item.amount_minor, 0), [renewalEntries, today]);
+  const renewals = useMemo(() => monthRenewals(renewalEntries, listMonth, today), [renewalEntries, listMonth, today]);
+  const renewalsTotal = useMemo(() => renewals.reduce((sum, item) => sum + item.occurrence.amount_minor, 0), [renewals]);
   // `from`: today, or an earlier day chosen in the dialog to correct a pause/cancellation that was forgotten (never before
   // the last change, never in the future). The payments after it stop being counted; the dialog listed them first.
   const changeStatus = async (id: string, status: SubscriptionStatus, from: string = todayInRome()) => {
@@ -486,8 +486,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
-          <UpcomingRenewals renewals={renewals} categories={categoryState.categories} soon={soon} days={forecastDays} />
-          <SubscriptionList month={listMonth} onMonth={setListMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={listMonth} today={today} />} month={listMonth} onMonth={setListMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown && phone ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>

@@ -192,3 +192,19 @@ test('mese di Uscite: intervallo della barra', async () => {
   assert.deepEqual(monthRange(entries, '2026-11-15', false), { first: '2026-09', last: '2026-11' });
   assert.deepEqual(monthRange(entries, '2026-11-15', true), { first: '2026-09', last: '2027-11' });
 });
+
+test('mese di Abbonamenti: pagamenti scaduti e rinnovi previsti del mese scelto, con il prezzo precedente', async () => {
+  const { monthRenewals } = await import('../src/domain/monthSpending.ts');
+  const base = { category_id: null, created_at: '2026-01-01T00:00:00.000Z' };
+  const entries = [
+    { ...base, id: 'a', description: 'Caffè', amount_minor: 150, expense_date: '2026-11-03', recurrence: null },
+    { ...base, id: 'c', description: 'Musica', amount_minor: 999, expense_date: '2026-09-10', recurrence: 'monthly' as const },
+    { ...base, id: 'd', description: 'Cloud', amount_minor: 500, expense_date: '2026-11-20', recurrence: 'monthly' as const },
+  ];
+  const today = '2026-11-15';
+  const dates = (month: string) => monthRenewals(entries, month, today).map((r) => `${r.occurrence.description} ${r.occurrence.date} ${r.occurrence.amount_minor}`);
+  assert.deepEqual(dates('2026-10'), ['Musica 2026-10-10 999']);
+  assert.deepEqual(dates('2026-11'), ['Musica 2026-11-10 999', 'Cloud 2026-11-20 500']);
+  assert.deepEqual(dates('2026-12'), ['Musica 2026-12-10 999', 'Cloud 2026-12-20 500']);
+  assert.deepEqual(dates('2026-08'), []);
+});

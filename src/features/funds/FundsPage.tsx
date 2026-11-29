@@ -110,15 +110,20 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       <View style={styles.monthBar}>
+        <View style={styles.slot} />
         <IconButton disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => setMonth(addMonths(month, -1))}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
         <View style={styles.monthTitle} aria-live="polite">
-          <Text variant="titleLarge" style={styles.capitalize}>{monthLabel}</Text>
-          <Text variant="labelMedium" style={[muted, forecast && { color: colors.tertiary }]}>{t(kindLabels[overview.kind])}</Text>
+          <Text variant="titleLarge" numberOfLines={1} style={styles.capitalize}>{monthLabel}</Text>
+          <Text variant="labelMedium" style={[muted, forecast && { color: colors.tertiary }]}>
+            {t(kindLabels[overview.kind])}
+          </Text>
         </View>
         <IconButton disabled={month >= last} accessibilityLabel={t("Mese successivo")} onPress={() => setMonth(addMonths(month, 1))}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
-        {month !== monthOf(today) && <Button mode="text" compact style={styles.today} onPress={() => setMonth(monthOf(today))}>{t("Oggi")}</Button>}
+        <View style={styles.slot}>
+          {month !== monthOf(today) && <Text variant="labelLarge" accessibilityRole="button" onPress={() => setMonth(monthOf(today))} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
+        </View>
       </View>
 
       {/* Short visible labels keep the actions on one row from tablet width up; accessible names stay complete. */}
@@ -254,7 +259,7 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
       <Dialog.Content style={styles.dialogContent}>
         <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
           {t("{p0} spese registrate senza fondo (di cui {p1} ricorrenti) verranno assegnate al fondo scelto. Importi, date e categorie non cambiano.", { p0: orphans.length, p1: series })}</Text>
-        <SelectField panel label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
+        <SelectField panel whole label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
           options={funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))} />
         <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Puoi sempre cambiare il fondo di una singola spesa dalla sua modifica.")}</Text>
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
@@ -272,10 +277,10 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  // Out of the flow: the arrows and the month stay centred whether «Oggi» is shown or not.
-  today: { position: 'absolute', right: 0 },
-  monthTitle: { alignItems: 'center', minWidth: 160 },
+  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  // Two slots of the same width flank the arrows: «Oggi» fills the right one, so the month stays centred and the bar symmetric.
+  slot: { width: 40, minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+  monthTitle: { alignItems: 'center', flexShrink: 1, minWidth: 0 },
   capitalize: { textTransform: 'capitalize' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   actionsCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },

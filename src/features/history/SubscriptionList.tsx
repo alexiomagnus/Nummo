@@ -31,11 +31,13 @@ type Props = {
   // a fund is chosen. Undefined elsewhere: the page draws Fondo above the list.
   fundFilter?: ReactNode;
   fundActive?: boolean;
-  // Category filter, kept by the page because it also narrows the «Prossimo mese» card (as Fondo does): an ID or `allCategories`.
+  // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
   // Month of the «< mese >» bar (kept by the page, shared with Spese) and today's date: the card under the search adds up that month's payments.
   month: Month; onMonth: (month: Month) => void; today: string;
+  // The month's renewals card, drawn under the bar (4 December, on request).
+  monthCard?: ReactNode;
 };
 
 export const allCategories = 'all';
@@ -60,7 +62,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -82,8 +84,8 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   );
   const entries = useMemo(() => allSeries.map((summary) => summary.entry), [allSeries]);
   const range = useMemo(() => monthRange(entries, today, true), [entries, today]);
-  const monthCard = (
-    <MonthBar month={month} onMonth={onMonth} first={range.first} last={range.last} today={today} />
+  const monthSection = (
+    <><MonthBar month={month} onMonth={onMonth} first={range.first} last={range.last} today={today} />{monthCard}</>
   );
   const panel = fundFilter !== undefined;
   const searchField = (
@@ -102,16 +104,16 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   </>;
   if (allSeries.length === 0 && categoryFilter === allCategories) {
     return <View style={styles.root}>
+      {monthSection}
       {filtersBar}
-      {monthCard}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessun abbonamento.")}</Text>
     </View>;
   }
   return (
     <View style={styles.root}>
+      {monthSection}
       {panel ? filtersBar : <>{searchField}<View style={styles.selects}>{sortSelect}{categorySelect}</View></>}
-      {monthCard}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}
       <View role="list">
