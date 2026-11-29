@@ -12,8 +12,7 @@ import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
 import { StateLayerPressable } from './StateLayerPressable';
-import { glassOf } from '../theme/theme';
-import { coverPageBackground, Orbs } from './Orbs';
+import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
 // A full screen of the app (23 November, on request): the detail of an expense or a subscription and every editor or content
@@ -423,8 +422,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       <View ref={surface} {...part('surface')} style={sheet
         ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: Math.max(0, frame.height - (compact ? insets.top : 0) - spacing.xxxl) }]
         : [StyleSheet.absoluteFill, styles.surface, { borderRadius: frameRadius, backgroundColor: background }]}>
-        {/* The circles of the app's background behind a whole screen (not on a sheet, a coloured screen or a phone panel: those are plain, like the choice panels). */}
-        {!sheet && !tone && !stops && <Orbs color={glassOf(colors).orb} stableViewport={size === 'compact'} />}
+        {/* No animated background behind a screen, a sheet or a panel (30 November, on request: it distracted from forms and lists); the page under it is covered. */}
         <View {...part('content')} style={sheet ? styles.sheetContent : styles.content}>
           {sheet ? <View style={[styles.sheetTop, { paddingLeft: padding + side, paddingRight: padding + side }]}>
             {/* The drag handle (user's request, 23 November: «per buttare giù la scheda»); a wide hit area around the small bar. */}

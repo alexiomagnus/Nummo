@@ -18,7 +18,7 @@ import { statusLabels, type SubscriptionStatus } from '../../domain/subscription
 import { MonthBar } from './MonthBar';
 import { monthRange } from '../../domain/monthSpending';
 import type { Month } from '../../domain/funds';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { groupGap, inputOutline, radius, spacing } from '../../theme/tokens';
 
 type Props = {
   subscriptions: readonly SubscriptionSummary[];
@@ -183,7 +183,8 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  cancelled: { gap: spacing.md },
+  // As the archived lists: the rows right under the toggle, three points apart.
+  cancelled: { gap: groupGap },
   grow: { flex: 1, minWidth: 0 },
   // As the toolbar of Spese: the search and the selectors in one row, wrapping when space runs out.
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },
