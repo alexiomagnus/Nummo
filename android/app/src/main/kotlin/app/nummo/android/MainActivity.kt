@@ -18,6 +18,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.view.WindowInsetsController
 import android.webkit.PermissionRequest
+import android.webkit.JsPromptResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
@@ -29,6 +30,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
+import java.util.concurrent.Executors
 
 // Nummo's Android app: the published site in a WebView, with a small native bridge (NummoBridge) for what a page cannot
 // do in Chrome: haptics through Android's touch feedback, the system bars in the page's colour, saving files and the
@@ -38,6 +40,7 @@ class MainActivity : Activity() {
         private set
     private lateinit var root: FrameLayout
     private lateinit var bridge: NummoBridge
+    private val bridgeCalls = Executors.newSingleThreadExecutor()
     private val home: Uri = Uri.parse(BuildConfig.NUMMO_URL)
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraRequest: PermissionRequest? = null
@@ -181,16 +184,16 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
+            userAgentString += " NummoBridge/1"
             // The viewport tag is honoured (0.3.14): the page sets it for «Scala dell'interfaccia» (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
         }
         view.isHapticFeedbackEnabled = true
-        view.addJavascriptInterface(bridge, "NummoAndroid")
         view.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 if (isOurs(request.url)) return false
-                openOutside(request.url)
+                if (request.isForMainFrame) openOutside(request.url)
                 return true
             }
 
@@ -207,6 +210,23 @@ class MainActivity : Activity() {
             }
         }
         view.webChromeClient = object : WebChromeClient() {
+            // The requesting frame's URL comes from WebView. A URL provided in the JSON is never an origin check.
+            override fun onJsPrompt(view: WebView, url: String, message: String, defaultValue: String?, result: JsPromptResult): Boolean {
+                if (!message.startsWith(bridgePrefix)) return false
+                if (!isOurs(Uri.parse(url)) || !hasTrustedPage() || isDestroyed) {
+                    result.cancel()
+                    return true
+                }
+                bridgeCalls.execute {
+                    val response = runCatching { bridge.dispatch(message.removePrefix(bridgePrefix)) }.getOrNull()
+                    runOnUiThread {
+                        if (response != null && hasTrustedPage() && !isDestroyed) result.confirm(response)
+                        else result.cancel()
+                    }
+                }
+                return true
+            }
+
             override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
                 fileCallback?.onReceiveValue(null)
                 fileCallback = callback
@@ -324,7 +344,17 @@ class MainActivity : Activity() {
         } catch (_: ActivityNotFoundException) { /* no settings screen: nothing to open */ }
     }
 
-    private fun isOurs(uri: Uri): Boolean = uri.scheme == home.scheme && uri.host == home.host && uri.port == home.port
+    private fun isOurs(uri: Uri): Boolean {
+        fun port(address: Uri) = if (address.port >= 0) address.port else if (address.scheme == "https") 443 else 80
+        return uri.scheme in setOf("http", "https") && uri.scheme == home.scheme &&
+            uri.host != null && uri.host.equals(home.host, ignoreCase = true) && port(uri) == port(home)
+    }
+
+    private fun hasTrustedPage() = webView.url?.let { isOurs(Uri.parse(it)) } == true
+
+    fun sendBridgeEvent(script: String) {
+        if (!isDestroyed && hasTrustedPage()) webView.evaluateJavascript(script, null)
+    }
 
     private fun openOutside(uri: Uri) {
         if (uri.scheme !in setOf("http", "https", "mailto", "tel")) return
@@ -376,8 +406,7 @@ class MainActivity : Activity() {
     // Answer to a request of the page (NummoBridge.authenticate, googleSignIn), with an optional value (the ID token).
     fun deliver(id: String, outcome: String, value: String? = null) {
         val extra = if (value == null) "" else ", ${JSONObject.quote(value)}"
-        webView.evaluateJavascript(
-            "window.nummoAndroidResult && window.nummoAndroidResult(${JSONObject.quote(id)}, ${JSONObject.quote(outcome)}$extra)", null)
+        sendBridgeEvent("window.nummoAndroidResult && window.nummoAndroidResult(${JSONObject.quote(id)}, ${JSONObject.quote(outcome)}$extra)")
     }
 
     @Deprecated("Activity result API of the platform")
@@ -468,6 +497,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         Updater.detach(this)
+        bridgeCalls.shutdownNow()
         root.removeView(webView)
         webView.destroy()
         super.onDestroy()
@@ -482,5 +512,6 @@ class MainActivity : Activity() {
         const val requestInstall = 6
         const val barsPreferences = "systemBars"
         const val splashLimitMs = 1500L
+        const val bridgePrefix = "nummo-bridge-v1:"
     }
 }

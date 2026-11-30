@@ -112,6 +112,10 @@ Build `cloud` pubblicata solo con autorizzazione (`deploy:hosting -- --channel a
    `auth/popup-blocked`.
 5. Registrare il video dello schermo come nella segnalazione originale e confrontarlo con quello precedente.
 
+Per la WebView, usare anche l'APK di debug sullo stesso telefono e una build demo su loopback via `adb reverse tcp:8095 tcp:8095`. Importare la fixture sintetica prima delle misure. Dopo aver aperto l'app online, togliere l'accesso al server, arrestare l'app e riaprirla. Verificare la pagina offline, ridare accesso al server e controllare che «Riprova» riapra l'archivio. Premere Home e riaprire per verificare la conservazione della pagina. In Info provare la finestra di aggiornamento con una risposta di prova, senza installare un APK da quella risposta. In Uscite registrare l'apertura e lo scorrimento con 1.400 spese del mese, annotando WebView, refresh del display e rete.
+
+Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conservato la pagina. La WebView ha mostrato l'avviso con una release sintetica. Dopo l'arresto senza server si è aperta la pagina offline e «Riprova» ha riaperto l'archivio con 1.400 record. Un'apertura di Uscite ha richiesto circa 1,0 s fino alle prime righe, con 940 nodi DOM. Lo scorrimento programmato ha mostrato pause nell'emulatore. Per stimare fluidità, RAM e batteria serve il telefono fisico.
+
 ## Limiti rimasti
 
 - Nessuna misura su dispositivo reale né su rete mobile reale; effetto di `preconnect` e della rimozione di gapi non quantificato.

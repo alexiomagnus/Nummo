@@ -256,8 +256,8 @@ object Updater {
     private fun progress(id: String, received: Long, total: Long) {
         val target = activity.get() ?: return
         target.runOnUiThread {
-            target.webView.evaluateJavascript(
-                "window.nummoAndroidUpdate && window.nummoAndroidUpdate(${org.json.JSONObject.quote(id)}, $received, $total)", null)
+            target.sendBridgeEvent(
+                "window.nummoAndroidUpdate && window.nummoAndroidUpdate(${org.json.JSONObject.quote(id)}, $received, $total)")
         }
     }
 

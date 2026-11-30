@@ -86,7 +86,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   // device for the server (Advanced mode, offline): the next expense can be written meanwhile, and the message says so.
   useEffect(() => {
     if (submission.status !== 'confirmed' && submission.status !== 'queued') return;
-    if (submission.status === 'queued') notify("Sei offline: la spesa è sul dispositivo e verrà inviata quando torni online.");
+    if (submission.status === 'queued') notify('Spesa in attesa di invio. Tieni aperta Nummo fino alla conferma.');
     setDraft(newDraft());
     setErrors({});
     setFormKey((key) => key + 1);

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
@@ -11,6 +12,11 @@ import { brotliCompressSync, gzipSync } from 'node:zlib';
 const dist = resolve(process.argv[2] ?? 'dist-demo');
 const runs = Number(process.argv[3] ?? 3);
 assert.ok(Number.isInteger(runs) && runs > 0);
+const cspCheck = process.env.NUMMO_AUDIT_CSP === '1';
+const firestoreReload = process.env.NUMMO_AUDIT_FIRESTORE_RELOAD === '1';
+const hostingHeaders = JSON.parse(readFileSync('firebase.json', 'utf8')).hosting.headers;
+const contentSecurityPolicy = hostingHeaders.find(({ source }) => source === '**').headers
+  .find(({ key }) => key === 'Content-Security-Policy').value;
 const html = readFileSync(join(dist, 'index.html'), 'utf8');
 const bundles = [...html.matchAll(/src="(\/[^"]+\.js)"/g)].map((match) => match[1]);
 assert.ok(bundles.length > 0, 'Expected entry script in exported index.html');
@@ -22,11 +28,64 @@ const files = new Map(['/index.html', ...bundles].map((path) =>
   [JSON.stringify([join(dist, path), true]), brotliCompressSync(readFileSync(join(dist, path)))]));
 const mime = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.webmanifest': 'application/manifest+json',
   '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+// Serve only the vendored browser SDK and this fixture on loopback, without using a CDN or cloud credentials.
+const sdkFiles = new Map(firestoreReload ? ['app', 'auth', 'firestore'].map((name) => [
+  `/_audit/firebase-${name}.js`, readFileSync(`node_modules/firebase/firebase-${name}.js`, 'utf8')
+    .replace(/(from["'])https:\/\/www\.gstatic\.com\/firebasejs\/[^/]+\//g, '$1/_audit/'),
+]) : []);
+const auditPage = `<!doctype html><meta charset="utf-8"><script type="module">
+  import {initializeApp} from './firebase-app.js';
+  import {initializeAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCredential} from './firebase-auth.js';
+  import * as fs from './firebase-firestore.js';
+  window.reloadAudit = (async () => {
+    const {searchParams} = new URL(location.href);
+    const persistent = searchParams.get('cache') === 'persistent';
+    const id = searchParams.get('id');
+    const app = initializeApp({apiKey:'demo-key', projectId:'demo-nummo'});
+    const auth = initializeAuth(app);
+    connectAuthEmulator(auth, 'http://127.0.0.1:${Number(process.env.AUTH_PORT ?? 29199)}', {disableWarnings:true});
+    await signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({
+      sub:'100000000000000000001', email:'proprietario@example.com', email_verified:true,
+    })));
+    const db = fs.initializeFirestore(app, {localCache:persistent
+      ? fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()}) : fs.memoryLocalCache()});
+    fs.connectFirestoreEmulator(db, '127.0.0.1', ${Number(process.env.FIRESTORE_PORT ?? 28180)});
+    const ref = fs.doc(db, 'users', auth.currentUser.uid, 'templates', id);
+    return {
+      async queue() {
+        if ((await fs.getDocFromServer(ref)).exists()) throw new Error('Unexpected existing template');
+        await fs.disableNetwork(db);
+        const local = new Promise((resolve, reject) => {
+          const stop = fs.onSnapshot(ref, {includeMetadataChanges:true}, (snapshot) => {
+            if (!snapshot.exists() || !snapshot.metadata.hasPendingWrites) return;
+            stop(); resolve(true);
+          }, reject);
+        });
+        fs.setDoc(ref, {description:'Audit offline', amount_minor:500, category_id:id, fund_id:null, merchant:null,
+          date:'2026-11-01', created_at:fs.serverTimestamp(), updated_at:fs.serverTimestamp()}).catch(() => {});
+        return local;
+      },
+      async confirmAfterReopen() {
+        await fs.waitForPendingWrites(db);
+        const remote = await fs.getDocFromServer(ref);
+        return {exists:remote.exists(), pending:remote.metadata.hasPendingWrites, description:remote.data()?.description ?? null};
+      },
+    };
+  })();
+</script>`;
 let available = true;
 const server = createServer((req, res) => {
   if (!available) { req.socket.destroy(); return; }
   try {
     const path = new URL(req.url, 'http://localhost').pathname;
+    if (firestoreReload && path === '/_audit/firestore.html') {
+      res.writeHead(200, { 'Content-Type': 'text/html', 'Cache-Control': 'no-store' }).end(auditPage);
+      return;
+    }
+    if (sdkFiles.has(path)) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript' }).end(sdkFiles.get(path));
+      return;
+    }
     const file = resolve(dist, '.' + (path === '/' ? '/index.html' : path));
     if (!file.startsWith(dist + sep) || !statSync(file).isFile()) throw new Error('missing');
     const ext = extname(file);
@@ -41,6 +100,7 @@ const server = createServer((req, res) => {
       'Content-Type': mime[ext] ?? 'application/octet-stream',
       'Content-Length': body.length,
       'Cache-Control': path.startsWith('/_expo/static/') ? 'public, max-age=31536000, immutable' : 'no-cache',
+      ...(cspCheck ? { 'Content-Security-Policy': contentSecurityPolicy } : {}),
       ...(compressed ? { 'Content-Encoding': 'br' } : {}),
     });
     res.end(body);
@@ -54,6 +114,10 @@ await new Promise((ok, fail) => {
 });
 const origin = `http://127.0.0.1:${server.address().port}`;
 const probe = `(() => {
+  window.auditPolicyViolations = [];
+  document.addEventListener('securitypolicyviolation', (event) => {
+    window.auditPolicyViolations.push([event.effectiveDirective, event.blockedURI]);
+  });
   const entries = window.auditEntries = { lcp: [], shifts: [], events: [] };
   for (const [type, key] of [['largest-contentful-paint','lcp'], ['layout-shift','shifts'], ['event','events']]) {
     new PerformanceObserver((list) => entries[key].push(...list.getEntries().map((e) =>
@@ -208,6 +272,7 @@ async function run(profile, verifyOffline) {
     assert.equal(await evaluate("document.querySelector('[data-audit-marker]') === null"), true);
 
     if (verifyOffline) {
+      if (cspCheck) assert.deepEqual(await evaluate('auditPolicyViolations'), []);
       await waitFor(() => evaluate('!!navigator.serviceWorker.controller'), 'active service worker controlling application');
       const installability = await send('Page.getInstallabilityErrors');
       metrics.installabilityErrors = installability.installabilityErrors.map((entry) => entry.errorId);
@@ -218,6 +283,17 @@ async function run(profile, verifyOffline) {
       await send('Page.navigate', { url: origin + '/?audit-offline=1' });
       await waitFor(() => evaluate("location.search === '?audit-offline=1' && !!document.querySelector('#nummo-offline')"), 'offline document');
       assert.match(await evaluate('document.body.textContent'), /offline|connessione/i);
+      if (cspCheck) {
+        // The offline script controls the language, not just the static Italian HTML.
+        available = true;
+        await evaluate(`localStorage.setItem('nummo.preferences.v1', '{"language":"en"}')`);
+        available = false;
+        await send('Page.navigate', { url: origin + '/?audit-offline=en' });
+        await waitFor(() => evaluate('document.documentElement?.lang === "en"'), 'translated offline page under CSP');
+        assert.deepEqual(await evaluate('auditPolicyViolations'), []);
+        await evaluate(`localStorage.setItem('nummo.preferences.v1', '{"language":"it"}')`);
+        metrics.cspChecked = true;
+      }
       available = true;
       await send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
       await send('Page.navigate', { url: origin + '/' });
@@ -283,6 +359,7 @@ async function run(profile, verifyOffline) {
       await evaluate(`${advanced}.click()`);
       const visible = (label) => evaluate(`document.body?.textContent.includes(${JSON.stringify(label)})`);
       await waitFor(() => visible(names.signIn), 'signed-out Advanced screen');
+      if (cspCheck) assert.deepEqual(await evaluate('auditPolicyViolations'), []);
       const chunks = await extraScripts();
       assert.ok(chunks.length > 0, 'Advanced mode should fetch its own script');
 
@@ -293,6 +370,21 @@ async function run(profile, verifyOffline) {
         button.textContent.trim() === ${JSON.stringify(names.back)}).click()`);
       await waitFor(() => evaluate(`!!(${advanced}) && localStorage.getItem('nummo.storageMode.v1') === null`), 'return to mode choice after failed chunk');
       metrics.advancedChunkChecked = { language, chunks: chunks.length };
+    }
+    if (firestoreReload && !profile.mobile && verifyOffline) {
+      for (const cache of ['memory', 'persistent']) {
+        const url = origin + '/_audit/firestore.html?' + new URLSearchParams({ cache, id: randomUUID() });
+        await send('Page.navigate', { url });
+        await waitFor(() => evaluate('!!window.reloadAudit'), 'Firestore browser fixture');
+        assert.equal(await evaluate('window.reloadAudit.then(audit => audit.queue())'), true);
+        await send('Page.navigate', { url: 'about:blank' });
+        await waitFor(() => evaluate("location.href === 'about:blank'"), 'close Firestore document');
+        await send('Page.navigate', { url });
+        await waitFor(() => evaluate('!!window.reloadAudit'), 'reopen Firestore without SDK state');
+        const result = await evaluate('window.reloadAudit.then(audit => audit.confirmAfterReopen())');
+        assert.deepEqual(result, { exists: cache === 'persistent', pending: false, description: cache === 'persistent' ? 'Audit offline' : null });
+      }
+      metrics.firestoreReload = { memory: 'pending write lost', persistent: 'pending write confirmed after reopening' };
     }
     return metrics;
   } finally {

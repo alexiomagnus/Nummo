@@ -21,6 +21,27 @@ function fakeBridge(overrides: Partial<AndroidBridge> = {}) {
   return { bridge, calls };
 }
 
+test('app Android: protocollo nativo solo nella pagina principale, con argomenti e risultati tipizzati', () => {
+  const calls: string[] = [];
+  const page: { top?: unknown; navigator: { userAgent: string }; prompt: (message: string) => string } = {
+    navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1' },
+    prompt(message) {
+      calls.push(message);
+      return JSON.stringify({ value: true });
+    },
+  };
+  page.top = page;
+  const bridge = androidBridge(page);
+  assert.ok(bridge);
+  assert.equal(androidBridge(page), bridge);
+  bridge.setSystemBars('#112233', true);
+  assert.equal(bridge.canAuthenticate(), true);
+  assert.deepEqual(calls, ['nummo-bridge-v1:["setSystemBars","#112233",true]', 'nummo-bridge-v1:["canAuthenticate"]']);
+  assert.equal(androidBridge({ ...page, top: {} }), undefined);
+  assert.equal(androidBridge({ ...page, navigator: { userAgent: 'Mozilla/5.0' } }), undefined);
+  assert.equal(calls.length, 2);
+});
+
 test('app Android: il ponte vale solo con tutti i metodi, mai nel browser', () => {
   const { bridge } = fakeBridge();
   assert.equal(androidBridge({ NummoAndroid: bridge }), bridge);

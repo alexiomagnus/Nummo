@@ -7,11 +7,10 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.CancellationSignal
 import android.view.HapticFeedbackConstants
-import android.webkit.JavascriptInterface
+import org.json.JSONArray
+import org.json.JSONObject
 
-// `window.NummoAndroid` for the page (src/services/androidApp.ts, which checks every method). Methods run on a binder
-// thread: anything touching views goes to the main thread. Only the site's origin is ever loaded (MainActivity), and
-// nothing here reads data: haptics, bar colours, a file the user chooses where to save, the device's unlock.
+// MainActivity checks the source origin before dispatching. Methods run off the UI thread as in the legacy bridge.
 class NummoBridge(private val activity: MainActivity) {
     @Volatile
     var authenticating = false
@@ -19,10 +18,49 @@ class NummoBridge(private val activity: MainActivity) {
     private val prompts = HashMap<String, CancellationSignal>()
     private val google = GoogleSignIn(activity)
 
+    fun dispatch(payload: String): String {
+        val request = JSONArray(payload)
+        fun text(index: Int) = request.get(index) as String
+        fun number(index: Int) = request.get(index) as Number
+        val value = when (text(0)) {
+            "haptic" -> haptic(text(1))
+            "showKeyboard" -> showKeyboard()
+            "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
+            "saveFile" -> saveFile(text(1), text(2), text(3))
+            "canAuthenticate" -> canAuthenticate()
+            "authenticate" -> authenticate(text(1))
+            "cancelAuthentication" -> cancelAuthentication(text(1))
+            "appVersion" -> appVersion()
+            "topInset" -> topInset()
+            "bottomInset" -> bottomInset()
+            "viewportHeight" -> viewportHeight()
+            "navigationInset" -> navigationInset()
+            "systemColors" -> systemColors()
+            "appIcon" -> appIcon()
+            "setAppIcon" -> setAppIcon(text(1))
+            "googleProject" -> googleProject()
+            "googleSignIn" -> googleSignIn(text(1))
+            "googleSignOut" -> googleSignOut()
+            "notificationStatus" -> notificationStatus()
+            "requestNotifications" -> requestNotifications(text(1))
+            "scheduleNotifications" -> scheduleNotifications(text(1), text(2))
+            "disableNotifications" -> disableNotifications()
+            "testNotification" -> testNotification(text(1), number(2).toInt())
+            "takeSnoozes" -> takeSnoozes()
+            "openNotificationSettings" -> openNotificationSettings()
+            "canInstallUpdates" -> canInstallUpdates()
+            "allowUpdateInstalls" -> allowUpdateInstalls(text(1))
+            "updateDownload" -> updateDownload(text(1), text(2), text(3), text(4), number(5).toDouble())
+            "updateCancel" -> updateCancel(text(1))
+            "updateInstall" -> updateInstall(text(1))
+            else -> throw IllegalArgumentException("Unknown bridge method")
+        }
+        return JSONObject().put("value", if (value is String || value is Boolean || value is Number) value else JSONObject.NULL).toString()
+    }
+
     // Android's touch feedback, as native controls use it: it follows the system's touch-feedback setting and keeps
     // working on silent and in Do Not Disturb (navigator.vibrate in Chrome does not). `tap` a heavy click (LONG_PRESS, the
     // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` a light tick.
-    @JavascriptInterface
     fun haptic(kind: String) {
         val effect = when (kind) {
             "tap" -> HapticFeedbackConstants.LONG_PRESS
@@ -34,7 +72,6 @@ class NummoBridge(private val activity: MainActivity) {
 
     // The keyboard for the field the page has just focused (0.3.19, 28 November, on request: Nuova spesa opens with the keyboard). In
     // a WebView a focus() from script puts the caret in the field but does not raise the keyboard: the system has to be asked.
-    @JavascriptInterface
     fun showKeyboard() {
         activity.runOnUiThread {
             activity.webView.requestFocus()
@@ -42,7 +79,6 @@ class NummoBridge(private val activity: MainActivity) {
         }
     }
 
-    @JavascriptInterface
     fun setSystemBars(color: String, dark: Boolean) {
         if (!colorPattern.matches(color)) return
         val value = Color.parseColor(color)
@@ -52,7 +88,6 @@ class NummoBridge(private val activity: MainActivity) {
         }
     }
 
-    @JavascriptInterface
     fun saveFile(name: String, mime: String, content: String) {
         val safeName = name.replace(unsafeName, "_").take(100).ifBlank { "nummo" }
         val type = mime.substringBefore(';').trim().ifBlank { "application/octet-stream" }
@@ -60,42 +95,33 @@ class NummoBridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.saveFile(safeName, type, bytes) }
     }
 
-    @JavascriptInterface
     fun canAuthenticate(): Boolean =
         activity.getSystemService(BiometricManager::class.java)?.canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
 
     // The answer goes back through `window.nummoAndroidResult(id, outcome)`: ok, cancelled, unavailable or error.
-    @JavascriptInterface
     fun authenticate(id: String) {
         activity.runOnUiThread { start(id) }
     }
 
-    @JavascriptInterface
     fun cancelAuthentication(id: String) {
         activity.runOnUiThread { prompts.remove(id)?.cancel() }
     }
 
     // The app's own version for the «Info» page (0.3.5, 26 November, on request): the browser and the installed web app have
     // none to show. JSON `{"name":"0.3.5","code":8}`, validated by the page.
-    @JavascriptInterface
     fun appVersion(): String = "{\"name\":\"${BuildConfig.VERSION_NAME}\",\"code\":${BuildConfig.VERSION_CODE}}"
 
     // Status bar height in CSS pixels (0.3.12, 27 November, on request): the page extends its glass top bar under it.
-    @JavascriptInterface
     fun topInset(): Float = activity.topInsetDp
 
-    @JavascriptInterface
     fun bottomInset(): Float = activity.bottomInsetDp
 
-    @JavascriptInterface
     fun viewportHeight(): Float = activity.viewportHeightDp
 
-    @JavascriptInterface
     fun navigationInset(): Float = activity.navigationInsetDp
 
     // Material You (0.3.11, 27 November, on request): the system's tonal palettes (Android 12+, taken from the wallpaper) as JSON
     // `{"a1":{"0":"#FFFFFF",…,"1000":"#000000"},"a2":…,"a3":…,"n1":…,"n2":…}`; "" before Android 12. The page validates it.
-    @JavascriptInterface
     fun systemColors(): String {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return ""
         val tones = intArrayOf(0, 10, 50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 1000)
@@ -120,7 +146,6 @@ class NummoBridge(private val activity: MainActivity) {
     // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original.
     private val iconAliases = mapOf("default" to "app.nummo.android.IconDefault", "light" to "app.nummo.android.IconLight", "original" to "app.nummo.android.IconOriginal")
 
-    @JavascriptInterface
     fun appIcon(): String {
         val manager = activity.packageManager
         return iconAliases.entries.firstOrNull { (_, alias) ->
@@ -128,7 +153,6 @@ class NummoBridge(private val activity: MainActivity) {
         }?.key ?: "default"
     }
 
-    @JavascriptInterface
     fun setAppIcon(id: String) {
         val chosen = iconAliases[id] ?: return
         val manager = activity.packageManager
@@ -140,48 +164,38 @@ class NummoBridge(private val activity: MainActivity) {
 
     // Google sign-in (GoogleSignIn.kt): the project the app is registered with ("" without a client ID: Standard only),
     // the token through `window.nummoAndroidResult(id, outcome, idToken)`, and the account forgotten after «Esci».
-    @JavascriptInterface
     fun googleProject(): String = google.project
 
-    @JavascriptInterface
     fun googleSignIn(id: String) {
         activity.runOnUiThread { google.signIn(id) }
     }
 
-    @JavascriptInterface
     fun googleSignOut() {
         activity.runOnUiThread { google.signOut() }
     }
 
     // System notifications (Reminders.kt): the page's reminder times scheduled as local notifications.
     // Status: active, off or denied (blocked in Android's settings, or the permission refused for good).
-    @JavascriptInterface
     fun notificationStatus(): String = activity.notificationStatus()
 
     // Asks the permission (Android 13+) and turns them on: ok, cancelled (refused this time) or unavailable (refused for good).
-    @JavascriptInterface
     fun requestNotifications(id: String) {
         activity.runOnUiThread { activity.requestNotifications(id) }
     }
 
-    @JavascriptInterface
     fun scheduleNotifications(lang: String, jobs: String): Boolean {
         if (!Reminders.enabled(activity) || !Reminders.permitted(activity)) return false
         Reminders.replace(activity, lang, Reminders.parse(jobs))
         return true
     }
 
-    @JavascriptInterface
     fun disableNotifications() = Reminders.setEnabled(activity, false)
 
-    @JavascriptInterface
     fun testNotification(lang: String, delaySeconds: Int) = Reminders.test(activity, lang, delaySeconds.coerceIn(0, 600))
 
     // «Ricordamelo tra 3 giorni» pressed on a notification: the times, read once (JSON array of ISO instants).
-    @JavascriptInterface
     fun takeSnoozes(): String = Reminders.snoozes(activity)
 
-    @JavascriptInterface
     fun openNotificationSettings() {
         activity.runOnUiThread { activity.openNotificationSettings() }
     }
@@ -190,22 +204,17 @@ class NummoBridge(private val activity: MainActivity) {
     // apps»), its settings page (answer ok when allowed on the way back), download and verify an APK (progress through
     // `window.nummoAndroidUpdate`, the end through `nummoAndroidResult(id, outcome, reason)`), cancel it, install it (Android
     // asks the user to confirm).
-    @JavascriptInterface
     fun canInstallUpdates(): Boolean = activity.packageManager.canRequestPackageInstalls()
 
-    @JavascriptInterface
     fun allowUpdateInstalls(id: String) {
         activity.runOnUiThread { activity.allowUpdateInstalls(id) }
     }
 
-    @JavascriptInterface
     fun updateDownload(id: String, url: String, sha256: String, sha256Url: String, size: Double) =
         Updater.download(activity, id, url, sha256, sha256Url, size.toLong())
 
-    @JavascriptInterface
     fun updateCancel(id: String) = Updater.cancel(id)
 
-    @JavascriptInterface
     fun updateInstall(id: String) = Updater.install(activity, id)
 
     private fun start(id: String) {

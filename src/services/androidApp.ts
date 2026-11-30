@@ -1,5 +1,5 @@
 // Nummo's Android app (`android/`, 22 November, user's request): a WebView around the published site that exposes a small
-// native bridge as `window.NummoAndroid`. It exists for what a page cannot do in Chrome: haptics through Android's touch
+// native bridge (older APKs expose `window.NummoAndroid`). It exists for what a page cannot do in Chrome: haptics through Android's touch
 // feedback (`performHapticFeedback`, which keeps working on silent and in Do Not Disturb, unlike `navigator.vibrate`), the
 // colour of the system bars (an installed web app gets the manifest's fixed `theme_color`), saving a file (a WebView has
 // no downloads), the device's own unlock (`BiometricPrompt`: WebAuthn is not available in a WebView) and, from the app's
@@ -44,13 +44,35 @@ const notificationMethods = ['notificationStatus', 'requestNotifications', 'sche
 
 type Scope = {
   NummoAndroid?: unknown;
+  top?: unknown;
+  navigator?: { userAgent?: string };
+  prompt?: (message: string) => string | null;
   nummoAndroidResult?: (id: string, outcome: string, value?: unknown) => void;
   nummoAndroidUpdate?: (id: string, received: unknown, total: unknown) => void;
 };
 
-// The bridge only if every method is there (an older app, or a page object of that name, is ignored).
+const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'showKeyboard', 'appVersion', 'topInset',
+  'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall'] as const;
+const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
+
+// The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
 export function androidBridge(scope: unknown = globalThis): AndroidBridge | undefined {
-  const value = (scope as Scope | null | undefined)?.NummoAndroid;
+  if (typeof scope !== 'object' || scope === null) return undefined;
+  const page = scope as Scope;
+  if (page.top && page.top !== page) return undefined;
+  if (page.top === page && /(?:^| )NummoBridge\/1(?: |$)/.test(page.navigator?.userAgent ?? '') && typeof page.prompt === 'function') {
+    const previous = originBoundBridges.get(page);
+    if (previous) return previous;
+    const bridge = Object.fromEntries(bridgeMethods.map((method) => [method, (...args: unknown[]) => {
+      const reply = page.prompt!('nummo-bridge-v1:' + JSON.stringify([method, ...args]));
+      if (reply === null) throw new Error('Android bridge unavailable');
+      return JSON.parse(reply).value;
+    }])) as AndroidBridge;
+    originBoundBridges.set(page, bridge);
+    return bridge;
+  }
+  const value = page.NummoAndroid;
   if (typeof value !== 'object' || value === null) return undefined;
   const record = value as Record<string, unknown>;
   return methods.every((name) => typeof record[name] === 'function') ? value as AndroidBridge : undefined;

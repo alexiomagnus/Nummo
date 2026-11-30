@@ -18,7 +18,7 @@ export function describeSync({ ready, online, pending, cached, error, local }: S
     return { kind: 'synced', label: 'Sul dispositivo', detail: 'I dati sono salvati su questo dispositivo. Proteggili con un backup.' };
   }
   if (error) return { kind: 'error', label: 'Problema di sincronizzazione', detail: error };
-  if (pending) return { kind: 'pending', label: 'Sincronizzazione…', detail: 'Alcune modifiche attendono la conferma di Firestore.' };
+  if (pending) return { kind: 'pending', label: 'Sincronizzazione…', detail: 'Alcune modifiche attendono la conferma di Firestore. Tieni aperta Nummo finché la sincronizzazione è completa.' };
   if (!online) return { kind: 'offline', label: 'Offline', detail: 'Sei offline: i dati sono letti dalla cache e le nuove spese restano in coda.' };
   if (!ready) return { kind: 'loading', label: 'Caricamento…', detail: 'Lettura dei dati da Firestore in corso.' };
   if (cached) return { kind: 'cached', label: 'Dati dalla cache', detail: 'Dati dalla cache: la connessione al server non è ancora verificata.' };

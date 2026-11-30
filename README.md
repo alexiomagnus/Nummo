@@ -195,6 +195,9 @@ bars, Google sign-in for its configured Firebase project and locally scheduled n
 with each Hosting deploy, without reinstalling. Standard data in the app is separate from the browser's: move it with a
 backup.
 
+Publish the web bundle with support for the origin-checked bridge before distributing a new APK that uses it. The web
+bundle also supports older installed APKs.
+
 Requirements: Android SDK (platform 36, build-tools) and JDK 17+. In `android/local.properties` (ignored by Git):
 
 ```properties

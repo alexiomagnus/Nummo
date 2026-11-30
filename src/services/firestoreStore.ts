@@ -20,6 +20,7 @@ import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchan
 import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkNewMerchant, listRecords, type BudgetSnapshot, type DataStore, type SnapshotState } from './dataStore.ts';
+import { trackPendingWrites } from './pendingWrites.ts';
 export type { BudgetSnapshot, SnapshotState } from './dataStore.ts';
 // The stored schedule is a compact string (see firestore.rules); undecodable → the record check fails (archive invalid).
 function readBudget(data: DocumentData | undefined): SyncedBudget | null {
@@ -74,6 +75,7 @@ const decodeReceipt = (data: DocumentData, id: string) => ({ ...data, items: dec
 const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...optionalListFields(data), total_minor: data.total_minor, expense_id: data.expense_id });
 
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
+  const trackWrite = trackPendingWrites(typeof window === 'undefined' ? undefined : window);
   const expenses = collection(db, 'users', uid, 'expenses');
   const categories = collection(db, 'users', uid, 'categories');
   const names = collection(db, 'users', uid, 'categoryNames');
@@ -135,7 +137,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   // Checklist edits are plain writes queued by the SDK (they work with a weak signal in a shop): the listener shows them
   // at once and the sync chip until the server has them. A rejected write is reported, never retried by the app.
   const writeErrorHandlers = new Set<(reason: unknown) => void>();
-  const queued = (write: Promise<void>) => { void write.catch((reason) => { for (const handler of writeErrorHandlers) handler(reason); }); };
+  const queued = (write: Promise<void>) => { void trackWrite(write).catch((reason) => { for (const handler of writeErrorHandlers) handler(reason); }); };
   return {
     kind: 'firestore',
     watchExpenses(next: (value: SnapshotState<SyncedExpense>) => void, error: (reason: Error) => void) {
@@ -184,7 +186,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       if (created) batch.set(doc(merchants, created.id), storedMerchant(created));
       // The scanned receipt, if any, in the same batch: it never exists without its expense.
       if (receipt) batch.set(doc(receipts, expense_id), { ...storedReceipt(receipt), created_at: serverTimestamp() });
-      await batch.commit();
+      await trackWrite(batch.commit());
       const saved = await getDocFromServer(doc(expenses, expense_id));
       const record = saved.exists() ? parseSyncedExpense(decode(saved.data(), saved.id)) : null;
       if (!record || Object.entries(data).some(([key, value]) => !sameFieldValue(record[key as keyof ExpenseData], value))) throw new Error('Conferma non valida.');

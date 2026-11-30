@@ -38,7 +38,7 @@
           },
           {
             "key": "Content-Security-Policy",
-            "value": "base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'"
+            "value": "default-src 'none'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; form-action 'self'; script-src 'self' https://apis.google.com https://www.gstatic.com 'sha256-5OBo63fskNqDLpVzJw2X8O8o0gRfjFaEIdYcbfC8XZk=' 'sha256-baSkYH/xi7HXJ2VUdgXSRGxoNxWurXxYaGKU3Aq9vaE='; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https:; frame-src 'self' https:; worker-src 'self'; manifest-src 'self'; media-src 'self' blob:"
           }
         ]
       },

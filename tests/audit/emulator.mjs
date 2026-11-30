@@ -8,6 +8,10 @@ const dir = mkdtempSync(join(tmpdir(), 'nummo-audit-firebase-'));
 const project = 'demo-nummo';
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 const suite = quote(resolve('tests/emulator/firestore.e2e.ts'));
+const node = quote(process.execPath);
+const command = process.argv.includes('--browser-reload')
+  ? `${node} ${suite} && cd ${quote(resolve('.'))} && NUMMO_AUDIT_FIRESTORE_RELOAD=1 ${node} tests/audit/browser.mjs dist-demo 1`
+  : `${node} ${suite}`;
 const ports = { auth: 29199, firestore: 28180, hub: 24400, logging: 24500 };
 try {
   writeFileSync(join(dir, 'firestore.rules'), readFileSync('firestore.rules'));
@@ -16,7 +20,7 @@ try {
   writeFileSync(config, JSON.stringify({ firestore: { rules: 'firestore.rules' }, emulators: { ...emulators, ui: { enabled: false } } }));
   const result = spawnSync(resolve('node_modules/.bin/firebase'), [
     'emulators:exec', '--only', 'auth,firestore', '--project', project, '--config', config,
-    '--import', resolve('emulator-seed'), quote(process.execPath) + ' ' + suite,
+    '--import', resolve('emulator-seed'), command,
   ], {
     cwd: dir,
     stdio: 'inherit',

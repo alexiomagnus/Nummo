@@ -171,19 +171,20 @@ Per un dispositivo fidato puoi aggiungere:
 EXPO_PUBLIC_FIRESTORE_CACHE=persistent
 ```
 
-È la cache nativa dell'SDK Firestore, con supporto a più schede. Senza questa opzione
-la cache è in memoria: chiudere la pagina può perdere scritture non confermate.
+È la cache nativa dell'SDK Firestore, con supporto a più schede. Senza questa opzione la cache è in memoria.
+«In attesa di invio» indica che il server deve ancora confermare. Tieni aperta Nummo fino alla conferma.
+Durante l'attesa l'app chiede al browser di avvisarti se stai per chiudere o ricaricare. L'arresto del processo
+su mobile può saltare l'avviso e perdere la coda in memoria.
 La cache su disco contiene dati personali. «Esci» attende le scritture pendenti, termina Firestore e avvia la pulizia.
 Se una connessione IndexedDB resta aperta, dopo cinque secondi l’app si riavvia e mostra un avviso. Chiudi le altre
 schede di Nummo, poi accedi ed esci di nuovo per rimuovere la copia. Non cancellare dati del sito mentre ci sono
 scritture pendenti. Browser privati, storage bloccato e browser non supportati richiedono prova
 specifica; la persistenza non è garantita in questi casi.
 
-La versione corrente è web: Chrome desktop collaudato, browser Android/iOS da provare.
-Il service worker mostra una pagina offline se fallisce la navigazione. Alla riapertura senza rete il bundle dell’app richiede la connessione.
-App native Expo/RN richiedono un progetto separato di adattamento (login, SVG,
-persistenza); non basta attivare questa opzione. Vedi le
-[differenze ufficiali degli ambienti SDK](https://firebase.google.com/docs/web/environments-js-sdk).
+Il service worker mostra una pagina offline se fallisce la navigazione. Aprire l'app a freddo richiede il bundle via rete.
+Per ripetere il confronto con dati fittizi, esegui `npm run build:demo` e `node tests/audit/emulator.mjs --browser-reload`.
+Chromium chiude il documento con una scrittura pendente e riapre lo stesso profilo. La cache in memoria perde la scrittura.
+Con IndexedDB attivo il server la conferma dopo la riapertura.
 
 ### Backup e passaggio dai vecchi dati
 
@@ -232,6 +233,16 @@ Prima pubblicazione (manuale, richiede autorizzazione):
 
 Sviluppo e pubblicazione restano separati: `npm run dev:demo`/`dev` non usano `dist/` né Hosting. L'emulatore Hosting non
 è parte del flusso; per provare localmente la build di produzione usa `npm run preview:cloud`.
+
+La CSP di Hosting parte da `default-src 'none'`. Gli script della pagina arrivano dall'origine del sito e dagli host Google
+usati dal login. I due script incorporati di avvio e pagina offline sono autorizzati per hash. Quando cambiano, aggiornare
+gli hash in `firebase.json` e ripetere `npm test`. React Native Web genera stili inline. I frame HTTPS consentono i domini
+Auth scelti in BYOF, e le connessioni HTTPS consentono anche i servizi push configurati sul proprio dominio.
+
+`NUMMO_AUDIT_CSP=1 NUMMO_AUDIT_SPLIT=1 node tests/audit/browser.mjs dist-demo 1` applica gli header di Hosting su
+loopback e prova Standard, il caricamento di Avanzata e la pagina offline. Per il collaudo prima della pubblicazione,
+usare un'anteprima con un progetto di prova e verificare popup Google, analisi di uno scontrino fittizio con il fornitore
+scelto e notifiche di prova. Controllare la console per eventuali violazioni CSP.
 
 Login Google sui browser mobili: l'app usa il popup (`signInWithPopup`) avviato direttamente dal tocco, quindi i blocchi popup
 sono evitati; se il browser lo blocca compare un messaggio. Possibili limiti non verificati su dispositivo: browser integrati
