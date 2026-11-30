@@ -2,12 +2,12 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `1859f2d` verificato. HTML e JS identici alla build. Rules di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): deploy `0f58161` verificato. HTML e i due bundle JS identici alla build. Rules di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: Latest `android-v0.3.30` (versionCode 33), tag su `67394f6`, certificato `00b1c85c…0fcf` e SHA-256 APK `eac08777…7b0d` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
 
-Dopo Hosting `1859f2d`: suggerimenti Esercente sopra la tastiera, cuore allineato e a tema, icone per filtro in Uscite, Guida IT/EN con consiglio sulle piccole spese. Lista scansioni con ricerca, barra rapida mobile, filtri orizzontali desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px. Trascinamento touch simulato e scansione con risposta AI fittizia. Da provare su telefono e con provider reale.
+In Hosting: suggerimenti Esercente sopra la tastiera, cuore allineato e a tema, icone per filtro in Uscite, Guida IT/EN con consiglio sulle piccole spese. Lista scansioni con ricerca, barra rapida mobile, filtri orizzontali desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px. Trascinamento touch simulato e scansione con risposta AI fittizia. Da provare su telefono e con provider reale.
 
 ## Pubblicato il 30 novembre
 
