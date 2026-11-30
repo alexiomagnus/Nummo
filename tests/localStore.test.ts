@@ -440,6 +440,44 @@ test('template salvati prima della rimozione (senza esercente) tornano leggibili
   assert.deepEqual([templates.state.value!.records[0]!.merchant, templates.state.value!.records[0]!.created_at], ['Conad', '2026-11-15T08:00:00.000Z']);
 });
 
+test('template locali: due schede uniscono i campi modificati e una modifica tardiva non ricrea un template eliminato', async () => {
+  const { db, store } = open();
+  const { store: other } = open(db);
+  const id = randomUUID();
+  const date = '2026-11-01';
+  const timestamp = '2026-11-15T08:00:00.000Z';
+  await db.write(async (tx) => {
+    tx.put('templates', { id, description: 'Spesa', amount_minor: 4500, date, category_id: randomUUID(),
+      fund_id: null, created_at: timestamp, updated_at: timestamp });
+  });
+  const [initial] = (await store.exportSnapshot()).templates;
+  const [observedByOther] = (await other.exportSnapshot()).templates;
+  assert.ok(initial && observedByOther);
+
+  store.saveTemplate(id, { ...initial, merchant: 'Conad', fund_id: randomUUID() }, initial);
+  const [firstEdit] = (await store.exportSnapshot()).templates;
+  assert.ok(firstEdit);
+  other.saveTemplate(id, { ...observedByOther, description: 'Spesa settimanale', amount_minor: 5000 }, observedByOther);
+  const [merged] = (await other.exportSnapshot()).templates;
+  assert.ok(merged);
+  assert.deepEqual(merged, { ...firstEdit, description: 'Spesa settimanale', amount_minor: 5000, updated_at: merged.updated_at });
+  other.saveTemplate(id, observedByOther, observedByOther);
+  assert.deepEqual((await other.exportSnapshot()).templates, [merged]);
+
+  store.saveTemplate(id, { ...firstEdit, merchant: null, fund_id: null }, firstEdit);
+  const [cleared] = (await store.exportSnapshot()).templates;
+  assert.ok(cleared);
+  assert.deepEqual(cleared, { ...merged, merchant: null, fund_id: null, updated_at: cleared.updated_at });
+
+  store.removeTemplate(cleared);
+  assert.deepEqual((await store.exportSnapshot()).templates, []);
+  const errors: unknown[] = [];
+  other.onQueuedWriteError((reason) => errors.push(reason));
+  other.saveTemplate(id, { ...merged, amount_minor: 6000 }, merged);
+  assert.deepEqual((await other.exportSnapshot()).templates, []);
+  assert.match(String(errors[0]), /altra scheda/);
+});
+
 test('template nel backup: v11 completo e ripetibile, unione con conflitto, sostituzione; v7 letto di nuovo, v8–v10 senza template', async () => {
   const first = open();
   const templateId = randomUUID();

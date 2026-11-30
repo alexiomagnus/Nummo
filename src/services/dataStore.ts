@@ -80,8 +80,7 @@ export type DataStore = {
   addListItem(listId: string, name: string, position: number): void;
   updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>): void;
   removeListItem(item: SyncedListItem): void;
-  // Templates of «Nuova spesa»: plain writes (last wins, no revision), validated at once (they throw) and saved in the
-  // background like the list edits; `previous` keeps the creation time of an edited template.
+  // Template writes are validated at once and saved in the background. On edit, `previous` is the copy the editor opened.
   saveTemplate(id: string, data: TemplateData, previous?: SyncedTemplate): void;
   removeTemplate(template: SyncedTemplate): void;
   // A receipt alone (its expense stays): plain delete, saved in the background like a template.

@@ -16,7 +16,7 @@ import { todayInRome } from '../domain/policy.ts';
 import { itemNameError, listNameError, listItemPatch, normalizeListText, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
-import { parseTemplateData, templateFields, type TemplateRecord } from '../domain/template.ts';
+import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
 import type { LocalDatabase, LocalRow, LocalStoreName, LocalTx } from './localDatabase.ts';
@@ -375,15 +375,22 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     removeListItem(item) {
       queued(['listItems'], async (tx) => { tx.delete('listItems', item.id); });
     },
-    // Templates: plain writes like the checklist; an edit keeps the creation time (also of a template saved before the
-    // 16 November removal, still in its store).
     saveTemplate(id, data, previous) {
       const fields = templateFields(data);
       if (!parseTemplateData({ ...fields })) throw new Error('Template non valido.');
+      const patch = previous ? templatePatch(previous, fields) : fields;
+      if (Object.keys(patch).length === 0) return;
       queued(['templates'], async (tx) => {
         const current = await tx.get('templates', id);
         const time = now();
-        tx.put('templates', { id, ...fields, created_at: typeof current?.created_at === 'string' ? current.created_at : previous?.created_at ?? time, updated_at: time });
+        if (previous) {
+          if (!current) throw conflict();
+          const updated = { ...current, ...patch, updated_at: time };
+          if (!parseSyncedTemplate(updated)) throw new Error(invalidArchive);
+          tx.put('templates', updated);
+          return;
+        }
+        tx.put('templates', { id, ...fields, created_at: typeof current?.created_at === 'string' ? current.created_at : time, updated_at: time });
       });
     },
     removeTemplate(template) {

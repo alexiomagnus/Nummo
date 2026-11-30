@@ -67,7 +67,7 @@ export function parseSyncedBudget(value: unknown): SyncedBudget | null {
   return { budgets, revision: v.revision as number, updated_at: v.updated_at };
 }
 
-// Templates of «Nuova spesa»: last write wins (no revision), like lists. See template.ts.
+// Templates of «Nuova spesa»: queued writes merge by field, like lists. See template.ts.
 export type SyncedTemplate = TemplateRecord & { updated_at: string };
 export function parseSyncedTemplate(value: unknown): SyncedTemplate | null {
   const v = value as { updated_at?: unknown } | null;

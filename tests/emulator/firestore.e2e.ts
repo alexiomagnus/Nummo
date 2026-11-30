@@ -829,6 +829,38 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(deleteDoc(doc(intruder.db, 'users', uid, 'merchants', right.id)));
       for (const e of (await owner.store.exportSnapshot()).expenses.filter((x) => ([a.expense_id, b.expense_id, c.expense_id] as string[]).includes(x.id))) await owner.store.removeExpense(e);
     });
+    await t.test('template: due client conservano variazioni di campi distinti anche dopo una modifica offline', async () => {
+      const id = randomUUID();
+      const ref = doc(owner.db, 'users', uid, 'templates', id);
+      // Legacy document: both clients observe an absent merchant before either edits it.
+      const original = { description: 'Spesa', amount_minor: 4500, date: '2026-11-10', category_id: randomUUID(), fund_id: null };
+      await setDoc(ref, { ...original, created_at: serverTimestamp(), updated_at: serverTimestamp() });
+      const [first, stale] = await Promise.all([owner, second].map(async ({ store }) =>
+        (await store.exportSnapshot()).templates.find((template) => template.id === id)));
+      assert.ok(first && stale);
+      assert.equal(stale.merchant, null);
+      const fundId = randomUUID();
+      await disableNetwork(second.db);
+      try {
+        second.store.saveTemplate(id, { ...stale, amount_minor: 5000, description: 'Spesa settimanale' }, stale);
+        owner.store.saveTemplate(id, { ...first, merchant: 'Conad', fund_id: fundId }, first);
+        await deadline(waitForPendingWrites(owner.db));
+        const current = (await getDocFromServer(ref)).data()!;
+        assert.deepEqual([current.description, current.merchant], ['Spesa', 'Conad']);
+      } finally { await enableNetwork(second.db); }
+      await deadline(waitForPendingWrites(second.db));
+      const merged = (await owner.store.exportSnapshot()).templates.find((template) => template.id === id)!;
+      assert.deepEqual(merged, { ...first, amount_minor: 5000, description: 'Spesa settimanale', merchant: 'Conad', fund_id: fundId, updated_at: merged.updated_at });
+      second.store.saveTemplate(id, stale, stale);
+      await deadline(waitForPendingWrites(second.db));
+      assert.deepEqual((await owner.store.exportSnapshot()).templates.find((template) => template.id === id), merged);
+
+      owner.store.saveTemplate(id, { ...merged, merchant: null, fund_id: null }, merged);
+      await deadline(waitForPendingWrites(owner.db));
+      const raw = (await getDocFromServer(ref)).data()!;
+      assert.deepEqual([raw.description, raw.amount_minor, raw.merchant, raw.fund_id], ['Spesa settimanale', 5000, null, null]);
+      await deleteDoc(ref);
+    });
     await t.test('template: regole, scritture dirette con esercente, documento senza esercente, modifica che conserva la creazione, eliminazione e backup', async () => {
       const templateRef = (id: string) => doc(owner.db, 'users', uid, 'templates', id);
       const category_id = randomUUID();
@@ -842,7 +874,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await waitForPendingWrites(owner.db);
       const edited = (await owner.store.exportSnapshot()).templates.find((x) => x.id === id)!;
       assert.deepEqual([edited.amount_minor, edited.merchant, edited.created_at], [180, 'Bar Roma', created.created_at]);
-      // A document written before 21 November (no `merchant` field) is accepted and read as no merchant; its first edit adds it.
+      // A document written without `merchant` is accepted and read as no merchant. Setting a name adds the field.
       const oldId = randomUUID();
       const { merchant: _none, ...oldShape } = data;
       await setDoc(templateRef(oldId), { ...oldShape, description: `Vecchio ${suffix}`, created_at: serverTimestamp(), updated_at: serverTimestamp() });

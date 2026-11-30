@@ -17,7 +17,7 @@ import { decodeListItems, encodeListItems, listNameError, itemNameError, listIte
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
-import { parseTemplateData, sameTemplate, templateFields, type TemplateData, type TemplateRecord } from '../domain/template.ts';
+import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkNewMerchant, listRecords, type BudgetSnapshot, type DataStore, type SnapshotState } from './dataStore.ts';
 export type { BudgetSnapshot, SnapshotState } from './dataStore.ts';
@@ -408,13 +408,16 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     removeListItem(item: SyncedListItem) {
       queued(deleteDoc(doc(listItems, item.id)));
     },
-    // Templates: plain writes queued by the SDK, like list edits. A new one stamps its creation; an edit keeps it. The
-    // merchant is always written (null = none), so a template saved before it existed gains the field at its first edit.
     saveTemplate(id: string, data: TemplateData, previous?: SyncedTemplate) {
       const fields = templateFields(data);
       if (!parseTemplateData({ ...fields })) throw new Error('Template non valido.');
-      queued(previous ? updateDoc(doc(templates, id), { ...fields, updated_at: serverTimestamp() })
-        : setDoc(doc(templates, id), { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp() }));
+      const ref = doc(templates, id);
+      if (!previous) {
+        queued(setDoc(ref, { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp() }));
+        return;
+      }
+      const patch = templatePatch(previous, fields);
+      if (Object.keys(patch).length > 0) queued(updateDoc(ref, { ...patch, updated_at: serverTimestamp() }));
     },
     removeTemplate(template: SyncedTemplate) { queued(deleteDoc(doc(templates, template.id))); },
     removeReceipt(receipt: ScannedReceipt) { queued(deleteDoc(doc(receipts, receipt.id))); },

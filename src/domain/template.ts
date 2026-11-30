@@ -4,7 +4,7 @@
 // reintroduction. It is only a name: a merchant is created together with the expense saved from the form, never by a
 // template (merchant.ts).
 // Templates are archive data like lists (Firestore `templates/{id}` or the device archive, included in backups), saved with
-// plain writes (last write wins, no revision). They never count as spending: only the expense saved from the form does.
+// queued writes without revisions. Edits merge by field. Only the expense saved from the form counts as spending.
 import type { Category } from './category.ts';
 import { isUtcTimestamp, isUuid } from './contract.ts';
 import { normalizeDescription, parseAmountMinor } from './expense.ts';
@@ -120,6 +120,19 @@ export function parseTemplate(value: unknown): TemplateRecord | null {
 
 export const templateFields = (data: TemplateData): TemplateData => ({ description: data.description, amount_minor: data.amount_minor, date: data.date,
   category_id: data.category_id, fund_id: data.fund_id, merchant: data.merchant ?? null });
+
+export function templatePatch(previous: TemplateData, next: TemplateData): Partial<TemplateData> {
+  const merchant = next.merchant ?? null;
+  return {
+    ...(previous.description !== next.description ? { description: next.description } : {}),
+    ...(previous.amount_minor !== next.amount_minor ? { amount_minor: next.amount_minor } : {}),
+    ...(previous.date !== next.date ? { date: next.date } : {}),
+    ...(previous.category_id !== next.category_id ? { category_id: next.category_id } : {}),
+    ...(previous.fund_id !== next.fund_id ? { fund_id: next.fund_id } : {}),
+    ...((previous.merchant ?? null) !== merchant ? { merchant } : {}),
+  };
+}
+
 export const sameTemplateData = (a: TemplateData, b: TemplateData): boolean => a.description === b.description && a.amount_minor === b.amount_minor
   && a.date === b.date && a.category_id === b.category_id && a.fund_id === b.fund_id && (a.merchant ?? null) === (b.merchant ?? null);
 export const sameTemplate = (a: TemplateRecord, b: TemplateRecord): boolean => a.id === b.id && a.created_at === b.created_at && sameTemplateData(a, b);
