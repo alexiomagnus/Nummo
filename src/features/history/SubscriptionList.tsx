@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
 import { ListGroup, QuietToggle } from '../../components/ActionList';
-import { FiltersButton, ResetFiltersButton, SearchCard, filtersStyles } from './FiltersButton';
+import { FilterSummary, FiltersButton, ResetFiltersButton, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { leadingIcon } from '../../components/FieldIcon';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -29,10 +29,11 @@ type Props = {
   emptyLabel?: string;
   // Opens the subscription's detail screen (SubscriptionDetail, drawn by the workspace above the list), where its actions are.
   onOpen: (expenseId: string) => void;
-  // The page's «Fondo» filter on phones, in the «Filtri» panel beside the search (28 November, on request, as in Spese); `fundActive` =
+  // The page's «Fondo» filter on phones, in the «Filtri» panel beside the search (28 November, on request, as in Spese); `fundLabel` =
   // a fund is chosen. Undefined elsewhere: the page draws Fondo above the list.
   fundFilter?: ReactNode;
-  fundActive?: boolean;
+  fundLabel?: string;
+  hasSubscriptions: boolean;
   // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
@@ -67,7 +68,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundActive, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundLabel, hasSubscriptions, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -115,12 +116,17 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
           icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
-  const activeFilters = (fundActive ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
-  const filtersBar = panel && <>
+  const activeFilters = (fundLabel !== undefined ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
+  const filterSummary = <FilterSummary entries={[
+    [t("Fondo"), fundLabel],
+    [t("Categoria"), categoryFilter === allCategories ? undefined : categoryById.get(categoryFilter)?.label],
+    [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort])],
+  ]} />;
+  const filtersBar = hasSubscriptions && panel && <>
     <SearchCard><View style={filtersStyles.row}>
       {allSeries.length > 0 || query ? searchField : <View style={styles.grow} />}
       <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-    </View></SearchCard>
+    </View>{filterSummary}</SearchCard>
     {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
       <ResetFiltersButton active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }} />
     </Reveal>}
@@ -136,7 +142,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   return (
     <View style={styles.root}>
       {monthSection}
-      {panel ? filtersBar : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View></SearchCard>}
+      {hasSubscriptions && (panel ? filtersBar : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View>{filterSummary}</SearchCard>)}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.")
         : found.length > 0 ? t("Nessun abbonamento attivo.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}

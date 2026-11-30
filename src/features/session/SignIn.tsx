@@ -1,3 +1,4 @@
+import { CreatorCredit } from '../../components/CreatorCredit';
 import { useScrollToTopOn } from '../../components/AppShell';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useEffect, useState } from 'react';
@@ -76,6 +77,7 @@ export function SignIn({ error, onSignIn, onChangeMode, firebase }: Props) {
           {t("Progetto Firebase collegato: {p0}", { p0: firebase.connected })}</Text>}
         <Button mode="text" compact onPress={firebase.onOpen}>{firebase.connected ? t("Cambia progetto Firebase") : t("Usa il tuo progetto Firebase")}</Button>
       </View>}
+      <CreatorCredit />
     </View>
   );
 }

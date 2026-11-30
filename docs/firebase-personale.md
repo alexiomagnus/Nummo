@@ -8,7 +8,7 @@ chiavi di servizio, client secret o credenziali Admin in `.env` del frontend.
 
 Dal sito pubblicato, in modalità Avanzata: «Usa il tuo progetto Firebase» sotto «Accedi con Google», oppure «Collega il tuo
 Firebase» nella schermata «Questo Nummo è privato». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
-valori. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
+valori. L’APK Android ufficiale usa il progetto Firebase associato all’app. Da Android, apri il sito in Chrome per collegare un progetto personale. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
 
 **Prima di iniziare.** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da

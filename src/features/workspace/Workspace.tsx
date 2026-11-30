@@ -16,7 +16,7 @@ import { layout, radius, spacing } from '../../theme/tokens';
 import { describeSync, hasUsableCategorySnapshot } from './syncStatus';
 import { seededKey, shouldSeedDefaultCategories } from './seedDefaults';
 import { HybridConnectionNotice } from './HybridConnectionNotice';
-import { allFunds, effectiveFundFilter, expandOccurrences, filterByFund, matchesFund, subscriptionSummaries } from '../../domain/history';
+import { allFunds, effectiveFundFilter, expandOccurrences, filterByFund, matchesFund, noFund, subscriptionSummaries } from '../../domain/history';
 import { monthRenewals } from '../../domain/monthSpending';
 import { dataOf } from '../../domain/expense';
 import { applyReactivation } from '../../domain/reactivation';
@@ -328,6 +328,7 @@ function Sections({ onDashboardListJump, dashboardPreferences, onChangeDashboard
   const phone = useSizeClass() === 'compact';
   const fundFilterShown = fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
+  const fundLabel = fundFilter === noFund ? t("Senza fondo") : fundState.funds.find((fund) => fund.id === fundFilter)?.name;
   const shownOneOff = useMemo(() => filterByFund(oneOff, fundFilter), [oneOff, fundFilter]);
   // Category filter of the subscriptions view (28 November, on request): narrows the list and, like Fondo, the month's renewals card.
   const [subCategoryChoice, setSubCategoryChoice] = useState(allCategories);
@@ -489,11 +490,11 @@ function Sections({ onDashboardListJump, dashboardPreferences, onChangeDashboard
         <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
           options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
         {/* The fund filter is a row of the «Filtri» panel at every size (30 November, on request: the desktop toolbar was dropped). */}
-        {listView === 'expenses' && <ExpenseList onResetFund={() => setFundChoice(allFunds)} month={expenseMonth} onMonth={setExpenseMonth} today={today} fundActive={fundFilter !== allFunds}
+        {listView === 'expenses' && <ExpenseList onResetFund={() => setFundChoice(allFunds)} month={expenseMonth} onMonth={setExpenseMonth} today={today} fundLabel={fundLabel}
           fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
-          <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={renewals.length > 0 && <UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundActive={fundFilter !== allFunds} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList hasSubscriptions={subscriptions.length > 0} showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={renewals.length > 0 && <UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundLabel={fundLabel} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>

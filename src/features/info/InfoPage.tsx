@@ -1,3 +1,4 @@
+import { CreatorCredit } from '../../components/CreatorCredit';
 import { useScrollToTopOn } from '../../components/AppShell';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
@@ -89,6 +90,7 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
           subtitle={t("Apri una segnalazione (issue) su GitHub")}
           label={t("Segnala un problema su GitHub, si apre in una nuova scheda")} href={reportIssueUrl} />
       </Group>
+      <CreatorCredit />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ThemeProvider, useTheme } from 'react-native-paper';
+import { Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
@@ -23,14 +23,34 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
   );
 }
 
+export function FilterSummary({ entries }: { entries: readonly (readonly [string, string | undefined])[] }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const active = entries.filter(([, value]) => value !== undefined);
+  if (active.length === 0) return null;
+  return (
+    <View role="group" accessibilityLabel={t("Filtri attivi")} style={styles.summary}>
+      <View style={[styles.summaryIcon, { backgroundColor: colors.secondaryContainer }]}>
+        <SvgIcon shape={iconShapes.filter} size={18} color={colors.onSecondaryContainer} />
+      </View>
+      <View style={styles.summaryText}>
+        {active.map(([label, value]) => (
+          <Text key={label} variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
+            <Text style={{ color: colors.onSurface, fontWeight: '600' }}>{label}</Text>{' · '}{value}
+          </Text>
+        ))}
+      </View>
+    </View>
+  );
+}
+
 // «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.
 // `flush`: the parent already spaces its children (Analisi), so the button adds no margin of its own.
 export function ResetFiltersButton({ active, onReset, flush = false }: { active: number; onReset: () => void; flush?: boolean }) {
   const { t } = useI18n();
-  const haptic = useHaptics();
   if (active === 0) return null;
   return (
-    <Button mode="contained-tonal" style={flush ? styles.resetFlush : styles.reset} onPress={() => { haptic(); onReset(); }}
+    <Button mode="contained-tonal" style={flush ? styles.resetFlush : styles.reset} onPress={onReset}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}>{t("Azzera filtri")}</Button>
   );
 }
@@ -59,6 +79,9 @@ export const filtersStyles = StyleSheet.create({
 const styles = StyleSheet.create({
   // The search field is 56 dp tall with 6 dp of label notch above its outline: the top padding gives those 6 back, so the card's space
   // is the same on every side of what is drawn.
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  summaryIcon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  summaryText: { flex: 1, minWidth: 0, gap: 2 },
   searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
   // Oval, like the other pills of the app (4 December, on request).
   reset: { alignSelf: 'stretch', marginTop: spacing.md, borderRadius: radius.pill },

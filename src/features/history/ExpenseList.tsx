@@ -12,7 +12,7 @@ import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { Reveal } from '../../components/Reveal';
 import { ListGroup } from '../../components/ActionList';
-import { FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
+import { FilterSummary, FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -38,9 +38,9 @@ type Props = {
   // Expenses written on this device and not yet confirmed by the server (Advanced mode, offline): «In attesa di invio».
   pendingIds?: ReadonlySet<string>;
   // The page's «Fondo» filter, handed over so that on phones it lives in the «Filtri» panel with Categoria (28 November, on
-  // request); `fundActive` = a fund is chosen. Without it (or on wider pages) the page draws Fondo itself, above the list.
+  // request); `fundLabel` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
-  fundActive?: boolean;
+  fundLabel?: string;
   // Shown instead of «Nessuna spesa.» when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
   // Month shown by the «< mese >» bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
@@ -67,7 +67,7 @@ const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundActive, month, onMonth, today, onResetFund }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundLabel, month, onMonth, today, onResetFund }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -132,15 +132,20 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       row={{ title: t("Ordina"), icon: iconShapes.sort }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
   );
   // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
-  const activeFilters = (filter !== ALL ? 1 : 0) + (fundFilter && fundActive ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
+  const activeFilters = (filter !== ALL ? 1 : 0) + (fundLabel !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const phoneFilters = fundFilter !== undefined;
   const hasExpenses = occurrences.length > 0;
+  const filterSummary = <FilterSummary entries={[
+    [t("Fondo"), fundLabel],
+    [t("Categoria"), filter === ALL ? undefined : categoryById.get(filter)?.label],
+    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort])],
+  ]} />;
   const filters = phoneFilters ? (
     <View style={[styles.toolbar, styles.toolbarCompact]}>
       <SearchCard><View style={[styles.searchRow, !hasExpenses && { justifyContent: 'flex-end' }]}>
         {hasExpenses && search}
         <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-      </View></SearchCard>
+      </View>{filterSummary}</SearchCard>
       {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
         <ResetFiltersButton active={activeFilters} onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }} />
       </Reveal>}
@@ -153,7 +158,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         {sortSelect}
         {categorySelect}
       </View>
-    </View></SearchCard>
+    </View>{filterSummary}</SearchCard>
   );
 
   // Month headings are their own measured rows, so expense cards stay direct siblings.
@@ -195,7 +200,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
         last={range.last < month ? month : range.last} today={today} />
       <MonthTotalCard total={monthTotal} count={monthItems.length} />
-      {(hasExpenses || (phoneFilters && fundActive)) && filters}
+      {(hasExpenses || (phoneFilters && fundLabel !== undefined)) && filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {/* Search total across every matching month, including results beyond the visible page. */}
       {results.length > 0 && searching && (

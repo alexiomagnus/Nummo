@@ -1,3 +1,4 @@
+import { CreatorCredit } from '../../components/CreatorCredit';
 import { useScrollToTopOn } from '../../components/AppShell';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -66,6 +67,7 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
           <Button mode="text" compact onPress={() => openPage('privacy')}>{t("Privacy")}</Button>
         </View>
       </View>
+      <CreatorCredit />
     </View>
   );
 }
