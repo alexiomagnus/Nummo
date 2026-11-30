@@ -19,7 +19,6 @@ export async function switchFirebase(config: FirebaseWebConfig | null, signedIn:
 // The Rules of this version of Nummo, served as a static copy (public/firestore.rules, kept identical by the tests).
 export const rulesUrl = (): string => new URL('firestore.rules', window.location.origin + '/').href;
 export const firebaseConsoleUrl = 'https://console.firebase.google.com/';
-export const openExternal = (url: string) => { window.open(url, '_blank', 'noopener,noreferrer'); };
 
 // Clipboard needs a secure context and, on some browsers, a recent gesture: callers copy text they already hold.
 export async function copyText(text: string): Promise<boolean> {

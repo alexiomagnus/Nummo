@@ -267,6 +267,33 @@ async function run(profile, verifyOffline) {
       assert.equal(await evaluate("document.querySelector('input[type=password]')?.value"), 'audit-synthetic-key');
       metrics.privacyUiChecked = language;
     }
+    if (process.env.NUMMO_AUDIT_SPLIT === '1') {
+      const loadedScripts = "performance.getEntriesByType('resource').map(entry => new URL(entry.name).pathname).filter(path => path.endsWith('.js'))";
+      const extraScripts = async () => (await evaluate(loadedScripts)).filter((path) => !bundles.includes(path));
+      assert.deepEqual(await extraScripts(), [], 'Standard should load only the entry scripts');
+      const language = profile.mobile ? 'en' : 'it';
+      const names = language === 'en'
+        ? { advanced: 'Advanced', signIn: 'Sign in with Google', error: 'Advanced mode unavailable', back: 'Choose another mode' }
+        : { advanced: 'Avanzata', signIn: 'Accedi con Google', error: 'Avanzata non disponibile', back: 'Scegli un’altra modalità' };
+      await evaluate(`localStorage.removeItem('nummo.storageMode.v1');
+        localStorage.setItem('nummo.preferences.v1', JSON.stringify({language:${JSON.stringify(language)}}))`);
+      await send('Page.navigate', { url: origin + '/?audit-split=first' });
+      const advanced = `document.querySelector('[role=group][aria-label="${names.advanced}"] button, [role=group][aria-label="${names.advanced}"] [role=button]')`;
+      await waitFor(() => evaluate(`!!(${advanced})`), 'Advanced mode choice');
+      await evaluate(`${advanced}.click()`);
+      const visible = (label) => evaluate(`document.body?.textContent.includes(${JSON.stringify(label)})`);
+      await waitFor(() => visible(names.signIn), 'signed-out Advanced screen');
+      const chunks = await extraScripts();
+      assert.ok(chunks.length > 0, 'Advanced mode should fetch its own script');
+
+      await send('Network.setBlockedURLs', { urls: ['https://*', ...chunks.map((path) => origin + path)] });
+      await send('Page.navigate', { url: origin + '/?audit-split=blocked' });
+      await waitFor(() => visible(names.error), 'translated chunk failure');
+      await evaluate(`[...document.querySelectorAll('button,[role=button]')].find(button =>
+        button.textContent.trim() === ${JSON.stringify(names.back)}).click()`);
+      await waitFor(() => evaluate(`!!(${advanced}) && localStorage.getItem('nummo.storageMode.v1') === null`), 'return to mode choice after failed chunk');
+      metrics.advancedChunkChecked = { language, chunks: chunks.length };
+    }
     return metrics;
   } finally {
     available = true;

@@ -28,7 +28,8 @@
               }
             }
           }
-          if (localStorage.getItem('nummo.session.hint.v1') === 'cloud') {
+          if (localStorage.getItem('nummo.storageMode.v1') !== 'standard' &&
+              localStorage.getItem('nummo.session.hint.v1') === 'cloud') {
             ['https://identitytoolkit.googleapis.com', 'https://securetoken.googleapis.com', 'https://firestore.googleapis.com'].forEach(function (href) {
               var link = document.createElement('link');
               link.rel = 'preconnect'; link.href = href; link.crossOrigin = '';

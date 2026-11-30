@@ -53,8 +53,6 @@ import { useNotifications, type LocalArchive } from '../notifications/useNotific
 import { onNotificationOpened, type OpenedNotification } from '../../services/pushNotifications';
 import { onPrefillLink } from '../../services/prefillLink';
 import type { PrefillLink } from '../../domain/prefillLink';
-import { getDatabase } from '../../services/firebase';
-import { createFirestoreStore } from '../../services/firestoreStore';
 import type { DataStore } from '../../services/dataStore';
 import type { ExpenseStore } from '../expenses/expenseStore';
 import { FundsPage } from '../funds/FundsPage';
@@ -119,12 +117,6 @@ export type StorageSlot = ReactNode | ((archive: { backend: DataStore; enabled: 
 
 // `localArchive`: the device archive's change clock, given only in the Standard mode (backup reminder).
 type WorkspaceProps = { storageNote: string; topActions?: ReactNode; onReleased?: () => void; localArchive?: LocalArchive } & AccountPageProps & DashboardSettingsProps;
-
-// «Avanzata»: the archive of the signed-in owner in their Firebase project.
-export function RemoteWorkspace({ uid, ...props }: { uid: string } & WorkspaceProps) {
-  const backend = useMemo(() => createFirestoreStore(getDatabase(), uid), [uid]);
-  return <DataWorkspace backend={backend} scope={uid} {...props} />;
-}
 
 // The workspace on any store (Firestore or this device). `scope` names the archive for the few browser-side
 // identifiers kept per archive (default fund, one-time default categories): the UID, or `local`.

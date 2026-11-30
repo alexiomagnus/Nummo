@@ -174,3 +174,8 @@ test('pagina offline: valori assenti, vecchi o non validi lasciano colori static
     assert.ok(page.listeners['retry:click'] && page.listeners['window:online']);
   }
 });
+
+test('avvio Standard: un vecchio indizio cloud non apre preconnessioni Firebase', () => {
+  assert.equal(boot({ 'nummo.storageMode.v1': 'standard', [sessionHintKey]: 'cloud' }).links.length, 0);
+  assert.equal(boot({ 'nummo.storageMode.v1': 'advanced', [sessionHintKey]: 'cloud' }).links.length, 3);
+});

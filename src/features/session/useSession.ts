@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { errorCode, signInWithGoogle, signOutUser, watchSession, type SessionUser } from '../../services/firebase';
+import { errorCode } from '../../services/errorCode';
+import { signInWithGoogle, signOutUser, watchSession, type SessionUser } from '../../services/firebase';
 import { writeSessionHint } from '../../services/sessionHint';
 import { clearSessionAiKeys } from '../receipts/aiSettings';
 import { signInError } from './signInError';

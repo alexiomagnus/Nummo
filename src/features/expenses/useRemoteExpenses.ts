@@ -5,7 +5,7 @@ import type { ScannedReceiptData } from '../../domain/scannedReceipt';
 import { sameFieldValue } from '../../domain/contract';
 import { parseSyncedExpense, type SyncedExpense } from '../../domain/firestore';
 import { submissionReducer } from '../../domain/submission';
-import { errorCode } from '../../services/firebase';
+import { errorCode } from '../../services/errorCode';
 import type { DataStore } from '../../services/dataStore';
 import type { ExpenseStore } from './expenseStore';
 import { actionCleared, actionFailed, listenerFailed, noDataErrors, snapshotReceived, visibleError } from '../workspace/dataErrors';

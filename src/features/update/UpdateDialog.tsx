@@ -11,7 +11,7 @@ import { dateTimeFormat, numberFormat } from '../../i18n/translate';
 import { allowUpdateInstallsOnDevice, androidUpdater, downloadUpdateOnDevice, installUpdateOnDevice, type UpdateFailure } from '../../services/androidApp';
 import { radius, spacing } from '../../theme/tokens';
 import { ReleaseNotes } from './ReleaseNotes';
-import { openExternal } from '../session/firebaseConnection';
+import { openExternal } from '../../services/browserLinks';
 
 type Phase =
   | { kind: 'offer' }

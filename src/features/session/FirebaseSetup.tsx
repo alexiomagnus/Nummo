@@ -10,7 +10,8 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { FirebaseWebConfig } from '../../services/backendConfig';
 import { parseFirebaseConfig, sameFirebaseProject, type CustomFirebaseTarget } from '../../services/customFirebase';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
-import { copyText, firebaseConsoleUrl, openExternal, rulesUrl, switchFirebase } from './firebaseConnection';
+import { openExternal } from '../../services/browserLinks';
+import { copyText, firebaseConsoleUrl, rulesUrl, switchFirebase } from './firebaseConnection';
 
 const copyIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />;
 

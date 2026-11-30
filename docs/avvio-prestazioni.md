@@ -197,7 +197,7 @@ Prima delle correzioni 10.000, 25.000 e 50.000 spese non erano importabili. In N
 
 Limiti rimasti:
 
-- L'avvio mobile scarica un unico bundle. In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
+- In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
 - Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
 - L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
 - Fluidità reale a 90/120 Hz, memoria nativa e prove su Pixel 8 restano da misurare (procedura sopra, con `chrome://inspect`).
@@ -219,3 +219,23 @@ misurata della decima spesa anche dopo che la scheda esce dalla finestra.
 
 Aggiungere `--check-expenses` al benchmark per provare salto, apertura del dettaglio, ritorno del focus, caricamento
 della seconda pagina e ricerca con intestazioni mensili. Le misure si riferiscono al profilo emulato.
+
+
+### Caricamento separato di Avanzata
+
+L’export web di Metro separa `AdvancedRoot` e l’SDK Firebase dall’entrypoint. Standard scarica solo l’entrypoint.
+Una sessione Avanzata salvata avvia subito la richiesta del file aggiuntivo. Il primo accesso ad Avanzata scarica
+circa 213 kB Brotli di JavaScript aggiuntivo.
+
+Confronto da `d014a80`, tre avvii a freddo per build in Standard, Chromium headless sullo stesso server locale
+Brotli. Profilo mobile 412×915, CPU 4× e download simulato a 1,6 Mbit/s. Le metriche descrivono il laboratorio.
+
+| Misura | Prima | Con caricamento separato |
+| --- | ---: | ---: |
+| JavaScript iniziale, Brotli | 597.938 byte | 393.424 byte |
+| LCP mobile, mediana | 4.324 ms | 3.228 ms |
+| Navigazione disponibile su mobile, mediana | 5.943 ms | 4.780 ms |
+
+Benchmark da ripetere con `node tests/audit/browser.mjs DIST 3`.
+`NUMMO_AUDIT_SPLIT=1 node tests/audit/browser.mjs DIST 1` verifica che Standard non richieda il file aggiuntivo,
+che la scelta di Avanzata lo carichi e che un errore di rete lasci accessibile il selettore delle modalità.

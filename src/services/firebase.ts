@@ -97,6 +97,3 @@ export async function signOutUser(): Promise<boolean> {
   } finally { clearTimeout(timer); }
   return true;
 }
-export function errorCode(error: unknown): string {
-  return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : 'unknown';
-}
