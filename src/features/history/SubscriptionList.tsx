@@ -118,9 +118,9 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
   const activeFilters = (fundLabel !== undefined ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
   const filterSummary = <FilterSummary entries={[
-    [t("Fondo"), fundLabel],
-    [t("Categoria"), categoryFilter === allCategories ? undefined : categoryById.get(categoryFilter)?.label],
-    [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort])],
+    [t("Fondo"), fundLabel, iconShapes.wallet],
+    [t("Categoria"), categoryFilter === allCategories ? undefined : categoryById.get(categoryFilter)?.label, iconShapes.tag],
+    [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), iconShapes.sort],
   ]} />;
   const filtersBar = hasSubscriptions && panel && <>
     <SearchCard><View style={filtersStyles.row}>

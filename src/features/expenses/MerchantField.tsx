@@ -10,6 +10,7 @@ import { Reveal } from '../../components/Reveal';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { glassSurface } from '../../theme/theme';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { observeViewportShrink, revealFocusedField } from '../../theme/viewport';
 
 type Props = {
   value: string;
@@ -29,6 +30,7 @@ export function MerchantField({ value, merchants, error, disabled, onChange }: P
   const { t } = useI18n();
   const { colors } = useTheme();
   const listId = `merchant-suggestions-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  const listElement = useRef<HTMLElement | null>(null);
   const [focused, setFocused] = useState(false);
   // Closed after a pick or Escape, until the text changes again.
   const [dismissed, setDismissed] = useState(false);
@@ -36,11 +38,29 @@ export function MerchantField({ value, merchants, error, disabled, onChange }: P
   const suggestions = useMemo(() => suggestMerchants(merchants, value), [merchants, value]);
   const open = focused && !dismissed && !disabled && suggestions.length > 0;
   useEffect(() => { setActive(-1); }, [value, open]);
+  const visibleOptionId = `${listId}-${Math.max(active, 0)}`;
+
+  useEffect(() => {
+    if (!open || typeof window === 'undefined') return;
+    const reveal = () => {
+      const list = listElement.current;
+      const field = list?.ownerDocument.activeElement;
+      const option = list?.ownerDocument.getElementById(visibleOptionId);
+      if (!list || !field || field.getAttribute('aria-controls') !== listId || !option) return;
+      // Reserve enough room below the focused field for the suggestion the user can select.
+      const margin = option.getBoundingClientRect().bottom - field.getBoundingClientRect().bottom + spacing.sm * 2;
+      revealFocusedField(list.ownerDocument, margin);
+    };
+    const frame = window.requestAnimationFrame(reveal);
+    const stop = observeViewportShrink(window, reveal);
+    return () => { window.cancelAnimationFrame(frame); stop(); };
+  }, [listId, open, visibleOptionId]);
 
   // A press on a suggestion must not take the focus from the field (on phones it would close the keyboard first and
   // the list with it): the default of mousedown is what moves the focus.
   const listRef = useCallback((node: unknown) => {
     const element = node as HTMLElement | null;
+    listElement.current = element;
     if (!element || typeof element.addEventListener !== 'function') return;
     element.addEventListener('mousedown', (event) => event.preventDefault());
   }, []);

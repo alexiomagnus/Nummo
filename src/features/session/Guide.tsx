@@ -41,6 +41,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Cos'è Nummo")}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, muted]}>
             {t("Nummo è un'app per registrare le spese di ogni giorno e capire dove vanno i tuoi soldi. Funziona nel browser, da computer e da telefono, anche senza account.")}</Text>
+          {fill && <Text variant="bodyMedium" style={[styles.paragraph, muted]}>{t("Se vuoi concentrarti sulle uscite più rilevanti, scegli una soglia indicativa, per esempio 5 o 10 euro, e lascia fuori le spese inferiori.")}</Text>}
         </View>
 
         <Section title={t("Le funzioni principali")}>
@@ -52,7 +53,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Abbonamenti", "Pagamenti settimanali, mensili o annuali, con prove gratuite e prezzi promozionali. Se annulli in ritardo, scegli da quale data vale. Per riattivare, scegli il giorno del primo pagamento oppure «Come prima». Dallo «Storico dei pagamenti» elimini un singolo pagamento; gli abbonamenti annullati restano nella sezione «Annullati».")}
           {item("Uscite", "Le frecce sopra la ricerca cambiano mese. Spese mostra il totale e le spese del mese; in Abbonamenti la scheda del mese compare quando ci sono rinnovi o pagamenti. La scheda della ricerca riepiloga le scelte attive di fondo, categoria e ordinamento.")}
           {item("Fondi e budget (facoltativi)", "Raggruppa le spese per obiettivo, per esempio Casa o Vacanze, e imposta un tetto mensile. La pagina Fondi mostra quanto hai speso rispetto al limite, senza mai bloccarti; aprendo un fondo vedi i mesi passati e le previsioni. Uscite e Analisi si filtrano per fondo.")}
-          {item("Analisi", "Vedi dove vanno i soldi per settimana, mese o anno, con grafici a ciambella, barre o blocchi, l’andamento giornaliero e i filtri. Le frecce scorrono i periodi passati. In Ciambella e Blocchi, apri «Altre categorie» per vedere le voci raggruppate.")}
+          {item("Analisi", "Vedi dove vanno i soldi per settimana, mese o anno, con grafici a ciambella, barre o blocchi, l’andamento giornaliero e i filtri. Le frecce scorrono i periodi passati. In Ciambella e Blocchi, tocca «Mostra dettaglio di Altre» per vedere le categorie raggruppate.")}
           {item("Blocco con impronta o viso", "Dalle Impostazioni, Nummo può chiedere impronta, viso o PIN del telefono all’apertura e al rientro dopo il tempo scelto. Nasconde i dati a chi prende in mano il dispositivo.")}
           {item("Su misura", "Nelle Impostazioni scegli la pagina iniziale (di base Nuova spesa), l’animazione dello sfondo e, nei layout più stretti, il pulsante «Vai alla fine» / «Torna all'inizio» delle liste lunghe.")}
         </Section>

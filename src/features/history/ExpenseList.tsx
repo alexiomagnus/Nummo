@@ -136,9 +136,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const phoneFilters = fundFilter !== undefined;
   const hasExpenses = occurrences.length > 0;
   const filterSummary = <FilterSummary entries={[
-    [t("Fondo"), fundLabel],
-    [t("Categoria"), filter === ALL ? undefined : categoryById.get(filter)?.label],
-    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort])],
+    [t("Fondo"), fundLabel, iconShapes.wallet],
+    [t("Categoria"), filter === ALL ? undefined : categoryById.get(filter)?.label, iconShapes.tag],
+    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), iconShapes.sort],
   ]} />;
   const filters = phoneFilters ? (
     <View style={[styles.toolbar, styles.toolbarCompact]}>
