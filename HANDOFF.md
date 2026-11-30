@@ -2,10 +2,10 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `48bcc1b` verificato (HTML e due file JS identici alla build cloud, CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
-- **Android**: release registrata `android-v0.3.29` (versionCode 32), tag su `0220a1f`, certificato `00b1c85c…0fcf` e SHA-256 APK `eea0e988…688a`. Bundle web versione 0.1.0.
+- **Hosting** (`nummo-6b6e2`): deploy `67394f6` verificato. HTML, JS, pagina offline e service worker identici alla build, CSP verificata. Rules di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Android**: Latest `android-v0.3.30` (versionCode 33), tag su `67394f6`, certificato `00b1c85c…0fcf` e SHA-256 APK `eac08777…7b0d` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
-- **In locale**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
+- **Verifiche**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
 
 In Hosting: avviso cache al logout, chiavi AI in memoria per default, consenso AI, preflight CSV e copia di recupero Firestore. 10 voci in Ciambella/Blocchi, salto in Barre.
 
@@ -25,7 +25,7 @@ In Hosting: avviso cache al logout, chiavi AI in memoria per default, consenso A
 - «Template» anche con elenco vuoto. Il bundle pubblicato include il salto fluttuante nelle liste lunghe, disattivabile da Impostazioni → Funzionalità.
 - Prestazioni: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB; Uscite 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
 
-## Da vedere sul telefono (APK 0.3.29, IT/EN)
+## Da vedere sul telefono (APK 0.3.30, IT/EN)
 
 - **Pubblicato il 29 novembre (`4d38929`, `1400409`)**: nota «Abbonamenti esclusi» in Uscite; abbonamenti senza pausa (`paused` letto come annullato), «Riattiva» con scelta del giorno e «Da questo giorno»/«Come prima», sezione «Annullati (n)» nascondibile da Impostazioni → Funzionalità; «Prodotti acquistati» come schermo con Indietro; nessuno sfondo animato dietro schermi e pannelli. Rules ammettono ancora `paused` (pulizia opzionale).
 - Fondi senza barra del mese, frecce dei mesi nella scheda del fondo; «Aggiungi» e «Trasferisci» su una riga; azioni fisse nei dettagli dei fondi, preparazione della foto, impostazioni.
