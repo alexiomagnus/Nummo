@@ -75,7 +75,7 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
       </Disclosure>
       <Group icon={iconShapes.user} label={t("Creatore")}>
         <Creator />
-        <Row icon={iconShapes.star} color={colors.secondary} title="Buy me a coffee" subtitle="Ko-fi"
+        <Row icon={iconShapes.coffee} color={colors.secondary} title="Buy me a coffee" subtitle="Ko-fi"
           label={t("Buy me a coffee su Ko-fi, si apre in una nuova scheda")} href="https://ko-fi.com/alexio2885" />
       </Group>
       <Group icon={iconShapes.pullRequest} label={t("Sviluppo")}>
