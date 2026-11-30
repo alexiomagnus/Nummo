@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Nummo</string>
+    <string name="app_name" translatable="false">Nummo</string>
     <string name="unlock_title">Unlock Nummo</string>
     <string name="file_saved">File saved</string>
     <string name="file_not_saved">The file could not be saved</string>

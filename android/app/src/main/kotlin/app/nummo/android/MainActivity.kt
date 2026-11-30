@@ -475,6 +475,8 @@ class MainActivity : Activity() {
         backCallback = callback
     }
 
+    // Android 13+ already registers an OnBackInvokedCallback in registerBack.
+    @SuppressLint("GestureBackNavigation")
     @Deprecated("Android 12 and earlier; Android 13+ uses registerBack")
     override fun onBackPressed() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) @Suppress("DEPRECATION") super.onBackPressed() else handleBack()

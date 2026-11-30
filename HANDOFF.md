@@ -11,11 +11,11 @@
 
 - Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale.
 - Liste: controllo duplicati in aggiunta e modifica, Invio sul totale per registrare la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
-- Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Resta da riprovare l'accesso Google sul sito.
+- Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
 
 ## Attività aperte
 
-- Lint Android riproduce i tre errori preesistenti. Il collaudo dell’APK debug resta aperto perché l’emulatore senza accelerazione non ha completato l’avvio.
+- APK debug e Lint Android passano con le correzioni locali. Nell’emulatore Android accelerato, un tap su Importo apre l’IME e Indietro ripristina la WebView. Verificata anche la chiusura di Nuova lista con Indietro. Restano tre avvisi Lint e la prova su telefono. L’APK pubblicato è ancora 0.3.30.
 - Su GitHub, attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà il fotogramma usato come foto del profilo.
 - [Misure su archivi di grandi dimensioni](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
