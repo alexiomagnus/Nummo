@@ -74,7 +74,7 @@ export function AccountMenu({ email, photoURL, avatar, ring, signedIn = false, o
         leadingIcon={({ size, color }) => <SvgIcon shape={iconShapes.template} size={size} color={color} />}
         onPress={() => { setOpen(false); onOpenTemplates(); }} />
       {/* The receipts read by the scan and its settings (26 November, on request; the settings were in Impostazioni). */}
-      <Menu.Item title={t("Lista scontrini")} style={styles.item}
+      <Menu.Item title={t("Lista scansioni")} style={styles.item}
         leadingIcon={({ size, color }) => <SvgIcon shape={iconShapes.receipt} size={size} color={color} />}
         onPress={() => { setOpen(false); onOpenReceipts(); }} />
       <Menu.Item title={t("Archiviazione e backup")} style={styles.item}

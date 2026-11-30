@@ -7,6 +7,7 @@ import { useHaptics } from '../../components/Haptics';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
+import { useSizeClass } from '../../theme/useSizeClass';
 
 // «Filtri» button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on («Filtri | n») or the panel is
 // open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
@@ -26,16 +27,17 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
 export function FilterSummary({ entries }: { entries: readonly (readonly [string, string | undefined, string])[] }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const desktop = useSizeClass() === 'expanded';
   const active = entries.filter(([, value]) => value !== undefined);
   if (active.length === 0) return null;
   return (
-    <View role="group" accessibilityLabel={t("Filtri attivi")} style={styles.summary}>
+    <View role="group" accessibilityLabel={t("Filtri attivi")} style={[styles.summary, desktop && styles.summaryDesktop]}>
       {active.map(([label, value, icon]) => (
-        <View key={label} style={styles.summaryRow}>
+        <View key={label} style={[styles.summaryRow, desktop && styles.summaryRowDesktop]}>
           <View style={[styles.summaryIcon, { backgroundColor: colors.secondaryContainer }]}>
             <SvgIcon shape={icon} size={16} color={colors.onSecondaryContainer} />
           </View>
-          <Text variant="bodyMedium" style={[styles.summaryText, { color: colors.onSurfaceVariant }]}>
+          <Text variant="bodyMedium" style={[styles.summaryText, !desktop && styles.summaryTextMobile, { color: colors.onSurfaceVariant }]}>
             <Text style={{ color: colors.onSurface, fontWeight: '600' }}>{label}</Text>{' | '}{value}
           </Text>
         </View>
@@ -80,9 +82,12 @@ const styles = StyleSheet.create({
   // The search field is 56 dp tall with 6 dp of label notch above its outline: the top padding gives those 6 back, so the card's space
   // is the same on every side of what is drawn.
   summary: { gap: spacing.xs },
+  summaryDesktop: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xl, rowGap: spacing.sm },
+  summaryRowDesktop: { maxWidth: '100%' },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   summaryIcon: { width: 24, height: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  summaryText: { flex: 1, minWidth: 0 },
+  summaryText: { flexShrink: 1, minWidth: 0 },
+  summaryTextMobile: { flex: 1 },
   searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
   // Oval, like the other pills of the app (4 December, on request).
   reset: { alignSelf: 'stretch', marginTop: spacing.md, borderRadius: radius.pill },

@@ -1,4 +1,3 @@
-import { listJumpRowCount, listJumpThresholdData } from '../../components/ListJump';
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
@@ -26,7 +25,6 @@ import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tok
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
 import { ItemEditor, ListEditor } from './ListDialogs';
-import { useKeyboardOpen } from '../../components/AppShell';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -60,7 +58,6 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
-  const keyboardOpen = useKeyboardOpen();
   const [openId, setOpenId] = useState<string | null>(null);
   const [editing, setEditing] = useState<SyncedList | 'new' | null>(null);
   // Mount the editor within the tap so the browser can open the on-screen keyboard.
@@ -159,7 +156,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         }} />
       {editor}
           {/* The open list, as a screen sliding up from the bottom; the overview stays under it, untouched. */}
-      {open && <Portal><ScreenLayer listJump={!keyboardOpen && openItems.length >= listJumpRowCount} listJumpAfterRows key={open.id} label={open.name} title={open.name}
+      {open && <Portal><ScreenLayer key={open.id} label={open.name} title={open.name}
         backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
         <ListDetail key={open.id} list={open} items={openItems} state={listState(open, expenseIds)} remote={remote} categories={categories}
           expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
@@ -341,7 +338,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item, index) => (
-            <ItemRow key={item.id} item={item} editable={editable} jumpThreshold={index === listJumpRowCount - 1} last={index === items.length - 1} onToggle={toggleItem} onEdit={setEditingItem} />
+            <ItemRow key={item.id} item={item} editable={editable} last={index === items.length - 1} onToggle={toggleItem} onEdit={setEditingItem} />
           ))}
         </View></View>}
 
@@ -372,8 +369,8 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, jumpThreshold, last, onToggle, onEdit }: {
-  item: SyncedListItem; editable: boolean; jumpThreshold: boolean; last: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }: {
+  item: SyncedListItem; editable: boolean; last: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -385,7 +382,7 @@ const ItemRow = memo(function ItemRow({ item, editable, jumpThreshold, last, onT
   const checked = pending ?? item.checked;
   const toggle = () => { const next = !checked; setPending(next); if (!onToggle(item, next)) setPending(null); };
   return (
-    <View role="listitem" style={styles.itemRow} {...(jumpThreshold ? { dataSet: listJumpThresholdData } : null)}>
+    <View role="listitem" style={styles.itemRow}>
       <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole="checkbox" aria-checked={checked}
         aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.check} onPress={toggle}>
         <View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
@@ -397,7 +394,7 @@ const ItemRow = memo(function ItemRow({ item, editable, jumpThreshold, last, onT
         icon={pencilIcon} />}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.last === b.last && a.jumpThreshold === b.jumpThreshold && a.onToggle === b.onToggle && a.onEdit === b.onEdit
+}, (a, b) => a.editable === b.editable && a.last === b.last && a.onToggle === b.onToggle && a.onEdit === b.onEdit
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;

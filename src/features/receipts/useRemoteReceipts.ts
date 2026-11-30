@@ -4,7 +4,7 @@ import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, listenerRecovered, noDataErrors, visibleError } from '../workspace/dataErrors';
 
-// Scanned receipts («Lista scontrini», 26 November), from one listener, newest first. They are written only with their
+// Scanned receipts («Lista scansioni», 26 November), from one listener, newest first. They are written only with their
 // expense; here they are only read, or removed one by one (a plain delete queued by the store, like a template).
 export function useRemoteReceipts(backend: DataStore) {
   const [records, setRecords] = useState<ScannedReceipt[]>([]);

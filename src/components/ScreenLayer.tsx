@@ -11,7 +11,7 @@ import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
-import { ListJump, ListJumpClearance } from './ListJump';
+import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -42,8 +42,6 @@ export type ScreenLayerProps = {
   onEscape: () => boolean | void;
   // Wrap the content in a scroll view (details); editors bring their own scroll area and actions.
   scroll?: boolean;
-  listJump?: boolean;
-  listJumpAfterRows?: boolean;
   // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
   footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista, Modifica esercente).
@@ -59,7 +57,7 @@ export type ScreenLayerProps = {
   // dimmed page) and from there go back up whole or down and closed (user's request, 24 November). A handle on top shows it and is
   // also a button (shrink / expand) for who cannot drag.
   // No Back button on phones with three positions (user's request, 24 November: it closes by dragging, the handle, a tap above, the
-  // system Back). `panel` (user's request, 24 November: Template, Scansiona scontrino, the date, Categoria and Fondo, Nuovo fondo and
+  // system Back). `panel` (user's request, 24 November: Template, Scansiona acquisto, the date, Categoria and Fondo, Nuovo fondo and
   // the fund movements): the same three positions, but in peek the screen gets shorter instead of only moving down, so its scroll area
   // and its actions at the bottom fit the visible half; it opens whole, or in peek with `opensHalf`. A text field focused in peek opens
   // it whole. («Apri a metà schermo» of Settings, 24 November, is gone the same day on request.)
@@ -78,7 +76,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, listJump = false, listJumpAfterRows, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -450,9 +448,8 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
           <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...(size === 'expanded' ? { dataSet: { panelScroll: 'true' } } : null)}
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : padding + insets.bottom }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
-            {listJump && <ListJumpClearance gap={spacing.xl} />}
           </ScrollView>
-          {listJump && <ThemeProvider theme={toned}><ListJump afterRows={listJumpAfterRows} scroller={scroller} bottom={insets.bottom + spacing.lg} right={padding + side} /></ThemeProvider>}
+          <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side + spacing.xs} /></ThemeProvider>
           {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: padding + insets.bottom }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
           </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>
@@ -512,6 +509,7 @@ function watchDrag(root: HTMLElement, surface: HTMLElement, handles: HTMLElement
   let touch: { id: number; x: number; y: number; scrolled: boolean; owner: 'pending' | 'sheet' | 'list' } | null = null;
   const find = (touches: TouchList) => touch ? Array.from(touches).find((item) => item.identifier === touch?.id) : undefined;
   listen(surface, 'touchstart', (event) => {
+    if (event.target instanceof Element && event.target.closest('[role="scrollbar"]')) return;
     const first = event.touches[0];
     if (event.touches.length !== 1 || !first) {
       if (touch?.owner === 'sheet') finish(touch.y, event.timeStamp, false);

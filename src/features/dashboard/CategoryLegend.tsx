@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useState, type ReactNode } from 'react';
+import { memo, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -15,7 +15,7 @@ import { seriesColor, type ChartColors } from './charts';
 import { seriesLabel } from './seriesLabel';
 
 type Props = { series: readonly Series[]; others: readonly Series[]; categories: readonly Category[]; total: number; colors: ChartColors;
-  active: number | null; onActive: (index: number | null) => void; showSeries?: boolean; onListJump: (enabled: boolean) => void; onOpen?: (key: string) => void;
+  active: number | null; onActive: (index: number | null) => void; showSeries?: boolean; onOpen?: (key: string) => void;
   // Under the treemap: a table of aligned rows, two equal columns on wide windows (read top to bottom), one on phones.
   compact?: boolean };
 
@@ -27,16 +27,11 @@ function columnsOf<T>(items: readonly T[], count: number): T[][] {
   return Array.from({ length: count }, (_, i) => items.slice(i * size, (i + 1) * size)).filter((column) => column.length > 0);
 }
 
-export function CategoryLegend({ series, others, categories, total, colors, active, onActive, showSeries = true, onOpen, onListJump, compact = false }: Props) {
+export function CategoryLegend({ series, others, categories, total, colors, active, onActive, showSeries = true, onOpen, compact = false }: Props) {
   const { t } = useI18n();
   // No card around the legend (29 November, on request): the rows sit on the page, under the chart.
   const box = styles.box;
   const [expanded, setExpanded] = useState(false);
-  const listJump = expanded && others.length > 0;
-  useLayoutEffect(() => {
-    onListJump(listJump);
-    return () => onListJump(false);
-  }, [listJump, onListJump]);
   const [width, setWidth] = useState(0);
   const columns = compact && width >= twoColumnsFrom ? 2 : 1;
   const icons = useMemo(() => new Map(categories.map((category) => [category.id, category.icon] as const)), [categories]);

@@ -1,4 +1,3 @@
-import { listJumpThresholdData } from './ListJump';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -22,7 +21,6 @@ export function IconTile({ icon, size = 36 }: { icon: CategoryIcon | null; size?
 }
 
 type Props = {
-  jumpThreshold?: boolean;
   icon: CategoryIcon | null;
   title: string;
   subtitle?: string;
@@ -59,7 +57,7 @@ type Props = {
 
 // The one list row of the app (Spese, Categorie): icon tile, title + subtitle, trailing slot, hairline divider.
 // Every row has the same minimum height and centres its content vertically.
-export function ListRow({ jumpThreshold, nativeID, icon, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
+export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
   const { colors } = useTheme();
   const expandable = onPress !== undefined && expanded !== undefined;
   const opening = onPress !== undefined && opens === true && !expandable;
@@ -91,7 +89,7 @@ export function ListRow({ jumpThreshold, nativeID, icon, title, subtitle, meta, 
   const inset = outlined && [styles.outlinedMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
   const hasChildren = children !== undefined && children !== null && children !== false;
   return (
-    <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }), ...(jumpThreshold && listJumpThresholdData) } }}
+    <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }) } }}
       style={outlined ? [styles.row, styles.outlined, glassSurface(colors)] : [styles.row, !divider && styles.noDivider, { borderColor: colors.outlineVariant }]}>
       {onPress ? <StateLayerPressable onPress={onPress} layerColor={colors.onSurface} radius={outlined ? 0 : radius.control}
         bottomRadius={outlined && hasChildren ? 0 : undefined} accessibilityRole="button"

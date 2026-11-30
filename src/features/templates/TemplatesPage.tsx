@@ -49,7 +49,7 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
   const full = remote.templates.length >= templatePolicy.maxTemplates;
   return (
     <View style={styles.root}>
-      {/* The grouped rows of «Lista scontrini», «Info» and «Archiviazione e backup» (user's request, 27 November: Impostazioni,
+      {/* The grouped rows of «Lista scansioni», «Info» and «Archiviazione e backup» (user's request, 27 November: Impostazioni,
           Notifiche and Templates redone like them). */}
       <ListGroup icon={iconShapes.template} label={t("Template")}>
         <ToggleRow icon={iconShapes.template} title={t("Usa i template")} value={enabled} onChange={onToggle}

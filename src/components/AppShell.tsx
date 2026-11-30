@@ -19,7 +19,7 @@ import { useHaptics } from './Haptics';
 import { Disclosure } from './Disclosure';
 import { usePresence } from './Overlay';
 import { SnackbarProvider } from './SnackbarHost';
-import { ListJump, ListJumpClearance } from './ListJump';
+import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
@@ -74,8 +74,6 @@ function NavPresence({ present, enter, row, children }: { present: boolean; ente
 type Props<T extends string> = {
   destinations?: readonly Destination<T>[];
   selected?: T;
-  listJump?: boolean;
-  listJumpAfterRows?: boolean;
   onSelect?: (value: T) => void;
   // Right side of the top app bar (sync chip, theme toggle, account).
   actions?: ReactNode;
@@ -91,11 +89,9 @@ type Props<T extends string> = {
 
 // Virtual keyboard open (inferred, see viewport.ts), for pages that need the room left above the keyboard. No page reads it
 // today: the shell itself hides the navigation bar and scrolls the focused field into view.
-const KeyboardContext = createContext(false);
 // Fixed for the session: only the iPhone lowers the floating bar into its home-indicator area.
 const iPhone = typeof navigator !== 'undefined' && isIPhone(navigator.userAgent);
 const barSide = floatingBarSideSpace(iPhone, spacing.md, spacing.xs);
-export const useKeyboardOpen = () => useContext(KeyboardContext);
 // The shared page scroller back to its top. `selected` already does it between pages; a page that swaps its own content in place
 // (the guide opened from Info, from the mode choice or the sign-in) uses `useScrollToTopOn` so the new view opens at its top
 // (28 November, on report: the guide opened where Info had been scrolled, mid-text).
@@ -133,7 +129,7 @@ const keyboardFieldMargin = spacing.xl;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, listJump = false, listJumpAfterRows, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -297,15 +293,12 @@ export function AppShell<T extends string>({ destinations, selected, listJump = 
                 : padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
             <ThemeProvider theme={panelTheme}>
               <ScrollTopContext.Provider value={scrollToTop}>
-              <KeyboardContext.Provider value={keyboard}>
               <View ref={page} role="main" style={[styles.content, size === 'compact' && { gap: spacing.lg }, compact && fab && selected === fab.target && { justifyContent: 'center' }]}>{children}</View>
-              </KeyboardContext.Provider>
               </ScrollTopContext.Provider>
             </ThemeProvider>
-            {listJump && <ListJumpClearance />}
           </ScrollView>
-          {listJump && !keyboard && <ThemeProvider theme={panelTheme}>
-            <ListJump afterRows={listJumpAfterRows} scroller={scroller} bottom={navRoom ? barHeight + spacing.md : insets.bottom + spacing.lg} right={padding} />
+          {!keyboard && <ThemeProvider theme={panelTheme}>
+            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom : 0} bottomInset={overlayBars ? (navRoom ? barHeight : insets.bottom) : 0} right={insets.right + spacing.xs} />
           </ThemeProvider>}
           </View>
         </View>

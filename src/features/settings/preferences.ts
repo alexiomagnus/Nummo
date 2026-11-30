@@ -26,6 +26,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, «Salva» and «Crea» (on by default; does nothing where the
 // browser cannot vibrate).
 // `listsEnabled`: the «Liste» destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
+// `listJumpEnabled`: the saved key for the mobile fast scrollbar.
 // `drawerToggle`: the «Comprimi» row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
 // `halfScreens` («Apri a metà schermo», 24 November) is gone the same day, on request: the panels that open in peek do so by
 // themselves (ScreenLayer `opensHalf`); a saved value is ignored.

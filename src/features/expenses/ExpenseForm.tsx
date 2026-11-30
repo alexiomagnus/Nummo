@@ -57,7 +57,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
-  // Half of a phone narrower than 380 px cannot hold «Scansiona scontrino» (measured: truncated at 360 px).
+  // Half of a phone narrower than 380 px cannot hold «Scansiona acquisto» (measured: truncated at 360 px).
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
   // Templates are supplied when the feature is enabled, including an empty list.
@@ -67,14 +67,14 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   // Remounts the fields after a saved expense, so the «Altra data» field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
   const [scanning, setScanning] = useState(false);
-  // What the last applied scan read: saved with the expense as its receipt («Lista scontrini») when «Salva» is pressed, and
+  // What the last applied scan read: saved with the expense as its receipt («Lista scansioni») when «Salva» is pressed, and
   // forgotten once the form is cleared (saved expense, «Nessun template») or replaced by the next scan.
   const [scanned, setScanned] = useState<ScannedReceiptData | null>(null);
   // The template the form was filled from (shown in its field until saved); the fields stay editable afterwards.
   const [templateId, setTemplateId] = useState('');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>({});
-  // «Scansiona scontrino» exists only once the scan is switched on in Settings (off by default, 21 November).
+  // «Scansiona acquisto» exists only once the scan is switched on in Settings (off by default, 21 November).
   const scanEnabled = useReceiptAi().settings.enabled;
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
@@ -192,7 +192,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   return (
     <View style={styles.page}>
     <View style={[styles.form, desktop && styles.formDesktop]}>
-      {/* «Scansiona scontrino» and «Template» share the first row (user's request, 21 November: the Template field above the
+      {/* «Scansiona acquisto» and «Template» share the first row (user's request, 21 November: the Template field above the
           repeat pushed «Salva» under the navigation on phones); without the scan, Template takes its place. At every size each
           is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
           saving stays on «Salva». */}
@@ -200,8 +200,8 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
         style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
         {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
           compact={size === 'compact'} contentStyle={size === 'compact' && compactIconPadding.snug.content} labelStyle={size === 'compact' && compactIconPadding.snug.label}
-          accessibilityLabel={t("Scansiona scontrino")}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.receipt} size={size} color={color} />}>{narrow && templateShown ? t("Scansiona") : t("Scansiona scontrino")}</Button>}
+          accessibilityLabel={t("Scansiona acquisto")}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.receipt} size={size} color={color} />}>{narrow && templateShown ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
         {templateShown && <TemplatePicker templates={templates} categories={categories} disabled={!enabled}
           value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate}
           style={styles.scanHalf} />}

@@ -276,11 +276,11 @@ Dichiarato v10, lo stesso file è rifiutato («L’esercente nei template richie
 ## Scontrini scansionati (backup v12)
 
 File: [`nummo-scontrini-v12.json`](nummo-scontrini-v12.json), backup **v12** (26 novembre 2026), dati fittizi, prefisso `V12`,
-generato con `makeBackup` (identico a un export). Serve a collaudare la pagina **Lista scontrini** e il ripristino degli scontrini
+generato con `makeBackup` (identico a un export). Serve a collaudare la pagina **Lista scansioni** e il ripristino degli scontrini
 senza una chiave AI: 6 spese singole, 3 categorie, 1 fondo (`V12 · Quotidiano`, budget 400,00 € da ottobre), 3 esercenti
 (Brico Center, Esselunga, Q8), **5 scontrini**, ognuno con l'ID della sua spesa.
 
-| Scontrino (spesa) | Caso | Atteso in Lista scontrini e nel dettaglio |
+| Scontrino (spesa) | Caso | Atteso in Lista scansioni e nel dettaglio |
 | --- | --- | --- |
 | Esselunga 24 nov., 27,80 € (`V12 Spesa corretta dopo`, 25,00 €) | spesa corretta dopo il salvataggio; nessun prodotto | lo scontrino resta a 27,80 € (non segue la spesa); «Nessun prodotto letto», senza pulsante dei prodotti |
 | Esselunga 22 nov., 87,45 € (`V12 Spesa grande`) | 12 prodotti con accenti, virgolette e `;`, sconto 3,20 €, Claude | «12 prodotti», sconto, prodotti in ordine nello schermo dei prodotti |
@@ -300,12 +300,12 @@ Valori calcolati con il dominio al **26 novembre 2026**, su archivio contenente 
 
 **Collaudo dall'interfaccia** (passi):
 
-1. **Unisci ai dati esistenti** in Standard; poi menu account → **Lista scontrini**: i cinque scontrini nell'ordine della tabella,
+1. **Unisci ai dati esistenti** in Standard; poi menu account → **Lista scansioni**: i cinque scontrini nell'ordine della tabella,
    con i casi della tabella (anche con la scansione spenta: la pagina mostra comunque gli scontrini).
 2. Dettaglio di ogni scontrino: data, spesa collegata con la categoria, sconto, servizio AI, «Prodotti letti».
 3. **Elimina scontrino** su `V12 Carburante`: la spesa resta in Spese, lo scontrino sparisce; unire di nuovo il file lo riporta.
 4. Eliminare la spesa `V12 Ferramenta` da Spese: sparisce anche il suo scontrino. «Elimina tutte le spese» (dopo la proposta del
-   backup) svuota anche Lista scontrini; categorie, fondo ed esercenti restano.
+   backup) svuota anche Lista scansioni; categorie, fondo ed esercenti restano.
 5. Esportare il JSON: v12 con gli stessi 5 scontrini, identico al file a parte `exported_at` (se nulla è stato cambiato); il CSV non
    contiene scontrini.
 6. In Avanzata (demo/emulatore, Rules del checkout): l'unione deve essere accettata, compresi i 500 prodotti e i valori `null`;
@@ -318,7 +318,7 @@ conflitto: tutto coperto dal test.
 **Collaudo eseguito (26 novembre 2026)** su export demo in Chromium headless a 1280×900, italiano, tema chiaro, nessun errore JS.
 
 - **Standard** (`dist-demo/`, archivio nuovo con le cinque categorie predefinite): passi 1–5 con il risultato atteso. Anteprima
-  «6 spese · 3 categorie · 1 fondo · 3 esercenti · 5 scontrini», seconda unione «Niente da aggiungere»; Lista scontrini nell'ordine e
+  «6 spese · 3 categorie · 1 fondo · 3 esercenti · 5 scontrini», seconda unione «Niente da aggiungere»; Lista scansioni nell'ordine e
   con le righe della tabella; dettagli come in tabella (27,80 € con «Nessun prodotto letto» e senza pulsante, sconto 3,20 € e i 12
   prodotti con accenti e virgolette, «Data non letta»/«Non letta», «Totale non letto»); lo schermo dei 500 prodotti contiene il primo
   di 60 caratteri e `V12 Articolo 500`. «Elimina scontrino» su Q8: la spesa resta, Spese mostra 1453,91 € (novembre 219,35 €);

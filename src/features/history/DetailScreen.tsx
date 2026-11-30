@@ -131,7 +131,7 @@ export function InfoRow({ icon, label, value, action }: { icon: ReactNode; label
 
 // The details in two columns (the subscription's detail, so that it fits one page on a phone): cells side by side in pairs,
 // a `wide` cell on a row of its own; a cell with `onPress` is a button with a chevron (the payment history).
-// `accent`: the cell in the tonal secondary colour, as «Scansiona scontrino» (the payment history, which opens a screen of the same colour).
+// `accent`: the cell in the tonal secondary colour, as «Scansiona acquisto» (the payment history, which opens a screen of the same colour).
 export type GridCell = { key: string; icon: ReactNode; label: string; value: string; wide?: boolean; accent?: boolean; onPress?: () => void; accessibilityLabel?: string };
 export function InfoGrid({ cells }: { cells: readonly GridCell[] }) {
   const { colors } = useTheme();

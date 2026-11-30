@@ -32,7 +32,7 @@ type Props = {
   draft: ReceiptValues;
   // The reviewed values the user accepted. The form only fills its fields: saving stays on its own Save button. `scanned`:
   // what the receipt says (shop, total and date as reviewed, products and discount as read), kept by the form and saved
-  // with the expense as its receipt («Lista scontrini», 26 November) only when «Salva» is pressed.
+  // with the expense as its receipt («Lista scansioni», 26 November) only when «Salva» is pressed.
   onApply: (patch: Partial<Record<ReceiptField, string>>, scanned: ScannedReceiptData | null) => void;
   onClose: () => void;
 };
@@ -44,7 +44,7 @@ const shortUseLabelBelow = 390;
 type Stage = 'pick' | 'camera' | 'ready' | 'consent' | 'working' | 'review';
 
 const fieldLabels: Readonly<Record<ReceiptField, string>> = { amount: 'Importo', date: 'Data', description: 'Descrizione', merchant: 'Esercente', categoryId: 'Categoria' };
-const unreadable = 'Non è stato possibile leggere lo scontrino: prova con una foto più nitida e completa.';
+const unreadable = 'Acquisto non riconosciuto. Prova con una foto nitida o uno screenshot della conferma di acquisto.';
 
 // Scan of a receipt for the new-expense form, in one dialog: choose or take a picture, preview it, read it with the
 // user's AI provider (the only kind of scan since 21 November: the local OCR was removed on request), then review. The picture exists only in this component's
@@ -58,7 +58,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
   // said here like a missing service or model, and the scan waits for it.
-  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in Lista scontrini.');
+  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in Lista scansioni.');
   const aiReady = setupProblem === null;
   const provider = ai.settings.provider === 'none' ? '' : aiProviderLabels[ai.settings.provider];
 
@@ -197,7 +197,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const picture = preview ? (
     // Review on a wide window: the photo takes the height of the form beside it (no fixed height, no empty space under the fields).
     <View style={[styles.picture, { backgroundColor: colors.surfaceVariant }, zoomed ? { height: 640 } : wide && stage === 'review' ? styles.pictureFill : { height: 240 }]}>
-      <Image source={{ uri: preview }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel={t("Foto dello scontrino")} />
+      <Image source={{ uri: preview }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel={t("Immagine dell’acquisto")} />
       {/* Enlarge/reduce as an icon on the photo's corner, before the scan and in the review, never a loose line of text
           between photo and buttons (user's requests, 22 November). */}
       {(stage === 'ready' || stage === 'review') && <StateLayerPressable layerColor={colors.onSurface} radius={radius.button} onPress={() => setZoomed((value) => !value)}
@@ -228,7 +228,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     <Button mode={mode} disabled={preparing} loading={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.image} size={size} color={color} />}
       compact={!wide} style={styles.source} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
       accessibilityLabel={image ? t("Cambia immagine") : t("Scegli un’immagine")}
-      onPress={() => gallery.current?.click()}>{wide ? (image ? t("Cambia immagine") : t("Scegli un’immagine")) : (image ? t("Cambia foto") : t("Carica foto"))}</Button>
+      onPress={() => gallery.current?.click()}>{wide ? (image ? t("Cambia immagine") : t("Scegli un’immagine")) : (image ? t("Cambia file") : t("Carica file"))}</Button>
   </View>;
 
   let body;
@@ -239,7 +239,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   if (shown === 'pick') {
     body = <>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-        {t("Fotografa o carica lo scontrino: Nummo propone importo, data, descrizione, esercente e categoria.")}</Text>
+        {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto. Nummo propone i dati della spesa.")}</Text>
       {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
       {sourceButtons('contained-tonal')}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
@@ -261,9 +261,9 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     ];
   } else if (shown === 'consent') {
     body = <>
-      <Text variant="titleSmall">{t("Inviare la foto a {p0}?", { p0: provider })}</Text>
-      <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto dello scontrino e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Uno scontrino può contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
+      <Text variant="titleSmall">{t("Inviare l’immagine a {p0}?", { p0: provider })}</Text>
+      <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto o lo screenshot che hai scelto e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("La foto o lo screenshot possono contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
     </>;
     actions = [
       <CancelButton key="cancel" onPress={() => setStage('ready')}>{t("Annulla")}</CancelButton>,
@@ -310,7 +310,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const grow = stacked || !wide ? styles.equal : inline ? styles.inlineAction : undefined;
     const again = <CancelButton key="again" onPress={() => setStage('ready')} style={[grow, (stacked || !wide) && styles.fullRow]}>{t("Scansiona di nuovo")}</CancelButton>;
     const cancel = <CancelButton onPress={onClose} style={grow}>{t("Annulla")}</CancelButton>;
-    // Narrow phones: short label, full name for screen readers (like «Scansiona scontrino» in the form).
+    // Narrow phones: short label, full name for screen readers (like «Scansiona acquisto» in the form).
     const use = <ConfirmButton disabled={Object.keys(patch).length === 0} onPress={apply} style={grow} accessibilityLabel={t("Usa questi dati")}>
       {!wide && windowWidth < shortUseLabelBelow ? t("Usa i dati") : t("Usa questi dati")}</ConfirmButton>;
     body = inline
@@ -331,7 +331,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   }
 
   return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
-    <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona scontrino")}</Dialog.Title>
+    <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
     <Dialog.ScrollArea style={styles.area}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
       {inputs}
       {body}

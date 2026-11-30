@@ -129,7 +129,7 @@ test('collaudo v12: scontrini scansionati, valori del README', () => {
   const receipts = data.receipts ?? [];
   assert.equal(receipts.length, 5);
   const v12Today = '2026-11-26';
-  // «Lista scontrini», newest first: a receipt without a date goes by the day it was saved.
+  // «Lista scansioni», newest first: a receipt without a date goes by the day it was saved.
   assert.deepEqual(sortScannedReceipts(receipts).map((r) => [r.merchant, r.date, r.items.length, r.total_minor]), [
     ['Esselunga', '2026-11-24', 0, 2780], ['Esselunga', '2026-11-22', 12, 8745], ['Q8', '2026-11-15', 1, 6000],
     [null, null, 3, 3490], [null, '2026-10-30', 500, null]]);

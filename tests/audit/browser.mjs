@@ -304,8 +304,8 @@ async function run(profile, verifyOffline) {
     if (process.env.NUMMO_AUDIT_PRIVACY === '1') {
       const language = profile.mobile ? 'en' : 'it';
       const names = language === 'en'
-        ? { notice: 'Offline copy still on this device', dismiss: 'Got it', receipts: 'Receipts', scan: 'Receipt scanning', remember: 'Remember the API key on this device' }
-        : { notice: 'Copia offline ancora presente', dismiss: 'Ho capito', receipts: 'Lista scontrini', scan: 'Scansione dello scontrino', remember: 'Ricorda la chiave API su questo dispositivo' };
+        ? { notice: 'Offline copy still on this device', dismiss: 'Got it', receipts: 'Scan list', scan: 'Purchase scanning', remember: 'Remember the API key on this device' }
+        : { notice: 'Copia offline ancora presente', dismiss: 'Ho capito', receipts: 'Lista scansioni', scan: 'Scansione acquisti', remember: 'Ricorda la chiave API su questo dispositivo' };
       await evaluate(`localStorage.setItem('nummo.preferences.v1', JSON.stringify({language:${JSON.stringify(language)}}));
         sessionStorage.setItem('nummo.firestore.cacheCleanup.v1', '1')`);
       await send('Page.navigate', { url: origin + '/?audit-privacy=1' });

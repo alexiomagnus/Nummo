@@ -128,7 +128,7 @@ test('AI: impostazioni dal browser validate, la chiave non ne fa mai parte', () 
   // The removed OpenAI-compatible API reads as no service chosen (and off, for old settings).
   assert.deepEqual(parseAiSettings(JSON.stringify({ provider: 'compatible', model: 'llava', endpoint: 'http://localhost/v1', scan: 'ai' })), defaultAiSettings);
   assert.deepEqual(aiProviders, ['claude', 'openai', 'gemini']);
-  assert.equal(aiSetupProblem(defaultAiSettings), 'Scegli il servizio AI in Lista scontrini.');
+  assert.equal(aiSetupProblem(defaultAiSettings), 'Scegli il servizio AI in Lista scansioni.');
   assert.equal(aiSetupProblem({ ...openai, model: '' }), 'Indica il modello da usare.');
   assert.equal(aiSetupProblem(openai), null);
 });
@@ -144,6 +144,8 @@ test('AI: richiesta per provider, chiave solo nelle intestazioni, categorie esis
   assert.match(prompt, /"Alimentari", "Intrattenimento"/);
   assert.match(prompt, /2026-11-16/);
   assert.doesNotMatch(prompt, /OCR/);
+  assert.match(prompt, /screenshot.*order confirmation or payment confirmation/);
+  assert.match(prompt, /product pages, carts, quotes, cancelled or unpaid orders/);
   assert.match(receiptPrompt(categories, today, 'English'), /"Groceries"/);
   assert.match(receiptPrompt([], today), /category: null/);
   const request = buildAiRequest(openai, ' chiave-finta ', image, prompt);
@@ -168,7 +170,7 @@ test('AI: richiesta per provider, chiave solo nelle intestazioni, categorie esis
   assert.deepEqual([claudeBody.model, claudeBody.max_tokens, 'thinking' in claudeBody, 'temperature' in claudeBody], ['claude-opus-5-5', 16000, false, false]);
   assert.equal(aiDestination({ ...openai, provider: 'claude' }), 'api.anthropic.com');
   assert.throws(() => buildAiRequest(openai, '  ', image, prompt), { message: 'Inserisci la chiave API.' });
-  assert.throws(() => buildAiRequest(defaultAiSettings, 'k', image, prompt), { message: 'Scegli il servizio AI in Lista scontrini.' });
+  assert.throws(() => buildAiRequest(defaultAiSettings, 'k', image, prompt), { message: 'Scegli il servizio AI in Lista scansioni.' });
 });
 
 test('AI: risposte ed errori del provider (chiave, limite, modello, server, risposta vuota)', () => {
@@ -215,7 +217,7 @@ test('AI: invio con rete assente, timeout, annullamento e risposta malformata', 
 });
 
 test('scansione: ogni messaggio di dominio ha la traduzione inglese', () => {
-  for (const message of [...Object.values(receiptNotes), ...Object.values(aiErrors), aiResponseError, 'Indica il modello da usare.', 'Inserisci la chiave API.', 'Scegli il servizio AI in Lista scontrini.']) {
+  for (const message of [...Object.values(receiptNotes), ...Object.values(aiErrors), aiResponseError, 'Indica il modello da usare.', 'Inserisci la chiave API.', 'Scegli il servizio AI in Lista scansioni.']) {
     assert.ok(Object.hasOwn(english, message), message);
   }
 });
@@ -329,6 +331,7 @@ test('AI: elenco dei modelli con rete assente (o CORS), timeout e annullamento',
 test('receipt consent is versioned per provider and legacy photo-only consent is distinct', () => {
   const agreed = aiScanConsent(openai);
   assert.notEqual(agreed, aiDestination(openai));
+  assert.notEqual(agreed, `receipt-and-categories-v1:${aiDestination(openai)}`);
   assert.equal(aiScanConsent({ ...openai, consent: agreed, model: 'another-model' }), agreed);
   assert.notEqual(aiScanConsent({ ...openai, provider: 'claude', consent: agreed }), agreed);
   assert.equal(aiScanConsent(defaultAiSettings), '');

@@ -7,11 +7,11 @@
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
 
-Dopo Hosting `1859f2d`: suggerimenti Esercente sopra la tastiera, cuore allineato e a tema, icone per filtro in Uscite, Guida IT/EN aggiornata con il consiglio sulle piccole spese. Da provare con tastiera su un telefono Android.
+Dopo Hosting `1859f2d`: suggerimenti Esercente sopra la tastiera, cuore allineato e a tema, icone per filtro in Uscite, Guida IT/EN con consiglio sulle piccole spese. Lista scansioni con ricerca, barra rapida mobile, filtri orizzontali desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px. Trascinamento touch simulato e scansione con risposta AI fittizia. Da provare su telefono e con provider reale.
 
 ## Pubblicato il 30 novembre
 
-- Salto nascosto da 1024 px. Spese, Abbonamenti, rinnovi e dettaglio lista: salto dopo la decima riga. Analisi: salto con «Altre» aperto in Ciambella o Blocchi. Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
+- Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
 
 ## Pubblicato il 29 novembre (`89498c7`, `e3a9007`, `36dccb7`: README e guida semplificati)
 
@@ -22,7 +22,7 @@ Dopo Hosting `1859f2d`: suggerimenti Esercente sopra la tastiera, cuore allineat
 ## Pubblicato in precedenza (fino a `0220a1f`)
 
 - Ricerca nascosta senza voci, riepilogo Abbonamenti solo con rinnovi, dettaglio fondo compatto, «Mostra altre spese» a tutta larghezza, focus in Nuova lista e Modifica esercente, grafici stabili al resize.
-- «Template» anche con elenco vuoto. Il bundle pubblicato include il salto fluttuante nelle liste lunghe, disattivabile da Impostazioni → Funzionalità.
+- «Template» anche con elenco vuoto.
 - Prestazioni: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB; Uscite 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
 
 ## Da vedere sul telefono (APK 0.3.30, IT/EN)

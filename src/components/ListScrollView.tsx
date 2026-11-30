@@ -1,7 +1,6 @@
 import { useRef, type ComponentProps } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { spacing } from '../theme/tokens';
-import { ListJump, ListJumpClearance } from './ListJump';
+import { FastScrollbar } from './FastScrollbar';
 
 type Props = Pick<ComponentProps<typeof ScrollView>, 'children' | 'contentContainerStyle'>;
 
@@ -10,9 +9,8 @@ export function ListScrollView({ children, contentContainerStyle }: Props) {
   return <View style={styles.area}>
     <ScrollView ref={scroller} contentContainerStyle={contentContainerStyle}>
       {children}
-      <ListJumpClearance />
     </ScrollView>
-    <ListJump scroller={scroller} bottom={spacing.sm} />
+    <FastScrollbar scroller={scroller} />
   </View>;
 }
 

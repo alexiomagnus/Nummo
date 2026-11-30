@@ -1,4 +1,4 @@
-// Scanned receipts (pure, no SDK; 26 November 2026, on request: the «Lista scontrini» page). Until then a scan kept nothing:
+// Scanned receipts (pure, no SDK; 26 November 2026, on request: the «Lista scansioni» page). Until then a scan kept nothing:
 // now what the AI read from a receipt is kept, never the photo, and only when the expense filled from it is saved with
 // «Salva» (no write of its own, never a receipt without its expense). One receipt per expense: its ID is the expense's ID,
 // so deleting the expense deletes it in the same write, and «Elimina tutte le spese» takes them all. Immutable: a receipt

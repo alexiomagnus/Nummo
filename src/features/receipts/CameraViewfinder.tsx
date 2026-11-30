@@ -71,9 +71,9 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
   const host = typeof document === 'undefined' ? null : document.getElementById('root');
   if (!host) return null;
   return createPortal(
-    <div role="dialog" aria-modal="true" aria-label={t("Scansiona scontrino")} style={styles.layer} ref={layer}>
+    <div role="dialog" aria-modal="true" aria-label={t("Scansiona acquisto")} style={styles.layer} ref={layer}>
       <div ref={band} style={{ ...styles.band, minHeight: 64 + top, paddingTop: 16 + top }}>
-        <Text variant="titleMedium" style={{ color: c.onMediaMuted }} numberOfLines={1}>{t("Scansiona scontrino")}</Text>
+        <Text variant="titleMedium" style={{ color: c.onMediaMuted }} numberOfLines={1}>{t("Scansiona acquisto")}</Text>
         {torch && <RoundButton label={torch.on ? t("Spegni la torcia") : t("Accendi la torcia")} pressed={torch.on} onPress={torch.toggle}
           style={torch.on ? styles.active : styles.control}>
           <SvgIcon shape={iconShapes.flash} size={22} color={torch.on ? c.onControlActive : c.onMedia} />
@@ -87,7 +87,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
         <div style={styles.hintRow} aria-live="polite">
           <div style={styles.hint}>
             <Text variant="bodySmall" style={{ color: c.onMedia, textAlign: 'center' }}>
-              {busy ? t("Sto preparando la foto…") : ready ? t("Inquadra tutto lo scontrino, ben illuminato e senza pieghe.") : t("Avvio della fotocamera…")}</Text>
+              {busy ? t("Sto preparando la foto…") : ready ? t("Inquadra tutto il documento e assicurati che sia leggibile.") : t("Avvio della fotocamera…")}</Text>
           </div>
         </div>
         <div ref={flash} aria-hidden="true" style={styles.flash} />

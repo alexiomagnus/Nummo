@@ -21,13 +21,13 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-// «Template» of Nuova spesa (user's request, 21 November): a button beside «Scansiona scontrino» (or in its place when the
+// «Template» of Nuova spesa (user's request, 21 November): a button beside «Scansiona acquisto» (or in its place when the
 // scan is off), so that the form no longer pushes «Salva» under the navigation on phones. Outline, icons and label in the
 // primary colour, unlike the grey-outlined fields and the tonal scan button, so it reads as something else: a shortcut that
 // fills the form (not the tertiary container: in mono mode it is the neutral surface variant, which looks disabled). The
 // button never changes once a template is chosen (user's request, 21 November): always the template icon and «Template»;
 // the choice shows in the filled fields and as the selected entry of the list.
-// The choices open in a screen, like «Scansiona scontrino» (user's request, 24 November: same
+// The choices open in a screen, like «Scansiona acquisto» (user's request, 24 November: same
 // animation and behaviour, in Template's colours: the selected row and its check in the
 // primary container/primary), instead of the sheet (phones) and menu (from medium) of the other selects.
 export function TemplatePicker({ templates, categories, value, onChange, disabled, style }: Props) {
@@ -64,7 +64,7 @@ function TemplateGlyph({ template, categories, size }: { template: TemplateRecor
 }
 
 const styles = StyleSheet.create({
-  // As tall as «Scansiona scontrino», with the corner of every button.
+  // As tall as «Scansiona acquisto», with the corner of every button.
   button: { minHeight: layout.minTouch, borderRadius: radius.button, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   lead: { minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1 },

@@ -1,4 +1,3 @@
-import { listJumpRowCount } from '../../components/ListJump';
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -164,17 +163,15 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // Month headings are their own measured rows, so expense cards stay direct siblings.
   const page = useMemo(() => {
     const rows: ExpenseListItem[] = [];
-    let jumpAfterIndex = -1;
     results.slice(0, visibleCount).forEach((item, index) => {
       const currentMonth = monthOf(item.date);
       const previous = results[index - 1];
       if (searching && byDate && (!previous || monthOf(previous.date) !== currentMonth)) {
         rows.push({ kind: 'month', key: `month:${currentMonth}`, month: currentMonth, first: index === 0, summary: summaries.get(currentMonth)! });
       }
-      if (index === listJumpRowCount - 1) jumpAfterIndex = rows.length;
       rows.push({ kind: 'expense', key: item.key, item });
     });
-    return { rows, jumpAfterIndex };
+    return rows;
   }, [results, visibleCount, searching, byDate, summaries]);
 
   const renderRow = useCallback((row: ExpenseListItem) => {
@@ -209,8 +206,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
           {totalCount}{'\u2002|\u2002'}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>
         </Text>
       )}
-      {page.rows.length > 0 ? <WindowedList key={locale} items={page.rows} keyOf={rowKey}
-        estimate={rowEstimate} jumpAfterIndex={page.jumpAfterIndex} renderItem={renderRow} /> : <View role="list">
+      {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
+        estimate={rowEstimate} renderItem={renderRow} /> : <View role="list">
         {occurrences.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessuna spesa.")}</Text>}
         {occurrences.length > 0 && results.length === 0 && !searching && filter === ALL && (
           <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessuna spesa in questo mese.")}</Text>

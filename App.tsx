@@ -41,7 +41,7 @@ import { initialSafeAreaMetrics } from './src/theme/initialMetrics';
 import { createTheme } from './src/theme/theme';
 import { spacing } from './src/theme/tokens';
 import { useReducedMotion, useSizeClass } from './src/theme/useSizeClass';
-import { ListJumpProvider } from './src/components/ListJump';
+import { FastScrollProvider } from './src/components/FastScrollbar';
 import { I18nProvider, useI18n } from './src/i18n/I18nProvider';
 
 const localProfile: ProfileScope = { scope: 'local', googlePhoto: null };
@@ -86,7 +86,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
-        <ListJumpProvider value={!desktop && preferences.listJumpEnabled}>
+        <FastScrollProvider value={!desktop && preferences.listJumpEnabled}>
         <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
@@ -100,7 +100,7 @@ export default function App() {
           </PaperProvider>
         </SafeAreaProvider>
         </OrbsProvider>
-        </ListJumpProvider>
+        </FastScrollProvider>
         </HapticsProvider>
       </IconStyleProvider>
     </I18nProvider>

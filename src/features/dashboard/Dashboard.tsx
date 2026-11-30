@@ -43,12 +43,12 @@ const periodIcons: Record<Period, string> = { week: iconShapes.calendarWeek, mon
 const palette = chartPalette;
 
 type Props = { occurrences: readonly Occurrence[]; categories: readonly Category[]; funds: readonly Fund[];
-  preferences: DashboardPreferences; onChangePreferences: (change: Partial<DashboardPreferences>) => void; onListJump: (enabled: boolean) => void;
+  preferences: DashboardPreferences; onChangePreferences: (change: Partial<DashboardPreferences>) => void;
 };
 
 export const Dashboard = memo(DashboardView);
 
-function DashboardView({ occurrences: all, categories, funds, preferences, onChangePreferences, onListJump }: Props) {
+function DashboardView({ occurrences: all, categories, funds, preferences, onChangePreferences }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const theme = useTheme();
   const haptic = useHaptics();
@@ -160,7 +160,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         <Card>
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} categories={categories} colors={colors}
-              compact={compact} wide={wide} onOpen={openCategory} onListJump={onListJump} />}
+              compact={compact} wide={wide} onOpen={openCategory} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
@@ -170,11 +170,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 }
 
 type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: readonly Series[]; categories: readonly Category[];
-  colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void; onListJump: (enabled: boolean) => void };
+  colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void };
 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
-const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, wide, onOpen, onListJump }: CategoryChartProps) {
+const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, wide, onOpen }: CategoryChartProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -190,7 +190,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     {/* Every category, by amount, identified by colour; «Altre» expands to the categories it groups. */}
     <View style={wide ? styles.legendWide : undefined}>
       <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
-        colors={colors} active={active} onActive={setActive} onOpen={onOpen} onListJump={onListJump} compact />
+        colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
     </View>
   </View>;
   return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
@@ -206,7 +206,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
     <View style={wide ? styles.legendWide : undefined}>
       <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
-        colors={colors} active={active} onActive={setActive} onOpen={onOpen} onListJump={onListJump} compact />
+        colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
     </View>
   </View>;
 });

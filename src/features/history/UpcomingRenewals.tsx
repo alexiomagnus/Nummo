@@ -1,4 +1,3 @@
-import { listJumpRowCount, listJumpThresholdData } from '../../components/ListJump';
 import { useHeroIconEntry } from './DetailScreen';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
@@ -62,7 +61,7 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
       {/* The page's own colours, like every other screen (user's request, 24 November; the card's colour from the 23rd), with the
           summary in the card's colour. On phones it is dragged like the details (whole, peek, closed) and has no Back button (user's
           request, 24 November). */}
-      {open && <Portal><ScreenLayer listJump listJumpAfterRows label={title} backLabel={t("Torna agli abbonamenti")}
+      {open && <Portal><ScreenLayer label={title} backLabel={t("Torna agli abbonamenti")}
         onBack={() => setOpen(false)} onEscape={() => setOpen(false)}>
         <RenewalsContent renewals={renewals} categories={categories} total={total} month={month} today={today} />
       </ScreenLayer></Portal>}
@@ -98,7 +97,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
         const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
           changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' · ');
         return (
-          <View key={occurrence.key} role="listitem" {...(index === listJumpRowCount - 1 ? { dataSet: listJumpThresholdData } : null)}>
+          <View key={occurrence.key} role="listitem">
             <View style={styles.row}>
               <View aria-hidden style={styles.rowIcon}>{category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
                 : <SvgIcon shape={iconShapes.tag} size={24} color={colors.onSurfaceVariant} />}</View>

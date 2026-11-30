@@ -20,8 +20,8 @@ const phoneHalf = { flex: 1, minWidth: 0 };
 // Label margins a little tighter than Paper's compact ones: «Dimentica la chiave» fits half of a 320 px screen.
 const phoneLabel = { marginHorizontal: 6 };
 
-// Section of the receipt scan in «Lista scontrini» (in Settings until 26 November, moved on request), AI only (local OCR and the OpenAI-compatible API removed on 21 November, on
-// request). Off by default: until the switch is on, «Scansiona scontrino» is not in the new-expense form and the options
+// Section of the receipt scan in «Lista scansioni» (in Settings until 26 November, moved on request), AI only (local OCR and the OpenAI-compatible API removed on 21 November, on
+// request). Off by default: until the switch is on, «Scansiona acquisto» is not in the new-expense form and the options
 // below are greyed out and unreachable (`inert`), with no request to the provider. The key is remembered only when chosen. The model is only chosen from the provider's list (user's choice of
 // 17 November: nothing typed by hand); a model saved earlier stays among the options.
 export function ReceiptAiCard() {
@@ -29,7 +29,7 @@ export function ReceiptAiCard() {
   const { colors } = useTheme();
   const ai = useReceiptAi();
   const compact = useSizeClass() === 'compact';
-  // From medium: as wide as each other (the `SameWidthGroup` of «Lista scontrini»), never the whole row.
+  // From medium: as wide as each other (the `SameWidthGroup` of «Lista scansioni»), never the whole row.
   const sameWidth = useSameWidth();
   const { enabled, provider, model } = ai.settings;
   // The options can be hidden (user's request, 26 November); they start hidden once a service and a key are set.
@@ -50,8 +50,8 @@ export function ReceiptAiCard() {
   }, [model, list.models, recommended, t]);
   const options = aiProviders.map((value) => ({ value, label: aiProviderLabels[value] }));
   return (
-    <ListGroup icon={iconShapes.flash} label={t("Analisi scontrini con AI")}>
-      <ToggleRow icon={iconShapes.receipt} title={t("Scansione dello scontrino")} subtitle={t("Serve la chiave API di un servizio AI (Claude, OpenAI o Google Gemini): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona scontrino.")}
+    <ListGroup icon={iconShapes.flash} label={t("Analisi acquisti con AI")}>
+      <ToggleRow icon={iconShapes.receipt} title={t("Scansione acquisti")} subtitle={t("Serve la chiave API di un servizio AI (Claude, OpenAI o Google Gemini): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona acquisto.")}
         value={enabled} onChange={(value) => { ai.change({ enabled: value }); if (value) setShown(true); }} />
       <RowDivider />
       <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}
