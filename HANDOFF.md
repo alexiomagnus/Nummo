@@ -2,10 +2,10 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `9f96cd9` verificato (HTML e JS identici alla build cloud, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): deploy `416ce7a` verificato (HTML e JS identici alla build cloud, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: release registrata `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a`, tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
-- **Verifiche locali**: `npm run check` riuscito (659 test). Firestore: 31 sottoprove, recupero dopo il primo commit di cancellazione. In locale: Uscite a finestra, logout con cache trattenuta.
+- **Verifiche locali**: `npm run check` riuscito (659 test). Firestore: 31 sottoprove, recupero dopo il primo commit di cancellazione. Uscite a finestra IT/EN e logout multi-scheda verificati.
 
 In Hosting: avviso cache al logout, chiavi AI in memoria per default, consenso AI, preflight CSV e copia di recupero Firestore. 10 voci in Ciambella/Blocchi, salto in Barre.
 
