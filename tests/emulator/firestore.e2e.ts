@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { initializeAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, getDocFromServer, getDocsFromServer, collection, collectionGroup,
-  updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, WriteBatch, disableNetwork, enableNetwork, onSnapshot, terminate, waitForPendingWrites, query, where } from 'firebase/firestore';
+  updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, WriteBatch, writeBatch, disableNetwork, enableNetwork, onSnapshot, terminate, waitForPendingWrites, query, where } from 'firebase/firestore';
 import { createFirestoreStore } from '../../src/services/firestoreStore.ts';
 import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
@@ -603,6 +603,31 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.equal(final.movements.filter((m) => m.id === importedMovement.id).length, 1);
       await owner.store.removeMovement(final.movements.find((m) => m.id === movementId)!);
       assert.equal((await getDocFromServer(movementRef(movementId))).exists(), false);
+    });
+    await t.test('prodotti: rinomina offline e spunta da due client sulla stessa copia', async () => {
+      const id = randomUUID();
+      owner.store.createList(id, { name: 'Spesa tra due client', category_id: null }, [{ name: 'Pane', position: 0 }]);
+      await waitForPendingWrites(owner.db);
+      const listOf = async () => (await owner.store.exportSnapshot()).lists.find((list) => list.id === id)!;
+      const list = await listOf();
+      const observed = { ...list.items[0]!, list_id: id };
+      const observedBySecond = (await second.store.exportSnapshot()).lists.find((list) => list.id === id)!;
+      await disableNetwork(second.db);
+      try {
+        second.store.updateListItem({ ...observedBySecond.items[0]!, list_id: id }, { name: ' Pane  integrale ' });
+        owner.store.updateListItem(observed, { checked: true });
+        await waitForPendingWrites(owner.db);
+      } finally { await enableNetwork(second.db); }
+      await waitForPendingWrites(second.db);
+      assert.deepEqual((await listOf()).items, [{ ...list.items[0]!, name: 'Pane integrale', checked: true }]);
+
+      owner.store.updateListItem(observed, { checked: false });
+      await waitForPendingWrites(owner.db);
+      assert.deepEqual((await listOf()).items, [{ ...list.items[0]!, name: 'Pane integrale', checked: false }]);
+      const cleanup = writeBatch(owner.db);
+      cleanup.delete(doc(owner.db, 'users', uid, 'listItems', observed.id));
+      cleanup.delete(doc(owner.db, 'users', uid, 'lists', id));
+      await cleanup.commit();
     });
     await t.test('liste: regole, prodotti in scrittura diretta, registrazione unica, modifica e archiviazione dopo eliminazione', async () => {
       const listRef = (id: string) => doc(owner.db, 'users', uid, 'lists', id);

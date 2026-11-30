@@ -13,7 +13,7 @@ import { categoryNameError, normalizeCategoryName, type Category, type CategoryI
 import { decodeStatusChanges, encodeStatusChanges } from '../domain/subscription.ts';
 import { decodeSkippedPayments, encodeSkippedPayments } from '../domain/skippedPayments.ts';
 import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem, parseSyncedMovement, parseSyncedTemplate, type SyncedTemplate, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement } from '../domain/firestore.ts';
-import { decodeListItems, encodeListItems, listNameError, itemNameError, normalizeListText, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, normalizeListText, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
@@ -402,9 +402,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       queued(setDoc(doc(listItems, crypto.randomUUID()), item));
     },
     updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>) {
-      const next = { ...item, ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
-      if (!parseSyncedListItem(next)) throw new Error('Prodotto non valido.');
-      queued(updateDoc(doc(listItems, item.id), { name: next.name, checked: next.checked }));
+      const patch = listItemPatch(item, change);
+      if (Object.keys(patch).length > 0) queued(updateDoc(doc(listItems, item.id), patch));
     },
     removeListItem(item: SyncedListItem) {
       queued(deleteDoc(doc(listItems, item.id)));

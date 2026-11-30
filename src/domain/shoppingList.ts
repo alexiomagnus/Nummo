@@ -81,6 +81,17 @@ export function parseShoppingList(value: unknown): ShoppingList | null {
   const data = parseListData(v);
   return data && { ...data, id: v.id, created_at: v.created_at };
 }
+type ListItemChange = Partial<Pick<ListItem, 'name' | 'checked'>>;
+
+export function listItemPatch(item: ListItem, change: ListItemChange): ListItemChange {
+  const patch: ListItemChange = {
+    ...(change.name !== undefined && { name: normalizeListText(change.name) }),
+    ...(change.checked !== undefined && { checked: change.checked }),
+  };
+  if (!parseListItem({ ...item, ...patch })) throw new Error('Prodotto non valido.');
+  return patch;
+}
+
 export function parseListItem(value: unknown): ListItem | null {
   const v = asObject(value);
   if (!v || !isUuid(v.id) || !isUuid(v.list_id) || !isListItemName(v.name) || typeof v.checked !== 'boolean' || !isPosition(v.position)) return null;

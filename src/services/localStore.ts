@@ -13,7 +13,7 @@ import {
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { todayInRome } from '../domain/policy.ts';
-import { itemNameError, listNameError, normalizeListText, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { itemNameError, listNameError, listItemPatch, normalizeListText, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, type TemplateRecord } from '../domain/template.ts';
@@ -365,11 +365,11 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       queued(['listItems'], async (tx) => { tx.put('listItems', item); });
     },
     updateListItem(item, change) {
-      const next = { ...item, ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
-      if (!parseSyncedListItem(next)) throw new Error('Prodotto non valido.');
+      const patch = listItemPatch(item, change);
+      if (Object.keys(patch).length === 0) return;
       queued(['listItems'], async (tx) => {
         const current = await tx.get('listItems', item.id);
-        if (current) tx.put('listItems', { ...current, name: next.name, checked: next.checked });
+        if (current) tx.put('listItems', { ...current, ...patch });
       });
     },
     removeListItem(item) {

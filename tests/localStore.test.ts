@@ -192,6 +192,26 @@ test('fondi, movimenti e budget locali: revisioni, data di inizio fissa, movimen
   assert.deepEqual((await store.exportSnapshot()).funds, []);
 });
 
+test('prodotti locali: due schede conservano rinomina e spunta sulla stessa copia osservata', async () => {
+  const { db, store } = open();
+  const { store: other } = open(db);
+  const listId = randomUUID();
+  store.createList(listId, { name: 'Spesa', category_id: null }, [{ name: 'Pane', position: 0 }]);
+  await tick();
+  const [list] = (await store.exportSnapshot()).lists;
+  const observed = { ...list!.items[0]!, list_id: listId };
+  const current = async () => (await store.exportSnapshot()).lists[0]!.items[0]!;
+  store.updateListItem(observed, { checked: true });
+  await tick();
+  other.updateListItem(observed, { name: ' Pane  integrale ' });
+  await tick();
+  assert.deepEqual(await current(), { ...list!.items[0], name: 'Pane integrale', checked: true });
+
+  store.updateListItem(observed, { checked: false });
+  await tick();
+  assert.deepEqual(await current(), { ...list!.items[0], name: 'Pane integrale', checked: false });
+});
+
 test('liste locali: modifiche in ordine, registrazione unica, eliminazione della spesa che riattiva la lista', async () => {
   const { store } = open();
   const errors: unknown[] = [];
