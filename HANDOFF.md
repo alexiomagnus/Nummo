@@ -2,12 +2,12 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): ultimo deploy registrato `d67143d` (12 voci in Ciambella e Blocchi, HTML e JS identici alla build locale, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): deploy `abb95e2` verificato (HTML e JS identici alla build cloud, header CSP presente). Rules invariate: restano quelle di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: release registrata `android-v0.3.29` (versionCode 32), certificato `00b1c85c…0fcf`, SHA-256 dell'APK `eea0e988…688a`, tag sul commit `0220a1f`. `package.json` e `app.json` (0.1.0) sono versioni del bundle web, indipendenti.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
-- **Verifiche locali**: `npm run check` riuscito (659 test). Rules: 30 sottoprove nell’audit. Priorità 1 in locale: consenso AI aggiornato, preflight CSV e copia di recupero Firestore.
+- **Verifiche locali**: `npm run check` riuscito (659 test). Rules: 30 sottoprove nell’audit. Recupero da stato parziale simulato in emulazione e smoke test Chromium desktop/mobile riusciti.
 
-Checkout `d7878fb`: 10 voci e nota in Categorie (320 px IT, 1280 px EN), scheda Blocchi più bassa, salto in Barre.
+In Hosting: consenso AI, preflight CSV, copia di recupero Firestore, 10 voci in Ciambella/Blocchi e salto in Barre.
 
 ## Pubblicato il 30 novembre
 
