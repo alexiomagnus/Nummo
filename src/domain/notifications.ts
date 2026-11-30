@@ -4,7 +4,6 @@
 import type { Category } from './category.ts';
 import { isUtcTimestamp } from './contract.ts';
 import { addDays, expandOccurrences, type ExpenseEntry } from './history.ts';
-import { todayInRome } from './policy.ts';
 
 export const notificationFrequencies = ['weekly', 'biweekly', 'monthly'] as const;
 export type NotificationFrequency = (typeof notificationFrequencies)[number];
@@ -12,7 +11,7 @@ export const notificationFrequencyLabels: Record<NotificationFrequency, string> 
   weekly: 'Ogni settimana', biweekly: 'Ogni 14 giorni', monthly: 'Ogni mese',
 };
 // «Ricordamelo dopo» on the backup reminder.
-export const backupSnoozeDays = 3;
+const backupSnoozeDays = 3;
 
 // Preferences, one set per browser (`nummo.notifications.v1`): one switch per reminder, no main switch.
 // `*Since`: when that reminder last became active, or when the summary changed frequency. Nothing is due for the time
@@ -149,7 +148,7 @@ export function summaryPeriod(frequency: NotificationFrequency, today: string): 
   return { from: addDays(current, -14), to: addDays(current, -1) };
 }
 
-export type SpendingSummary = Readonly<{ period: Period; total: number; count: number; top: { id: string; label: string; amount: number } | null }>;
+type SpendingSummary = Readonly<{ period: Period; total: number; count: number; top: { id: string; label: string; amount: number } | null }>;
 // One-off expenses only: every recurring series (subscriptions and their whole payment history) is left out, and so is
 // anything dated after `today`. Same occurrence rules as the rest of the app (`expandOccurrences`).
 export function spendingSummary(expenses: readonly ExpenseEntry[], categories: readonly Category[], period: Period, today: string): SpendingSummary {

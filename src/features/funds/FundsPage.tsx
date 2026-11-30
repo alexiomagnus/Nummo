@@ -276,13 +276,8 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   badge: { flexDirection: 'row', alignItems: 'center', gap: 4, borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
   balance: { alignItems: 'flex-end', flexShrink: 0 },
-  cardActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs, marginHorizontal: -spacing.sm },
-  spacer: { flexGrow: 1 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 32 },
-  strong: { fontWeight: '600' },
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  start: { alignSelf: 'flex-start' },
   dialogContent: { gap: spacing.md },
 });

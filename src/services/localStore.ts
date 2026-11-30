@@ -9,7 +9,7 @@ import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../doma
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import {
   categoryNameKey, parseSyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem,
-  parseSyncedMovement, parseSyncedTemplate, type SyncedBudget, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement,
+  parseSyncedMovement, parseSyncedTemplate, type SyncedBudget, type SyncedCategory, type SyncedExpense, type SyncedFund,
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { todayInRome } from '../domain/policy.ts';

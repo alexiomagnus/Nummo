@@ -46,8 +46,10 @@ either mode.
 - **Categories** with 39 icons in three styles; **Analysis** with totals and donut, bar and block charts.
 - Optional **funds and budgets**: groups of expenses with a monthly top-up and budget.
 - **Shopping lists**: tick products, enter the total, record one expense.
-- Optional **receipt scanning**: the AI you choose (Claude, OpenAI or Gemini, with your own key, stored only in this
-  browser) proposes the fields; the photo is sent only after consent, and only the data read is kept, in **Receipts**.
+- Optional **purchase scanning**: **Scan purchase** accepts photos and screenshots of receipts or purchase
+  confirmations. After consent, the selected AI provider (Claude, OpenAI or Gemini) proposes the fields. Your API key
+  stays in memory unless you choose to remember it in this browser. Saving the expense keeps the extracted data.
+  **Scan list** can search by merchant, expense description or product.
 - Optional **templates** of ready-made expenses.
 - **Notifications** (system notifications only, even with the app closed): spending summary, subscription renewal
   notice and, in Standard, a backup reminder. On the web they need a small push service (see below); in the Android app

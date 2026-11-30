@@ -28,11 +28,6 @@ export function NoFundAvatar({ size = 40 }: { size?: number }) {
   );
 }
 
-export function FundColorDot({ color, size = 12 }: { color: number; size?: number }) {
-  const { dark } = useTheme();
-  return <View aria-hidden style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: paletteColor(color, dark) }} />;
-}
-
 const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center', borderWidth: 2, flexShrink: 0 },
 });

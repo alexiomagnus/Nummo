@@ -68,13 +68,6 @@ export function clearSessionAiKeys() {
   set({ ...state, keys: remembered, remembered, keyStorageError: false });
 }
 
-// «Ripristina predefiniti» of Settings (user's request, 21 November): scan off, no service, model or consent. The saved
-// API keys are kept independently of these settings.
-export function resetReceiptAi(): void {
-  try { localStorage.removeItem(aiSettingsKey); } catch { /* kept for this session only */ }
-  set({ ...state, settings: defaultAiSettings });
-}
-
 export function useReceiptAi() {
   const current = useSyncExternalStore(subscribe, () => state);
   const destination = aiDestination(current.settings);

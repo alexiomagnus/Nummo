@@ -351,7 +351,6 @@ const styles = StyleSheet.create({
   content: { paddingVertical: spacing.sm, gap: spacing.lg },
   pairEnd: { marginLeft: 0 },
   block: { gap: spacing.md },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: -spacing.sm },
   // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
   source: { flex: 1, minWidth: 0 },

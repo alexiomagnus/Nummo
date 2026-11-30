@@ -4,7 +4,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, useTheme } from 'react-native-paper';
+import { HelperText, Text } from 'react-native-paper';
 import { Button, compactIconPadding } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
@@ -53,7 +53,6 @@ const noMerchants: readonly RankedMerchant[] = [];
 function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
-  const { colors } = useTheme();
   const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';

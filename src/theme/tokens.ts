@@ -48,23 +48,19 @@ export const schemes: { light: Scheme; dark: Scheme } = {
 // 4 px grid. Pages use `lg` (16) between related blocks and `xxl` (32) between sections.
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
-// Material 3 shape scale (dp).
-export const shape = { xs: 4, sm: 8, md: 12, lg: 16, xl: 28, full: 999 } as const;
-
 // Window size classes (dp): compact < 600 ≤ medium < 1024 ≤ expanded.
-export const breakpoints = { medium: 600, expanded: 1024 } as const;
+const breakpoints = { medium: 600, expanded: 1024 } as const;
 export type SizeClass = 'compact' | 'medium' | 'expanded';
 export const sizeClassOf = (width: number): SizeClass =>
   width >= breakpoints.expanded ? 'expanded' : width >= breakpoints.medium ? 'medium' : 'compact';
 
-// Material 3 rounded geometry: one radius per role (dp). Components read these instead of `shape` literals.
+// Material 3 rounded geometry: one radius per role (dp).
 export const radius = {
   control: 20, // list rows, selects, menus, snackbar (buttons: `button`)
   input: 16, // outlined text fields, switch track
   button: 16, // every button (and FAB, filter chip): same corner as fields and cards
   card: 16, // panels and inline editors
   dialog: 28, // dialogs
-  nav: 16, // selected navigation item (drawer, rail, bar): 32 dp indicator = pill
   tile: 12, // icon tiles
   pill: 999, // fully rounded: segmented buttons, switch track, day cells
   // Grouped rows and connected choices (26 November, on request, after Morphe): every row is a card of its own, the outer

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { availableUpdate, type AppRelease } from '../../domain/appUpdate';
 import { androidAppVersion } from '../../services/androidApp';
-import { fetchReleases, lastUpdateCheck, ReleasesError, saveUpdateCheck, type ReleasesFailure } from '../../services/appUpdate';
+import { fetchReleases, ReleasesError, saveUpdateCheck, type ReleasesFailure } from '../../services/appUpdate';
 
 export type UpdateCheck =
   | { kind: 'idle' }

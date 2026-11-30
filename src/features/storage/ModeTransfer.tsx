@@ -93,7 +93,6 @@ export function ModeTransfer({ backend, enabled, shown }: { backend: DataStore; 
     await count();
   });
 
-  const muted = { color: theme.colors.onSurfaceVariant };
   // No counts when the device has data (user's request, 22 November): only what keeps a button disabled is said.
   const summary = local.state === 'absent' ? t("Nessun dato sul dispositivo.")
     : local.state === 'error' ? t(local.message) : null;

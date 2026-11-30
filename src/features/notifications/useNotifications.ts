@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { Category } from '../../domain/category';
 import type { ExpenseEntry } from '../../domain/history';
 import {

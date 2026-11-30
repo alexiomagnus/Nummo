@@ -10,7 +10,7 @@ export type PriceChange = Readonly<{ index: number; amount_minor: number; once: 
 
 // Mirrored by firestore.rules (they cannot import TypeScript). Rules have no loops, so each slot is
 // unrolled by hand and the 1000-expression budget caps it at 8 (10 already exceeds it).
-export const maxPriceChanges = 8;
+const maxPriceChanges = 8;
 const maxIndex = maxOccurrences - 1;
 
 export function makeChange(index: number, amount_minor: number, once: boolean): PriceChange {
@@ -65,10 +65,6 @@ export function changePrice(base: number, changes: readonly PriceChange[], nextI
   return next.length > maxPriceChanges ? null : sorted(next);
 }
 
-// Promotional price: `amount` now, `after` renewals later the price becomes `then`.
-export function promoChanges(after: number, then: number): PriceChange[] {
-  return [makeChange(after, then, false)];
-}
 // The promotional price starts within the first 999 renewals: the field takes three digits (unchanged when occurrence numbers
 // went up to 4999 on 22 November).
 export const maxPromoAfter = 999;

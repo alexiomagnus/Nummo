@@ -11,7 +11,7 @@ import { Card } from '../../components/Card';
 import { PageHeader } from '../../components/PageHeader';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { SyncChip } from '../../components/SyncChip';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { iconShapes } from '../../components/SvgIcon';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { describeSync, hasUsableCategorySnapshot } from './syncStatus';
 import { seededKey, shouldSeedDefaultCategories } from './seedDefaults';
@@ -58,7 +58,6 @@ import type { ExpenseStore } from '../expenses/expenseStore';
 import { FundsPage } from '../funds/FundsPage';
 import { FundFilter } from '../funds/FundFilter';
 import { allCategories } from '../history/SubscriptionList';
-import { useSizeClass } from '../../theme/useSizeClass';
 import { useRemoteFunds, type RemoteFunds } from '../funds/useRemoteFunds';
 import { readDefaultFund, writeDefaultFund } from '../funds/defaultFund';
 import { DoneButton } from '../../components/DoneButton';
@@ -180,7 +179,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
-  const [{ section, returnTo, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: startSection(props.dashboardPreferences), returnTo: 'list', trail: [] }));
+  const [{ section, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: startSection(props.dashboardPreferences), returnTo: 'list', trail: [] }));
   const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
@@ -322,7 +321,6 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // so a forecast month chosen in one never shows up in the other.
   const [expenseMonth, setExpenseMonth] = useState(() => monthOf(today));
   const [subscriptionMonth, setSubscriptionMonth] = useState(() => monthOf(today));
-  const phone = useSizeClass() === 'compact';
   const fundFilterShown = fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
   const fundLabel = fundFilter === noFund ? t("Senza fondo") : fundState.funds.find((fund) => fund.id === fundFilter)?.name;

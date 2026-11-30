@@ -3,11 +3,10 @@
 // node scripts/check-navigation.mjs DIST OUTPUT [--auth-port 49199] [--vp 412x915] [--theme light|dark] [--reduced] [--measure] [--labels-only]
 // Never point DIST at a cloud/hybrid build. No personal data or external network is needed.
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
-import {createServer} from 'node:http';
-import {readFileSync,existsSync,statSync,mkdtempSync,writeFileSync,mkdirSync} from 'node:fs';
-import {join,extname} from 'node:path';
+import {mkdtempSync,writeFileSync,mkdirSync} from 'node:fs';
+import {join} from 'node:path';
 import {tmpdir} from 'node:os';
+import { openChromium, serveBuild } from './chromium.mjs';
 const opt=(name,fallback)=>{const index=process.argv.indexOf('--'+name);return index<0?fallback:process.argv[index+1];};
 const dist=process.argv[2];
 assert.ok(dist,'Pass an emulator-mode web build directory');
@@ -17,19 +16,16 @@ const theme=opt('theme','light'), reduced=process.argv.includes('--reduced'), au
 assert.ok(width>0&&width<600&&height>0,'This regression targets compact navigation');
 assert.ok(Number.isInteger(authPort)&&authPort>0&&authPort<=65535);
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const server=createServer((req,res)=>{let p=join(dist,new URL(req.url,'http://x').pathname);if(!existsSync(p)||statSync(p).isDirectory())p=join(dist,'index.html');res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.json':'application/json','.webmanifest':'application/manifest+json','.woff2':'font/woff2','.svg':'image/svg+xml','.png':'image/png'})[extname(p)]??'application/octet-stream');res.end(readFileSync(p));});
-await new Promise(r=>server.listen(0,'127.0.0.1',r));const origin='http://127.0.0.1:'+server.address().port;
-const profile=mkdtempSync(join(tmpdir(),'nummo-issue1-chrome-'));
-const child=spawn('chromium',['--headless=new','--no-sandbox','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--hide-scrollbars','about:blank'],{stdio:'ignore'});
-let socket;
+const { origin, close: closeServer } = await serveBuild(dist);
+let browser;
 try {
-  for(let i=0;i<80&&!existsSync(join(profile,'DevToolsActivePort'));i++)await sleep(100);
-  const port=readFileSync(join(profile,'DevToolsActivePort'),'utf8').split('\n')[0];
-  const tabs=await(await fetch(`http://127.0.0.1:${port}/json`)).json();socket=new WebSocket(tabs.find(x=>x.type==='page').webSocketDebuggerUrl);
-  await new Promise(r=>socket.onopen=r);let id=0;const pending=new Map();const errors=[];
-  socket.onmessage=e=>{const d=JSON.parse(e.data);if(d.id){const p=pending.get(d.id);pending.delete(d.id);d.error?p?.reject(new Error(JSON.stringify(d.error))):p?.resolve(d.result);}else if(d.method==='Runtime.exceptionThrown')errors.push(d.params.exceptionDetails.text);};
-  const send=(method,params={})=>new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});socket.send(JSON.stringify({id:i,method,params}));});
-  const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
+  browser = await openChromium(['--hide-scrollbars']);
+  const { send } = browser;
+  const errors = [];
+  browser.on((data) => {
+    if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
+  });
+  const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value;};
   await send('Page.enable');await send('Runtime.enable');
   await send('Network.enable');await send('Network.setBlockedURLs',{urls:['https://*']});
   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:2.625,mobile:true});
@@ -40,9 +36,11 @@ try {
   if(!login.idToken)throw new Error('Demo login failed');
   const user={uid:login.localId,email:login.email,emailVerified:true,isAnonymous:false,providerData:[{providerId:'google.com',uid:'100000000000000000001',email:login.email,displayName:null,phoneNumber:null,photoURL:null}],stsTokenManager:{refreshToken:login.refreshToken,accessToken:login.idToken,expirationTime:Date.now()+3600e3},createdAt:String(Date.now()),lastLoginAt:String(Date.now()),apiKey:'demo-key',appName:'[DEFAULT]'};
   await send('Page.navigate',{url:origin+'/manifest.webmanifest'});await sleep(500);
-  await evaluate(`localStorage.setItem('firebase:authUser:demo-key:[DEFAULT]',${JSON.stringify(JSON.stringify(user))});localStorage.setItem('nummo.preferences.v1',JSON.stringify({theme:${JSON.stringify(theme)},language:'it',colorMode:'mono',accent:'mint'}));true`);
+  await evaluate(`localStorage.setItem('nummo.storageMode.v1','advanced');localStorage.setItem('nummo.session.hint.v1','local');localStorage.setItem('firebase:authUser:demo-key:[DEFAULT]',${JSON.stringify(JSON.stringify(user))});localStorage.setItem('nummo.preferences.v1',JSON.stringify({theme:${JSON.stringify(theme)},language:'it',colorMode:'mono',accent:'mint'}));true`);
   await send('Page.navigate',{url:origin});
-  for(let i=0;i<80;i++){if(await evaluate(`!![...document.querySelectorAll('[role=navigation]')].find(n=>!n.closest('[inert]'))&&!![...document.querySelectorAll('[role=button]')].find(n=>n.textContent==='Salva')`))break;await sleep(250);}
+  const workspaceReady=`[...document.querySelectorAll('[role=navigation] [role=button]')].some(n=>!n.closest('[inert]')&&n.textContent==='Uscite')`;
+  for(let i=0;i<80&&!(await evaluate(workspaceReady));i++)await sleep(250);
+  assert.ok(await evaluate(workspaceReady),'Demo workspace did not open: '+await evaluate('document.body.innerText.slice(0,300)'));
   await sleep(1500);
   const rects=()=>evaluate(`(()=>{const nav=[...document.querySelectorAll('[role=navigation]')].find(n=>!n.closest('[inert]'));return [...nav.querySelectorAll('[role=button]')].map(n=>{const r=n.getBoundingClientRect();return {label:n.textContent,x:r.x+r.width/2,y:r.y+r.height/2}})})()`);
   const touch=async(type,x,y)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1,radiusX:2,radiusY:2,force:1}]});
@@ -153,4 +151,7 @@ try {
   assert.equal(await evaluate('document.documentElement.scrollWidth'),1280);assert.equal(errors.length,0);
   console.log(JSON.stringify({width,height,theme,reduced,frames:frames.length,sourcePressFrames:painted.length,minMainOpacity:Math.min(...frames.map(f=>Number(f.main))),indicatorOutsideFrames:frames.filter(f=>f.indicatorLeft<f.navLeft||f.indicatorRight>f.navRight).length,regressions:'drag/reverse/return/cancel/tap/keyboard/rapid/desktop passed',errors,viewport,out}));
   }
-} finally {socket?.close();child.kill('SIGTERM');server.close();}
+} finally {
+  try { await browser?.close(); }
+  finally { closeServer(); }
+}

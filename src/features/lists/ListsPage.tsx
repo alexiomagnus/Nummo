@@ -337,8 +337,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       {items.length === 0 ? <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
-          {shownItems.map((item, index) => (
-            <ItemRow key={item.id} item={item} editable={editable} last={index === items.length - 1} onToggle={toggleItem} onEdit={setEditingItem} />
+          {shownItems.map((item) => (
+            <ItemRow key={item.id} item={item} editable={editable} onToggle={toggleItem} onEdit={setEditingItem} />
           ))}
         </View></View>}
 
@@ -369,8 +369,8 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }: {
-  item: SyncedListItem; editable: boolean; last: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+const ItemRow = memo(function ItemRow({ item, editable, onToggle, onEdit }: {
+  item: SyncedListItem; editable: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -394,7 +394,7 @@ const ItemRow = memo(function ItemRow({ item, editable, last, onToggle, onEdit }
         icon={pencilIcon} />}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.last === b.last && a.onToggle === b.onToggle && a.onEdit === b.onEdit
+}, (a, b) => a.editable === b.editable && a.onToggle === b.onToggle && a.onEdit === b.onEdit
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;

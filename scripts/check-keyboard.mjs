@@ -15,12 +15,10 @@
 // --field: first field of Nuova spesa, the lowest visible one, or the name of the Nuova lista dialog.
 // --steps N: the keyboard opens in N viewport steps. --switch: with the keyboard open, move to the first and then to the lowest field. --cpu: CPU throttling rate.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join } from 'node:path';
-import { tmpdir } from 'node:os';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
+import { openChromium, serveBuild } from './chromium.mjs';
 const opt = (name, fallback) => { const index = process.argv.indexOf('--' + name); return index < 0 ? fallback : process.argv[index + 1]; };
 const dist = process.argv[2];
 assert.ok(dist && existsSync(join(dist, 'index.html')), 'Pass a demo web export (npm run build:demo → dist-demo)');
@@ -38,34 +36,16 @@ assert.ok(width > 0 && height > keyboard && keyboard >= 0 && cpu >= 1 && cycles 
 const mobile = width < 600;
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = createServer((req, res) => {
-  let path = join(dist, new URL(req.url, 'http://x').pathname);
-  if (!existsSync(path) || statSync(path).isDirectory()) path = join(dist, 'index.html');
-  res.setHeader('Content-Type', types[extname(path)] ?? 'application/octet-stream');
-  res.end(readFileSync(path));
-});
-await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-const origin = 'http://127.0.0.1:' + server.address().port;
-const profile = mkdtempSync(join(tmpdir(), 'nummo-keyboard-chrome-'));
-const child = spawn('chromium', ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--hide-scrollbars', 'about:blank'], { stdio: 'ignore' });
-let socket;
+const { origin, close: closeServer } = await serveBuild(dist);
+let browser;
 try {
-  for (let i = 0; i < 80 && !existsSync(join(profile, 'DevToolsActivePort')); i++) await sleep(100);
-  const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-  const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  socket = new WebSocket(tabs.find((tab) => tab.type === 'page').webSocketDebuggerUrl);
-  await new Promise((resolve) => { socket.onopen = resolve; });
-  let id = 0;
-  const pending = new Map();
+  browser = await openChromium(['--hide-scrollbars']);
+  const { send } = browser;
   const errors = [];
-  socket.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    if (data.id) { const call = pending.get(data.id); pending.delete(data.id); data.error ? call?.reject(new Error(JSON.stringify(data.error))) : call?.resolve(data.result); }
-    else if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
+  browser.on((data) => {
+    if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.text);
     else if (data.method === 'Runtime.consoleAPICalled' && data.params.type === 'error') errors.push(data.params.args.map((arg) => arg.value ?? arg.description).join(' '));
-  };
-  const send = (method, params = {}) => new Promise((resolve, reject) => { const i = ++id; pending.set(i, { resolve, reject }); socket.send(JSON.stringify({ id: i, method, params })); });
+  });
   const evaluate = async (expression) => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
@@ -182,9 +162,6 @@ try {
   console.log('errors:', JSON.stringify(errors));
   if (out) writeFileSync(join(out, `keyboard-${field}.json`), JSON.stringify({ width, height, keyboard, cpu, frames, errors }, null, 1));
 } finally {
-  socket?.close();
-  child.kill();
-  server.close();
-  await sleep(300);
-  rmSync(profile, { recursive: true, force: true });
+  try { await browser?.close(); }
+  finally { closeServer(); }
 }

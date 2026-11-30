@@ -33,7 +33,7 @@ export const fundPolicy = {
 export type Month = string; // YYYY-MM
 
 // Recharge settings valid from `month` on (until a later entry). amount 0 is never stored: `active: false` pauses.
-export type RechargeChange = Readonly<{ month: Month; amount_minor: number; day: number; active: boolean }>;
+type RechargeChange = Readonly<{ month: Month; amount_minor: number; day: number; active: boolean }>;
 // Monthly budget from `month` on (recurring) or for that month only (exception); 0 = no budget.
 export type BudgetChange = Readonly<{ month: Month; amount_minor: number }>;
 
@@ -51,7 +51,7 @@ export type FundData = Readonly<{
 }>;
 export type Fund = Readonly<FundData & { id: string; created_at: string }>;
 
-export const movementKinds = ['income', 'transfer'] as const;
+const movementKinds = ['income', 'transfer'] as const;
 export type MovementKind = (typeof movementKinds)[number];
 // Income: money added by hand to `to_fund_id`. Transfer: one document moving money between two funds, so it is atomic
 // by construction and is neither income nor spending in the totals.
@@ -59,12 +59,10 @@ export type MovementData = Readonly<{
   kind: MovementKind; amount_minor: number; date: string; to_fund_id: string; from_fund_id: string | null; note: string;
 }>;
 export type Movement = Readonly<MovementData & { id: string; created_at: string }>;
-// The incomes and transfers dated within a month (27 November, on request: listed in Fondi, each can be deleted), newest first.
-export function movementsInMonth<T extends Movement>(movements: readonly T[], month: Month): T[] {
-  return movements.filter((m) => monthOf(m.date) === month)
-    .sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
-}
 
+export function sortMovements<T extends Movement>(movements: readonly T[]): T[] {
+  return [...movements].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id));
+}
 // ---- Dates ----
 
 const pad = (value: number) => String(value).padStart(2, '0');
@@ -79,7 +77,7 @@ export function monthBounds(month: Month): { from: string; to: string } {
   const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
   return { from: `${month}-01`, to: `${month}-${pad(last)}` };
 }
-export const isMonth = (value: unknown): value is Month => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value >= '2000-01';
+const isMonth = (value: unknown): value is Month => typeof value === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(value) && value >= '2000-01';
 // Due date of a monthly credit: the configured day, clamped to the month length (31 → 30/28, 29 → 28).
 export function dueDate(month: Month, day: number): string {
   const { to } = monthBounds(month);
@@ -100,7 +98,7 @@ function inForce<T extends { month: Month }>(changes: readonly T[], month: Month
   return found;
 }
 
-export type Credit = Readonly<{ fundId: string; date: string; amount_minor: number }>;
+type Credit = Readonly<{ fundId: string; date: string; amount_minor: number }>;
 // Every recharge credit of a fund with a date in [from, until]. At most one per month; never before the fund's start.
 export function rechargeCredits(fund: Pick<Fund, 'id' | 'start_date' | 'recharges'>, from: string, until: string): Credit[] {
   const credits: Credit[] = [];
@@ -293,8 +291,8 @@ export function parseMoneyMinor(input: string, allowZero = false): number | null
 
 // ---- Ledger and summaries ----
 
-export type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'expense';
-export type FundEntry = Readonly<{
+type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'expense';
+type FundEntry = Readonly<{
   key: string; fundId: string; date: string; kind: FundEntryKind;
   // Signed: money in > 0, money out < 0.
   amount_minor: number;
@@ -398,7 +396,7 @@ export function balanceAt(sources: Sources, fundId: string, date: string, today:
   return fundTotal(sources, fund, expensePolicy.minDate, until, today);
 }
 
-export type MonthKind = 'past' | 'current' | 'future';
+type MonthKind = 'past' | 'current' | 'future';
 export type BudgetState = 'none' | 'ok' | 'near' | 'reached' | 'over';
 export type FundMonth = Readonly<{
   fund: Fund; month: Month; kind: MonthKind;
@@ -462,7 +460,7 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
   };
 }
 
-export type MonthOverview = Readonly<{
+type MonthOverview = Readonly<{
   month: Month; kind: MonthKind;
   funds: FundMonth[];
   // Money in every fund today (archived ones included: archiving hides a fund, it does not remove money).
@@ -530,7 +528,7 @@ export function emptyFund(name: string, start_date: string, color: number): Fund
 // An optional spending reference for the whole month, independent of the funds: one recurring schedule (month, amount;
 // 0 = none), like a fund's recurring budget and with the same rule: a change applies from the current month on, closed
 // months keep what they had. It is a number to compare with: nothing is blocked and no money is added or removed.
-export const generalBudgetStart = '2000-01-01';
+const generalBudgetStart = '2000-01-01';
 export const generalBudgetFor = (budgets: readonly BudgetChange[], month: Month): number | null =>
   budgetFor({ start_date: generalBudgetStart, budgets, budget_exceptions: [] }, month);
 export const setGeneralBudget = (budgets: readonly BudgetChange[], amount: number | null, today: string): BudgetChange[] | null =>
@@ -538,7 +536,7 @@ export const setGeneralBudget = (budgets: readonly BudgetChange[], amount: numbe
 export const sameBudgets = (a: readonly BudgetChange[], b: readonly BudgetChange[]): boolean =>
   a.length === b.length && a.every((change, i) => change.month === b[i]!.month && change.amount_minor === b[i]!.amount_minor);
 
-export type GeneralBudgetMonth = Readonly<{ budget: number | null; spent: number; remaining: number | null; state: BudgetState }>;
+type GeneralBudgetMonth = Readonly<{ budget: number | null; spent: number; remaining: number | null; state: BudgetState }>;
 // All spending of the month (every fund and «Senza fondo») against the general budget; future months use the forecast.
 export function generalBudgetMonth(budgets: readonly BudgetChange[], overview: Pick<MonthOverview, 'month' | 'kind' | 'spent' | 'forecastSpent'>): GeneralBudgetMonth {
   const budget = generalBudgetFor(budgets, overview.month);
@@ -554,7 +552,7 @@ export function hasBalanceData(fund: Pick<Fund, 'id' | 'initial_minor' | 'rechar
   return fund.initial_minor > 0 || fund.recharges.length > 0 || movements.some((m) => m.to_fund_id === fund.id || m.from_fund_id === fund.id);
 }
 
-export type FundBalanceForm = Readonly<{ initial_minor: number; recharge: Readonly<{ amount_minor: number; day: number }> | null }>;
+type FundBalanceForm = Readonly<{ initial_minor: number; recharge: Readonly<{ amount_minor: number; day: number }> | null }>;
 
 // Data to save from the fund form (name, icon, colour, optional monthly budget, optional balance). A new fund starts today;
 // an existing one is written back with everything the form does not show exactly as saved (start date, per-month budget

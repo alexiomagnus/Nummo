@@ -37,7 +37,6 @@ type Linked = { description: string; category?: Category } | undefined;
 // can be removed on its own (the expense stays). No photo: it was never kept.
 export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
-  const { colors } = useTheme();
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const linked = useMemo(() => {

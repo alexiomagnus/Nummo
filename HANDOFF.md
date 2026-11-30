@@ -7,27 +7,21 @@
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
 - **Verifiche**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
 
-In Hosting: suggerimenti Esercente sopra la tastiera, cuore allineato e a tema, icone per filtro in Uscite, Guida IT/EN con consiglio sulle piccole spese. Lista scansioni con ricerca, barra rapida mobile, filtri orizzontali desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px. Trascinamento touch simulato e scansione con risposta AI fittizia. Da provare su telefono e con provider reale.
+## Funzioni da ricollaudare
 
-## Pubblicato il 30 novembre
+- Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale.
+- Liste: controllo duplicati in aggiunta e modifica, Invio sul totale per registrare la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
+- Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Resta da riprovare l'accesso Google sul sito.
 
-- Liste: controllo dei duplicati in aggiunta e modifica. Invio sul totale registra la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
+## Attività aperte
 
-## Pubblicato il 29 novembre (`89498c7`, `e3a9007`, `36dccb7`: README e guida semplificati)
-
-- Licenza AGPL-3.0-only, `public/fonts/OFL.txt` (Google Sans è OFL), `SECURITY.md`, README solo in inglese. CSP con `base-uri`, `object-src`, `frame-ancestors`, `form-action`.
-- Termini di utilizzo e Informativa sulla privacy (IT/EN) da pagina iniziale (`#termini`, `#privacy`) e da Info; riga «Codice sorgente». Foto del profilo ripristinata su richiesta (è un fotogramma di un film: l'utente la sostituirà). Verificati in Chromium a 320 e 1280 px (IT/EN); accesso Google sul sito non riprovato.
-- Da fare su GitHub (utente): attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa.
-
-## Pubblicato in precedenza (fino a `0220a1f`)
-
-- Ricerca nascosta senza voci, riepilogo Abbonamenti solo con rinnovi, dettaglio fondo compatto, «Mostra altre spese» a tutta larghezza, focus in Nuova lista e Modifica esercente, grafici stabili al resize.
-- «Template» anche con elenco vuoto.
-- Prestazioni: `WindowedList` (Altre categorie da 19,4 s a 0,27 s), import fino a 64 MB; Uscite 1,7–2,8 s con 1.400 spese nel mese. [Volumi](docs/avvio-prestazioni.md#volumi-di-dati).
+- Pulizia locale: rimossi il vecchio componente giornaliero di Analisi e i simboli senza consumatori. Tema dei campi e strumenti Chromium condivisi. Il ponte conserva `showKeyboard` per i bundle precedenti. Typecheck con controllo degli inutilizzati, 664 test, 34 prove Firestore totali, build demo e APK debug riusciti. Chromium ha verificato tastiera simulata, navigazione, avvio e volumi con dati demo. Lint Android riproduce i tre errori preesistenti. Il collaudo dell’APK debug resta aperto perché l’emulatore senza accelerazione non ha completato l’avvio.
+- Su GitHub, attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà il fotogramma usato come foto del profilo.
+- [Misure su archivi di grandi dimensioni](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
 ## Da vedere sul telefono (APK 0.3.30, IT/EN)
 
-- **Pubblicato il 29 novembre (`4d38929`, `1400409`)**: nota «Abbonamenti esclusi» in Uscite; abbonamenti senza pausa (`paused` letto come annullato), «Riattiva» con scelta del giorno e «Da questo giorno»/«Come prima», sezione «Annullati (n)» nascondibile da Impostazioni → Nascondi; «Prodotti acquistati» come schermo con Indietro; nessuno sfondo animato dietro schermi e pannelli. Rules ammettono ancora `paused` (pulizia opzionale).
+- nota «Abbonamenti esclusi» in Uscite; abbonamenti senza pausa (`paused` letto come annullato), «Riattiva» con scelta del giorno e «Da questo giorno»/«Come prima», sezione «Annullati (n)» nascondibile da Impostazioni → Nascondi; «Prodotti acquistati» come schermo con Indietro; nessuno sfondo animato dietro schermi e pannelli. Rules ammettono ancora `paused` (pulizia opzionale).
 - Fondi senza barra del mese, frecce dei mesi nella scheda del fondo; «Aggiungi» e «Trasferisci» su una riga; azioni fisse nei dettagli dei fondi, preparazione della foto, impostazioni.
 - Indietro su Android: chiude lo strato in cima (`window.nummoBack`). Se la pagina non gestisce l’azione, torna nella cronologia della WebView quando disponibile, altrimenti va in secondo piano. Provare tra pagine, overlay, Impostazioni e pagina iniziale.
 - Avviso di aggiornamento e rientro WebView provati in emulazione. Su telefono provare anche tastiera in Nuova lista, Modifica esercente e Modifica spesa.

@@ -206,10 +206,9 @@ export const periods = ['week', 'month', 'calendar-year', 'quarter', 'year', 'pr
 export type Period = (typeof periods)[number];
 export const periodChoices = ['week', 'month', 'calendar-year'] as const satisfies readonly Period[];
 export const periodLabels: Record<Period, string> = { week: 'Settimana', month: 'Mese', 'calendar-year': 'Anno', 'previous-month': 'Mese scorso', quarter: 'Ultimi 3 mesi', year: 'Ultimi 12 mesi' };
-export const isDailyPeriod = (period: Period): boolean => period === 'week' || period === 'month' || period === 'previous-month';
 export const isSteppablePeriod = (period: Period): boolean => period === 'week' || period === 'month' || period === 'calendar-year';
 
-export type Bucket = Readonly<{ key: string; label: string; from: string; to: string }>;
+type Bucket = Readonly<{ key: string; label: string; from: string; to: string }>;
 const monthNames = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic'];
 const pad = (value: number) => String(value).padStart(2, '0');
 

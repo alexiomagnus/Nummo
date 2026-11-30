@@ -18,7 +18,7 @@ export type AndroidBridge = {
 };
 
 // Optional methods of later versions of the app: an older app without them stays recognised by the core above.
-export type AndroidGoogleSignIn = {
+type AndroidGoogleSignIn = {
   // The Firebase project whose OAuth clients the app is registered with: sign-in works only for that project.
   googleProject(): string;
   googleSignIn(id: string): void;
@@ -27,7 +27,7 @@ export type AndroidGoogleSignIn = {
 
 // Optional too (version 0.3.0): system notifications as local Android notifications (no Web Push in a WebView). The page
 // sends the same reminder times as to the push service; the app shows them with the service worker's words.
-export type AndroidNotifications = {
+type AndroidNotifications = {
   notificationStatus(): string;
   requestNotifications(id: string): void;
   scheduleNotifications(lang: string, jobs: string): boolean;
@@ -51,7 +51,7 @@ type Scope = {
   nummoAndroidUpdate?: (id: string, received: unknown, total: unknown) => void;
 };
 
-const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'showKeyboard', 'appVersion', 'topInset',
+const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
   'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
@@ -102,7 +102,7 @@ export function androidNotifications(scope: unknown = globalThis): (AndroidBridg
 
 // Optional too (version 0.3.5): the app's version for the «Info» page. Only the APK has one to show; an app without the method
 // (0.3.4 and earlier), a browser or an installed web app give null. Validated: a short dotted name and a positive build number.
-export type AndroidAppVersion = { name: string; code: number };
+type AndroidAppVersion = { name: string; code: number };
 export function androidAppVersion(scope: unknown = globalThis): AndroidAppVersion | null {
   const bridge = androidBridge(scope) as (AndroidBridge & { appVersion?: unknown }) | undefined;
   if (!bridge || typeof bridge.appVersion !== 'function') return null;
@@ -160,8 +160,8 @@ export function androidUpdater(scope: unknown = globalThis): (AndroidBridge & An
 // version (not newer than the installed one), storage (no room), or anything else.
 export type UpdateFailure = 'network' | 'integrity' | 'signature' | 'package' | 'version' | 'storage' | 'error';
 const failures: readonly UpdateFailure[] = ['network', 'integrity', 'signature', 'package', 'version', 'storage', 'error'];
-export type UpdateDownloadResult = { outcome: 'ok' } | { outcome: 'cancelled' } | { outcome: 'error'; reason: UpdateFailure };
-export type UpdateDownload = { url: string; sha256: string | null; sha256Url: string | null; size: number };
+type UpdateDownloadResult = { outcome: 'ok' } | { outcome: 'cancelled' } | { outcome: 'error'; reason: UpdateFailure };
+type UpdateDownload = { url: string; sha256: string | null; sha256Url: string | null; size: number };
 
 const progressListeners = new Map<string, (received: number, total: number) => void>();
 function listenProgress(scope: unknown): void {
@@ -267,7 +267,7 @@ export function authenticateOnDevice(bridge: AndroidBridge, signal?: AbortSignal
 
 // Google's ID token for the account the user picks (system sheet), to sign in to Firebase with it. `unavailable`: no Google
 // account on the device (or the app is not registered with the project). A token is only ever a bounded JWT-shaped string.
-export type GoogleSignInResult = { outcome: 'ok'; idToken: string } | { outcome: Exclude<AndroidOutcome, 'ok'> };
+type GoogleSignInResult = { outcome: 'ok'; idToken: string } | { outcome: Exclude<AndroidOutcome, 'ok'> };
 
 export function googleSignInOnDevice(bridge: AndroidGoogleSignIn, scope: unknown = globalThis): Promise<GoogleSignInResult> {
   listen(scope);
@@ -300,13 +300,6 @@ export function requestNotificationsOnDevice(bridge: AndroidNotifications, scope
 // bridge method plus `window.nummoAndroidInsets(top)` when it changes; 0 in a browser and in an older app (nothing changes).
 export function parseTopInset(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 200 ? value : 0;
-}
-
-// Keyboard for the focused field (app 0.3.19): optional, without the method (browser, older app) nothing happens.
-export function androidShowKeyboard(scope: unknown = globalThis): void {
-  const bridge = androidBridge(scope) as unknown as { showKeyboard?: unknown } | undefined;
-  if (!bridge || typeof bridge.showKeyboard !== 'function') return;
-  try { (bridge.showKeyboard as () => unknown).call(bridge); } catch { /* the keyboard opens with a tap anyway */ }
 }
 
 export function androidTopInset(scope: unknown = globalThis): number {
@@ -376,7 +369,7 @@ export function subscribeTopInset(listener: () => void, scope: unknown = globalT
 
 // Optional too (version 0.3.14, 27 November, on request): the launcher icon, one activity-alias per icon (NummoBridge.appIcon /
 // setAppIcon). Its presence also marks an app whose WebView honours the viewport tag, which the interface scale needs.
-export type AndroidAppIcons = { appIcon(): string; setAppIcon(id: string): void };
+type AndroidAppIcons = { appIcon(): string; setAppIcon(id: string): void };
 export function androidAppIcons(scope: unknown = globalThis): (AndroidBridge & AndroidAppIcons) | undefined {
   const bridge = androidBridge(scope);
   if (!bridge) return undefined;

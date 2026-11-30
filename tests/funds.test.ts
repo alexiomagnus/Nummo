@@ -4,10 +4,9 @@ import { backupVersion, makeBackup, parseBackup, planImport } from '../src/domai
 import type { ExpenseRecord } from '../src/domain/contract.ts';
 import { applyPriceEdit, dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
-  movementsInMonth,
   balanceAt, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
   fundNameError, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits, setBudgetException,
-  setRecharge, setRecurringBudget, unassignedExpenses, type Fund, type Movement,
+  setRecharge, setRecurringBudget, sortMovements, unassignedExpenses, type Fund, type Movement,
 } from '../src/domain/funds.ts';
 import { parseSyncedFund } from '../src/domain/firestore.ts';
 
@@ -24,6 +23,16 @@ const expense = (n: number, patch: Partial<ExpenseRecord> = {}): ExpenseRecord =
   id: uuid(900 + n), amount_minor: 1000, currency: 'EUR', description: `Spesa ${n}`, category_id: null, expense_date: '2026-02-05',
   recurrence: null, price_changes: [], status_changes: [], fund_id: uuid(1), list_id: null, list_items: [], source: 'web_app', schema_version: 1,
   created_at: '2026-02-05T10:00:00.000Z', ...patch,
+});
+
+test('tutte le operazioni: ordine per data, creazione e ID senza modificare l’input', () => {
+  const first = movement(1, { date: '2026-11-03' });
+  const older = movement(2, { date: '2026-10-30' });
+  const morning = movement(3, { date: '2026-11-20', created_at: '2026-11-20T09:00:00Z' });
+  const evening = movement(4, { date: '2026-11-20', created_at: '2026-11-20T11:00:00Z' });
+  const sameTime = movement(5, { date: evening.date, created_at: evening.created_at });
+  const movements = Object.freeze([first, sameTime, older, morning, evening]);
+  assert.deepEqual(sortMovements(movements), [evening, sameTime, morning, first, older]);
 });
 const university = fund(1, { name: 'Vita universitaria', initial_minor: 50000, recharges: [{ month: '2026-01', amount_minor: 30000, day: 1, active: true }],
   budgets: [{ month: '2026-01', amount_minor: 25000 }] });
@@ -306,12 +315,4 @@ test('piani dei fondi: 120 voci per piano (24 fino al 22 novembre), 121 rifiutat
   assert.equal(setRecurringBudget({ ...full, budgets: budgets(119) }, 500, '2026-11-22')?.length, 120);
   // Older data (up to 24 entries) stays valid.
   assert.equal(parseBudgets(budgets(24))?.length, 24);
-});
-
-test('movimenti del mese: solo il mese scelto, dal più recente', () => {
-  const make = (id: string, date: string, created: string) => ({ id, kind: 'income' as const, amount_minor: 100, date, to_fund_id: 'f', from_fund_id: null, note: '', created_at: created });
-  const list = [make('a', '2026-11-03', '2026-11-03T10:00:00Z'), make('b', '2026-10-30', '2026-10-30T10:00:00Z'),
-    make('c', '2026-11-20', '2026-11-20T09:00:00Z'), make('d', '2026-11-20', '2026-11-20T11:00:00Z')];
-  assert.deepEqual(movementsInMonth(list, '2026-11').map((m) => m.id), ['d', 'c', 'a']);
-  assert.deepEqual(movementsInMonth(list, '2026-12'), []);
 });

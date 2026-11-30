@@ -62,5 +62,4 @@ const styles = StyleSheet.create({
   area: { minHeight: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingLeft: spacing.lg, paddingRight: spacing.xs },
   date: { flex: 1, minWidth: 0 },
-  divider: { height: StyleSheet.hairlineWidth },
 });

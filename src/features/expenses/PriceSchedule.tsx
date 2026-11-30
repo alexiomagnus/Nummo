@@ -3,7 +3,7 @@ import { AmountInput } from '../../components/AmountInput';
 import { dateTimeFormat } from '../../i18n/translate';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput as NativeInput, View } from 'react-native';
-import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { Disclosure } from '../../components/Disclosure';
 import { leadingIcon } from '../../components/FieldIcon';
@@ -19,7 +19,7 @@ const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', 
 export const formatLongDate = (date: string, locale: string) => dateFormat(locale).format(new Date(`${date}T00:00:00Z`));
 
 // Date of renewal number `index` (1 = first renewal), for texts that say when a price starts.
-export const renewalDate = (start: string, recurrence: Recurrence, index: number, locale: string, calendar: readonly CalendarChange[] = []) => formatLongDate(scheduleDateAt(start, recurrence, calendar, index), locale);
+const renewalDate = (start: string, recurrence: Recurrence, index: number, locale: string, calendar: readonly CalendarChange[] = []) => formatLongDate(scheduleDateAt(start, recurrence, calendar, index), locale);
 
 // Round Material 3 outlined icon buttons (− / +) at the height of the fields, always visible. The mouse wheel
 // over the focused field steps too; the native listener is non-passive so the page does not scroll meanwhile.

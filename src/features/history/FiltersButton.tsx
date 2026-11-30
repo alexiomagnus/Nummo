@@ -1,7 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, ThemeProvider, useTheme } from 'react-native-paper';
-import { glassOf, glassSurface } from '../../theme/theme';
+import { Text, useTheme } from 'react-native-paper';
+import { GlassCardTheme } from '../../components/GlassCardTheme';
+import { glassSurface } from '../../theme/theme';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -64,18 +65,8 @@ export function SearchCard({ children }: { children: ReactNode }) {
   return <GlassCardTheme><View style={[styles.searchCard, glassSurface(colors)]}>{children}</View></GlassCardTheme>;
 }
 
-// The colours of what sits in a glass card: its outlined buttons and fields are filled with the card's colour, not the page's
-// (the header of Analisi gave «Filtri» a darker fill than the one of Spese; 30 November, on request).
-export function GlassCardTheme({ children }: { children: ReactNode }) {
-  const theme = useTheme();
-  const { colors } = theme;
-  const cardTheme = useMemo(() => ({ ...theme, colors: { ...colors, background: glassOf(colors).glassSolid } }), [theme, colors]);
-  return <ThemeProvider theme={cardTheme}>{children}</ThemeProvider>;
-}
-
 export const filtersStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
-  panel: { gap: spacing.md },
 });
 
 const styles = StyleSheet.create({

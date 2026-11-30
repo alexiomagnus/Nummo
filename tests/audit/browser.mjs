@@ -1,13 +1,12 @@
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { tmpdir } from 'node:os';
 import { extname, join, resolve, sep } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { brotliCompressSync, gzipSync } from 'node:zlib';
+
+import { openChromium } from '../../scripts/chromium.mjs';
 
 const dist = resolve(process.argv[2] ?? 'dist-demo');
 const runs = Number(process.argv[3] ?? 3);
@@ -142,62 +141,10 @@ async function waitFor(action, name, timeout = 15000) {
   throw new Error('Timeout: ' + name);
 }
 
-function connect(url) {
-  return new Promise((ready, fail) => {
-    const socket = new WebSocket(url);
-    const pending = new Map();
-    let id = 0;
-    socket.onmessage = ({ data }) => {
-      const message = JSON.parse(data);
-      const call = pending.get(message.id);
-      if (!call) return;
-      pending.delete(message.id);
-      clearTimeout(call.timer);
-      if (message.error) call.reject(new Error(JSON.stringify(message.error)));
-      else call.resolve(message.result);
-    };
-    socket.onclose = () => {
-      for (const call of pending.values()) {
-        clearTimeout(call.timer);
-        call.reject(new Error('Chromium CDP disconnected'));
-      }
-      pending.clear();
-    };
-    socket.onerror = fail;
-    socket.onopen = () => ready({
-      send(method, params = {}) {
-        return new Promise((resolve, reject) => {
-          const request = ++id;
-          const timer = setTimeout(() => { pending.delete(request); reject(new Error('CDP timeout: ' + method)); }, 15000);
-          pending.set(request, { resolve, reject, timer });
-          socket.send(JSON.stringify({ id: request, method, params }));
-        });
-      },
-      close: () => socket.close(),
-    });
-  });
-}
-
 async function run(profile, verifyOffline) {
-  const dir = mkdtempSync(join(tmpdir(), 'nummo-audit-chromium-'));
-  const child = spawn('chromium', ['--headless=new', '--no-sandbox', '--disable-gpu', '--no-first-run',
-    '--no-default-browser-check', '--disable-background-networking', '--no-proxy-server',
-    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
-    '--remote-debugging-port=0', `--user-data-dir=${dir}`, 'about:blank'], { stdio: 'ignore' });
-  const closed = once(child, 'close');
-  // Observe spawn failures even if the debugging endpoint is still being polled.
-  void closed.catch(() => {});
-  let cdp;
+  const cdp = await openChromium(['--disable-gpu', '--no-default-browser-check', '--disable-background-networking',
+    '--no-proxy-server', '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1']);
   try {
-    const url = await waitFor(async () => {
-      if (child.exitCode !== null) throw new Error('Chromium exited before opening CDP');
-      try {
-        const port = readFileSync(join(dir, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-        const targets = await (await fetch('http://127.0.0.1:' + port + '/json/list')).json();
-        return targets.find((target) => target.type === 'page')?.webSocketDebuggerUrl;
-      } catch { return null; }
-    }, 'Chromium CDP');
-    cdp = await connect(url);
     const { send } = cdp;
     const evaluate = async (expression) => {
       const value = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
@@ -389,10 +336,7 @@ async function run(profile, verifyOffline) {
     return metrics;
   } finally {
     available = true;
-    cdp?.close();
-    child.kill();
-    await closed.catch(() => {});
-    rmSync(dir, { recursive: true, force: true });
+    await cdp.close();
   }
 }
 try {

@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import type { SyncDescription, SyncKind } from '../features/workspace/syncStatus';
 import { radius, spacing } from '../theme/tokens';

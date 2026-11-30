@@ -275,7 +275,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
       }
     };
     // Returns whether the sheet moved, so the click that may follow is not also taken by the row under the finger.
-    const finish = (y: number, time: number, commit: boolean): boolean => {
+    const finish = (time: number, commit: boolean): boolean => {
       if (!drag) return false;
       const { transform, duration, scrimOpacity, scrimDuration, samples } = drag;
       samples.push({ t: time, y: drag.y + offset });
@@ -310,7 +310,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
       const end = (event: PointerEvent, commit: boolean) => {
         if (event.pointerId !== pointer) return;
         pointer = null;
-        finish(event.clientY, event.timeStamp, commit);
+        finish(event.timeStamp, commit);
       };
       listen(header, 'pointerup', (event) => end(event, true));
       listen(header, 'pointercancel', (event) => end(event, false));
@@ -327,7 +327,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
         const first = event.touches[0];
         swallowClick = false;
         if (event.touches.length !== 1 || !first) {
-          if (touch?.owner === 'sheet') finish(touch.y, event.timeStamp, false);
+          if (touch?.owner === 'sheet') finish(event.timeStamp, false);
           touch = null;
           return;
         }
@@ -349,7 +349,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
         if (!touch || !point) return;
         const owner = touch.owner;
         touch = null;
-        if (owner === 'sheet') swallowClick = finish(point.clientY, event.timeStamp, commit);
+        if (owner === 'sheet') swallowClick = finish(event.timeStamp, commit);
       };
       listen(list, 'touchend', (event) => end(event, true));
       listen(list, 'touchcancel', (event) => end(event, false));
@@ -363,7 +363,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
 
     return () => {
       cleanups.forEach((cleanup) => cleanup());
-      if (drag) finish(drag.y + offset, performance.now(), false);
+      if (drag) finish(performance.now(), false);
     };
   }, [active, sheet, header, list, scrim]);
 }

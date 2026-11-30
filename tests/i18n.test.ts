@@ -20,7 +20,7 @@ const t = (text: string) => translate('en', text);
 test('lingue: testo italiano, inglese, parametri e fallback senza alterare i dati', () => {
   assert.equal(translate('it', 'Modifica {p0}', { p0: 'Caffè {nome}' }), 'Modifica Caffè {nome}');
   assert.equal(translate('en', 'Modifica {p0}', { p0: 'Spesa' }), 'Edit Spesa');
-  assert.equal(t(' Oggi · '), ' Today · ');
+  assert.equal(t(' Oggi '), ' Today ');
   assert.equal(t('Una frase sconosciuta'), 'Una frase sconosciuta');
   assert.equal(t('constructor'), 'constructor');
   assert.equal(t('__proto__'), '__proto__');

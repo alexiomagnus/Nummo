@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { newDraft, validateDraft, applyPriceEdit, currentPrice, dataOf, type ExpenseData } from '../src/domain/expense.ts';
+import { newDraft, validateDraft, applyPriceEdit, currentPrice, dataOf } from '../src/domain/expense.ts';
 import { parseExpenseRecord, parseExpenseRequest, type ExpenseRecord } from '../src/domain/contract.ts';
 import { expandOccurrences, forecastOccurrences, subscriptionSummary, upcomingRenewals, breakdown } from '../src/domain/history.ts';
 import { setStatus } from '../src/domain/subscription.ts';

@@ -23,7 +23,6 @@ export const iconShapes = {
   trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   check: '<path d="M5 12.5 10 17.5 19 7"/>',
   minus: '<path d="M5 12h14"/>',
-  pause: '<path d="M9 5.5v13M15 5.5v13"/>',
   play: '<path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
   list: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -35,7 +34,6 @@ export const iconShapes = {
   cloudOff: '<path d="M3 3l18 18M7 18a4.5 4.5 0 0 1-1.6-8.7M9.5 5.6A6 6 0 0 1 18 10.5 3.75 3.75 0 0 1 20 15M12 18H7"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14 4.5l2-2M20 20v-4.5h-4.5"/>',
   alert: '<path d="M12 3 2 20h20L12 3ZM12 10v4M12 17.5h.01"/>',
-  dots: '<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="2.4"/>',
   user: '<circle cx="12" cy="6.5" r="4" fill="currentColor" stroke="none"/><path d="M4 21v-1a8 8 0 0 1 16 0v1Z" fill="currentColor" stroke="none"/>',
   download: '<path d="M12 4v11m-4.5-4.5L12 15l4.5-4.5M5 20h14"/>',
   upload: '<path d="M12 16V5m-4.5 4.5L12 5l4.5 4.5M5 20h14"/>',
@@ -98,7 +96,6 @@ export const iconShapes = {
   // Torch of the camera (receipt scan): a lightning bolt.
   flash: '<path d="M13 3 5 13.5h6L10 21l9-11h-6l1-7Z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5M12 8h.01"/>',
-  help: '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.1M12 17h.01"/>',
   externalLink: '<path d="M14 4h6v6M10 14 20 4M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/>',
   pullRequest: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M6 8.5V20M13 6h3a2 2 0 0 1 2 2v7.5M15.5 3.5 13 6l2.5 2.5"/>',
   file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',

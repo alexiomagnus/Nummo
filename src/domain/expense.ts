@@ -59,7 +59,7 @@ export type ExpenseData = Readonly<{
 export type ExpenseRequest = Readonly<ExpenseData & { expense_id: string }>;
 export type FieldErrors = Partial<Record<keyof ExpenseDraft, string>>;
 // `merchant`: a merchant used for the first time, to be saved together with the expense (null = none or already saved).
-export type Validation = { ok: true; data: ExpenseData; merchant: Merchant | null } | { ok: false; errors: FieldErrors };
+type Validation = { ok: true; data: ExpenseData; merchant: Merchant | null } | { ok: false; errors: FieldErrors };
 
 export function newDraft(): ExpenseDraft {
   return { amount: '', description: '', categoryId: '', date: '', repeat: false, recurrence: '', promo: false, promoAmount: '', promoAfter: '', fundId: '', trial: false, firstPaymentDate: '', merchant: '' };
@@ -144,14 +144,7 @@ export function validateDraft(draft: ExpenseDraft, categories: readonly Category
   } };
 }
 
-// Display only; never feed the result back into calculations.
-let euros: Intl.NumberFormat | null = null;
-export function formatAmountMinor(amountMinor: number): string {
-  euros ??= new Intl.NumberFormat('it-IT', { style: 'currency', currency: expensePolicy.currency });
-  return euros.format(amountMinor / 100);
-}
-
-export type PriceEdit = Readonly<{
+type PriceEdit = Readonly<{
   // Price the user saw (and may have changed) in the edit form: the next renewal's price.
   shownAmount: number;
   scope: PriceScope;
@@ -177,8 +170,8 @@ export function applyPriceEdit(previous: Pick<ExpenseData, 'amount_minor' | 'exp
   return changes ? { ok: true, data: { ...withBase, price_changes: changes } } : { ok: false, error: 'Troppe variazioni di prezzo: rimuovi quelle programmate che non servono.' };
 }
 
-export type FrequencyEdit = Readonly<{ recurrence: Recurrence; firstDate: string }>;
-export type FrequencyResult = { ok: true; recurrence: Recurrence | null; calendar_changes: readonly CalendarChange[]; schema_version: 1 | 2 | 3 } | { ok: false; error: string };
+type FrequencyEdit = Readonly<{ recurrence: Recurrence; firstDate: string }>;
+type FrequencyResult = { ok: true; recurrence: Recurrence | null; calendar_changes: readonly CalendarChange[]; schema_version: 1 | 2 | 3 } | { ok: false; error: string };
 
 // Calendar of a series after the user switches its frequency (issue #9). Only the FUTURE changes: payments already due keep
 // their dates and numbers. Before the first payment (a trial still running) there is no history, so the frequency itself

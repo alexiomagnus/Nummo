@@ -4,7 +4,7 @@ import { dailySpendingRows } from './dailySpending.ts';
 
 // Days elapsed in the selected window; future days are never counted.
 export function dashboardInsights(data: Breakdown, occurrences: readonly Occurrence[], categories: readonly Category[], today: string) {
-  const days = dailySpendingRows(data, occurrences, today, true).reverse();
+  const days = dailySpendingRows(data, occurrences, today).reverse();
   const from = days[0]?.date ?? today;
   const to = days.at(-1)?.date ?? today;
   const ids = new Set(categories.map(category => category.id));

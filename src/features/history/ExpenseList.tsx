@@ -15,7 +15,7 @@ import { FilterSummary, FiltersButton, ResetFiltersButton, SearchCard } from './
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
-import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
+import { inputOutline, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
@@ -273,7 +273,6 @@ const styles = StyleSheet.create({
   toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },
   toolbarCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
   search: { flexGrow: 2, flexBasis: 240, minWidth: 0 },
-  searchCompact: { minWidth: 0 },
   searchGrow: { flex: 1, minWidth: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   // Ordina and Categoria stay one group: equal halves of the row, or of what the search leaves.

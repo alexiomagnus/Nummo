@@ -91,7 +91,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
     </View>
     {renewals.length === 0 && <Text variant="bodyMedium" style={muted}>{empty}</Text>}
     <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list">
-      {renewals.map(({ occurrence, previous }, index) => {
+      {renewals.map(({ occurrence, previous }) => {
         const category = categories.find((c) => c.id === occurrence.category_id);
         const changed = occurrence.amount_minor !== previous;
         const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
@@ -133,5 +133,4 @@ const styles = StyleSheet.create({
   bold: { fontWeight: '700' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   rowIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
-  divider: { height: StyleSheet.hairlineWidth },
 });

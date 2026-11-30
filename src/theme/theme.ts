@@ -46,8 +46,6 @@ export function createTheme(dark: boolean, reduceMotion = false, preferences?: P
 // Reads the custom `panel` colour added by `createTheme` (Paper's colour type cannot be augmented).
 export const panelColor = (colors: object): string => (colors as { panel?: string }).panel ?? 'transparent';
 export const dialogColor = (colors: object): string => (colors as { dialog: string }).dialog;
-// Reads the custom `card` fill of the expense cards (light theme), null where they stay outlined (dark), see palette.ts.
-export const cardFill = (colors: object): string | null => (colors as { card?: string | null }).card ?? null;
 // Reads the custom `accentSwatch` colour (the current accent where it is only shown), see accentSwatches in palette.ts.
 export const accentSwatchColor = (colors: object): string => (colors as { accentSwatch: string }).accentSwatch;
 // Reads the custom glass colours (cards, grouped rows, bars, background circles), see glassColors in palette.ts.

@@ -1,8 +1,9 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, ThemeProvider, useTheme } from 'react-native-paper';
-import { glassOf, glassSurface } from '../theme/theme';
+import { Text, useTheme } from 'react-native-paper';
+import { glassSurface } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
+import { GlassCardTheme } from './GlassCardTheme';
 import { M3Switch } from './M3Switch';
 import { Spinner } from './Spinner';
 import { StateLayerPressable } from './StateLayerPressable';
@@ -15,18 +16,14 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 // in one column, the whole width of the panel, on every size. Rows are `ActionRow` (icon, title, one line of explanation, chevron:
 // the whole row presses), `ToggleRow`, `OptionRow` or `StatusRow`; other content goes in a `RowBody`.
 export function ListGroup({ label, icon, plain = false, children, footer }: { label?: string; icon?: string; plain?: boolean; children: ReactNode; footer?: ReactNode }) {
-  const theme = useTheme();
-  const { colors } = theme;
-  // Outlined fields inside a card take their fill and the notch of their label from `background`: the card's colour.
-  const cardTheme = useMemo(() => ({ ...theme, colors: { ...colors, background: glassOf(colors).glassSolid } }), [theme, colors]);
   return (
     <View style={styles.group} {...({ role: 'region', 'aria-label': label } as object)}>
       {label !== undefined && (plain
         ? <Text variant="titleMedium" style={styles.plainLabel} accessibilityRole="header" aria-level={2}>{label}</Text>
         : <SectionLabel label={label} icon={icon} />)}
-      <ThemeProvider theme={cardTheme}>
+      <GlassCardTheme>
         <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.box}><InCard.Provider value>{children}</InCard.Provider></View>
-      </ThemeProvider>
+      </GlassCardTheme>
       {footer}
     </View>
   );

@@ -8,6 +8,7 @@ import { DeleteAction } from '../../components/DeleteAction';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { WindowedList } from '../../components/WindowedList';
 import type { SyncedFund, SyncedMovement } from '../../domain/firestore';
+import { sortMovements } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { positiveColor } from '../../theme/theme';
 import { groupGap, radius, spacing } from '../../theme/tokens';
@@ -37,7 +38,7 @@ function AllMovements({ movements, funds, canWrite, onRemove, onClose }: {
   onRemove: (movement: SyncedMovement) => Promise<boolean>; onClose: () => void;
 }) {
   const { t } = useI18n();
-  const sorted = useMemo(() => [...movements].sort((a, b) => b.date.localeCompare(a.date) || b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)), [movements]);
+  const sorted = useMemo(() => sortMovements(movements), [movements]);
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Tutte le operazioni")}</AppDialog.Title>
     <AppDialog.ScrollArea style={{ minHeight: 0 }}><ListScrollView>

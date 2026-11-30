@@ -70,7 +70,7 @@ export function StandardAvatar() {
 export function ProfileImageCard({ scope, googlePhoto }: ProfileScope) {
   const ring = scope !== localProfileScope;
   const { t } = useI18n();
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const image = useProfileImage(scope);
   const ringColor = accentSwatchColor(colors);
   const input = useRef<HTMLInputElement>(null);

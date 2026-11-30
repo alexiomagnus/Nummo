@@ -16,7 +16,8 @@ import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, buckets
 import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
-import { FiltersButton, GlassCardTheme, ResetFiltersButton } from '../history/FiltersButton';
+import { GlassCardTheme } from '../../components/GlassCardTheme';
+import { FiltersButton, ResetFiltersButton } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
 import { Reveal } from '../../components/Reveal';

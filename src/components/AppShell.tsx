@@ -8,7 +8,7 @@ import { useInsets } from '../theme/insets';
 import { layerTransition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
-import { layout, motion, radius, shape, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
+import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
 import { glassOf, panelColor } from '../theme/theme';
 import { withAlpha } from '../theme/palette';

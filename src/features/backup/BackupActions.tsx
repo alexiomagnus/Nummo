@@ -96,7 +96,6 @@ type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: Imp
 export function BackupActions({ backend, enabled, onBackupDownloaded }: { backend: DataStore; enabled: boolean; onBackupDownloaded?: (at: string) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
-  const compact = useSizeClass() === 'compact';
   const notify = useSnackbar();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');

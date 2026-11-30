@@ -5,12 +5,10 @@
 // Figures: wall time from the tap to the state being on screen (two animation frames after it appears), long tasks
 // (≥ 50 ms) in that window, rAF gaps (main-thread availability, not the compositor's frame rate), DOM nodes, JS heap.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { createServer } from 'node:http';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { extname, join, resolve } from 'node:path';
-import { tmpdir } from 'node:os';
+import { existsSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
 
+import { openChromium, serveBuild } from './chromium.mjs';
 const opt = (name, fallback) => { const index = process.argv.indexOf('--' + name); return index < 0 ? fallback : process.argv[index + 1]; };
 const dist = process.argv[2];
 const backup = process.argv[3] && resolve(process.argv[3]);
@@ -30,37 +28,16 @@ function summarize(profile) {
   for (const [key, value] of [...self].sort((a, b) => b[1] - a[1]).slice(0, 30)) console.log(String(Math.round(value / 1000)).padStart(7), key);
 }
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
-const types = { '.js': 'text/javascript', '.html': 'text/html', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.woff2': 'font/woff2', '.svg': 'image/svg+xml', '.png': 'image/png' };
-const server = createServer((req, res) => {
-  let path = join(dist, new URL(req.url, 'http://x').pathname);
-  if (!existsSync(path) || statSync(path).isDirectory()) path = join(dist, 'index.html');
-  res.setHeader('Content-Type', types[extname(path)] ?? 'application/octet-stream');
-  res.end(readFileSync(path));
-});
-await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const origin = 'http://127.0.0.1:' + server.address().port;
-const profile = mkdtempSync(join(tmpdir(), 'nummo-volume-chrome-'));
-const child = spawn('chromium', ['--headless=new', '--no-sandbox', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
-  '--hide-scrollbars', '--enable-precise-memory-info', '--js-flags=--expose-gc', 'about:blank'], { stdio: 'ignore' });
-let socket;
 const results = { dist, backup, cpu, viewport: `${width}x${height}`, language, steps: [] };
+const { origin, close: closeServer } = await serveBuild(dist);
+let browser;
 try {
-  for (let i = 0; i < 100 && !existsSync(join(profile, 'DevToolsActivePort')); i++) await sleep(100);
-  const port = readFileSync(join(profile, 'DevToolsActivePort'), 'utf8').split('\n')[0];
-  const tabs = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
-  socket = new WebSocket(tabs.find((tab) => tab.type === 'page').webSocketDebuggerUrl);
-  await new Promise((done) => { socket.onopen = done; });
-  let id = 0;
-  const pending = new Map();
+  browser = await openChromium(['--hide-scrollbars', '--enable-precise-memory-info', '--js-flags=--expose-gc']);
+  const { send, on } = browser;
   const errors = [];
-  const listeners = new Set();
-  socket.onmessage = (event) => {
-    const data = JSON.parse(event.data);
-    if (data.id) { const p = pending.get(data.id); pending.delete(data.id); data.error ? p?.reject(new Error(JSON.stringify(data.error))) : p?.resolve(data.result); return; }
+  on((data) => {
     if (data.method === 'Runtime.exceptionThrown') errors.push(data.params.exceptionDetails.exception?.description ?? data.params.exceptionDetails.text);
-    for (const listener of listeners) listener(data);
-  };
-  const send = (method, params = {}) => new Promise((done, fail) => { const i = ++id; pending.set(i, { resolve: done, reject: fail }); socket.send(JSON.stringify({ id: i, method, params })); });
+  });
   const evaluate = async (expression) => {
     const result = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true, userGesture: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
@@ -113,19 +90,21 @@ try {
     if (profiled) { await send('Profiler.enable'); await send('Profiler.setSamplingInterval', { interval: 200 }); await send('Profiler.start'); }
     const traced = opt('trace', null) === name && !results.steps.some((s) => s.name === name);
     const traceEvents = [];
-    let traceDone;
+    let traceFinished;
     if (traced) {
-      const finished = new Promise((done) => { traceDone = done; });
-      const listener = (data) => { if (data.method === 'Tracing.dataCollected') traceEvents.push(...data.params.value); if (data.method === 'Tracing.tracingComplete') { listeners.delete(listener); traceDone(); } };
-      listeners.add(listener); traceDone.finished = finished;
+      traceFinished = new Promise((done) => {
+        const stop = on((data) => {
+          if (data.method === 'Tracing.dataCollected') traceEvents.push(...data.params.value);
+          if (data.method === 'Tracing.tracingComplete') { stop(); done(); }
+        });
+      });
       await send('Tracing.start', { categories: 'devtools.timeline,disabled-by-default-devtools.timeline,v8,blink.user_timing', transferMode: 'ReportEvents' });
     }
     const before = await metrics();
     const result = await evaluate(`window.__nummo.measure(() => { ${tap} }, () => ${done})`);
     const after = await metrics();
     if (traced) {
-      const finished = new Promise((done) => { const l = (d) => { if (d.method === 'Tracing.tracingComplete') { listeners.delete(l); done(); } }; listeners.add(l); });
-      await send('Tracing.end'); await finished;
+      await send('Tracing.end'); await traceFinished;
       writeFileSync(opt('trace-out', 'step.trace.json'), JSON.stringify(traceEvents));
       const main = traceEvents.filter((e) => e.ph === 'X' && e.dur);
       const totals = new Map();
@@ -151,7 +130,7 @@ try {
   await sleep(1000);
   // Import the synthetic backup: account menu → Archiviazione e backup → Importa backup (JSON) → Unisci.
   await send('Page.setInterceptFileChooserDialog', { enabled: true });
-  const chooser = new Promise((done) => { const listener = (data) => { if (data.method === 'Page.fileChooserOpened') { listeners.delete(listener); done(data.params); } }; listeners.add(listener); });
+  const chooser = new Promise((done) => { const listener = (data) => { if (data.method === 'Page.fileChooserOpened') { stop(); done(data.params); } }; const stop = on(listener); });
   const menuLabel = 'Menu';
   const archiveLabel = language === 'it' ? 'Archiviazione e backup' : 'Storage and backup';
   const importLabel = language === 'it' ? 'Importa backup (JSON)' : 'Import backup (JSON)';
@@ -235,8 +214,6 @@ try {
     results.steps.push(heap); console.log(JSON.stringify(heap));
   }
   if (process.argv.includes('--check-expenses')) {
-    const jumpEnd = language === 'it' ? 'Vai alla fine' : 'Go to the end';
-    const jumpStart = language === 'it' ? "Torna all'inizio" : 'Back to the start';
     const more = language === 'it' ? 'Mostra altre spese' : 'Show more expenses';
     const search = language === 'it' ? 'Cerca per nome' : 'Search by name';
     await evaluate(`window.__nummo.nav(${JSON.stringify(labels.list)}).click()`);
@@ -249,23 +226,20 @@ try {
       }
     })()`;
     await evaluate(`${scroller}.scrollTop = 0`);
-    await waitFor(`!!window.__nummo.find(${JSON.stringify(more)}) && !window.__nummo.find(${JSON.stringify(jumpEnd)})`);
+    await waitFor(`!!window.__nummo.find(${JSON.stringify(more)})`);
     const first = await evaluate(`document.querySelector(${JSON.stringify(cards)}).id`);
     const topRows = await evaluate(`document.querySelectorAll(${JSON.stringify(cards)}).length`);
     assert.ok(topRows < 50, 'The initial page should render fewer than 50 expense cards');
+    const scrollbar = `[...document.querySelectorAll('[role=scrollbar]')].find((bar) =>
+      bar.getAttribute('aria-controls') === ${scroller}?.id && !bar.closest('[hidden]'))`;
     if (width < 1024) {
-      await evaluate(`(() => {
-        const node = ${scroller};
-        const mark = node.querySelector('[data-list-jump-threshold]');
-        node.scrollTop += mark.getBoundingClientRect().bottom - node.getBoundingClientRect().top + 30;
-      })()`);
-      await waitFor(`!!window.__nummo.find(${JSON.stringify(jumpEnd)})`);
-      await evaluate(`window.__nummo.find(${JSON.stringify(jumpEnd)}).click()`);
-      await waitFor(`!!window.__nummo.find(${JSON.stringify(jumpStart)}) && !document.getElementById(${JSON.stringify(first)})`);
+      await waitFor(`!!(${scrollbar})`);
+      await evaluate(`(${scrollbar}).dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true, cancelable: true }))`);
+      await waitFor(`Number((${scrollbar})?.getAttribute('aria-valuenow')) === 100 && !document.getElementById(${JSON.stringify(first)})`);
     } else {
       await evaluate(`${scroller}.scrollTop = ${scroller}.scrollHeight`);
       await waitFor(`!document.getElementById(${JSON.stringify(first)})`);
-      assert.equal(await evaluate(`!!window.__nummo.find(${JSON.stringify(jumpEnd)}) || !!window.__nummo.find(${JSON.stringify(jumpStart)})`), false);
+      assert.equal(await evaluate(`!!(${scrollbar})`), false);
     }
     const selected = await evaluate(`(() => {
       const node = ${scroller};
@@ -296,6 +270,6 @@ try {
   const out = opt('out', null);
   if (out) writeFileSync(out, JSON.stringify(results, null, 2));
 } finally {
-  socket?.close(); child.kill(); server.close();
-  try { rmSync(profile, { recursive: true, force: true }); } catch { /* profile in use */ }
+  try { await browser?.close(); }
+  finally { closeServer(); }
 }
