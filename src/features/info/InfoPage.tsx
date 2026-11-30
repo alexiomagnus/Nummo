@@ -52,8 +52,12 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
   useBackLayer(open, backLevels.detail, () => setDoc(null));
   // The page header drops «Fatto» while a document is open (27 November, on request): «Torna indietro» is the only way back.
   useEffect(() => { onGuideChange?.(open); return () => onGuideChange?.(false); }, [open, onGuideChange]);
-  if (doc === 'guide') return <Disclosure open><Guide onBack={() => setDoc(null)} fill /></Disclosure>;
-  if (doc) return <Disclosure open><LegalDocument kind={doc} onBack={() => setDoc(null)} fill /></Disclosure>;
+  if (doc) return (
+    <View key={doc} {...({ dataSet: { infoDocument: 'true' } } as object)}>
+      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill />
+        : <LegalDocument kind={doc} onBack={() => setDoc(null)} fill />}
+    </View>
+  );
   return (
     <View style={styles.root}>
       <Hero version={version} />
@@ -71,6 +75,8 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
       </Disclosure>
       <Group icon={iconShapes.user} label={t("Creatore")}>
         <Creator />
+        <Row icon={iconShapes.star} color={colors.secondary} title="Buy me a coffee" subtitle="Ko-fi"
+          label={t("Buy me a coffee su Ko-fi, si apre in una nuova scheda")} href="https://ko-fi.com/alexio2885" />
       </Group>
       <Group icon={iconShapes.pullRequest} label={t("Sviluppo")}>
         <Row icon={iconShapes.code} color={colors.primary} title={t("Codice sorgente")}

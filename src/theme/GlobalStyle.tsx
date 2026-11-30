@@ -143,6 +143,15 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       input[data-scale-slider]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--off); }
       /* Bars over the content (top bar and navigation pill on phones, screen bars): what scrolls under them is blurred. */
       [data-glass-bar] { -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
+      @media (prefers-reduced-motion: no-preference) {
+        [data-info-document] {
+          animation: nummo-info-document 280ms cubic-bezier(0.2, 0, 0, 1);
+        }
+      }
+      @keyframes nummo-info-document {
+        from { opacity: 0; transform: translateY(10px); }
+        to { opacity: 1; transform: translateY(0); }
+      }
       /* The circles behind the pages drift very slowly; still with reduced motion (the rule below stops them). */
       @keyframes nummo-orb-drift {
         0% { transform: translate(0, 0) scale(1); }

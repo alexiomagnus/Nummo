@@ -1291,6 +1291,7 @@ export const english: Readonly<Record<string, string>> = {
   "Le funzioni principali, dove sono i tuoi dati e gli avvisi": "The main features, where your data is and the reminders",
   "Apri la guida Cos'è Nummo": "Open the guide What is Nummo",
   "Creatore": "Creator",
+  "Buy me a coffee su Ko-fi, si apre in una nuova scheda": "Buy me a coffee on Ko-fi, opens in a new tab",
   "Progetto": "Project",
   "Sviluppo": "Development",
   "Nummo, versione {p0}": "Nummo, version {p0}",
