@@ -2,10 +2,10 @@
 
 ## Stato al 30 novembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `0f58161` verificato. HTML e i due bundle JS identici alla build. Rules di `2263471` (con `unchecked`, `paused` ancora ammesso).
+- **Hosting** (`nummo-6b6e2`): deploy `b045f8d` verificato. HTML e i due bundle JS identici alla build. Rules di `2263471` (con `unchecked`, `paused` ancora ammesso).
 - **Android**: Latest `android-v0.3.30` (versionCode 33), tag su `67394f6`, certificato `00b1c85c…0fcf` e SHA-256 APK `eac08777…7b0d` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP; 429 verificato con una raffica).
-- **Verifiche**: avviso scritture pendenti, CSP e ponte WebView vincolato all'origine. 665 test, 33 sottoprove Firestore, Chromium e APK debug su Android virtuale. [Collaudo](docs/avvio-prestazioni.md).
+- **Verifiche della pulizia**: typecheck con controllo degli inutilizzati, 664 test Node, 34 prove Firestore totali, build demo e APK debug riusciti. Chromium ha verificato tastiera simulata, navigazione, avvio e volumi con dati demo. Il ponte conserva `showKeyboard` per i bundle precedenti. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
@@ -15,7 +15,7 @@
 
 ## Attività aperte
 
-- Pulizia locale: rimossi il vecchio componente giornaliero di Analisi e i simboli senza consumatori. Tema dei campi e strumenti Chromium condivisi. Il ponte conserva `showKeyboard` per i bundle precedenti. Typecheck con controllo degli inutilizzati, 664 test, 34 prove Firestore totali, build demo e APK debug riusciti. Chromium ha verificato tastiera simulata, navigazione, avvio e volumi con dati demo. Lint Android riproduce i tre errori preesistenti. Il collaudo dell’APK debug resta aperto perché l’emulatore senza accelerazione non ha completato l’avvio.
+- Lint Android riproduce i tre errori preesistenti. Il collaudo dell’APK debug resta aperto perché l’emulatore senza accelerazione non ha completato l’avvio.
 - Su GitHub, attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà il fotogramma usato come foto del profilo.
 - [Misure su archivi di grandi dimensioni](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
