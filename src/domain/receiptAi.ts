@@ -72,7 +72,13 @@ export function aiDestination(settings: AiSettings): string {
   return '';
 }
 
-// What is still missing before the AI scan can be offered (source-language message), or null when it is set up.
+// Earlier consent described the photo only. The destination stays part of the key.
+export function aiScanConsent(settings: AiSettings): string {
+  const destination = aiDestination(settings);
+  return destination ? `receipt-and-categories-v1:${destination}` : '';
+}
+
+// What is still missing before the AI scan can be offered.
 export function aiSetupProblem(settings: AiSettings): string | null {
   if (settings.provider === 'none') return 'Scegli il servizio AI in Lista scontrini.';
   if (!settings.model) return 'Indica il modello da usare.';

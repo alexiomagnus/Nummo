@@ -4,7 +4,7 @@
 // `nummo.receiptAi.keys.v1` (user's choice of 17 November: before, the key lived in memory only and had to be written
 // again after every reload). They never leave this browser except in the requests to their own service.
 import { useSyncExternalStore } from 'react';
-import { aiDestination, aiKeysStorageKey, aiSettingsKey, defaultAiSettings, parseAiKeys, parseAiSettings, withAiKey, type AiKeys, type AiSettings } from '../../domain/receiptAi';
+import { aiDestination, aiScanConsent, aiKeysStorageKey, aiSettingsKey, defaultAiSettings, parseAiKeys, parseAiSettings, withAiKey, type AiKeys, type AiSettings } from '../../domain/receiptAi';
 
 // `keys`: what was typed for each destination in this page (starting from the saved ones); only usable keys are saved.
 type State = Readonly<{ settings: AiSettings; keys: AiKeys }>;
@@ -57,9 +57,9 @@ export function useReceiptAi() {
     // A key belongs to one service: another provider or address shows (and uses) its own.
     apiKey: current.keys[destination] ?? '',
     // Consent is given for one destination: another provider or address asks again.
-    consented: destination !== '' && current.settings.consent === destination,
+    consented: destination !== '' && current.settings.consent === aiScanConsent(current.settings),
     change: changeSettings,
     setApiKey,
-    giveConsent: () => changeSettings({ consent: aiDestination(state.settings) }),
+    giveConsent: () => changeSettings({ consent: aiScanConsent(state.settings) }),
   };
 }

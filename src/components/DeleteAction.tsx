@@ -17,6 +17,7 @@ type DialogProps = {
   description?: string;
   // Overrides the confirm button text («Elimina») for destructive actions that are not plain deletions.
   confirmLabel?: string;
+  confirmDisabled?: boolean;
   onDismiss: () => void;
   onConfirm: () => boolean | Promise<boolean>;
   // Extra content under the description (e.g. the offer of a backup before deleting).
@@ -28,7 +29,7 @@ type DialogProps = {
 // Confirmation for every irreversible deletion (M3 basic dialog): small error-coloured icon,
 // left-aligned title and consequences, actions at the bottom right (full width on phones).
 // Escape cancels; the safe action («Annulla») takes the initial focus.
-export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, children, blocked }: DialogProps) {
+export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, children, blocked, confirmDisabled }: DialogProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -55,7 +56,7 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
           <View style={[styles.actions, compact && styles.actionsCompact]}>
             {blocked ? <CancelButton onPress={onDismiss} style={dangerPill} contentStyle={outlinedContent}>{t("Chiudi")}</CancelButton> : <>
             <CancelButton disabled={busy} onPress={onDismiss} style={[halves, dangerPill]} contentStyle={outlinedContent}>{t("Annulla")}</CancelButton>
-            <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy} loading={busy} style={[halves, dangerPill]}
+            <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy || confirmDisabled} loading={busy} style={[halves, dangerPill]}
               accessibilityLabel={confirmLabel ?? t("Conferma eliminazione di {p0}", { p0: name })}
               onPress={async () => { setBusy(true); try { if (await onConfirm()) onDismiss(); } finally { setBusy(false); } }}>{confirmLabel ?? t("Elimina")}</ConfirmButton>
             </>}

@@ -6,7 +6,7 @@ import {
   collection, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, setDoc,
   Timestamp, updateDoc, writeBatch, query, where, type Firestore, type DocumentData, type QuerySnapshot,
 } from 'firebase/firestore';
-import { planImport, sameCategory, sameExpense, sameFund, sameMovement, validateBackupData, type ImportData, type ImportMode } from '../domain/backup.ts';
+import { makeBackup, planImport, sameCategory, sameExpense, sameFund, sameMovement, validateBackupData, type ImportData, type ImportMode } from '../domain/backup.ts';
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../domain/contract.ts';
 import { categoryNameError, normalizeCategoryName, type Category, type CategoryIcon } from '../domain/category.ts';
@@ -459,9 +459,13 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // 'merge' only adds (identical items skipped; any conflict blocks the whole import before the first write).
     // 'replace' makes the archive equal to the file: it removes saved items that differ from the file, then adds the rest.
     // Nothing is written until the file and the plan have been validated against the server data.
-    async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [], movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [], templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = []) {
+    async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [], movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [], templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], recovery) {
       const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords);
+      if (mode === 'replace' && !recovery) throw new Error('Verifica una copia di recupero prima di sostituire i dati.');
       const current = await readArchive();
+      if (mode === 'replace' && recovery && makeBackup(current, new Date(recovery.at)) !== recovery.json) {
+        throw new Error('L’archivio è cambiato dopo la copia di recupero. Scarica e verifica una nuova copia prima di sostituire i dati.');
+      }
       const plan = planImport(checked, current, mode);
       if (plan.conflicts.length > 0) throw new Error(`Importazione bloccata: ${plan.conflicts.length} elementi diversi dai dati salvati. Nessuna modifica.`);
       if (mode === 'replace') {
@@ -494,7 +498,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
             await batch.commit();
           }
         } catch {
-          throw new Error('Sostituzione interrotta: alcuni dati potrebbero essere già eliminati. Riprova con lo stesso file.');
+          throw new Error('Sostituzione interrotta: riprova con lo stesso file per completarla o usa la copia di recupero per ripristinare i dati precedenti.');
         }
       }
       type Chunk = { records: readonly ExpenseRecord[]; categoryRecords: readonly Category[]; fundRecords?: readonly Fund[]; movementRecords?: readonly Movement[] };
@@ -617,7 +621,9 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           });
         }
       } catch {
-        throw new Error('Importazione interrotta: riprova con lo stesso file, nulla verrà duplicato.');
+        throw new Error(mode === 'replace'
+          ? 'Sostituzione interrotta: riprova con lo stesso file per completarla o usa la copia di recupero per ripristinare i dati precedenti.'
+          : 'Importazione interrotta: riprova con lo stesso file, nulla verrà duplicato.');
       }
     },
   };

@@ -11,7 +11,7 @@ import { Section } from '../session/Guide';
 // and the published site do today: update the text and `legalUpdated` when a feature that touches data changes
 // (storage, sign-in, notifications, receipt AI, Android updates, Hosting).
 export type LegalKind = 'terms' | 'privacy';
-export const legalUpdated = '2026-11-29';
+export const legalUpdated = '2026-11-30';
 
 type Block = Readonly<{ title: string; text: string }>;
 
@@ -29,11 +29,11 @@ const terms: readonly Block[] = [
 
 const privacy: readonly Block[] = [
   { title: 'Chi è il titolare', text: "Il sito è gestito da alexiomagnus, titolare dei pochi dati descritti qui. Le tue spese non arrivano mai al gestore. Contatti: profilo GitHub alexiomagnus o una segnalazione (issue) nel repository Nummo." },
-  { title: 'Modalità Standard', text: "Spese, categorie, fondi, liste, impostazioni e chiavi delle funzioni facoltative restano nel tuo browser. Nessun server le riceve. Per cancellarle elimina i dati del sito dal browser o disinstalla l'app." },
+  { title: 'Modalità Standard', text: "L’archivio Standard risiede nel browser. Per cancellarlo elimina i dati del sito dal browser o disinstalla l’app. Le funzioni facoltative possono inviare i dati descritti nelle sezioni seguenti." },
   { title: 'Modalità Avanzata', text: "I dati sono salvati nel progetto Firebase (Google) che colleghi: lo controlli tu e Google lo tratta secondo i propri termini. L'accesso usa il tuo account Google. Se accedi al progetto del sito senza esserne il proprietario, l'accesso ai dati viene negato, ma Firebase registra il tuo account (email, nome e identificativo) nel progetto del gestore: puoi chiederne la cancellazione." },
   { title: 'Il sito', text: "Il sito è ospitato su Firebase Hosting (Google), che come ogni server tratta i dati tecnici della connessione, come l'indirizzo IP, per consegnare le pagine. Caratteri e immagini arrivano dallo stesso sito: nessuna richiesta a Google Fonts." },
   { title: 'Notifiche (facoltative)', text: "Se le attivi, il servizio di notifiche di Nummo (su Cloudflare) conserva l'indirizzo di consegna del browser, la lingua e gli orari dei promemoria: mai importi, nomi o descrizioni. L'indirizzo IP serve solo a limitare gli abusi e non viene salvato. I dati si cancellano quando disattivi le notifiche o dopo 120 giorni senza contatti. La consegna passa dal servizio push del browser (Google, Mozilla, Apple o Microsoft)." },
-  { title: 'Scansione degli scontrini (facoltativa)', text: "Se la usi, la foto dello scontrino viene inviata all'AI che scegli (Anthropic, OpenAI o Google Gemini) con la tua chiave, secondo i termini di quel servizio. La chiave resta nel tuo browser. Nummo conserva solo i dati letti, insieme alla spesa." },
+  { title: 'Scansione degli scontrini (facoltativa)', text: "Se la usi, Nummo invia la foto dello scontrino, i nomi delle tue categorie e la chiave API al servizio AI che scegli (Anthropic, OpenAI o Google Gemini). Il servizio tratta questi dati secondo i propri termini. Nummo conserva la chiave nel browser e salva i dati letti insieme alla spesa." },
   { title: 'App Android', text: "L'app controlla al massimo una volta al giorno se su GitHub c'è un aggiornamento e lo scarica da lì solo quando lo confermi. GitHub riceve i dati tecnici della richiesta." },
   { title: 'Cosa non facciamo', text: "Nessuna pubblicità, nessuna statistica d'uso, nessun cookie di tracciamento, nessuna vendita o cessione di dati." },
   { title: 'I tuoi diritti', text: "Per i dati trattati dal gestore (account registrati nel progetto del sito, iscrizioni alle notifiche) puoi chiedere accesso, rettifica, cancellazione e gli altri diritti previsti dal GDPR, e puoi proporre reclamo al Garante per la protezione dei dati personali. I dati in Standard e nel tuo progetto Firebase li gestisci direttamente tu." },

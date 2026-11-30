@@ -30,26 +30,47 @@ export type CsvImport = {
 
 // Table of text cells. The separator is the one the header line uses most (';' as exported, also ',' or tab); quoted cells
 // may hold the separator, line breaks and "" for a quote.
-export function readCsvTable(text: string): string[][] {
+function readCsvRows(text: string): { cells: string[]; line: number }[] {
   const source = text.replace(/^﻿/, '');
   const firstLine = source.split(/\r\n|\n|\r/, 1)[0] ?? '';
   const separator = [';', ',', '\t'].map((s) => ({ s, n: firstLine.split(s).length })).sort((a, b) => b.n - a.n)[0]!.s;
-  const rows: string[][] = [];
-  let row: string[] = [], cell = '', quoted = false;
+  const rows: { cells: string[]; line: number }[] = [];
+  let row: string[] = [], cell = '', quoted = false, closedQuote = false;
+  let line = 1, startLine = 1;
+  const malformed = () => new Error(`CSV non valido alla riga ${line}: controlla le virgolette.`);
   for (let i = 0; i < source.length; i++) {
     const c = source[i]!;
     if (quoted) {
-      if (c === '"') { if (source[i + 1] === '"') { cell += '"'; i++; } else quoted = false; } else cell += c;
-    } else if (c === '"') quoted = true;
-    else if (c === separator) { row.push(cell); cell = ''; }
+      if (c === '"') {
+        if (source[i + 1] === '"') { cell += '"'; i++; }
+        else { quoted = false; closedQuote = true; }
+      } else {
+        cell += c;
+        if (c === '\n' || (c === '\r' && source[i + 1] !== '\n')) line++;
+      }
+    } else if (c === separator) { row.push(cell); cell = ''; closedQuote = false; }
     else if (c === '\n' || c === '\r') {
       if (c === '\r' && source[i + 1] === '\n') i++;
       row.push(cell); cell = '';
-      rows.push(row); row = [];
+      rows.push({ cells: row, line: startLine });
+      row = []; closedQuote = false; startLine = ++line;
+    } else if (c === '"') {
+      if (closedQuote || cell.trim() !== '') throw malformed();
+      cell = ''; quoted = true;
+    } else if (closedQuote) {
+      if (c !== ' ' && c !== '\t') throw malformed();
     } else cell += c;
   }
-  if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
-  return rows.filter((r) => r.some((x) => x.trim() !== ''));
+  if (quoted) throw malformed();
+  if (cell !== '' || row.length || closedQuote) {
+    row.push(cell);
+    rows.push({ cells: row, line: startLine });
+  }
+  return rows.filter(({ cells }) => cells.some((value) => value.trim() !== ''));
+}
+
+export function readCsvTable(text: string): string[][] {
+  return readCsvRows(text).map(({ cells }) => cells);
 }
 
 // The export puts an apostrophe before texts that start like a formula; it is not part of the text.
@@ -66,9 +87,11 @@ export function csvDate(value: string): string | null {
 
 // «1.234,56», «1234,56», «1234.56», with or without € and spaces; never a negative or zero amount.
 export function csvAmountMinor(value: string): number | null {
-  let text = value.replace(/[\s€]|EUR/giu, '');
-  if (text.includes(',')) text = text.replaceAll('.', '');
-  else if ((text.match(/\./g) ?? []).length > 1) text = text.replaceAll('.', '');
+  const text = value.trim().replace(/^(?:€|EUR)\s*|\s*(?:€|EUR)$/iu, '').trim();
+  if (/^\d{1,3}(?:(?:\.\d{3})+,\d{1,2}|(?:\.\d{3}){2,})$/.test(text)) return parseAmountMinor(text.replaceAll('.', ''));
+  if (/^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[,.]\d{1,2})?$/.test(text)) {
+    return parseAmountMinor(text.replace(/[ \u00a0\u202f]/g, ''));
+  }
   return parseAmountMinor(text);
 }
 
@@ -91,8 +114,8 @@ const headerOf = (name: string) => name.normalize('NFC').trim().toLocaleLowerCas
 
 export function csvToImport(text: string, current: { categories: readonly Category[]; funds: readonly Pick<Fund, 'id' | 'name'>[]; merchants: readonly Merchant[] },
   today = todayInRome()): CsvImport {
-  const table = readCsvTable(text);
-  const header = (table[0] ?? []).map(headerOf);
+  const table = readCsvRows(text);
+  const header = (table[0]?.cells ?? []).map(headerOf);
   const column = (name: string) => header.indexOf(name);
   const [dateAt, descriptionAt, amountAt] = [column('data'), column('descrizione'), column('importo')];
   if (dateAt < 0 || descriptionAt < 0 || amountAt < 0) throw new Error('Il file non ha le colonne Data, Descrizione e Importo.');
@@ -113,8 +136,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
   const ids = new Set<string>();
 
   for (let i = 1; i < table.length; i++) {
-    const row = table[i]!;
-    const line = i + 1;
+    const { cells: row, line } = table[i]!;
     const skip = (reason: string) => { skipped.push({ line, reason }); };
     const date = csvDate(cell(row, dateAt));
     if (!date || date < expensePolicy.minDate) { skip('Data non valida.'); continue; }

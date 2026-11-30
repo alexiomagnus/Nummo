@@ -180,20 +180,20 @@ pendenti. Browser privati, storage bloccato e browser non supportati richiedono 
 specifica; la persistenza non è garantita in questi casi.
 
 La versione corrente è web: Chrome desktop collaudato, browser Android/iOS da provare.
-L'apertura **a freddo** senza rete non è garantita perché manca un service worker.
+Il service worker mostra una pagina offline se fallisce la navigazione. Alla riapertura senza rete il bundle dell’app richiede la connessione.
 App native Expo/RN richiedono un progetto separato di adattamento (login, SVG,
 persistenza); non basta attivare questa opzione. Vedi le
 [differenze ufficiali degli ambienti SDK](https://firebase.google.com/docs/web/environments-js-sdk).
 
 ### Backup e passaggio dai vecchi dati
 
-Da «Archiviazione e backup» (menu account) ci sono due cose distinte:
+Da «Archiviazione e backup» (menu account) puoi esportare e importare i dati:
 
 - **Esporta transazioni (CSV)**: tabella per consultare e analizzare le spese, una riga per ogni occorrenza fino a oggi
   (un abbonamento compare una volta per rinnovo, al prezzo di quel rinnovo). Colonne: Data, Descrizione, Categoria,
   Importo, Valuta, Ricorrenza. UTF-8 con BOM, separatore `;` e virgola decimale (formato italiano); se il foglio è in
   un'altra lingua, importa il file scegliendo `;` come separatore. I testi che iniziano con `=`, `+`, `-`, `@` hanno un
-  apostrofo iniziale contro le formule. Non è un backup e **non si può importare**.
+  apostrofo iniziale contro le formule. Il CSV serve per consultare i movimenti o importarli come spese singole. Per recuperare l’intero archivio usa il JSON.
 - **Scarica backup (JSON)**: tutte le spese, categorie e ricorrenze con gli ID e i prezzi programmati, senza UID,
   progetto o altri dati dell'account. Il file ha formato e versione (`nummo-backup`, `version`). È l'unico formato di ripristino.
 
@@ -201,12 +201,13 @@ Da «Archiviazione e backup» (menu account) ci sono due cose distinte:
 il contenuto con i dati salvati sul server e mostra un riepilogo: elementi nel backup, da aggiungere, già presenti e
 identici, conflitti. «Unisci ai dati esistenti» aggiunge soltanto ciò che manca; un conflitto (stesso ID o stesso nome
 categoria con contenuto diverso) blocca l'unione prima di qualsiasi scrittura.
-«Sostituisci tutti i dati» rende l'archivio uguale al file: elimina solo ciò che differisce, aggiunge il resto e prima
-scarica da solo una copia JSON dei dati attuali. Ogni operazione è ripetibile con lo stesso file; non è atomica
-sull'intero archivio (i gruppi sono confermati uno alla volta), quindi in caso di errore ripeti il ripristino.
-Durante il backup evita modifiche da altre sessioni. Conserva i backup fuori dalla cartella del sito. I CSV
-esportati da versioni precedenti non sono più importabili: usa un backup JSON. Procedura completa e vecchio emulatore in
-[migrazione-byof.md](migrazione-byof.md).
+Con «Sostituisci tutti i dati» in Avanzata scarica la copia di recupero JSON, poi seleziona il file salvato per verificarlo.
+All’avvio della sostituzione Nummo controlla che l’archivio coincida ancora con la copia. I gruppi vengono confermati uno alla volta.
+Se la sostituzione si interrompe, puoi ripeterla dal file sorgente o ripristinare la prima copia di recupero.
+Durante l’operazione evita modifiche da altre sessioni. Conserva entrambi i file fuori dalla cartella del sito.
+
+**Importa transazioni (CSV)** controlla il formato prima di mostrare l’anteprima. Una cella con virgolette malformate
+blocca l’importazione. Un importo invalido esclude la sua riga e indica dove correggerlo.
 
 ### Pubblicazione su Firebase Hosting
 

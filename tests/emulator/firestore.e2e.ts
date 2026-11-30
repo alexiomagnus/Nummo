@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { initializeAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, signOut } from 'firebase/auth';
-import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, getDocFromServer, getDocsFromServer, collection,
+import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, getDocFromServer, getDocsFromServer, collection, collectionGroup,
   updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, disableNetwork, enableNetwork, onSnapshot, terminate, waitForPendingWrites, query, where } from 'firebase/firestore';
 import { createFirestoreStore } from '../../src/services/firestoreStore.ts';
 import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
@@ -56,6 +56,13 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
   const uid = owner.auth.currentUser!.uid;
   assert.equal(uid, 'demo-owner');
   const ref = (id: string) => doc(owner.db, 'users', uid, 'expenses', id);
+  const recoveryCopy = async () => {
+    const at = new Date();
+    return { at: at.toISOString(), json: makeBackup(await owner.store.exportSnapshot(), at) };
+  };
+  const replace = async (records: Parameters<typeof owner.store.importRecords>[0], categories: Parameters<typeof owner.store.importRecords>[1], budget?: Parameters<typeof owner.store.importRecords>[6]) =>
+    owner.store.importRecords(records, categories, 'replace', [], [], [], budget, [], [], [], await recoveryCopy());
+
   try {
     await t.test('non autenticati, estranei, altri namespace e autopromozione negati', async () => {
       for (const c of [anonymous, intruder]) {
@@ -254,9 +261,9 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await deleteDoc(budgetRef);
       await owner.store.importRecords([], [], 'merge', [], [], [], different);
       assert.deepEqual((await owner.store.exportSnapshot()).budget, different);
-      await owner.store.importRecords([], [], 'replace', [], [], [], next);
+      await replace([], [], next);
       assert.deepEqual((await owner.store.exportSnapshot()).budget, next);
-      await owner.store.importRecords([], [], 'replace', [], [], [], []);
+      await replace([], [], []);
       assert.deepEqual((await owner.store.exportSnapshot()).budget, []);
       await deleteDoc(budgetRef);
     });
@@ -895,7 +902,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const categories = Array.from({ length: 30 }, (_, i) => ({ id: randomUUID(), label: `Gruppo ${suffix} ${i}`, icon: null }));
       const records = Array.from({ length: 205 }, () => { const { expense_id, ...data } = expense(); return { ...data, id: expense_id, created_at: '2025-01-01T00:00:00.000Z' }; });
       // Exercise multiple category batches without a category-count limit.
-      await owner.store.importRecords(records, categories, 'replace');
+      await replace(records, categories);
       await owner.store.importRecords(records, categories);
       const snapshot = await owner.store.exportSnapshot();
       assert.equal(snapshot.expenses.filter((r) => records.some((e) => e.id === r.id)).length, 205);
@@ -910,14 +917,45 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.ok(all.categories.some((c) => c.id === id));
       assert.equal(parseBackup(JSON.parse(makeBackup(all))).categories.length, 61);
     });
+    await t.test('audit prestazioni: snapshot intero su una modifica di una spesa', async () => {
+      const baseline = await owner.store.exportSnapshot();
+      const previous = baseline.expenses[0]!;
+      const events: { count: number; amount?: number; ms: number }[] = [];
+      const started = performance.now();
+      let stop: (() => void) | undefined;
+      try {
+        let receive: () => void;
+        let fail: (error: Error) => void;
+        const first = new Promise<void>((resolve, reject) => { receive = resolve; fail = reject; });
+        stop = owner.store.watchExpenses((state) => {
+          if (state.fromCache || state.pending) return;
+          const amount = state.records.find((record) => record.id === previous.id)?.amount_minor;
+          events.push({ count: state.records.length, amount, ms: Math.round(performance.now() - started) });
+          receive();
+        }, (error) => fail(error));
+        await deadline(first);
+        const updated = new Promise<void>((resolve, reject) => { receive = resolve; fail = reject; });
+        await second.store.updateExpense(previous, { ...dataOf(previous), amount_minor: previous.amount_minor + 1 });
+        await deadline(updated);
+        assert.equal(events[0]?.count, baseline.expenses.length);
+        assert.ok(events.some((event) => event.count === baseline.expenses.length && event.amount === previous.amount_minor + 1));
+        t.diagnostic('Snapshot confermati, documenti emessi e ms: ' + JSON.stringify(events));
+      } finally { stop?.(); }
+    });
     await t.test('importazione che sostituisce: elimina i dati precedenti e importa solo il file, ripetibile', async () => {
       const cats = [{ id: randomUUID(), label: `Sostituita ${suffix}`, icon: null }];
       const records = [{ ...(({ expense_id, ...data }) => ({ ...data, id: expense_id }))(expense()), category_id: cats[0]!.id, created_at: '2025-02-01T00:00:00.000Z' }];
-      await owner.store.importRecords(records, cats, 'replace');
+      await assert.rejects(owner.store.importRecords(records, cats, 'replace'), /Verifica una copia di recupero/);
+      const stale = await recoveryCopy();
+      const intervening = expense();
+      await second.store.createExpense(intervening);
+      await assert.rejects(owner.store.importRecords(records, cats, 'replace', [], [], [], [], [], [], [], stale), /archivio è cambiato/);
+      assert.equal((await getDocFromServer(ref(intervening.expense_id))).exists(), true);
+      await replace(records, cats);
       let snapshot = await owner.store.exportSnapshot();
       assert.deepEqual(snapshot.expenses.map((r) => r.id), [records[0]!.id]);
       assert.deepEqual(snapshot.categories.map((r) => r.id), [cats[0]!.id]);
-      await owner.store.importRecords(records, cats, 'replace');
+      await replace(records, cats);
       snapshot = await owner.store.exportSnapshot();
       assert.equal(snapshot.expenses.length, 1);
       assert.equal(snapshot.categories.length, 1);
@@ -925,9 +963,20 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.deepEqual([snapshot.expenses[0]!.revision, snapshot.categories[0]!.revision], [1, 1]);
       // Full JSON round trip of what is saved: export, parse, replace again, same archive.
       const restored = parseBackup(JSON.parse(makeBackup(snapshot)));
-      await owner.store.importRecords(restored.expenses, restored.categories, 'replace');
+      await replace(restored.expenses, restored.categories);
       const after = await owner.store.exportSnapshot();
       assert.deepEqual(after.expenses.map((r) => [r.id, r.created_at, r.revision]), snapshot.expenses.map((r) => [r.id, r.created_at, r.revision]));
+      // Model an interruption after a deletion committed: recover from the saved file using a
+      // fresh copy of the partial archive as the precondition for this second replacement.
+      const recoveryJson = makeBackup(after);
+      await deleteDoc(ref(records[0]!.id));
+      assert.equal((await getDocFromServer(ref(records[0]!.id))).exists(), false);
+      const recovered = parseBackup(JSON.parse(recoveryJson));
+      await replace(recovered.expenses, recovered.categories);
+      assert.deepEqual(
+        (await owner.store.exportSnapshot()).expenses.map((record) => [record.id, record.amount_minor, record.created_at]),
+        recovered.expenses.map((record) => [record.id, record.amount_minor, record.created_at]),
+      );
       // The old name is free again after the replacement.
       await owner.store.saveCategory(randomUUID(), `Gruppo ${suffix} 0`, null);
     });
@@ -941,6 +990,50 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.deepEqual([after.expenses.length, after.receipts.length], [0, 0], 'con le spese anche i loro scontrini');
       assert.deepEqual(after.categories.map((c) => c.id).sort(), before.categories.map((c) => c.id).sort());
       assert.equal(await owner.store.removeAllExpenses(), 0);
+    });
+    await t.test('audit Rules: update e delete negati su una spesa esistente, anche con dati validi', async () => {
+      const request = expense();
+      await owner.store.createExpense(request);
+      const patch = { amount_minor: 2300, revision: 2, updated_at: serverTimestamp() };
+      for (const c of [intruder, anonymous]) {
+        const target = doc(c.db, 'users', uid, 'expenses', request.expense_id);
+        await denied(getDocFromServer(target));
+        await denied(updateDoc(target, patch));
+        await denied(deleteDoc(target));
+      }
+      const own = ref(request.expense_id);
+      assert.equal((await getDocFromServer(own)).get('amount_minor'), request.amount_minor);
+      await updateDoc(own, patch);
+      assert.equal((await getDocFromServer(own)).get('amount_minor'), 2300);
+    });
+    await t.test('audit Rules: query globali, impostazioni ignote e scrittura owner negati', async () => {
+      await denied(getDocsFromServer(collectionGroup(owner.db, 'expenses')));
+      await denied(getDocsFromServer(collection(owner.db, 'config')));
+      await denied(getDocFromServer(doc(owner.db, 'users', uid, 'settings', 'unknown')));
+      await denied(setDoc(doc(owner.db, 'users', uid, 'settings', 'unknown'), {}));
+      await denied(updateDoc(doc(owner.db, 'config', 'owner'), { uid }));
+      await denied(deleteDoc(doc(owner.db, 'config', 'owner')));
+    });
+    await t.test('audit Rules: confine di tutte le collezioni applicative', async () => {
+      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts'];
+      for (const name of collections) {
+        await getDocsFromServer(collection(owner.db, 'users', uid, name));
+        await denied(getDocsFromServer(collection(intruder.db, 'users', uid, name)));
+        await denied(getDocsFromServer(collection(anonymous.db, 'users', uid, name)));
+      }
+    });
+    await t.test('audit Auth: refresh del proprietario e cambio account sullo stesso client', async () => {
+      const observed = await getDocsFromServer(collection(second.db, 'users', uid, 'expenses'));
+      assert.ok(!observed.empty);
+      assert.ok(await second.auth.currentUser?.getIdToken(true));
+      assert.ok(!(await getDocsFromServer(collection(second.db, 'users', uid, 'expenses'))).empty);
+      await signOut(second.auth);
+      await signInWithCredential(second.auth, GoogleAuthProvider.credential(JSON.stringify({
+        sub: '100000000000000000002', email: 'estraneo@example.com', email_verified: true,
+      })));
+      assert.notEqual(second.auth.currentUser?.uid, uid);
+      assert.equal(await checkOwnerAccess(second.db, second.auth.currentUser!.uid), 'denied');
+      await denied(getDocsFromServer(collection(second.db, 'users', uid, 'expenses')));
     });
     await t.test('logout revoca accesso ai dati del server', async () => {
       await signOut(second.auth);

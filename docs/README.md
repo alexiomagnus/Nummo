@@ -4,6 +4,8 @@
 - [Architettura](architecture.md), [regole funzionali](funzionalita.md) e [interfaccia](interfaccia.md). Aprire la guida e la sezione pertinenti al lavoro.
 - [Uso, sviluppo e app Android](../README.md), [Firebase personale](firebase-personale.md), [notifiche](notifiche-push.md), [icone](icone-installazione.md), [avvio e prestazioni](avvio-prestazioni.md), [fixture](testing/README.md).
 
+- [Audit di sicurezza, affidabilità e prestazioni](audit-tecnico.md) con comandi e risultati riproducibili.
+
 ## Archivio storico
 
 - [Specifica originale](../recap.md), [migrazione BYOF](migrazione-byof.md), [piano issue](../IMPLEMENTATION_PLAN.md), [avanzamento iniziale](progress.md) e [archivio operativo](handoff-archive.md) documentano le decisioni e le prove delle rispettive fasi.

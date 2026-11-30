@@ -24,6 +24,8 @@ export type ArchiveSnapshot = {
   lists: ShoppingListRecord[]; budget: BudgetChange[]; merchants: Merchant[]; templates: SyncedTemplate[]; receipts: ScannedReceipt[];
 };
 
+export type ReplacementBackup = Readonly<{ json: string; at: string }>;
+
 export type DataStore = {
   // `local` writes are atomic and final at once: there is no queue, no server confirmation and no «uncertain» outcome.
   readonly kind: 'firestore' | 'local';
@@ -89,7 +91,7 @@ export type DataStore = {
   previewImport(data: ImportData): Promise<{ merge: ImportPlan; replace: ImportPlan }>;
   importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode?: ImportMode, fundRecords?: readonly Fund[],
     movementRecords?: readonly Movement[], shoppingLists?: readonly ShoppingListRecord[], generalBudget?: readonly BudgetChange[], merchantRecords?: readonly Merchant[],
-    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[]): Promise<void>;
+    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[], replacementBackup?: ReplacementBackup): Promise<void>;
 };
 
 // Lists of the archive with their items (backups and import plans). Items whose list no longer exists are left out.

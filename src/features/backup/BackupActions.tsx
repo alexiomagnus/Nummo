@@ -12,7 +12,7 @@ import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { csvToImport } from '../../domain/csvImport';
 import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, type ImportPlan } from '../../domain/backup';
 import { androidBridge } from '../../services/androidApp';
-import type { DataStore } from '../../services/dataStore';
+import type { DataStore, ReplacementBackup } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 // Guard against a wrong file, not a limit on the archive: 50 000 expenses make a backup of about 29 MB (5 MB, the earlier
 // limit, refused archives above ~8 000 expenses that Nummo itself had exported; docs/avvio-prestazioni.md).
@@ -107,6 +107,42 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
   // A backup downloaded from the confirmation dialog now open (reset at every opening).
   const [savedBefore, setSavedBefore] = useState(false);
   const [saving, setSaving] = useState(false);
+  const requireRecovery = backend.kind === 'firestore';
+  const [recovery, setRecovery] = useState<ReplacementBackup | null>(null);
+  const [recoveryVerified, setRecoveryVerified] = useState(false);
+  const [recoveryError, setRecoveryError] = useState('');
+  const clearRecovery = () => { setRecovery(null); setRecoveryVerified(false); setRecoveryError(''); };
+  const downloadRecovery = async () => {
+    if (saving) return;
+    setSaving(true); clearRecovery();
+    try {
+      const at = new Date();
+      const json = makeBackup(await backend.exportSnapshot(), at);
+      if (new Blob([json]).size > maxFileBytes) throw new Error('File troppo grande (massimo 64 MB).');
+      parseBackup(JSON.parse(json));
+      download('nummo-recupero.json', json, 'application/json');
+      setRecovery({ json, at: at.toISOString() });
+    } catch (error) { setRecoveryError(message(error)); }
+    finally { setSaving(false); }
+  };
+  const verifyRecovery = () => {
+    if (!recovery || saving) return;
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json,application/json';
+    input.onchange = async () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      setSaving(true); setRecoveryError('');
+      try {
+        if (file.size !== new Blob([recovery.json]).size || await file.text() !== recovery.json) {
+          throw new Error('Il file non corrisponde alla copia di recupero appena esportata.');
+        }
+        setRecoveryVerified(true);
+      } catch (error) { setRecoveryError(message(error)); }
+      finally { setSaving(false); }
+    };
+    input.click();
+  };
   // The preview appears below the buttons, often out of sight on phones: bring it into view when a file has been read
   // (only as far as needed; no animation with reduced motion).
   const reduceMotion = useReducedMotion();
@@ -209,7 +245,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
               onMerge={() => void run(async () => {
                 await backend.importRecords(preview.data.expenses, preview.data.categories, 'merge', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts); finish();
               })}
-              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
+              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
           </View>}
           {preview && csvNote !== '' && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{csvNote}</Text>}
           {status !== '' && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: theme.colors.error }}>{t(status)}</Text>}
@@ -227,15 +263,23 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     </ListGroup>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}
-      onDismiss={() => setConfirmReplace(false)}
+      confirmDisabled={saving || (requireRecovery && !recoveryVerified)}
+      onDismiss={() => { if (!saving) { setConfirmReplace(false); clearRecovery(); } }}
       onConfirm={async () => {
-        if (!preview || busy) return false;
+        if (!preview || busy || saving || (requireRecovery && (!recovery || !recoveryVerified))) return false;
         setBusy(true); setStatus('');
         try {
-          await backend.importRecords(preview.data.expenses, preview.data.categories, 'replace', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts);
+          await backend.importRecords(preview.data.expenses, preview.data.categories, 'replace', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts, recovery ?? undefined);
           finish(); return true;
         } catch (e) { setStatus(message(e)); return true; } finally { setBusy(false); }
-      }}>{offerBackup}</DeleteDialog>
+      }}>{requireRecovery ? <View style={styles.offer}>
+        <Text variant="bodyMedium">{t("Scarica la copia di recupero e seleziona il file salvato per verificarlo. Conservalo fino al completamento.")}</Text>
+        <Button mode="contained-tonal" style={pill} loading={saving && !recovery} disabled={saving || recoveryVerified}
+          onPress={() => void downloadRecovery()}>{t("Scarica copia di recupero")}</Button>
+        {recovery && <Button mode="outlined" style={pill} loading={saving} disabled={saving || recoveryVerified}
+          onPress={verifyRecovery}>{recoveryVerified ? t("Copia di recupero verificata") : t("Verifica il file salvato")}</Button>}
+        {recoveryError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(recoveryError)}</Text>}
+      </View> : offerBackup}</DeleteDialog>
     <DeleteDialog visible={confirmWipe} name={t("tutte le spese")} title={t("Eliminare tutte le spese?")} confirmLabel={t("Elimina tutte")}
       description={t("Si eliminano tutte le spese e gli abbonamenti.")}
       onDismiss={() => setConfirmWipe(false)}

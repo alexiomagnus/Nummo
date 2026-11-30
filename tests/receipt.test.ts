@@ -6,7 +6,7 @@ import {
   aiResponseError, amountText, emptyProposal, parseAiReceipt, receiptNotes, scanConflicts, scanPatch,
 } from '../src/domain/receipt.ts';
 import {
-  aiDestination, aiErrors, aiModelsEmpty, aiProviders, aiSetupProblem, buildAiRequest, buildModelsRequest, curateGeminiModels, parseAiKeys, readAiModels, recommendedModel, withAiKey, defaultAiSettings, parseAiSettings, readAiAnswer, receiptPrompt, type AiSettings,
+  aiDestination, aiScanConsent, aiErrors, aiModelsEmpty, aiProviders, aiSetupProblem, buildAiRequest, buildModelsRequest, curateGeminiModels, parseAiKeys, readAiModels, recommendedModel, withAiKey, defaultAiSettings, parseAiSettings, readAiAnswer, receiptPrompt, type AiSettings,
 } from '../src/domain/receiptAi.ts';
 import { analyzeReceipt, listAiModels } from '../src/services/receiptAi.ts';
 import { english } from '../src/i18n/en.ts';
@@ -324,4 +324,12 @@ test('AI: elenco dei modelli con rete assente (o CORS), timeout e annullamento',
   const pending = listAiModels(settings, 'k', controller.signal, hanging);
   controller.abort();
   await assert.rejects(pending, { name: 'AbortError' });
+});
+
+test('receipt consent is versioned per provider and legacy photo-only consent is distinct', () => {
+  const agreed = aiScanConsent(openai);
+  assert.notEqual(agreed, aiDestination(openai));
+  assert.equal(aiScanConsent({ ...openai, consent: agreed, model: 'another-model' }), agreed);
+  assert.notEqual(aiScanConsent({ ...openai, provider: 'claude', consent: agreed }), agreed);
+  assert.equal(aiScanConsent(defaultAiSettings), '');
 });

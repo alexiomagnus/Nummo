@@ -46,7 +46,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         <Section title={t("Le funzioni principali")}>
           {item("Spese e categorie", "Inserisci importo, descrizione e categoria: senza data vale oggi. Quando scrivi la virgola, Nummo aggiunge i decimali. Crei le categorie, con le loro icone, dalla pagina Categorie.")}
           {item("Esercenti", "Se vuoi, indica dove hai speso: Nummo propone i negozi più usati e riconosce lo stesso nome scritto in modi diversi. Dalla pagina Esercenti li correggi, unisci o elimini.")}
-          {item("Scansione dello scontrino", "Fotografa lo scontrino e Nummo propone i campi: controlli e decidi tu se salvare. È facoltativa: la attivi da Lista scontrini, con l’AI che scegli e la tua chiave. La foto va a quel servizio; Nummo conserva solo i dati letti.")}
+          {item("Scansione dello scontrino", "Fotografa lo scontrino e Nummo propone i campi: controlli e decidi tu se salvare. È facoltativa: la attivi da Lista scontrini, con l’AI che scegli e la tua chiave. La foto e i nomi delle categorie vanno al servizio scelto. Nummo conserva i dati letti quando salvi la spesa.")}
           {item("Template e link", "I Template, da attivare nel menu, sono spese già pronte da richiamare in Nuova spesa. Un link come …/#nuova?importo=12,50&descrizione=Bar apre Nuova spesa già compilata, utile nelle automazioni del telefono: controlli e premi Salva.")}
           {item("Liste della spesa", "Prepara la lista con categoria e fondo, spunta i prodotti mentre compri, inserisci il totale e tocca Registra spesa: Nummo crea la spesa e archivia la lista. Nummo segnala i nomi dei prodotti già presenti. I prodotti non acquistati entrano nella spesa o passano a una nuova lista. Fondo preferito e scelta iniziale si impostano nelle Impostazioni.")}
           {item("Abbonamenti", "Pagamenti settimanali, mensili o annuali, con prove gratuite e prezzi promozionali. Se annulli in ritardo, scegli da quale data vale. Per riattivare, scegli il giorno del primo pagamento oppure «Come prima». Dallo «Storico dei pagamenti» elimini un singolo pagamento; gli abbonamenti annullati restano nella sezione «Annullati».")}
@@ -58,8 +58,9 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </Section>
 
         <Section title={t("Dove sono i tuoi dati (Privacy e Backup)")}>
-          {item("Standard: subito, senza account", "I dati restano solo nel browser di questo dispositivo e non vanno a nessun server. Scarica spesso un backup JSON (o un CSV per Excel e Google Fogli): senza, li perdi se cambi telefono o cancelli i dati di navigazione.")}
+          {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON (o un CSV per Excel e Google Fogli): senza, li perdi se cambi telefono o cancelli i dati di navigazione.")}
           {item("Avanzata: su più dispositivi", "Colleghi un tuo progetto Firebase (Google) seguendo i passaggi di Nummo: entra solo il tuo account e i dati si sincronizzano, sotto il tuo controllo.")}
+          <Text variant="bodyMedium" style={muted}>{t("In Avanzata, per sostituire tutti i dati scarica una copia di recupero JSON e seleziona il file salvato per verificarlo.")}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Le due modalità hanno archivi separati: cambiare modalità non sposta né cancella nulla. Da Archiviazione e backup porti i dati nell'altra modalità, senza perdere quelli già presenti.")}</Text>
         </Section>
 

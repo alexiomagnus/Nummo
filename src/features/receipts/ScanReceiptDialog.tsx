@@ -262,7 +262,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   } else if (shown === 'consent') {
     body = <>
       <Text variant="titleSmall">{t("Inviare la foto a {p0}?", { p0: provider })}</Text>
-      <Text variant="bodyMedium">{t("Con la scansione avanzata la foto dello scontrino esce da questo dispositivo e viene inviata a {p0} ({p1}), che la tratta secondo le proprie condizioni. Nummo non la conserva.", { p0: provider, p1: ai.destination })}</Text>
+      <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto dello scontrino e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Uno scontrino può contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
     </>;
     actions = [
