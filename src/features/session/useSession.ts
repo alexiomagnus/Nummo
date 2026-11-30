@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { errorCode, signInWithGoogle, signOutUser, watchSession, type SessionUser } from '../../services/firebase';
 import { writeSessionHint } from '../../services/sessionHint';
+import { clearSessionAiKeys } from '../receipts/aiSettings';
 import { signInError } from './signInError';
 
 export type Session =
@@ -15,9 +16,14 @@ export function useSession(enabled: boolean): Session {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const observedUid = useRef<string | undefined>(undefined);
   useEffect(() => {
     if (!enabled) return;
-    try { return watchSession(setUser); } catch { setError('Configurazione Firebase non valida.'); setUser(null); }
+    try { return watchSession((next) => {
+      if (observedUid.current && observedUid.current !== next?.uid) clearSessionAiKeys();
+      observedUid.current = next?.uid;
+      setUser(next);
+    }); } catch { setError('Configurazione Firebase non valida.'); setUser(null); }
   }, [enabled]);
 
   if (!enabled) return { status: 'disabled' };
@@ -42,7 +48,7 @@ export function useSession(enabled: boolean): Session {
       // With the on-disk cache, Firestore was stopped to delete it: the page restarts, signed out.
       // The hint goes first, whatever the cache: `afterward` may unmount the Advanced root before it sees «signed-out»,
       // and a hint left behind with no saved mode would reopen Advanced at the next load (`initialStorageMode`).
-      signOutUser().then((restart) => { writeSessionHint(null); afterward?.(); if (restart) window.location.reload(); })
+      signOutUser().then((restart) => { clearSessionAiKeys(); writeSessionHint(null); afterward?.(); if (restart) window.location.reload(); })
         .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Uscita non riuscita. Riprova.')).finally(() => setBusy(false));
     },
   };

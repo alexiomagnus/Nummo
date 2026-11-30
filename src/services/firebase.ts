@@ -9,6 +9,7 @@ import {
 } from 'firebase/firestore';
 import { androidGoogleSignIn, googleSignInOnDevice, type AndroidOutcome } from './androidApp';
 import { activeFirebaseConfig, authEmulator, firestoreEmulator, persistentCache } from './backendConfig';
+import { writeCacheCleanupNotice } from './cacheCleanupNotice';
 import { readSessionHint } from './sessionHint';
 import { profilePhotoURL } from './sessionProfile';
 
@@ -83,8 +84,14 @@ export async function signOutUser(): Promise<boolean> {
     try { appSignIn()?.googleSignOut(); } catch { /* app gone */ }
   } finally { clearTimeout(timer); }
   if (!persistent) return false;
-  await terminate(db);
-  try { await clearIndexedDbPersistence(db); } catch { /* another tab holds the cache: kept until a later sign-out */ }
+  try {
+    await terminate(db);
+    await clearIndexedDbPersistence(db);
+    writeCacheCleanupNotice(false);
+  } catch {
+    // Sign-out succeeded. Report the leftover cache after reload, including when another tab still holds it.
+    writeCacheCleanupNotice(true);
+  }
   return true;
 }
 export function errorCode(error: unknown): string {

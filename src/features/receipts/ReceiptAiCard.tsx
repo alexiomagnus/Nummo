@@ -4,6 +4,7 @@ import { ActivityIndicator, HelperText, Text, TextInput, useTheme } from 'react-
 import { Button } from '../../components/Button';
 import { ActionRow, ListGroup, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
 import { iconShapes } from '../../components/SvgIcon';
+import { SwitchRow } from '../../components/SwitchRow';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { SelectField } from '../../components/SelectField';
 import { aiProviderLabels, aiProviders, recommendedModel } from '../../domain/receiptAi';
@@ -21,8 +22,7 @@ const phoneLabel = { marginHorizontal: 6 };
 
 // Section of the receipt scan in «Lista scontrini» (in Settings until 26 November, moved on request), AI only (local OCR and the OpenAI-compatible API removed on 21 November, on
 // request). Off by default: until the switch is on, «Scansiona scontrino» is not in the new-expense form and the options
-// below are greyed out and unreachable (`inert`), with no request to the provider. Switch, provider, model and key are
-// remembered in this browser (see aiSettings.ts). The model is only chosen from the provider's list (user's choice of
+// below are greyed out and unreachable (`inert`), with no request to the provider. The key is remembered only when chosen. The model is only chosen from the provider's list (user's choice of
 // 17 November: nothing typed by hand); a model saved earlier stays among the options.
 export function ReceiptAiCard() {
   const { t } = useI18n();
@@ -67,6 +67,12 @@ export function ReceiptAiCard() {
         {provider !== 'none' && <View style={{ gap: spacing.md }}>
           <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
             secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
+          <SwitchRow label={t("Ricorda la chiave API su questo dispositivo")}
+            supporting={t("Con l’opzione disattivata, la chiave resta in memoria fino alla ricarica, alla chiusura o all’uscita dall’account.")}
+            value={ai.remembered} disabled={!enabled || (!ai.remembered && !ai.apiKey.trim())} onChange={ai.rememberApiKey} />
+          {ai.keyStorageError && <HelperText type="error" accessibilityRole="alert">
+            {t("Il browser non ha aggiornato la chiave salvata. Riprova.")}
+          </HelperText>}
           <SelectField panel whole label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
             onChange={(value) => ai.change({ model: value })} />
           {list.status === 'loading' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} accessibilityRole="progressbar" aria-live="polite">
@@ -82,7 +88,7 @@ export function ReceiptAiCard() {
               A little more room after the fields (user's request, 17 November): the actions do not read as part of Modello. */}
           {/* Phones: the two actions share the whole row in equal halves (one alone takes it all; user's request, 22 November). */}
           {(ai.apiKey !== '' || ai.consented) && <View style={{ flexDirection: 'row', flexWrap: compact ? 'nowrap' : 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
-            {ai.apiKey !== '' && <Button mode="outlined" style={[pill, compact ? phoneHalf : sameWidth.style]} onLayout={sameWidth.onLayout} labelStyle={compact && phoneLabel} compact={compact} onPress={() => ai.setApiKey('')}>{t("Dimentica la chiave")}</Button>}
+            {ai.apiKey !== '' && <Button mode="outlined" style={[pill, compact ? phoneHalf : sameWidth.style]} onLayout={sameWidth.onLayout} labelStyle={compact && phoneLabel} compact={compact} onPress={ai.forgetApiKey}>{t("Dimentica la chiave")}</Button>}
             {ai.consented && <Button mode="outlined" style={[pill, compact ? phoneHalf : sameWidth.style]} onLayout={sameWidth.onLayout} labelStyle={compact && phoneLabel} compact={compact} onPress={() => ai.change({ consent: '' })}>{t("Revoca il consenso")}</Button>}
           </View>}
         </View>}

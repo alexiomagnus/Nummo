@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { initializeApp, deleteApp } from 'firebase/app';
 import { initializeAuth, connectAuthEmulator, signInWithCredential, GoogleAuthProvider, signOut } from 'firebase/auth';
 import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, getDocFromServer, getDocsFromServer, collection, collectionGroup,
-  updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, disableNetwork, enableNetwork, onSnapshot, terminate, waitForPendingWrites, query, where } from 'firebase/firestore';
+  updateDoc, deleteDoc, deleteField, serverTimestamp, Timestamp, WriteBatch, disableNetwork, enableNetwork, onSnapshot, terminate, waitForPendingWrites, query, where } from 'firebase/firestore';
 import { createFirestoreStore } from '../../src/services/firestoreStore.ts';
 import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
@@ -941,6 +941,29 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         assert.ok(events.some((event) => event.count === baseline.expenses.length && event.amount === previous.amount_minor + 1));
         t.diagnostic('Snapshot confermati, documenti emessi e ms: ' + JSON.stringify(events));
       } finally { stop?.(); }
+    });
+    await t.test('sostituzione interrotta fra due commit e recupero con il JSON originale', async (phase) => {
+      const recovery = await recoveryCopy();
+      const original = parseBackup(JSON.parse(recovery.json));
+      assert.equal(original.expenses.length, 205);
+      const commit = WriteBatch.prototype.commit;
+      let batches = 0;
+      const interruption = phase.mock.method(WriteBatch.prototype, 'commit', function (this: WriteBatch) {
+        // The first deletion group commits against the emulator. Stop before submitting the second.
+        if (++batches === 2) return Promise.reject(new Error('Test: local interruption before the next commit'));
+        return commit.call(this);
+      });
+      try {
+        await assert.rejects(owner.store.importRecords([], [], 'replace', [], [], [], [], [], [], [], recovery), /Sostituzione interrotta/);
+      } finally {
+        interruption.mock.restore();
+      }
+      assert.equal(batches, 2);
+      const partial = await owner.store.exportSnapshot();
+      assert.equal(partial.expenses.length, 5);
+      assert.equal(partial.categories.length, original.categories.length);
+      await replace(original.expenses, original.categories);
+      assert.equal(makeBackup(await owner.store.exportSnapshot(), new Date(recovery.at)), recovery.json);
     });
     await t.test('importazione che sostituisce: elimina i dati precedenti e importa solo il file, ripetibile', async () => {
       const cats = [{ id: randomUUID(), label: `Sostituita ${suffix}`, icon: null }];

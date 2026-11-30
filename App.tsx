@@ -1,7 +1,9 @@
+import { cacheCleanupMessage, readCacheCleanupNotice, writeCacheCleanupNotice } from './src/services/cacheCleanupNotice';
+import { AppDialog } from './src/components/AppDialog';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { StyleSheet, View, useColorScheme } from 'react-native';
-import { IconButton, PaperProvider, Text, useTheme } from 'react-native-paper';
+import { IconButton, PaperProvider, Portal, Text, useTheme } from 'react-native-paper';
 import { Spinner } from './src/components/Spinner';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AccountMenu } from './src/components/AccountMenu';
@@ -105,6 +107,7 @@ export default function App() {
               preferences={preferences} onChangePreferences={changePreferences} onResetPreferences={resetPreferences} />
             {/* Android app only: once a day, «Aggiornamento disponibile» when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />
+            <CacheCleanupNotice />
             <AppLockScreen />
           </PaperProvider>
         </SafeAreaProvider>
@@ -114,6 +117,17 @@ export default function App() {
       </IconStyleProvider>
     </I18nProvider>
   );
+}
+
+function CacheCleanupNotice() {
+  const { t } = useI18n();
+  const [visible, setVisible] = useState(() => readCacheCleanupNotice());
+  const dismiss = () => { writeCacheCleanupNotice(false); setVisible(false); };
+  return <Portal><AppDialog variant="alert" visible={visible} onDismiss={dismiss}>
+    <AppDialog.Title>{t("Copia offline ancora presente")}</AppDialog.Title>
+    <AppDialog.Content><Text>{t(cacheCleanupMessage)}</Text></AppDialog.Content>
+    <AppDialog.Actions><Button onPress={dismiss}>{t("Ho capito")}</Button></AppDialog.Actions>
+  </AppDialog></Portal>;
 }
 
 type RootProps = {
@@ -331,7 +345,7 @@ function AdvancedRoot({ themeToggle, renderSettings, onChangeMode, preferences, 
                 error={session.error} checking={checking} onCheck={() => setAttempt((n) => n + 1)}
                 onChangeProject={() => setConnectOpen(true)} onSignOut={signOut} />
               : <AccessDenied email={session.user.email} busy={session.busy} error={session.error}
-                onSignOut={signOut} onUseStandard={() => { session.signOut(); onChangeMode('standard'); }}
+                onSignOut={signOut} onUseStandard={() => session.signOut(() => onChangeMode('standard'))}
                 onConnect={connectTarget ? () => setConnectOpen(true) : undefined} />}
         </AppShell>
       ) : null}

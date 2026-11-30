@@ -1,17 +1,17 @@
-// Settings of the receipt scan (AI only since 21 November), shared by the Settings card, the new-expense form (which
-// shows «Scansiona scontrino» only while `enabled`) and the scan dialog. Switch, provider, model and the consent given
-// are kept in this browser (`nummo.receiptAi.v1`). The API keys are kept apart, one per destination, in
-// `nummo.receiptAi.keys.v1` (user's choice of 17 November: before, the key lived in memory only and had to be written
-// again after every reload). They never leave this browser except in the requests to their own service.
+// Settings and consent stay in the browser. Existing remembered keys keep their destination and
+// storage key. A new key starts in memory and only persists after an explicit choice.
 import { useSyncExternalStore } from 'react';
 import { aiDestination, aiScanConsent, aiKeysStorageKey, aiSettingsKey, defaultAiSettings, parseAiKeys, parseAiSettings, withAiKey, type AiKeys, type AiSettings } from '../../domain/receiptAi';
 
-// `keys`: what was typed for each destination in this page (starting from the saved ones); only usable keys are saved.
-type State = Readonly<{ settings: AiSettings; keys: AiKeys }>;
+type State = Readonly<{ settings: AiSettings; keys: AiKeys; remembered: AiKeys; keyStorageError: boolean }>;
 
 function load(): State {
-  try { return { settings: parseAiSettings(localStorage.getItem(aiSettingsKey)), keys: parseAiKeys(localStorage.getItem(aiKeysStorageKey)) }; }
-  catch { return { settings: parseAiSettings(null), keys: {} }; }
+  try {
+    const remembered = parseAiKeys(localStorage.getItem(aiKeysStorageKey));
+    return { settings: parseAiSettings(localStorage.getItem(aiSettingsKey)), keys: remembered, remembered, keyStorageError: false };
+  } catch {
+    return { settings: defaultAiSettings, keys: {}, remembered: {}, keyStorageError: false };
+  }
 }
 
 let state: State = load();
@@ -25,25 +25,51 @@ function changeSettings(change: Partial<AiSettings>) {
   set({ ...state, settings });
 }
 
+function updateRemembered(destination: string, value: string, onlyIfRemembered = false): AiKeys | null {
+  try {
+    // Read the latest saved keys so changing one provider preserves another tab's changes to the others.
+    const saved = parseAiKeys(localStorage.getItem(aiKeysStorageKey));
+    if (onlyIfRemembered && !saved[destination]) return saved;
+    const next = withAiKey(saved, destination, value);
+    if (Object.keys(next).length) localStorage.setItem(aiKeysStorageKey, JSON.stringify(next));
+    else localStorage.removeItem(aiKeysStorageKey);
+    return next;
+  } catch { return null; }
+}
+
 function setApiKey(value: string) {
   const destination = aiDestination(state.settings);
+  if (!destination) return;
   const keys = { ...state.keys, [destination]: value };
-  // No destination yet (no service chosen): the key waits in memory.
-  if (destination !== '') {
-    let saved: AiKeys = {};
-    try { saved = parseAiKeys(localStorage.getItem(aiKeysStorageKey)); } catch { /* storage denied */ }
-    const next = withAiKey(saved, destination, value);
-    try {
-      if (Object.keys(next).length > 0) localStorage.setItem(aiKeysStorageKey, JSON.stringify(next));
-      else localStorage.removeItem(aiKeysStorageKey);
-    } catch { /* kept for this session only */ }
-  }
-  set({ ...state, keys });
+  if (!state.remembered[destination]) { set({ ...state, keys, keyStorageError: false }); return; }
+  const remembered = updateRemembered(destination, value, true);
+  set({ ...state, keys, remembered: remembered ?? state.remembered, keyStorageError: remembered === null });
+}
+
+function rememberApiKey(remember: boolean) {
+  const destination = aiDestination(state.settings);
+  const key = state.keys[destination] ?? '';
+  if (!destination || (remember && !withAiKey({}, destination, key)[destination])) return;
+  const remembered = updateRemembered(destination, remember ? key : '');
+  set({ ...state, remembered: remembered ?? state.remembered, keyStorageError: remembered === null });
+}
+
+function forgetApiKey() {
+  const destination = aiDestination(state.settings);
+  if (!destination) return;
+  const remembered = updateRemembered(destination, '');
+  const keys = { ...state.keys, [destination]: '' };
+  set({ ...state, keys, remembered: remembered ?? state.remembered, keyStorageError: remembered === null });
+}
+
+export function clearSessionAiKeys() {
+  let remembered = state.remembered;
+  try { remembered = parseAiKeys(localStorage.getItem(aiKeysStorageKey)); } catch { /* storage denied */ }
+  set({ ...state, keys: remembered, remembered, keyStorageError: false });
 }
 
 // «Ripristina predefiniti» of Settings (user's request, 21 November): scan off, no service, model or consent. The saved
-// API keys are kept: they are credentials, not settings, and only «Dimentica la chiave» deletes them (choosing the same
-// service again shows its key).
+// API keys are kept independently of these settings.
 export function resetReceiptAi(): void {
   try { localStorage.removeItem(aiSettingsKey); } catch { /* kept for this session only */ }
   set({ ...state, settings: defaultAiSettings });
@@ -56,6 +82,10 @@ export function useReceiptAi() {
     settings: current.settings, destination,
     // A key belongs to one service: another provider or address shows (and uses) its own.
     apiKey: current.keys[destination] ?? '',
+    remembered: Boolean(current.remembered[destination]),
+    keyStorageError: current.keyStorageError,
+    rememberApiKey,
+    forgetApiKey,
     // Consent is given for one destination: another provider or address asks again.
     consented: destination !== '' && current.settings.consent === aiScanConsent(current.settings),
     change: changeSettings,

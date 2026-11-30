@@ -225,6 +225,48 @@ async function run(profile, verifyOffline) {
       await evaluate(`[...document.querySelectorAll('[role=navigation] [role=button]')].find(e => e.textContent === 'Uscite').click()`);
       await waitFor(() => evaluate(`document.body.textContent.includes(${JSON.stringify(marker)})`), 'IndexedDB survives offline navigation');
     }
+    if (process.env.NUMMO_AUDIT_PRIVACY === '1') {
+      const language = profile.mobile ? 'en' : 'it';
+      const names = language === 'en'
+        ? { notice: 'Offline copy still on this device', dismiss: 'Got it', receipts: 'Receipts', scan: 'Receipt scanning', remember: 'Remember the API key on this device' }
+        : { notice: 'Copia offline ancora presente', dismiss: 'Ho capito', receipts: 'Lista scontrini', scan: 'Scansione dello scontrino', remember: 'Ricorda la chiave API su questo dispositivo' };
+      await evaluate(`localStorage.setItem('nummo.preferences.v1', JSON.stringify({language:${JSON.stringify(language)}}));
+        sessionStorage.setItem('nummo.firestore.cacheCleanup.v1', '1')`);
+      await send('Page.navigate', { url: origin + '/?audit-privacy=1' });
+      const textVisible = (text) => evaluate(`document.body?.textContent.includes(${JSON.stringify(text)})`);
+      await waitFor(() => textVisible(names.notice), 'cache cleanup notice');
+      const click = (name) => waitFor(() => evaluate(`(() => {
+        const name = ${JSON.stringify(name)};
+        const target = [...document.querySelectorAll('button,[role=button],[role=menuitem],[role=switch],[role=radio]')]
+          .find(e => e.getClientRects().length && !e.closest('[inert]') && !e.disabled && e.getAttribute('aria-disabled') !== 'true'
+            && (e.getAttribute('aria-label') === name || e.textContent.trim() === name));
+        if (!target) return false;
+        target.click();
+        return true;
+      })()`), name);
+      await click(names.dismiss);
+      assert.equal(await evaluate("sessionStorage.getItem('nummo.firestore.cacheCleanup.v1')"), null);
+      await click('Menu');
+      await click(names.receipts);
+      await click(names.scan);
+      await click('OpenAI');
+      await waitFor(() => evaluate(`(() => {
+        const input = document.querySelector('input[type=password]');
+        if (!input) return false;
+        input.focus();
+        return document.activeElement === input;
+      })()`), 'API key input');
+      await send('Input.insertText', { text: 'audit-synthetic-key' });
+      await waitFor(() => evaluate("document.querySelector('input[type=password]')?.value === 'audit-synthetic-key'"), 'typed synthetic API key');
+      const readKey = () => evaluate("localStorage.getItem('nummo.receiptAi.keys.v1')");
+      assert.equal(await readKey(), null);
+      await click(names.remember);
+      await waitFor(async () => (await readKey())?.includes('audit-synthetic-key'), 'explicit key persistence');
+      await click(names.remember);
+      await waitFor(async () => (await readKey()) === null, 'stored key removed');
+      assert.equal(await evaluate("document.querySelector('input[type=password]')?.value"), 'audit-synthetic-key');
+      metrics.privacyUiChecked = language;
+    }
     return metrics;
   } finally {
     available = true;
