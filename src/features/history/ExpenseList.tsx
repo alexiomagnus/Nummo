@@ -1,6 +1,6 @@
 import { listJumpRowCount } from '../../components/ListJump';
 import { useI18n } from '../../i18n/I18nProvider';
-import { Fragment, memo, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -14,6 +14,7 @@ import { Reveal } from '../../components/Reveal';
 import { ListGroup } from '../../components/ActionList';
 import { FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
+import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -58,6 +59,11 @@ const monthLabel = (month: string, formatter: Intl.DateTimeFormat, locale: strin
 // Filter values: every category, those without a (still existing) category, or one category ID.
 const ALL = 'all';
 const pageSize = 50;
+const rowEstimate = 70;
+type ExpenseListItem =
+  | { kind: 'month'; key: string; month: Month; first: boolean; summary: { count: number; total: number } }
+  | { kind: 'expense'; key: string; item: Occurrence };
+const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
@@ -150,6 +156,38 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     </View></SearchCard>
   );
 
+  // Month headings are their own measured rows, so expense cards stay direct siblings.
+  const page = useMemo(() => {
+    const rows: ExpenseListItem[] = [];
+    let jumpAfterIndex = -1;
+    results.slice(0, visibleCount).forEach((item, index) => {
+      const currentMonth = monthOf(item.date);
+      const previous = results[index - 1];
+      if (searching && byDate && (!previous || monthOf(previous.date) !== currentMonth)) {
+        rows.push({ kind: 'month', key: `month:${currentMonth}`, month: currentMonth, first: index === 0, summary: summaries.get(currentMonth)! });
+      }
+      if (index === listJumpRowCount - 1) jumpAfterIndex = rows.length;
+      rows.push({ kind: 'expense', key: item.key, item });
+    });
+    return { rows, jumpAfterIndex };
+  }, [results, visibleCount, searching, byDate, summaries]);
+
+  const renderRow = useCallback((row: ExpenseListItem) => {
+    if (row.kind === 'month') return (
+      <View style={[styles.month, row.first && styles.firstMonth]} accessibilityRole="header">
+        <View style={styles.monthLabel}>
+          <Text variant="titleSmall" style={[styles.monthName, { color: theme.colors.primary }]}>{monthLabel(row.month, months, locale)}</Text>
+          <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>{row.summary.count} {row.summary.count === 1 ? t("spesa") : t("spese")}</Text>
+        </View>
+        <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{amounts.format(row.summary.total / 100)}</Text>
+      </View>
+    );
+    const { item } = row;
+    return <ExpenseRow item={item} category={categoryById.get(item.category_id ?? '')}
+      products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false}
+      shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
+  }, [theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, shortDates, onOpen]);
+
   const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
 
   return (
@@ -166,14 +204,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
           {totalCount}{'\u2002|\u2002'}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>
         </Text>
       )}
-      <View role="list">
-        {results.slice(0, visibleCount).map((item, index) => {
-          return <ExpenseRow key={item.key} item={item} index={index}
-            heading={byDate && searching && (index === 0 || results[index - 1]!.date.slice(0, 7) !== item.date.slice(0, 7))}
-            summary={summaries.get(item.date.slice(0, 7))!} category={categoryById.get(item.category_id ?? '')}
-            products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false}
-            shortDates={shortDates} months={months} amounts={amounts} onOpen={onOpen} />;
-        })}
+      {page.rows.length > 0 ? <WindowedList key={locale} items={page.rows} keyOf={rowKey}
+        estimate={rowEstimate} jumpAfterIndex={page.jumpAfterIndex} renderItem={renderRow} /> : <View role="list">
         {occurrences.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessuna spesa.")}</Text>}
         {occurrences.length > 0 && results.length === 0 && !searching && filter === ALL && (
           <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessuna spesa in questo mese.")}</Text>
@@ -183,7 +215,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
             <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>
           </View>
         )}
-      </View>
+      </View>}
       {results.length > visibleCount && <View style={styles.empty}>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
           {t("Mostrate {p0} di {p1} spese", { p0: visibleCount, p1: results.length })}
@@ -197,18 +229,16 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 // Stable props let appending a page leave existing rows alone. A tap opens the expense's detail screen (ExpenseDetail,
 // 23 November, on request: it replaced the details opened inside the card); the element around the card carries a stable
 // id (`expenseCardId`), a hook for checks in the browser.
-const ExpenseRow = memo(function ExpenseRow({ item, index, heading, summary, category, products, merchant, pending,
-  shortDates, months, amounts, onOpen }: {
-  item: Occurrence; index: number; heading: boolean; summary: { count: number; total: number };
+const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending,
+  shortDates, amounts, onOpen }: {
+  item: Occurrence;
   category?: Category; products?: readonly string[]; merchant?: string; pending: boolean;
-  shortDates: Intl.DateTimeFormat; months: Intl.DateTimeFormat; amounts: Intl.NumberFormat;
+  shortDates: Intl.DateTimeFormat; amounts: Intl.NumberFormat;
   onOpen?: (expenseId: string) => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const theme = useTheme();
   const formatAmount = (minor: number) => amounts.format(minor / 100);
-  const month = item.date.slice(0, 7);
-  const monthCount = `${summary.count} ${summary.count === 1 ? t("spesa") : t("spese")}`;
   const shortDate = shortDates.format(new Date(`${item.date}T00:00:00Z`));
   // Discreet mark (tonal chip with the lists icon) for expenses registered from a shopping list.
   const listMark = products && <View style={[styles.listMark, { backgroundColor: theme.colors.secondaryContainer }]}>
@@ -228,22 +258,11 @@ const ExpenseRow = memo(function ExpenseRow({ item, index, heading, summary, cat
     <Text variant="labelMedium" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.primary }]}>{merchant}</Text>
   </View>;
   return (
-    <Fragment key={item.key}>
-      {heading && (
-        <View style={[styles.month, index === 0 && styles.firstMonth]} accessibilityRole="header">
-          <View style={styles.monthLabel}>
-            <Text variant="titleSmall" style={[styles.monthName, { color: theme.colors.primary }]}>{monthLabel(month, months, locale)}</Text>
-            <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>{monthCount}</Text>
-          </View>
-          <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{formatAmount(summary.total)}</Text>
-        </View>
-      )}
-      <ListRow jumpThreshold={index === listJumpRowCount - 1} nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={shortDate}
-          meta={marks || undefined} subtitleExtra={merchantMark}
-          pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (pending ? `, ${t("In attesa di invio")}` : '') })}
-          onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
-          trailing={<Text variant="titleMedium" style={[listRowStyles.amount, styles.rowAmount]}>{formatAmount(item.amount_minor)}</Text>} />
-    </Fragment>
+    <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={shortDate}
+      meta={marks || undefined} subtitleExtra={merchantMark}
+      pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (pending ? `, ${t("In attesa di invio")}` : '') })}
+      onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
+      trailing={<Text variant="titleMedium" style={[listRowStyles.amount, styles.rowAmount]}>{formatAmount(item.amount_minor)}</Text>} />
   );
 });
 

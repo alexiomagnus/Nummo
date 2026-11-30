@@ -1,5 +1,6 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { listJumpThresholdData } from './ListJump';
 import { rowOffsets, visibleRange, type RowOffsets } from './windowing';
 
 type Props<T> = {
@@ -15,6 +16,8 @@ type Props<T> = {
   // Accessible name of the list.
   label?: string;
   style?: StyleProp<ViewStyle>;
+  // Zero-based item whose bottom activates ListJump, including when that item scrolls out of the window.
+  jumpAfterIndex?: number;
 };
 
 const spacerData = { dataSet: { listSpacer: 'true' } };
@@ -27,10 +30,11 @@ const step = 8;
 // throttled phone CPU and 68 000 DOM nodes; this one draws two screens of rows whatever the length (docs/avvio-prestazioni.md).
 // Rows not drawn are not in the page: the browser's find and a screen reader's list count see the drawn ones only, which is
 // why the pages using it state the number of rows themselves.
-export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, label, style }: Props<T>) {
+export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, label, style, jumpAfterIndex }: Props<T>) {
   const list = useRef<ComponentRef<typeof View>>(null);
   const heights = useRef(new Map<string, number>());
   const remeasure = useRef(false);
+  const measuredInputs = useRef({ items, renderItem });
   const [version, setVersion] = useState(0);
   const keys = useMemo(() => items.map(keyOf), [items, keyOf]);
   // Rows never drawn count as the average of those measured (the estimate until the first measurement), so the list's total
@@ -89,13 +93,14 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
 
   const start = Math.min(range.start, items.length);
   const end = Math.min(Math.max(range.end, start), items.length);
-  // After every commit, measure the drawn rows never measured (all of them after a width change): top of the next element
+  // Measure new rows, plus drawn rows after a width or content change: top of the next element
   // minus own top, so margins and the gap are included. Reading positions costs one layout, which the paint needs anyway.
   useLayoutEffect(() => {
     const element = node();
     if (!element) return;
-    const all = remeasure.current;
+    const all = remeasure.current || measuredInputs.current.items !== items || measuredInputs.current.renderItem !== renderItem;
     remeasure.current = false;
+    measuredInputs.current = { items, renderItem };
     const rows = [...element.children].filter((child): child is HTMLElement => child instanceof HTMLElement && !child.hasAttribute('data-list-spacer'));
     let changed = false;
     rows.forEach((row, index) => {
@@ -110,10 +115,16 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
 
   const before = Math.max(0, offsets.starts[start]! - gap);
   const after = Math.max(0, offsets.total - offsets.starts[end]! - gap);
-  return <View ref={list} role="list" accessibilityLabel={label} style={[gap ? { gap } : null, style]}>
+  const content = <View ref={list} role="list" accessibilityLabel={label} style={[gap ? { gap } : null, style]}>
     {before > 0 && <View {...spacerData} aria-hidden style={{ height: before }} />}
     {items.slice(start, end).map((item, index) => <Row key={keys[start + index]} item={item} index={start + index} render={renderItem as Render} />)}
     {after > 0 && <View {...spacerData} aria-hidden style={{ height: after }} />}
+  </View>;
+  if (jumpAfterIndex === undefined) return content;
+  return <View>
+    {content}
+    {jumpAfterIndex >= 0 && jumpAfterIndex < items.length && <View aria-hidden pointerEvents="none" {...{ dataSet: listJumpThresholdData }}
+      style={{ position: 'absolute', top: Math.max(0, offsets.starts[jumpAfterIndex + 1]! - gap), left: 0, width: 1, height: 0 }} />}
   </View>;
 }
 

@@ -68,8 +68,8 @@ export async function signInWithGoogle(): Promise<void> {
 }
 // Signs out after the pending writes. With the on-disk cache (EXPO_PUBLIC_FIRESTORE_CACHE=persistent) it then stops
 // Firestore and deletes that cache, so the account's data does not stay in the browser after «Esci». A stopped
-// Firestore cannot start again in this page: `true` = the caller must reload it. Deleting fails while another tab of
-// Nummo keeps the cache open: then the cache stays (signing out still succeeds) until a later sign-out in a single tab.
+// Firestore cannot start again in this page: `true` = the caller must reload it. Another tab can keep the cache
+// open and leave deletion pending. In that case logout proceeds and the next page warns about the cache.
 export async function signOutUser(): Promise<boolean> {
   // Do not strand acknowledged-in-the-UI operations under a different account.
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -85,13 +85,16 @@ export async function signOutUser(): Promise<boolean> {
   } finally { clearTimeout(timer); }
   if (!persistent) return false;
   try {
-    await terminate(db);
-    await clearIndexedDbPersistence(db);
-    writeCacheCleanupNotice(false);
+    const cleanCache = terminate(db).then(() => clearIndexedDbPersistence(db)).then(() => true);
+    const cleared = await Promise.race([
+      cleanCache,
+      new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), 5000); }),
+    ]);
+    writeCacheCleanupNotice(!cleared);
   } catch {
-    // Sign-out succeeded. Report the leftover cache after reload, including when another tab still holds it.
+    // Sign-out already succeeded. Report the unconfirmed cleanup after reload.
     writeCacheCleanupNotice(true);
-  }
+  } finally { clearTimeout(timer); }
   return true;
 }
 export function errorCode(error: unknown): string {

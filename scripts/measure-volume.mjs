@@ -1,7 +1,7 @@
 // Volume checks in a production web build, Standard mode (IndexedDB), Chromium headless with a phone viewport and CPU
 // throttling. Only fictional data: a synthetic backup (scripts/generate-volume.ts) imported through the real UI into a
 // fresh browser profile. No network beyond the local static server; Firebase is never initialised in Standard mode.
-// node scripts/measure-volume.mjs DIST BACKUP.json [--cpu 4] [--vp 412x915] [--runs 3] [--out results.json] [--lang it]
+// node scripts/measure-volume.mjs DIST BACKUP.json [--cpu 4] [--vp 412x915] [--runs 3] [--out results.json] [--lang it] [--check-expenses]
 // Figures: wall time from the tap to the state being on screen (two animation frames after it appears), long tasks
 // (≥ 50 ms) in that window, rAF gaps (main-thread availability, not the compositor's frame rate), DOM nodes, JS heap.
 import assert from 'node:assert/strict';
@@ -233,6 +233,63 @@ try {
     await gc();
     const heap = { name: 'heap-after-run', run, heapMB: await evaluate('Math.round(performance.memory.usedJSHeapSize/1048576*10)/10'), nodes: await evaluate('document.getElementsByTagName("*").length') };
     results.steps.push(heap); console.log(JSON.stringify(heap));
+  }
+  if (process.argv.includes('--check-expenses')) {
+    const jumpEnd = language === 'it' ? 'Vai alla fine' : 'Go to the end';
+    const jumpStart = language === 'it' ? "Torna all'inizio" : 'Back to the start';
+    const more = language === 'it' ? 'Mostra altre spese' : 'Show more expenses';
+    const search = language === 'it' ? 'Cerca per nome' : 'Search by name';
+    await evaluate(`window.__nummo.nav(${JSON.stringify(labels.list)}).click()`);
+    const cards = '[id^="expense-card-"]';
+    await waitFor(`!!document.querySelector(${JSON.stringify(cards)})`);
+    const rowButtons = `[...document.querySelectorAll(${JSON.stringify(cards)})].map(row => row.querySelector('[role=button],button'))`;
+    const scroller = `(() => {
+      for (let node = document.querySelector(${JSON.stringify(cards)})?.parentElement; node; node = node.parentElement) {
+        if (['scroll','auto'].includes(getComputedStyle(node).overflowY)) return node;
+      }
+    })()`;
+    await evaluate(`${scroller}.scrollTop = 0`);
+    await waitFor(`!!window.__nummo.find(${JSON.stringify(more)}) && !window.__nummo.find(${JSON.stringify(jumpEnd)})`);
+    const first = await evaluate(`document.querySelector(${JSON.stringify(cards)}).id`);
+    const topRows = await evaluate(`document.querySelectorAll(${JSON.stringify(cards)}).length`);
+    assert.ok(topRows < 50, 'The initial page should render fewer than 50 expense cards');
+    if (width < 1024) {
+      await evaluate(`(() => {
+        const node = ${scroller};
+        const mark = node.querySelector('[data-list-jump-threshold]');
+        node.scrollTop += mark.getBoundingClientRect().bottom - node.getBoundingClientRect().top + 30;
+      })()`);
+      await waitFor(`!!window.__nummo.find(${JSON.stringify(jumpEnd)})`);
+      await evaluate(`window.__nummo.find(${JSON.stringify(jumpEnd)}).click()`);
+      await waitFor(`!!window.__nummo.find(${JSON.stringify(jumpStart)}) && !document.getElementById(${JSON.stringify(first)})`);
+    } else {
+      await evaluate(`${scroller}.scrollTop = ${scroller}.scrollHeight`);
+      await waitFor(`!document.getElementById(${JSON.stringify(first)})`);
+      assert.equal(await evaluate(`!!window.__nummo.find(${JSON.stringify(jumpEnd)}) || !!window.__nummo.find(${JSON.stringify(jumpStart)})`), false);
+    }
+    const selected = await evaluate(`(() => {
+      const node = ${scroller};
+      const frame = node.getBoundingClientRect();
+      const button = (${rowButtons}).find(e => {
+        const r = e?.getBoundingClientRect();
+        return r && r.top >= frame.top + 70 && r.bottom <= frame.bottom - 70;
+      });
+      const id = button?.closest(${JSON.stringify(cards)}).id;
+      button?.focus({ preventScroll: true });
+      button?.click();
+      return id;
+    })()`);
+    assert.ok(selected, 'A visible expense can open its detail at the end of the list');
+    await waitFor(`!!document.querySelector('[role=dialog]')`);
+    await evaluate('window.nummoBack()');
+    await waitFor(`!document.querySelector('[role=dialog]') && document.activeElement?.closest(${JSON.stringify(cards)})?.id === ${JSON.stringify(selected)}`);
+    await evaluate(`window.__nummo.find(${JSON.stringify(more)}).click()`);
+    await waitFor(`document.body.textContent.includes(${JSON.stringify(language === 'it' ? 'Mostrate 100 di' : 'Showing 100 of')})`);
+    assert.ok(await evaluate(`document.querySelectorAll(${JSON.stringify(cards)}).length`) < 50);
+    await evaluate(`(() => { ${scroller}.scrollTop = 0; [...document.querySelectorAll('input')].find(node => node.getAttribute('aria-label') === ${JSON.stringify(search)}).focus(); })()`);
+    await send('Input.insertText', { text: 'Visita' });
+    await waitFor(`document.querySelector('[role=list] > [role=heading]')?.textContent && (${rowButtons})[0]?.textContent.includes('Visita')`);
+    console.log(JSON.stringify({ name: 'expense-window-checked', width, language, topRows }));
   }
   results.errors = errors;
   if (errors.length) console.log('Page errors:', errors.slice(0, 5));

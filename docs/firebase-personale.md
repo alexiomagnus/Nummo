@@ -173,10 +173,10 @@ EXPO_PUBLIC_FIRESTORE_CACHE=persistent
 
 È la cache nativa dell'SDK Firestore, con supporto a più schede. Senza questa opzione
 la cache è in memoria: chiudere la pagina può perdere scritture non confermate.
-La cache su disco contiene dati personali finché resti connesso: «Esci» la cancella e ricarica
-la pagina. Con un'altra scheda di Nummo aperta la cancellazione non riesce e la cache resta fino a
-un’uscita successiva con una sola scheda. Un avviso dopo il riavvio indica come completare la pulizia. Non cancellare dati del sito mentre ci sono scritture
-pendenti. Browser privati, storage bloccato e browser non supportati richiedono prova
+La cache su disco contiene dati personali. «Esci» attende le scritture pendenti, termina Firestore e avvia la pulizia.
+Se una connessione IndexedDB resta aperta, dopo cinque secondi l’app si riavvia e mostra un avviso. Chiudi le altre
+schede di Nummo, poi accedi ed esci di nuovo per rimuovere la copia. Non cancellare dati del sito mentre ci sono
+scritture pendenti. Browser privati, storage bloccato e browser non supportati richiedono prova
 specifica; la persistenza non è garantita in questi casi.
 
 La versione corrente è web: Chrome desktop collaudato, browser Android/iOS da provare.

@@ -197,7 +197,25 @@ Prima delle correzioni 10.000, 25.000 e 50.000 spese non erano importabili. In N
 
 Limiti rimasti:
 
-- Uscite: la pagina da 50 righe costa circa 650 ms di render React a CPU 4×. Con 1.406 spese nel mese corrente l'apertura misura 1,7–2,8 s, uguale da 7.515 a 50.000 spese; con il mese vuoto circa 0,3 s. Non cresce con l'archivio. Un intervento richiede la finestra anche in Uscite, con le intestazioni dei mesi come parte della riga.
+- L'avvio mobile scarica un unico bundle. In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
 - Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
 - L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
 - Fluidità reale a 90/120 Hz, memoria nativa e prove su Pixel 8 restano da misurare (procedura sopra, con `chrome://inspect`).
+
+
+### Uscite con righe a finestra
+
+Confronto sullo stesso backup sintetico da 10.000 spese, in Standard, Chromium headless 412×915, CPU 4×. Tre aperture
+per build, da `dbafe33` alla versione con righe a finestra. La prima pagina mantiene 50 risultati e disegna 24 schede
+nel viewport di prova. Si mantengono intestazioni mensili, conteggi e «Mostra altre spese». Il salto usa la posizione
+misurata della decima spesa anche dopo che la scheda esce dalla finestra.
+
+| Misura Uscite | Prima | Con finestra |
+| --- | ---: | ---: |
+| Apertura, mediana | 1.598 ms | 1.367 ms |
+| Apertura, intervallo | 1.598–3.002 ms | 1.234–2.336 ms |
+| Script, mediana | 845 ms | 664 ms |
+| Nodi DOM a schermata aperta | 1.530 | 973 |
+
+Aggiungere `--check-expenses` al benchmark per provare salto, apertura del dettaglio, ritorno del focus, caricamento
+della seconda pagina e ricerca con intestazioni mensili. Le misure si riferiscono al profilo emulato.
