@@ -1,8 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Portal, Surface, Text, useTheme } from 'react-native-paper';
-import { useInsets } from '../theme/insets';
+import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { withAlpha } from '../theme/palette';
 import { glassOf } from '../theme/theme';
@@ -212,7 +212,11 @@ export function BottomSheet({ visible, onDismiss, title, children }: { visible: 
   const listRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, list: domNode(node) })), []);
   const scrimRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, scrim: domNode(node) })), []);
   const insets = useInsets();
-  const { height } = useWindowDimensions();
+  const [travel, setTravel] = useState(0);
+  // Keep the endpoint in pixels during a transition even if the visible viewport grows as the IME closes.
+  useLayoutEffect(() => {
+    if (nodes.sheet) setTravel(nodes.sheet.offsetHeight);
+  }, [nodes.sheet, visible]);
   useEscape(visible, onDismiss);
   useFocusHandoff(visible, shown, container);
   useSheetDrag(visible, nodes, onDismiss);
@@ -222,8 +226,8 @@ export function BottomSheet({ visible, onDismiss, title, children }: { visible: 
       <Scrim ref={scrimRef} visible={visible} shown={shown} color={colors.backdrop} label={t('Chiudi')} onPress={onDismiss} />
       <View ref={sheetRef} role="dialog" aria-modal aria-label={title} pointerEvents={visible ? 'auto' : 'none'}
         style={[styles.sheet, {
-          backgroundColor: colors.elevation.level1, maxHeight: Math.max(0, height - insets.top - spacing.xxxl),
-          paddingBottom: insets.bottom + spacing.sm, transform: [{ translateY: shown ? 0 : '100%' }],
+          backgroundColor: colors.elevation.level1, maxHeight: `max(0px, 100% - ${insets.top + spacing.xxxl}px)` as DimensionValue,
+          paddingBottom: bottomInsetSpace(insets.bottom, spacing.sm), transform: [{ translateY: shown ? 0 : travel || '100%' }],
         }, shown ? sheetEnter : sheetExit]}>
         <View ref={headerRef} style={styles.sheetHeader}>
           <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />

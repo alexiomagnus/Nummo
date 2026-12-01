@@ -4,7 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useLayoutEffect, use
 import { flushSync } from 'react-dom';
 import { Animated, Easing, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { FAB, Text, ThemeProvider, useTheme } from 'react-native-paper';
-import { useInsets } from '../theme/insets';
+import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { layerTransition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
@@ -20,6 +20,7 @@ import { Disclosure } from './Disclosure';
 import { usePresence } from './Overlay';
 import { SnackbarProvider } from './SnackbarHost';
 import { FastScrollbar } from './FastScrollbar';
+import { scrollToRendered } from './scrollToRendered';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
@@ -147,7 +148,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     if (!keyboardConfirmed || typeof document === 'undefined') return undefined;
     const reveal = () => revealFocusedField(document, keyboardFieldMargin);
     reveal();
-    return observeViewportShrink(window, reveal);
+    const stop = observeViewportShrink(window, reveal);
+    document.addEventListener('focusin', reveal);
+    return () => { stop(); document.removeEventListener('focusin', reveal); };
   }, [keyboardConfirmed]);
   const page = useRef<ComponentRef<typeof View>>(null);
   const previousSection = useRef(selected);
@@ -178,7 +181,10 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // The page goes back to its top when `selected` changes (layout effect above), whoever changed it; a tap on the destination
   // already shown takes it back to its top too, as before.
   const select = useCallback((value: T) => {
-    if (value === previousSection.current) scroller.current?.scrollTo({ y: 0, animated: false });
+    if (value === previousSection.current) {
+      const node: unknown = scroller.current?.getScrollableNode();
+      if (node instanceof HTMLElement) scrollToRendered(node, 'start');
+    }
     onSelect?.(value);
   }, [onSelect]);
   const scrollToTop = useCallback(() => scroller.current?.scrollTo({ y: 0, animated: false }), []);
@@ -290,7 +296,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           <ScrollView ref={scroller} style={styles.scroll} {...scrollMarks} keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, padding, paddingTop: padding + (overlayBars ? topRoom : 0),
               paddingBottom: animatedNavRoom ? `calc(${padding}px + ${animatedNavRoom})` as unknown as number
-                : padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
+                : nativeIme ? bottomInsetSpace(insets.bottom, padding)
+                  : padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
             <ThemeProvider theme={panelTheme}>
               <ScrollTopContext.Provider value={scrollToTop}>
               <View ref={page} role="main" style={[styles.content, size === 'compact' && { gap: spacing.lg }, compact && fab && selected === fab.target && { justifyContent: 'center' }]}>{children}</View>

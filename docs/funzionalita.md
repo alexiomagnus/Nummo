@@ -29,7 +29,7 @@
 
 - Solo AI opzionale di base spenta, configurata da Lista scansioni. Provider BYOK OpenAI, Gemini e Claude. Il browser chiama direttamente la destinazione scelta dopo consenso. Le nuove chiavi restano in memoria. «Ricorda la chiave API su questo dispositivo» le salva in `nummo.receiptAi.keys.v1`. Le chiavi sono escluse da log, URL, bundle, Firestore e backup. La richiesta modelli usa la chiave nell'header e la scelta avviene dalla lista del provider.
 - «Scansiona acquisto» accetta foto o screenshot di scontrini, ricevute digitali e conferme d’acquisto. Il consenso all’invio copre anche gli screenshot. L’immagine resta in memoria. Validare il JSON con `parseAiReceipt`. Un errore permette di riprovare. La revisione conserva gli stati trovato, incerto e mancante. Propone una categoria esistente e mette il negozio nell'Esercente. Chiedere conferma prima di sostituire campi compilati.
-- Solo «Salva» crea la spesa e conserva i dati strutturati dello scontrino con gli eventuali prodotti e sconti. Le foto non entrano nell'archivio. In Lista scansioni la ricerca filtra per esercente, descrizione della spesa collegata e prodotti letti. Nessun OCR, proxy, provider compatibile generico o estensione a liste e prodotti senza richiesta.
+- «Salva spesa» crea la spesa e conserva i dati strutturati dello scontrino con gli eventuali prodotti e sconti. Le foto non entrano nell'archivio. In Lista scansioni la ricerca filtra per esercente, descrizione della spesa collegata e prodotti letti. Nessun OCR, proxy, provider compatibile generico o estensione a liste e prodotti senza richiesta.
 
 ## Uscite e Analisi
 

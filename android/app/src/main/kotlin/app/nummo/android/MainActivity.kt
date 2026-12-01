@@ -62,7 +62,7 @@ class MainActivity : Activity() {
         private set
 
     // The keyboard is opening or closing (0.3.18): the padding follows its animation instead of jumping to the final height.
-    private var keyboardAnimation: WindowInsetsAnimation? = null
+    private val keyboardAnimations = mutableSetOf<WindowInsetsAnimation>()
     @Volatile var viewportHeightDp = 0f
         private set
     @Volatile var navigationInsetDp = 0f
@@ -110,7 +110,7 @@ class MainActivity : Activity() {
             // Android hands the final keyboard height at once when the animation starts: while it runs, onProgress below sets the
             // bottom padding frame by frame (0.3.18, 28 November, from a recording: the page jumped above the keyboard, which then
             // caught up a few frames later).
-            val padding = if (keyboardAnimation == null) keyboard.bottom else view.paddingBottom
+            val padding = if (keyboardAnimations.isEmpty()) keyboard.bottom else view.paddingBottom
             if (view.paddingLeft != bars.left || view.paddingRight != bars.right || view.paddingBottom != padding) {
                 view.setPadding(bars.left, 0, bars.right, padding)
             }
@@ -131,20 +131,18 @@ class MainActivity : Activity() {
         root.setWindowInsetsAnimationCallback(object : WindowInsetsAnimation.Callback(DISPATCH_MODE_STOP) {
             private fun isKeyboard(animation: WindowInsetsAnimation) = animation.typeMask and WindowInsets.Type.ime() != 0
             override fun onPrepare(animation: WindowInsetsAnimation) {
-                if (isKeyboard(animation)) keyboardAnimation = animation
+                if (isKeyboard(animation)) keyboardAnimations.add(animation)
             }
             override fun onProgress(insets: WindowInsets, runningAnimations: List<WindowInsetsAnimation>): WindowInsets {
-                if (runningAnimations.any { it === keyboardAnimation }) {
+                if (runningAnimations.any(::isKeyboard)) {
                     val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
                     if (keyboard != root.paddingBottom) root.setPadding(root.paddingLeft, 0, root.paddingRight, keyboard)
                 }
                 return insets
             }
             override fun onEnd(animation: WindowInsetsAnimation) {
-                if (animation === keyboardAnimation) {
-                    keyboardAnimation = null
-                    root.requestApplyInsets()
-                }
+                // A reversal can prepare a new IME animation before the previous one ends.
+                if (keyboardAnimations.remove(animation) && keyboardAnimations.isEmpty()) root.requestApplyInsets()
             }
         })
         val saved = getSharedPreferences(barsPreferences, MODE_PRIVATE)

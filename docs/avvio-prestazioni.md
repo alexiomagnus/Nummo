@@ -170,6 +170,8 @@ Per l'audit dello sfondo in modalità Standard, Chromium headless a 390×844 con
 
 Nel confronto per Android 0.3.24, Pixel 8 virtuale con Android 15 e Gboard, la WebView di riferimento ha mantenuto lo stesso canvas. La sua altezza CSS è passata da 915 a 623 e 578 px durante il cambio di tastiera, con riallocazione del bitmap da 1830 a 1246 e 1156 px. La barra ha cambiato opacità e `display` a scatti. Con la correzione, durante due cicli nello stesso viewport, il canvas è rimasto a 915 px CSS e 1830 px bitmap, con ridisegni progressivi. La barra ha mantenuto posizione, larghezza e nodo DOM. Con tre pulsanti e viewport 366×732, lo sfondo Anelli è rimasto a 732 px CSS. Per i contratti della barra vedere [Interfaccia](interfaccia.md#overlay-indietro-e-tastiera).
 
+Nel confronto fra bundle sulla WebView di debug di Android emulato, alla comparsa della tastiera l’azione di Nuova lista si spostava di 24 px CSS mentre il viewport era ancora a 914 px. In uscita la copia restava a 578 px con il viewport già a 805 px e la pillola tornava visibile appena il campo perdeva il focus. Con la correzione la copia segue il viewport, le azioni prendono il margine di sistema residuo e la pillola torna in base allo spostamento ancora misurato. Con viewport simulato di 320 px, il bordo inferiore dell’azione passa da 396 a 296 px. Queste misure descrivono geometria e ordine degli eventi. L’AVD ha mostrato ritardi di rendering e resta da verificare il ritmo dei frame su telefono.
+
 Le registrazioni e i contatori dei frame provengono da un emulatore con rendering software. Le prove fisiche e la misura delle prestazioni a 90/120 Hz sono ancora aperte. Vedi [HANDOFF](../HANDOFF.md).
 
 ## Volumi di dati
@@ -211,8 +213,7 @@ Limiti rimasti:
 
 Confronto sullo stesso backup sintetico da 10.000 spese, in Standard, Chromium headless 412×915, CPU 4×. Tre aperture
 per build, da `dbafe33` alla versione con righe a finestra. La prima pagina mantiene 50 risultati e disegna 24 schede
-nel viewport di prova. Si mantengono intestazioni mensili, conteggi e «Mostra altre spese». Il salto usa la posizione
-misurata della decima spesa anche dopo che la scheda esce dalla finestra.
+nel viewport di prova. Si mantengono intestazioni mensili, conteggi e «Mostra altre spese».
 
 | Misura Uscite | Prima | Con finestra |
 | --- | ---: | ---: |
@@ -223,6 +224,8 @@ misurata della decima spesa anche dopo che la scheda esce dalla finestra.
 
 Aggiungere `--check-expenses` al benchmark per provare salto, apertura del dettaglio, ritorno del focus, caricamento
 della seconda pagina e ricerca con intestazioni mensili. Le misure si riferiscono al profilo emulato.
+
+In Analisi, Chromium a 390×844 con 1.285 transazioni sintetiche mostrava una fascia vuota alla prima rilevazione di ognuno dei quattro salti Home/End. Montando la destinazione insieme al salto, le righe risultano visibili già al ritorno del comando. Verificato anche con 10, 100, 1.000, 5.000 e 10.000 righe. La griglia di prova monta al massimo 32 righe, compreso il margine per lo scorrimento manuale. La CPU rallentata 4× rende più evidente il costo di preparazione sincrona delle righe. Il conteggio delle righe riguarda il DOM e la prova non misura la memoria nativa.
 
 
 ### Caricamento separato di Avanzata

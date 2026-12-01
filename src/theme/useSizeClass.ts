@@ -18,7 +18,8 @@ export function useWindowWidth(): number {
 }
 
 export function useReducedMotion(): boolean {
-  const [reduced, setReduced] = useState(false);
+  // The WebView can read the system preference in the first render, before an opening starts in a layout effect.
+  const [reduced, setReduced] = useState(() => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
   useEffect(() => {
     let live = true;
     void AccessibilityInfo.isReduceMotionEnabled().then((value) => { if (live) setReduced(value); });

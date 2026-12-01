@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+
+test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
+  const input = { tagName: 'INPUT' };
+  assert.equal(androidTextEntryInset(914, 881, 1, input), 33);
+  assert.equal(androidTextEntryInset(914, 610, 1, null, true), 304, 'l’editor è stato smontato con la tastiera ancora aperta');
+  assert.equal(androidTextEntryInset(914, 902, 1, null, true), 12);
+  assert.equal(androidTextEntryInset(914, 913, 1, null, true), 0, 'tolleranza all’arrotondamento a fine animazione');
+  assert.equal(androidTextEntryInset(914, 881, 1, null), 0, 'una finestra più corta senza focus non apre l’IME');
+});
 
 test('viewport: tastiera e barre browser riducono lo spazio disponibile; fallback senza API e zoom indipendente', () => {
   assert.equal(visibleViewportHeight(900, { height: 750.4, scale: 1 }), 750);

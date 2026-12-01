@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Text, ThemeProvider, useTheme } from 'react-native-paper';
-import { useInsets } from '../theme/insets';
+import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { scrimOpacity, slideSpring, slideTimings, type Box } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
 import { overrideDocumentChrome } from '../theme/bootTheme';
@@ -93,7 +93,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   const compact = size === 'compact';
   const insets = useInsets();
   const animate = useOverlayMotion();
-  const [frame, setFrame] = useState<Box>(() => measureFrame(size));
+  const [frame, setFrame] = useState(() => measureFrame(size));
   const root = useRef<ComponentRef<typeof View>>(null);
   const surface = useRef<ComponentRef<typeof View>>(null);
   const frameRadius = size === 'expanded' ? radius.dialog : 0;
@@ -119,12 +119,12 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     setFitted(next);
     return next ?? peekOffset(height);
   };
-  const latest = useRef({ frame, frameRadius, backdrop: colors.backdrop, animate, sheet, onBack, backDisabled, fit });
-  latest.current = { frame, frameRadius, backdrop: colors.backdrop, animate, sheet, onBack, backDisabled, fit };
+  const latest = useRef({ frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit });
+  latest.current = { frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit };
   // A sheet slides by its own height (measured: it is as tall as its content).
   const settingsFor = (node: HTMLElement): Settings => {
-    const { frame, frameRadius: corner, backdrop, sheet: isSheet } = latest.current;
-    const box = sizeClassOf(window.innerWidth) === 'compact' ? measureFrame('compact') : frame;
+    const { frame, frameRadius: corner, backdrop, sheet: isSheet, compact: isCompact } = latest.current;
+    const box = { ...(isCompact ? measureFrame('compact') : frame), height: node.clientHeight };
     if (!isSheet) return { frame: box, frameRadius: corner, backdrop, sheet: false };
     const height = parts(node).surface?.getBoundingClientRect().height ?? box.height;
     return { frame: { ...box, height }, frameRadius: radius.dialog, backdrop, sheet: true };
@@ -134,13 +134,13 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   // the rail or drawer appears and the panel moves, after the shell has rendered.
   useLayoutEffect(() => { setFrame(measureFrame(size)); }, [size]);
   useEffect(() => {
-    // Full phone screens already follow #root in CSS. AppShell reveals the focused field on shrink.
-    if (compact && !sheet && !stops) return;
+    // The clipping frame follows #root in CSS. Only compact detents need the current numerical height.
+    if (!compact || !stops) return;
     const update = () => setFrame(measureFrame(sizeClassOf(window.innerWidth)));
     window.addEventListener('resize', update);
     globalThis.visualViewport?.addEventListener('resize', update);
     return () => { window.removeEventListener('resize', update); globalThis.visualViewport?.removeEventListener('resize', update); };
-  }, [compact, sheet, stops]);
+  }, [compact, stops]);
   // The panel also moves without the window changing: the desktop drawer collapses or opens («Comprimi») and the panel grows or shrinks
   // (user's report, 27 November: the open screen kept the old place and covered half the list). The panel itself is observed.
   useEffect(() => {
@@ -148,7 +148,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     if (!panel || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => setFrame((now) => {
       const next = measureFrame(size);
-      return next.left === now.left && next.top === now.top && next.width === now.width && next.height === now.height ? now : next;
+      return next.left === now.left && next.top === now.top && next.width === now.width && next.bottom === now.bottom ? now : next;
     }));
     observer.observe(panel);
     return () => observer.disconnect();
@@ -176,16 +176,22 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   // Opening in the commit that inserts the layer, before the first paint; closing from the cleanup, on a copy.
   useLayoutEffect(() => {
     const node = dom(root.current);
+    // A new screen owns the foreground even if a previous screen is still sliding away.
+    const returning = [...retiringScreens.values()].reverse().find((copy) => copy.getAttribute('aria-label') === label);
+    const previous = returning ? parts(returning) : null;
+    const resume = previous?.surface ? captureSlidePose(previous.surface, previous.scrim) : undefined;
+    for (const retire of retiringScreens.keys()) retire();
     // A panel opening in peek is put there before the first paint, then rises to it like a sheet (the page stays, dimmed).
     const half = detentRef.current === 'peek';
     const { surface: opened, scrim: dimmed } = node ? parts(node) : { surface: null, scrim: null };
-    const whole = latest.current.frame.height;
+    const whole = node?.clientHeight || latest.current.frame.height;
     // Measured whole, before it is put in peek.
     const peek = fitTo(node, whole);
     if (half && opened) pose(opened, dimmed, peek, whole, latest.current.backdrop, true, peek);
     if (!latest.current.animate || !node || typeof node.animate !== 'function') return undefined;
     const opening = settingsFor(node);
-    let run: Run | null = slide(parts(node), node, half ? { ...opening, frame: { ...opening.frame, height: whole - peek }, sheet: true } : opening, true);
+    const travel = (half ? whole - peek : opening.frame.height) + (half || opening.sheet ? spacing.xxxl : 0);
+    let run: Run | null = slide(parts(node), half ? { ...opening, sheet: true } : opening, travel, true, resume);
     openingFinished.current = run.finished;
     // Phones, a whole screen: the top bar and the navigation of the page under it go away with the opening (and come back while it is
     // in peek, see below).
@@ -194,17 +200,16 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     return () => {
       const { animate: moving } = latest.current;
       const live = parts(node);
-      const scrimNow = live.scrim ? Number(getComputedStyle(live.scrim).opacity) : scrimOpacity;
-      const dragged = live.surface?.dataset.dragged === 'true' ? live.surface.getBoundingClientRect().height : null;
-      const shift = live.surface?.style.transform ?? '';
-      const lowered = shift !== '' || (live.surface?.style.top ?? '') !== '';
       const settings = settingsFor(node);
+      const pose = live.surface && captureSlidePose(live.surface, live.scrim);
+      const lowered = live.surface?.dataset.dragged === 'true' || detentRef.current === 'peek';
       run?.cancel();
       const host = document.getElementById('root');
-      if (!moving || !host || !node.isConnected) { chrome.current?.(0); chrome.current = null; return; }
+      if (!moving || !host || !pose || !node.isConnected) { chrome.current?.(0); chrome.current = null; return; }
       const copy = node.cloneNode(true) as HTMLElement;
       copy.setAttribute('inert', '');
       copy.setAttribute('aria-hidden', 'true');
+      copy.dataset.screenExit = 'true';
       copy.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
       // cloneNode copies the canvas element but leaves its bitmap blank during the exit.
       const originals = node.querySelectorAll('canvas');
@@ -212,20 +217,27 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         const original = originals[index];
         if (original?.width && original.height) canvas.getContext('2d')?.drawImage(original, 0, 0);
       });
-      const box = settings.sheet ? latest.current.frame : settings.frame;
-      Object.assign(copy.style, { position: 'absolute', left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
-        zIndex: '1000', pointerEvents: 'none' });
+      // Keep the same responsive clipping frame as the live layer, including while the IME is closing.
+      Object.assign(copy.style, { zIndex: '1000', pointerEvents: 'none' });
+      const scrollPositions = [...node.querySelectorAll<HTMLElement>('[data-screen-scroll]')].map((element) => element.scrollTop);
       host.appendChild(copy);
-      // Pulled down, or in peek: it goes on down from where it is.
-      const back = dragged !== null || lowered ? slideDown(parts(copy), shift, dragged ?? live.surface?.getBoundingClientRect().height ?? box.height, scrimNow)
-        : slide(parts(copy), copy, settings, false);
+      copy.querySelectorAll<HTMLElement>('[data-screen-scroll]').forEach((element, index) => { element.scrollTop = scrollPositions[index] ?? 0; });
+      const copied = parts(copy);
+      if (copied.surface && latest.current.fit && pose.top !== 'auto') copied.surface.style.top = pose.top;
+      // The end of the slide must clear the largest viewport that can be revealed by the closing keyboard.
+      const fullHeight = parseFloat(getComputedStyle(host).getPropertyValue('--nummo-backdrop-height')) || 0;
+      const unclipped = fullHeight - settings.frame.top - (latest.current.compact ? 0 : latest.current.frame.bottom);
+      const back = slide(copied, lowered ? { ...settings, sheet: true } : settings, Math.max(travel, settings.frame.height, unclipped), false, pose);
       // The top bar and the navigation come back while it goes down.
       chrome.current?.(0);
       chrome.current = null;
-      let ended = false;
-      const end = () => { if (!ended) { ended = true; copy.remove(); } };
+      const end = () => {
+        if (!retiringScreens.delete(end)) return;
+        back.cancel();
+        copy.remove();
+      };
+      retiringScreens.set(end, copy);
       void back.finished.then(end);
-      setTimeout(end, back.duration + 1500);
     };
   }, []);
 
@@ -255,13 +267,18 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     const node = dom(root.current);
     const { surface: sheetNode, scrim } = node ? parts(node) : { surface: null, scrim: null };
     if (!sheet || !node || !sheetNode) return undefined;
-    let drag: { y: number; samples: DragSample[]; offset: number } | null = null;
+    let drag: { y: number; samples: DragSample[]; base: number; offset: number } | null = null;
     return watchDrag(node, sheetNode, grip ? [grip] : [], {
       owner: (dx, dy, scrolled) => latest.current.backDisabled ? 'list' : sheetGestureOwner(dx, dy, scrolled ? 1 : 0),
-      begin: (y, time) => { drag = { y, samples: [{ t: time, y }], offset: 0 }; },
+      begin: (y, time) => {
+        const base = Math.max(0, sheetNode.getBoundingClientRect().bottom - node.getBoundingClientRect().bottom);
+        sheetNode.getAnimations().forEach((animation) => animation.cancel());
+        scrim?.getAnimations().forEach((animation) => animation.cancel());
+        drag = { y, samples: [{ t: time, y }], base, offset: base };
+      },
       follow: (y, time) => {
         if (!drag) return;
-        drag.offset = Math.max(0, y - drag.y);
+        drag.offset = Math.max(0, drag.base + y - drag.y);
         drag.samples.push({ t: time, y });
         if (drag.samples.length > 32) drag.samples.shift();
         sheetNode.style.transform = `translateY(${drag.offset}px)`;
@@ -277,7 +294,10 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
           latest.current.onBack();
           return true;
         }
-        sheetNode.animate([{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0px)' }], { duration: motion.medium, easing: bezier(motion.enter) });
+        if (latest.current.animate) {
+          sheetNode.animate([{ transform: `translateY(${offset}px)` }, { transform: 'translateY(0px)' }], { duration: motion.medium, easing: bezier(motion.enter) });
+          if (scrim) scrim.animate({ opacity: [Number(getComputedStyle(scrim).opacity), scrimOpacity] }, { duration: motion.medium });
+        }
         sheetNode.style.transform = '';
         if (scrim) scrim.style.opacity = '';
         return true;
@@ -292,12 +312,14 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   const settle = useCallback((target: Detent, from?: number) => {
     const node = dom(root.current);
     const { surface: moving, scrim } = node ? parts(node) : { surface: null, scrim: null };
-    if (!moving) return;
+    if (!node || !moving) return;
     const height = latest.current.frame.height;
     const peek = peekAt(height);
     const y = target === 'peek' ? peek : 0;
     const sizing = latest.current.fit;
-    const start = from ?? (target === 'peek' ? 0 : peek);
+    const start = from ?? Math.max(0, moving.getBoundingClientRect().top - node.getBoundingClientRect().top);
+    moving.getAnimations().forEach((animation) => animation.cancel());
+    scrim?.getAnimations().forEach((animation) => animation.cancel());
     const fade = (at: number) => String(detentScrim(at, height, peek));
     pose(moving, null, y, height, latest.current.backdrop, sizing, peek);
     if (scrim) scrim.style.opacity = y ? fade(y) : '';
@@ -311,24 +333,26 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       scrim?.animate({ opacity: [fade(start), y ? fade(y) : '0'] }, { duration: spring.duration, easing: 'linear' });
     }
     // In peek the page's top bar and navigation show again above the screen (dimmed); whole, they go away again.
-    if (target === 'peek') { chrome.current?.(0); chrome.current = null; } else if (!chrome.current) chrome.current = holdChrome();
+    if (target === 'peek') { chrome.current?.(0); chrome.current = null; }
+    else if (latest.current.animate && !chrome.current) chrome.current = holdChrome();
+    detentRef.current = target;
     setDetent(target);
   }, []);
-  // The frame follows the keyboard one render after the viewport, so after the shell's own reveal: the screen's scroller was
-  // still tall then and the focused field (Esercente, under the description) ended up behind the keyboard. Revealed again
-  // here, once the screen has its new height (user's report, 26 November).
+  // Measured panels may resize after the shell's viewport update. Reveal inside their own scrolling content again.
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
     const active = document.activeElement as HTMLElement | null;
     if (active && isTextEntry(active)) revealFocusedField(document, spacing.xl, dom(root.current));
   }, [frame.height]);
   // The height changes (rotation, the browser's bars): peek keeps its place (half, or fitted again to the content).
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!stops) return;
-    const before = peekAt(frame.height);
-    fitTo(dom(root.current), frame.height);
-    if (detentRef.current === 'peek') settle('peek', before);
-  }, [frame.height]); // eslint-disable-line react-hooks/exhaustive-deps
+    const node = dom(root.current);
+    const peek = fitTo(node, frame.height);
+    if (!node || detentRef.current !== 'peek') return;
+    const { surface: moving, scrim } = parts(node);
+    if (moving) pose(moving, scrim, peek, frame.height, latest.current.backdrop, fit, peek);
+  }, [frame.height, stops]); // eslint-disable-line react-hooks/exhaustive-deps
   // A fitted panel follows its content upwards: a month with one week more raises peek (never lowered while open).
   useEffect(() => {
     const node = dom(root.current);
@@ -337,13 +361,18 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     const inner = scrollerNode?.firstElementChild;
     if (!fitPeek || !fit || !stops || !node || !inner || typeof ResizeObserver === 'undefined') return undefined;
     let gone = false;
+    let waiting = false;
     const refit = () => {
-      if (gone) return;
+      if (gone || waiting) return;
       // While the screen is moving (the spring to peek, or a drag) its own change of height makes the content resize: a settle
       // started then replaced the running animation and the screen jumped to its end (28 November, on a recording, measured in
       // headless Chromium: top 450 → 515 mid-spring). It waits for the movement to end, then looks again.
       const running = parts(node).surface?.getAnimations() ?? [];
-      if (running.length > 0) { void Promise.allSettled(running.map((animation) => animation.finished)).then(refit); return; }
+      if (running.length > 0) {
+        waiting = true;
+        void Promise.allSettled(running.map((animation) => animation.finished)).then(() => { waiting = false; refit(); });
+        return;
+      }
       const before = peekAt(latest.current.frame.height);
       const next = fitTo(node, latest.current.frame.height, fitPeek !== 'shrink');
       // Up to a pixel it is rounding, not new content: no new settle (each one animates and is observed again).
@@ -364,9 +393,9 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     let drag: { start: number; base: number; samples: DragSample[]; y: number } | null = null;
     const height = () => latest.current.frame.height;
     const begin = (y: number, time: number) => {
+      const base = Math.max(0, moving.getBoundingClientRect().top - node.getBoundingClientRect().top);
       moving.getAnimations().forEach((animation) => animation.cancel());
       scrim?.getAnimations().forEach((animation) => animation.cancel());
-      const base = detentRef.current === 'peek' ? peekAt(height()) : 0;
       drag = { start: y, base, samples: [{ t: time, y }], y: base };
     };
     const follow = (y: number, time: number) => {
@@ -381,7 +410,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       if (!drag) return false;
       const { y: at, base, samples } = drag;
       drag = null;
-      if (at === base) return false;
+      if (at === base && at === (detentRef.current === 'peek' ? peekAt(height()) : 0)) return false;
       const outcome = commit ? detentOutcome(at, recentVelocity([...samples, { t: time, y }]), height(), detentRef.current, peekAt(height())) : detentRef.current;
       if (outcome === 'dismiss') {
         if (latest.current.backDisabled) { settle(detentRef.current, at); return true; }
@@ -396,7 +425,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     // A panel in peek opens whole when a text field takes the focus: the keyboard would leave almost nothing of it.
     const typing = (event: FocusEvent) => {
       const target = event.target;
-      if (detentRef.current === 'peek' && target instanceof HTMLElement && target.matches('input, textarea, [contenteditable="true"]')) settle('full');
+      if (detentRef.current === 'peek' && target instanceof HTMLElement && isTextEntry(target)) settle('full');
     };
     moving.addEventListener('focusin', typing);
     // From anywhere on the screen with a finger (user's request, 24 November), from the top bar with a mouse.
@@ -415,7 +444,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         usable, and going to another page closes the open screens first (closeAllScreens), so the new page shows at once (user's
         request, 25 November; a transparent layer kept them from being pressed from 24 November). */}
     <View ref={root} role="dialog" aria-modal aria-label={label} {...part('root')}
-      style={[styles.root, compact ? styles.rootFull : { left: frame.left, top: frame.top, width: frame.width, height: frame.height }]}>
+      style={[styles.root, compact ? styles.rootFull : { left: frame.left, top: frame.top, width: frame.width, bottom: frame.bottom }]}>
       {sheet ? <Pressable {...part('scrim')} accessibilityRole="button" accessibilityLabel={backLabel} focusable={false} disabled={backDisabled} onPress={onBack}
         style={[StyleSheet.absoluteFill, styles.sheetScrim, { backgroundColor: colors.backdrop, opacity: scrimOpacity, borderRadius: frameRadius }]} />
         : <View {...part('scrim')} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop, opacity: 0, borderRadius: frameRadius }]} />}
@@ -423,7 +452,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       {stops && detent === 'peek' && <Pressable accessibilityRole="button" accessibilityLabel={backLabel} focusable={false} disabled={backDisabled} onPress={onBack}
         style={[styles.catcher, { height: fitted ?? peekOffset(frame.height) }]} />}
       <View ref={surface} {...part('surface')} style={sheet
-        ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: Math.max(0, frame.height - (compact ? insets.top : 0) - spacing.xxxl) }]
+        ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: `max(0px, 100% - ${insets.top + spacing.xxxl}px)` as unknown as number }]
         : [StyleSheet.absoluteFill, styles.surface, { borderRadius: frameRadius, backgroundColor: background }]}>
         {/* No animated background behind a screen, a sheet or a panel (30 November, on request: it distracted from forms and lists); the page under it is covered. */}
         <View {...part('content')} style={sheet ? styles.sheetContent : styles.content}>
@@ -445,13 +474,13 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
           </View>}
           {scroll ? <>
-          <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...(size === 'expanded' ? { dataSet: { panelScroll: 'true' } } : null)}
-            contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : padding + insets.bottom }]}>
+          <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...{ dataSet: { screenScroll: 'true', panelScroll: size === 'expanded' ? 'true' : undefined } }}
+            contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : bottomInsetSpace(insets.bottom, padding) }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
           </ScrollView>
           <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side + spacing.xs} /></ThemeProvider>
-          {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: padding + insets.bottom }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
-          </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: insets.bottom }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
+          {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
+          </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: bottomInsetSpace(insets.bottom) }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>
       </View>
     </View>
@@ -608,6 +637,7 @@ function naturalHeight(inner: HTMLElement): number {
 // closes as its own Back/Escape would; one that refuses (an operation running) stays, and then the navigation does not happen
 // (false): the page would change unseen under the screen (user's report, 25 November).
 const openScreens = new Set<() => boolean>();
+const retiringScreens = new Map<() => void, HTMLElement>();
 let screensClosedForNavigation = -Infinity;
 export function closeAllScreens(): boolean {
   if (openScreens.size) screensClosedForNavigation = performance.now();
@@ -629,12 +659,23 @@ export function closeAllScreens(): boolean {
 // scrolled under the glass bar (the «Totale» card) over the status bar for a few frames. `chromeFadeStart` = share of the slide.
 const chromeFadeStart = 0.6;
 let chromeHolders = 0;
-let chromeFades: Animation[] = [];
+const chromeFades = new Map<HTMLElement, Animation>();
+function fadeChrome(element: HTMLElement, to: number, duration: number, delay: number) {
+  const from = Number(getComputedStyle(element).opacity);
+  chromeFades.get(element)?.cancel();
+  const fade = element.animate([{ opacity: from }, { opacity: to }], { duration, delay, easing: 'linear', fill: 'both' });
+  chromeFades.set(element, fade);
+  if (to === 1) void fade.finished.then(() => {
+    if (chromeFades.get(element) !== fade) return;
+    chromeFades.delete(element);
+    fade.cancel();
+  }, () => undefined);
+}
+
 function holdChrome(delay = 0): (delay: number) => void {
   chromeHolders += 1;
   if (chromeHolders === 1) {
-    chromeFades = [...document.querySelectorAll<HTMLElement>('[data-app-chrome]')].map((element) =>
-      element.animate([{ opacity: 1 }, { opacity: 0 }], { duration: motion.short, delay, easing: 'linear', fill: 'forwards' }));
+    document.querySelectorAll<HTMLElement>('[data-app-chrome]').forEach((element) => fadeChrome(element, 0, motion.short, delay));
   }
   let released = false;
   return (delay) => {
@@ -642,12 +683,9 @@ function holdChrome(delay = 0): (delay: number) => void {
     released = true;
     chromeHolders = Math.max(0, chromeHolders - 1);
     if (chromeHolders > 0) return;
-    const fades = chromeFades;
-    chromeFades = [];
-    for (const fade of fades) {
-      const element = (fade.effect as KeyframeEffect | null)?.target;
-      if (element?.isConnected) element.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.medium, delay, easing: 'linear', fill: 'backwards' });
-      fade.cancel();
+    for (const [element, fade] of chromeFades) {
+      if (element.isConnected) fadeChrome(element, 1, motion.medium, delay);
+      else { fade.cancel(); chromeFades.delete(element); }
     }
   };
 }
@@ -659,6 +697,15 @@ type Parts = { surface: HTMLElement | null; scrim: HTMLElement | null };
 type Run = { finished: Promise<boolean>; cancel: () => void; duration: number };
 // `frame`: the area the screen covers (a sheet: its own height); `frameRadius`: its corners once open (the rounded desktop panel).
 type Settings = { frame: Box; frameRadius: number; backdrop: string; sheet: boolean };
+type SlidePose = {
+  transform: string;
+  top: string;
+  scrim: number;
+  page: string | undefined;
+  borderTopLeftRadius: string;
+  borderTopRightRadius: string;
+};
+const pageSlides = new WeakMap<HTMLElement, Animation>();
 
 const part = (name: string) => ({ dataSet: { screenPart: name } }) as object;
 function parts(node: HTMLElement): Parts {
@@ -666,55 +713,66 @@ function parts(node: HTMLElement): Parts {
   return { surface: find('surface'), scrim: find('scrim') };
 }
 
-// Every layer, whole screen or sheet (user's choice, 24 November, among three trial pairs; sheets too the same day): it rises
-// from the bottom edge on a soft spring with no overshoot, with a soft shadow above its edge (in the dark theme screen and page share
-// their colour: without it the edge could not be seen) and, for a whole screen, round top corners, both gone as it lands, while the
-// page under a whole screen steps back a little; the scrim dims the page (a sheet keeps it). It goes back down on the accelerating
-// curve, a little quicker, while the page comes forward again. Nothing comes out of the element that opened it, which stays in place.
-function slide({ surface, scrim }: Parts, root: HTMLElement, { frame, frameRadius, backdrop, sheet }: Settings, opening: boolean): Run {
+function captureSlidePose(surface: HTMLElement, scrim: HTMLElement | null): SlidePose {
+  const { transform, top, borderTopLeftRadius, borderTopRightRadius } = getComputedStyle(surface);
+  const page = document.querySelector<HTMLElement>('[role="main"]');
+  return { transform, top, borderTopLeftRadius, borderTopRightRadius, scrim: scrim ? Number(getComputedStyle(scrim).opacity) : 0,
+    page: page && pageSlides.has(page) ? getComputedStyle(page).transform : undefined };
+}
+
+// The surface moves on the existing spring and accelerating exit. The clipping frame and its content can resize
+// independently; the endpoints of this run are fixed in pixels, and an interrupted entrance exits from its painted pose.
+function slide({ surface, scrim }: Parts, { frame, frameRadius, backdrop, sheet }: Settings, travel: number, opening: boolean, pose?: SlidePose): Run {
   const animations: Animation[] = [];
   const both = 'both' as const;
   const { close, pageScale, corner, precision } = slideTimings;
   let duration = 0;
-  const previous = root.style.overflow;
   if (surface && scrim) {
     const spring = springEasing(slideSpring, precision);
     const view = surface.ownerDocument.defaultView;
     const rising = view?.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : bezier(motion.enter);
     duration = opening ? spring.duration : close;
     const curve = opening ? rising : bezier(motion.exitEasing);
-    root.style.overflow = 'hidden'; // the frame's edge, not the window's, ends the slide
-    // A sheet also travels the height of its shadow, so nothing of it is left at the bottom edge.
-    const away = `translateY(${frame.height + (sheet ? spacing.xxxl : 0)}px)`;
-    animations.push(surface.animate({ transform: opening ? [away, 'translateY(0px)'] : ['translateY(0px)', away] }, { duration, easing: curve, fill: both }));
+    const away = `translateY(${travel}px)`;
+    const startTransform = pose?.transform ?? (opening ? away : 'translateY(0px)');
+    animations.push(surface.animate({ transform: [startTransform, opening ? 'translateY(0px)' : away] }, { duration, easing: curve, fill: both }));
     // Shadow (and, for a whole screen, round top corners: a sheet always has them) while it moves; radius, not a clip, so the shadow shows.
     const lifted = { boxShadow: liftShadow(backdrop), ...(sheet ? null : { borderTopLeftRadius: `${corner}px`, borderTopRightRadius: `${corner}px` }) };
     const flat = { boxShadow: flatShadow(backdrop), ...(sheet ? null : { borderTopLeftRadius: `${frameRadius}px`, borderTopRightRadius: `${frameRadius}px` }) };
-    animations.push(surface.animate(opening ? [lifted, { ...lifted, offset: 0.6 }, flat] : [flat, { ...lifted, offset: 0.3 }, lifted],
-      { duration, easing: 'linear', fill: both }));
+    if (opening || !sheet) {
+      const start = pose ? { ...flat, borderTopLeftRadius: pose.borderTopLeftRadius, borderTopRightRadius: pose.borderTopRightRadius } : lifted;
+      animations.push(surface.animate(opening ? [start, { ...lifted, offset: 0.6 }, flat] : [start, { ...lifted, offset: 0.3 }, lifted],
+        { duration, easing: 'linear', fill: both }));
+    }
     // The page under a whole screen steps back a little (around the centre of what is in view) and comes forward on the way down;
     // not under a sheet (it stays in view above it), nor when the screens close because the app goes to another page (that page
     // makes its own entrance).
     const page = sheet || (!opening && performance.now() - screensClosedForNavigation < 1000) ? null : pageUnder(frame);
     if (page) {
+      const previous = pageSlides.get(page.node);
+      const from = pose?.page ?? (previous ? getComputedStyle(page.node).transform : opening ? 'scale(1)' : `scale(${pageScale})`);
+      previous?.cancel();
       page.node.style.transformOrigin = page.origin;
-      const behind = page.node.animate({ transform: opening ? ['scale(1)', `scale(${pageScale})`] : [`scale(${pageScale})`, 'scale(1)'] },
+      const behind = page.node.animate({ transform: [from, opening ? `scale(${pageScale})` : 'scale(1)'] },
         { duration, easing: opening ? curve : bezier(motion.easing), fill: both });
+      pageSlides.set(page.node, behind);
       animations.push(behind);
       // Let go as soon as it ends: opening, the page is covered by then (its scale back to 1 is never seen); closing it ends at 1.
       // A finished animation left filling would keep a transform on the page for good.
-      void behind.finished.then(() => { behind.cancel(); page.node.style.transformOrigin = ''; }, () => undefined);
+      const release = () => {
+        if (pageSlides.get(page.node) !== behind) return;
+        pageSlides.delete(page.node);
+        behind.cancel();
+        page.node.style.transformOrigin = '';
+      };
+      void behind.finished.then(release, release);
     }
     // The scrim: a whole screen covers it once open; a sheet keeps it (its own style), and takes it away as it goes down.
-    const resting = sheet ? scrimOpacity : 0;
-    animations.push(scrim.animate({ opacity: opening ? [0, scrimOpacity] : [Number(getComputedStyle(scrim).opacity) || resting || scrimOpacity, 0] },
+    animations.push(scrim.animate({ opacity: [pose?.scrim ?? (opening ? 0 : scrimOpacity), opening ? scrimOpacity : 0] },
       { duration, easing: 'linear', fill: both }));
   }
   const cancel = () => {
     animations.forEach((animation) => animation.cancel());
-    const page = document.querySelector<HTMLElement>('[role="main"]');
-    if (page && !sheet) page.style.transformOrigin = '';
-    root.style.overflow = previous;
   };
   const finished = Promise.all(animations.map((animation) => animation.finished)).then(() => true, () => false);
   return { finished, cancel, duration };
@@ -731,17 +789,6 @@ function pageUnder(frame: Box): { node: HTMLElement; origin: string } | null {
   return { node, origin: `${Math.round(x)}px ${Math.round(y)}px` };
 }
 
-// A sheet pulled down by its handle leaves downwards from where it is, the scrim fading with it.
-function slideDown({ surface, scrim }: Parts, transform: string, height: number, scrimFrom: number): Run {
-  const animations: Animation[] = [];
-  const duration = motion.exit;
-  const options = { duration, easing: bezier(motion.exitEasing), fill: 'both' as const };
-  if (surface) animations.push(surface.animate({ transform: [transform || 'translateY(0px)', `translateY(${height}px)`] }, options));
-  if (scrim) animations.push(scrim.animate({ opacity: [scrimFrom, 0] }, options));
-  const finished = Promise.all(animations.map((animation) => animation.finished)).then(() => true, () => false);
-  return { finished, cancel: () => animations.forEach((animation) => animation.cancel()), duration };
-}
-
 // ——— frame ———
 
 const bezier = (curve: readonly number[]) => `cubic-bezier(${curve.join(', ')})`;
@@ -756,12 +803,12 @@ function rootBox(): DOMRect | null {
 }
 
 // Phones: the whole app. From medium up: the content panel (AppShell marks it `data-app-panel`).
-function measureFrame(size: SizeClass): Box {
+function measureFrame(size: SizeClass): Box & { bottom: number } {
   const root = rootBox();
-  if (!root) return { left: 0, top: 0, width: 0, height: 0 };
+  if (!root) return { left: 0, top: 0, width: 0, height: 0, bottom: 0 };
   const panel = size === 'compact' ? null : document.querySelector('[data-app-panel]')?.getBoundingClientRect();
-  if (!panel || !(panel.width > 0)) return { left: 0, top: 0, width: root.width, height: root.height };
-  return { left: panel.left - root.left, top: panel.top - root.top, width: panel.width, height: panel.height };
+  if (!panel || !(panel.width > 0)) return { left: 0, top: 0, width: root.width, height: root.height, bottom: 0 };
+  return { left: panel.left - root.left, top: panel.top - root.top, width: panel.width, height: panel.height, bottom: root.bottom - panel.bottom };
 }
 
 // With the handle on top (details and panels on phones), what follows starts below it, not beside it (user's report, 24 November:

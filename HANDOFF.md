@@ -15,6 +15,8 @@
 
 ## Attività aperte
 
+- In locale, cornice responsiva per le transizioni, margini IME coordinati e salti con righe già montate. Collaudo Chromium IT/EN fino a 10.000 righe e Android virtuale con APK debug. Restano la pubblicazione autorizzata e la prova su telefono. [Misure](docs/avvio-prestazioni.md).
+
 - Build e Lint Android passano per debug e release. Nell’emulatore Android accelerato con APK debug, un tap su Importo apre l’IME e Indietro ripristina la WebView. Verificata anche la chiusura di Nuova lista con Indietro. Restano tre avvisi Lint e la prova su telefono con l’APK firmato.
 - Su GitHub, attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà il fotogramma usato come foto del profilo.
 - [Misure su archivi di grandi dimensioni](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).

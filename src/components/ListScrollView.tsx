@@ -7,7 +7,7 @@ type Props = Pick<ComponentProps<typeof ScrollView>, 'children' | 'contentContai
 export function ListScrollView({ children, contentContainerStyle }: Props) {
   const scroller = useRef<ScrollViewInstance>(null);
   return <View style={styles.area}>
-    <ScrollView ref={scroller} contentContainerStyle={contentContainerStyle}>
+    <ScrollView ref={scroller} {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={contentContainerStyle}>
       {children}
     </ScrollView>
     <FastScrollbar scroller={scroller} />

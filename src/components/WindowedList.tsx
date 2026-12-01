@@ -1,5 +1,7 @@
 import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { registerScrollWindow } from './scrollToRendered';
 import { rowOffsets, visibleRange, type RowOffsets } from './windowing';
 
 type Props<T> = {
@@ -30,39 +32,39 @@ const step = 8;
 export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, label, style }: Props<T>) {
   const list = useRef<ComponentRef<typeof View>>(null);
   const heights = useRef(new Map<string, number>());
-  const remeasure = useRef(false);
+  const typicalHeight = useRef<number | null>(null);
   const measuredInputs = useRef({ items, renderItem });
   const [version, setVersion] = useState(0);
   const keys = useMemo(() => items.map(keyOf), [items, keyOf]);
-  // Rows never drawn count as the average of those measured (the estimate until the first measurement), so the list's total
-  // height is estimated after the first screen. `version` changes when a drawn row gets a new height.
-  const offsets = useMemo(() => {
-    let sum = 0;
-    for (const height of heights.current.values()) sum += height;
-    return rowOffsets(keys, heights.current, heights.current.size ? sum / heights.current.size : estimate);
-  }, [keys, estimate, version]);
+  // Keep the first measured estimate for this width: measuring a distant window with taller rows must not grow every
+  // unmeasured spacer at once and shift the destination away from that window.
+  const offsets = useMemo(() => rowOffsets(keys, heights.current, typicalHeight.current ?? estimate), [keys, estimate, version]);
   const [range, setRange] = useState(() => {
     const rows = Math.ceil((typeof window === 'undefined' ? 1000 : window.innerHeight) * 2 / estimate);
     return { start: 0, end: Math.min(items.length, Math.ceil(rows / step) * step) };
   });
-  const latest = useRef<{ offsets: RowOffsets; count: number }>({ offsets, count: items.length });
-  latest.current = { offsets, count: items.length };
+  const latest = useRef<{ offsets: RowOffsets; count: number; range: typeof range }>({ offsets, count: items.length, range });
+  latest.current = { offsets, count: items.length, range };
   const node = () => list.current as unknown as HTMLElement | null;
 
-  // The rows wanted for the current scroll position (one screen of margin each side, in steps); the state changes only
-  // when the set of rows does.
-  const update = useCallback(() => {
+  const prepare = useCallback((scroller: HTMLElement | null, destination?: number) => {
     const element = node();
     if (!element) return;
-    const scroller = scrollParent(element);
     const viewport = scroller ? scroller.getBoundingClientRect() : { top: 0, height: window.innerHeight };
-    const top = viewport.top - element.getBoundingClientRect().top;
-    const height = viewport.height || window.innerHeight;
-    const { offsets: current, count } = latest.current;
-    const wanted = visibleRange(current, count, top, top + height, height, Math.ceil(height / estimate) + 1);
-    const next = { start: Math.floor(wanted.start / step) * step, end: Math.min(count, Math.ceil(wanted.end / step) * step) };
-    setRange((previous) => previous.start === next.start && previous.end === next.end ? previous : next);
-  }, [estimate]);
+    if (viewport.height <= 0) return;
+    const distance = destination === undefined ? 0 : destination - (scroller?.scrollTop ?? 0);
+    const top = viewport.top - element.getBoundingClientRect().top + distance;
+    const height = viewport.height;
+    const { offsets: current, count, range: drawn } = latest.current;
+    const immediate = destination !== undefined;
+    const band = visibleRange(current, count, top, top + height, 0);
+    const uncovered = drawn.start > band.start || drawn.end < band.end;
+    if (immediate && !uncovered) return;
+    // A distant jump needs only the visible band synchronously. Ordinary scroll fills its overscan in the next update.
+    const wanted = immediate ? band : visibleRange(current, count, top, top + height, height);
+    const next = immediate ? band : { start: Math.floor(wanted.start / step) * step, end: Math.min(count, Math.ceil(wanted.end / step) * step) };
+    if (drawn.start !== next.start || drawn.end !== next.end) return { commit: () => setRange(next), uncovered };
+  }, []);
 
   // Scroll and size of the area: one update per frame at most. A new width re-measures the drawn rows (text may wrap).
   useLayoutEffect(() => {
@@ -71,22 +73,42 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
     const scroller = scrollParent(element);
     let frame = 0;
     let width = element.offsetWidth;
-    const schedule = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; update(); }); };
+    const schedule = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        // A fling or a layout-driven reset can pass the overscan. Fill the painted band before yielding this frame.
+        const change = prepare(scroller);
+        if (change?.uncovered) flushSync(change.commit);
+        else change?.commit();
+      });
+    };
     const resized = () => {
-      if (element.offsetWidth !== width) { width = element.offsetWidth; remeasure.current = true; setVersion((value) => value + 1); }
+      if (element.offsetWidth !== width && element.offsetWidth > 0) {
+        width = element.offsetWidth;
+        heights.current.clear();
+        typicalHeight.current = null;
+        setVersion((value) => value + 1);
+      }
       schedule();
     };
     const target: HTMLElement | Window = scroller ?? window;
+    const unregister = scroller && registerScrollWindow(scroller, (top) => prepare(scroller, top)?.commit);
     target.addEventListener('scroll', schedule, { passive: true });
     const resize = new ResizeObserver(resized);
     if (scroller) resize.observe(scroller);
     resize.observe(element);
-    update();
-    return () => { cancelAnimationFrame(frame); target.removeEventListener('scroll', schedule); resize.disconnect(); };
-  }, [update]);
+    prepare(scroller)?.commit();
+    return () => { unregister?.(); cancelAnimationFrame(frame); target.removeEventListener('scroll', schedule); resize.disconnect(); };
+  }, [prepare]);
 
   // New data or measurements: the wanted rows may change.
-  useLayoutEffect(update, [update, offsets]);
+  useLayoutEffect(() => {
+    const element = node();
+    if (!element) return;
+    const scroller = scrollParent(element);
+    prepare(scroller, scroller?.scrollTop)?.commit();
+  }, [prepare, offsets]);
 
   const start = Math.min(range.start, items.length);
   const end = Math.min(Math.max(range.end, start), items.length);
@@ -95,8 +117,7 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
   useLayoutEffect(() => {
     const element = node();
     if (!element) return;
-    const all = remeasure.current || measuredInputs.current.items !== items || measuredInputs.current.renderItem !== renderItem;
-    remeasure.current = false;
+    const all = measuredInputs.current.items !== items || measuredInputs.current.renderItem !== renderItem;
     measuredInputs.current = { items, renderItem };
     const rows = [...element.children].filter((child): child is HTMLElement => child instanceof HTMLElement && !child.hasAttribute('data-list-spacer'));
     let changed = false;
@@ -107,6 +128,11 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
       const height = next ? next.offsetTop - row.offsetTop : row.offsetHeight + parseFloat(getComputedStyle(row).marginBottom) + gap;
       if (height > 0 && Math.abs((heights.current.get(key) ?? -1) - height) > 0.5) { heights.current.set(key, height); changed = true; }
     });
+    if (typicalHeight.current === null && heights.current.size) {
+      let sum = 0;
+      for (const height of heights.current.values()) sum += height;
+      typicalHeight.current = sum / heights.current.size;
+    }
     if (changed) setVersion((value) => value + 1);
   });
 

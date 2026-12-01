@@ -2,7 +2,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useMemo, useRef, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
-import { useInsets } from '../theme/insets';
+import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { dialogColor } from '../theme/theme';
 import { layout, motion, radius, spacing } from '../theme/tokens';
@@ -61,6 +61,7 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
   const sheet = variant === 'sheet' && compact;
   let title: ReactNode;
   const blocks: ReactNode[] = [];
+  const footers: ReactNode[] = [];
   Children.toArray(children).forEach((child) => {
     if (child == null || typeof child === 'boolean') return;
     if (isValidElement<{ children?: ReactNode; style?: StyleProp<ViewStyle> }>(child) && child.type === Dialog.Title) { title = child.props.children; return; }
@@ -73,16 +74,22 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
       const inRow = !compact || count === 2;
       const actions = screenActions(child.props.children, dismissable, inRow);
       if (actions.length === 0) return;
-      blocks.push(cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>,
+      footers.push(cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>,
         { style: [child.props.style, screenStyles.actions, inRow && actions.length > 1 && screenStyles.actionsRow], children: <ScreenActionsContext.Provider value>{actions}</ScreenActionsContext.Provider> }));
       return;
     }
     blocks.push(child);
   });
+  // Keep the actions within reach when an editor that normally fits loses most of its height to the keyboard.
+  // Details and choice screens with their own ScrollArea keep that scroller, including its list window.
+  const formScroll = footers.length > 0 && !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
   const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
   return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
     onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
-    <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>{blocks}</View>
+    <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
+      {formScroll ? <View {...{ dataSet: { screenScroll: 'true', screenForm: 'true' } }} style={screenStyles.form}>{blocks}</View> : blocks}
+      {footers}
+    </View>
   </ScreenLayer>;
 }
 
@@ -124,7 +131,7 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
   });
   useFocusHandoff(visible, shown, container, focusTextEntry);
   if (!mounted) return null;
-  const maxHeight = `calc(var(--nummo-viewport-height, 100dvh) - ${insets.top + insets.bottom + spacing.lg * 2}px)` as DimensionValue;
+  const maxHeight = `calc(var(--nummo-viewport-height, 100dvh) - ${insets.top + spacing.lg * 2}px - ${bottomInsetCss(insets.bottom)})` as DimensionValue;
   // As in Paper's Material 3 dialog, the first block (title or content) keeps 24 dp from the top edge.
   const items = Children.toArray(children).filter((child) => child != null && typeof child !== 'boolean').map((child, index) =>
     index === 0 && isValidElement<{ style?: StyleProp<ViewStyle> }>(child)
@@ -133,7 +140,7 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
   return <ThemeProvider theme={modalTheme}>
     <View role="dialog" aria-modal accessibilityLiveRegion="polite" pointerEvents={visible ? 'auto' : 'none'} style={StyleSheet.absoluteFill} testID={testID}>
       <Scrim visible={visible} shown={shown} color={theme.colors.backdrop} label={t('Chiudi')} onPress={dismissable ? onDismiss : undefined} />
-      <View ref={container} pointerEvents="box-none" style={[styles.wrapper, { marginTop: insets.top, marginBottom: insets.bottom }]}>
+      <View ref={container} pointerEvents="box-none" style={[styles.wrapper, { marginTop: insets.top, marginBottom: bottomInsetSpace(insets.bottom) }]}>
         <Surface style={[{
           maxWidth: layout.maxForm, borderRadius: radius.dialog,
           backgroundColor: background, borderWidth: 1, borderColor: theme.colors.outline,
@@ -160,6 +167,7 @@ const scrollAreaStyles = StyleSheet.create({
 const screenStyles = StyleSheet.create({
   body: { flex: 1, minHeight: 0, paddingTop: spacing.sm },
   sheetBody: { flexShrink: 1, minHeight: 0, paddingTop: spacing.sm },
+  form: { flexShrink: 1, minHeight: 0 },
   // Always at the bottom of the screen, whatever the height of the content above (Paper's Actions grow by default, which
   // would take the free space before the auto margin and leave the buttons under the fields).
   // A column: each action as wide as the screen, Elimina above the confirmation.

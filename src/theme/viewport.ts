@@ -61,9 +61,19 @@ export function isTextEntry(element: FocusTarget): boolean {
   return !nonTextInputs.has((element.type ?? 'text').toLowerCase()) && !element.readOnly && !element.disabled;
 }
 
-// A mismatch between native and WebView heights can also occur without an IME.
-export function androidTextEntryInset(windowDp: number, height: number, scale: number | undefined, active: FocusTarget): number {
-  return isTextEntry(active) ? androidKeyboardInset(windowDp, height, scale) : 0;
+// Focus distinguishes an opening IME from other window changes. Once confirmed, the WebView's recovery
+// ends the transition: blur and removing an editor can precede the last frame of the IME.
+export function androidTextEntryInset(windowDp: number, height: number, scale: number | undefined, active: FocusTarget, wasOpen = false): number {
+  return isTextEntry(active) || wasOpen ? androidKeyboardInset(windowDp, height, scale) : 0;
+}
+
+let androidImeOpen = false;
+const androidImeListeners = new Set<() => void>();
+export function publishAndroidIme(offset: number): void {
+  const open = offset > 0;
+  if (androidImeOpen === open) return;
+  androidImeOpen = open;
+  androidImeListeners.forEach((listener) => listener());
 }
 
 // Whether an overlay may move the focus to `element` on opening. On touch-first devices (no hover, coarse pointer) a
@@ -97,7 +107,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
       clearTimeout(closingTimer);
       opening = false;
       closingTimer = undefined;
-      confirmed = androidTextEntryInset(windowDp, height, visual?.scale, doc.activeElement as FocusTarget) > 0;
+      confirmed = androidImeOpen;
       publish(confirmed);
       return;
     }
@@ -172,6 +182,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   };
   resize();
   const unsubscribe = subscribeTopInset(resize);
+  androidImeListeners.add(evaluate);
   target.addEventListener('resize', resize);
   visual?.addEventListener('resize', resize);
   doc.addEventListener('visibilitychange', resize);
@@ -180,6 +191,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   doc.addEventListener('focusout', focusChange, true);
   doc.addEventListener('pointerup', touchEnd, true);
   return () => {
+    androidImeListeners.delete(evaluate);
     unsubscribe();
     clearTimeout(pending);
     clearTimeout(openingTimer);
@@ -217,15 +229,23 @@ export function batchKeyboardReports(commit: (state: KeyboardState) => void, que
   };
 }
 
-// Brings the focused field into view with `margin` left under it, for this scroll only (`scroll-margin-bottom`). Shared by the
-// shell (page scroller) and the screens (their own scroller, which shrinks one render after the viewport: ScreenLayer).
+// Reveal inside the actual scrolling container. scrollIntoView also scrolls overflow:hidden ancestors and can
+// shift a clipping frame or the document while an editor is translated.
 export function revealFocusedField(doc: Document, margin: number, within?: Element | null): void {
   const active = doc.activeElement;
-  if (!(active instanceof HTMLElement) || active === doc.body || (within && !within.contains(active))) return;
-  const previous = active.style.scrollMarginBottom;
-  active.style.scrollMarginBottom = `${margin}px`;
-  active.scrollIntoView({ block: 'nearest' });
-  active.style.scrollMarginBottom = previous;
+  if (!(active instanceof HTMLElement) || !isTextEntry(active) || (within && !within.contains(active))) return;
+  const field = active.getBoundingClientRect();
+  for (let node = active.parentElement; node && node !== doc.body; node = node.parentElement) {
+    if (node.clientHeight >= node.scrollHeight) continue;
+    const style = getComputedStyle(node);
+    if (!/^(auto|scroll)$/.test(style.overflowY)) continue;
+    const bounds = node.getBoundingClientRect();
+    const top = bounds.top + node.clientTop + (parseFloat(style.scrollPaddingTop) || 0);
+    const bottom = bounds.top + node.clientTop + node.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0) - margin;
+    const delta = field.top < top ? field.top - top : Math.max(0, field.bottom - bottom);
+    if (Math.abs(delta) > 1) node.scrollTop += delta;
+    return;
+  }
 }
 
 // While the keyboard is open, call `onShrink` whenever the visible viewport gets shorter again: iOS shrinks its visual

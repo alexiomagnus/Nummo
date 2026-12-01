@@ -5,7 +5,7 @@ import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
 import { groupGap, layout, radius } from './tokens';
-import { androidTextEntryInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
+import { androidTextEntryInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
 import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
@@ -33,6 +33,8 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [${themeSwitchAttribute}] *, [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
       [role='dialog'] * { scrollbar-color: transparent transparent; }
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
+      [data-screen-part='root'] { overflow: hidden; overflow: clip; }
+      [data-screen-form] { overflow-y: auto; overscroll-behavior-y: contain; }
       /* Desktop panel (AppShell): the track stops a corner radius short of both ends, so the bar runs only along the
          straight edge of the rounded panel. Track margins exist only for WebKit scrollbars, which Chromium ignores while
          scrollbar-width/color are set: reset them here. Firefox keeps the thin standard bar, clipped by the corners. */
@@ -185,11 +187,15 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     let lastWidth = 0;
     let backdropHeight = 0;
     let clipped = false;
+    let imeOffset = 0;
     const updateIme = (height: number) => {
       const windowDp = currentAndroidWindowHeight();
-      const offset = androidTextEntryInset(windowDp, height, window.visualViewport?.scale, document.activeElement as HTMLInputElement | null);
-      const value = String(offset);
-      if (root.style.getPropertyValue('--nummo-ime-offset') !== value) root.style.setProperty('--nummo-ime-offset', value);
+      const offset = androidTextEntryInset(windowDp, height, window.visualViewport?.scale, document.activeElement as HTMLInputElement | null, imeOffset > 0);
+      if (offset !== imeOffset) {
+        imeOffset = offset;
+        root.style.setProperty('--nummo-ime-offset', String(offset));
+        publishAndroidIme(offset);
+      }
       if (windowDp > 0) {
         // Ignore the pixel rounding tolerance used for keyboard detection when sizing the bitmap.
         const scale = window.visualViewport?.scale ?? 1;
@@ -197,6 +203,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         const navigationInset = `${currentNavigationInset() / scale}px`;
         if (root.style.getPropertyValue('--nummo-navigation-inset') !== navigationInset) {
           root.style.setProperty('--nummo-navigation-inset', navigationInset);
+          root.style.setProperty('--nummo-bottom-inset', 'max(0px, var(--nummo-navigation-inset) - var(--nummo-ime-offset, 0) * 1px)');
         }
       } else if (touchFirst.matches) {
         const width = window.innerWidth;
@@ -217,6 +224,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       updateIme(height);
     });
     const refreshIme = () => {
+      if (document.visibilityState === 'hidden') return;
       const height = visibleViewportHeight(window.innerHeight, window.visualViewport);
       if (height !== null) updateIme(height);
     };
@@ -240,6 +248,8 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       root.style.removeProperty('--nummo-ime-offset');
       root.style.removeProperty('--nummo-backdrop-height');
       root.style.removeProperty('--nummo-navigation-inset');
+      root.style.removeProperty('--nummo-bottom-inset');
+      publishAndroidIme(0);
     };
   }, []);
   useEffect(() => observeScrolling(document), []);
