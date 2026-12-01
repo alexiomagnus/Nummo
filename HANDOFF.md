@@ -9,7 +9,7 @@
 
 ## Funzioni da ricollaudare
 
-- Modifiche locali a Uscite, frequenza, storico e barra mobile verificate in Chromium IT/EN. Export Android corretto, APK debug compilato. Da collaudare il selettore file su telefono. Preferenze sincronizzate in Avanzata con le nuove Rules personali. Check 668 test, emulatore 35 e angoli scansioni verificati in Chromium IT/EN.
+- Modifiche locali a Uscite, frequenza, storico e barra mobile verificate in Chromium IT/EN. Export Android corretto, APK debug compilato. Da collaudare il selettore file su telefono. Preferenze sincronizzate in Avanzata con le nuove Rules personali. Check 668 test, emulatore 35 e controlli UI in Chromium IT/EN. Rinnovi mensili divisi tra pagati e futuri.
 - Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale.
 - Liste: controllo duplicati in aggiunta e modifica, Invio sul totale per registrare la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
 - Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.

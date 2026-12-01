@@ -1,3 +1,4 @@
+import { SectionLabel } from '../../components/ActionList';
 import { useHeroIconEntry } from './DetailScreen';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
@@ -77,6 +78,10 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
   // tile as on the card), so the screen keeps the colour of the card (user's request, 24 November).
   const tone = { color: colors.onSurface };
   const muted = { color: colors.onSurfaceVariant };
+  const groups = [
+    { title: t("Pagamenti effettuati"), icon: iconShapes.receipt, items: renewals.filter(({ occurrence }) => occurrence.date <= today) },
+    { title: t("Prossimi rinnovi"), icon: iconShapes.calendar, items: renewals.filter(({ occurrence }) => occurrence.date > today) },
+  ];
   const card = { color: colors.onPrimaryContainer };
   // The same entry as the icon of the details (user's request, 26 November).
   const { tile, glyph } = useHeroIconEntry();
@@ -90,27 +95,32 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
       <Text variant="bodyLarge" style={[card, styles.soft, styles.center, styles.capitalize]}>{count}{'\u2002|\u2002'}{label}</Text>
     </View>
     {renewals.length === 0 && <Text variant="bodyMedium" style={muted}>{empty}</Text>}
-    <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list">
-      {renewals.map(({ occurrence, previous }) => {
-        const category = categories.find((c) => c.id === occurrence.category_id);
-        const changed = occurrence.amount_minor !== previous;
-        const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
-          changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' · ');
-        return (
-          <View key={occurrence.key} role="listitem">
-            <View style={styles.row}>
-              <View aria-hidden style={styles.rowIcon}>{category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
-                : <SvgIcon shape={iconShapes.tag} size={24} color={colors.onSurfaceVariant} />}</View>
-              <View style={styles.text}>
-                <Text variant="titleMedium" numberOfLines={2} style={[tone, styles.strong]}>{occurrence.description}</Text>
-                <Text variant="bodyMedium" style={muted}>{details}</Text>
+    {groups.filter(({ items }) => items.length > 0).map(({ title: groupTitle, icon, items }) => (
+      <View key={groupTitle} style={styles.group}>
+        <SectionLabel label={groupTitle} icon={icon} />
+        <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" aria-label={groupTitle}>
+          {items.map(({ occurrence, previous }) => {
+            const category = categories.find((c) => c.id === occurrence.category_id);
+            const changed = occurrence.amount_minor !== previous;
+            const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
+              changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' · ');
+            return (
+              <View key={occurrence.key} role="listitem">
+                <View style={styles.row}>
+                  <View aria-hidden style={styles.rowIcon}>{category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
+                    : <SvgIcon shape={iconShapes.tag} size={24} color={colors.onSurfaceVariant} />}</View>
+                  <View style={styles.text}>
+                    <Text variant="titleMedium" numberOfLines={2} style={[tone, styles.strong]}>{occurrence.description}</Text>
+                    <Text variant="bodyMedium" style={muted}>{details}</Text>
+                  </View>
+                  <Text variant="titleLarge" style={[tone, listRowStyles.amount]}>{formatAmount(occurrence.amount_minor)}</Text>
+                </View>
               </View>
-              <Text variant="titleLarge" style={[tone, listRowStyles.amount]}>{formatAmount(occurrence.amount_minor)}</Text>
-            </View>
-          </View>
-        );
-      })}
-    </View></View>
+            );
+          })}
+        </View></View>
+      </View>
+    ))}
   </>;
 }
 
@@ -131,6 +141,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   capitalize: { textTransform: 'capitalize' },
   bold: { fontWeight: '700' },
+  group: { gap: spacing.sm, marginBottom: spacing.lg },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   rowIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
 });
