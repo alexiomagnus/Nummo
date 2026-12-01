@@ -1,6 +1,5 @@
 // Preferred categories, chosen in Settings: the one «Nuova spesa» starts with and the one proposed for a new list.
-// Remembered per archive in this browser (identifiers only, never expense data), like the default fund; a category
-// that no longer exists is simply ignored by the forms.
+// The legacy browser preference is read for migration. Forms ignore categories that no longer exist.
 export type PreferredCategories = { expense: string; list: string };
 export const noPreferredCategories: PreferredCategories = { expense: '', list: '' };
 export const preferredCategoriesKey = (scope: string) => `nummo.preferredCategories.v1.${scope}`;
@@ -22,11 +21,4 @@ export function existingCategory(preferred: string, categories: readonly { id: s
 
 export function readPreferredCategories(scope: string): PreferredCategories {
   try { return parsePreferredCategories(localStorage.getItem(preferredCategoriesKey(scope))); } catch { return noPreferredCategories; }
-}
-
-export function writePreferredCategories(scope: string, value: PreferredCategories): void {
-  try {
-    if (value.expense || value.list) localStorage.setItem(preferredCategoriesKey(scope), JSON.stringify(value));
-    else localStorage.removeItem(preferredCategoriesKey(scope));
-  } catch { /* storage denied: the choice lasts for the session */ }
 }

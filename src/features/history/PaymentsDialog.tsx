@@ -38,7 +38,7 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Storico dei pagamenti")}</AppDialog.Title>
     <AppDialog.Content style={styles.intro}>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} · ${count} · ${formatAmount(total)}`}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} | ${count} | ${formatAmount(total)}`}</Text>
       {!canRemove && payments.length > 0 && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
         {t("Per eliminare un pagamento serve la connessione con la sincronizzazione completata.")}</Text>}
     </AppDialog.Content>

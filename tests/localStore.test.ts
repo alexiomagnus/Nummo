@@ -56,6 +56,24 @@ test('database: scritture atomiche, copie isolate, letture dentro la transazione
   assert.deepEqual(await db.read((tx) => tx.get('expenses', 'a')), { id: 'a', nested: { n: 1 } });
 });
 
+test('preferenze locali: importazione una volta, modifica di un campo e ripristino esplicito', async () => {
+  const { db, store } = open();
+  const legacy = { expense: randomUUID(), list: '', fund: randomUUID() };
+  const observed = latest(store.watchPreferredDefaults);
+  await store.savePreferredDefaults({}, legacy);
+  assert.deepEqual(observed.state.value, legacy);
+  const reopened = open(db).store;
+  const list = randomUUID();
+  await reopened.savePreferredDefaults({ list }, { expense: '', list: '', fund: '' });
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list });
+  await assert.rejects(reopened.savePreferredDefaults({ fund: 'invalid' }, legacy));
+  const reset = { expense: '', list: '', fund: '' };
+  await store.savePreferredDefaults(reset, legacy);
+  await store.savePreferredDefaults({}, legacy);
+  assert.deepEqual(observed.state.value, reset);
+  observed.stop();
+});
+
 test('pagamenti eliminati in locale: salvati, conservati nelle modifiche, tolti se la serie diventa una spesa singola; nel backup', async () => {
   const { store } = open();
   // A monthly series started three months ago: three payments so far.

@@ -46,7 +46,7 @@ type Scope = {
   NummoAndroid?: unknown;
   top?: unknown;
   navigator?: { userAgent?: string };
-  prompt?: (message: string) => string | null;
+  prompt?: (message: string, defaultValue?: string) => string | null;
   nummoAndroidResult?: (id: string, outcome: string, value?: unknown) => void;
   nummoAndroidUpdate?: (id: string, received: unknown, total: unknown) => void;
 };
@@ -65,8 +65,13 @@ export function androidBridge(scope: unknown = globalThis): AndroidBridge | unde
     const previous = originBoundBridges.get(page);
     if (previous) return previous;
     const bridge = Object.fromEntries(bridgeMethods.map((method) => [method, (...args: unknown[]) => {
-      const reply = page.prompt!('nummo-bridge-v1:' + JSON.stringify([method, ...args]));
-      if (reply === null) throw new Error('Android bridge unavailable');
+      // Chromium truncates prompt messages. The file content travels in the default value on supported APKs.
+      const fileInDefault = method === 'saveFile' && /(?:^| )NummoFile\/1(?: |$)/.test(page.navigator?.userAgent ?? '');
+      const request = 'nummo-bridge-v1:' + JSON.stringify([method, ...(fileInDefault ? args.slice(0, 2) : args)]);
+      const reply = fileInDefault ? page.prompt!(request, args[2] as string) : page.prompt!(request);
+      if (reply === null) throw new Error(method === 'saveFile'
+        ? fileInDefault ? 'Impossibile avviare il salvataggio del file.' : 'Impossibile esportare il file. Aggiorna l’app Android e riprova.'
+        : 'Android bridge unavailable');
       return JSON.parse(reply).value;
     }])) as AndroidBridge;
     originBoundBridges.set(page, bridge);

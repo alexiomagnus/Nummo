@@ -305,7 +305,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
             </ThemeProvider>
           </ScrollView>
           {!keyboard && <ThemeProvider theme={panelTheme}>
-            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom : 0} bottomInset={overlayBars ? (navRoom ? barHeight : insets.bottom) : 0} right={insets.right + spacing.xs} />
+            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom : 0} bottomInset={overlayBars ? (navRoom ? barHeight : insets.bottom) : 0} />
           </ThemeProvider>}
           </View>
         </View>

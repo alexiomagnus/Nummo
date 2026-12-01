@@ -210,6 +210,34 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(updateDoc(ref(ordinaryId), { schema_version: 2, recurrence: 'monthly', first_payment_date: '2099-12-09', updated_at: serverTimestamp(), revision: 2 }));
       for (const id of [expense_id, pastId, worstId, ordinaryId]) await deleteDoc(ref(id));
     });
+    await t.test('preferenze archivio: migrazione, sincronizzazione e autorizzazioni', async () => {
+      const defaultsRef = doc(owner.db, 'users', uid, 'settings', 'preferredDefaults');
+      const legacy = { expense: randomUUID(), list: '', fund: '' };
+      const list = randomUUID();
+      const fund = randomUUID();
+      await owner.store.savePreferredDefaults({}, legacy);
+      await second.store.savePreferredDefaults({}, { ...legacy, expense: randomUUID() });
+      let stop: () => void = () => {};
+      const received = new Promise<void>((resolve, reject) => {
+        stop = second.store.watchPreferredDefaults((value) => {
+          if (value?.expense === legacy.expense && value.list === list && value.fund === fund) resolve();
+        }, reject);
+      });
+      try {
+        await Promise.all([owner.store.savePreferredDefaults({ list }, legacy), second.store.savePreferredDefaults({ fund }, legacy)]);
+        await deadline(received);
+      } finally { stop(); }
+      await denied(setDoc(defaultsRef, { ...legacy, fund: 'invalid' }));
+      await denied(setDoc(defaultsRef, { ...legacy, extra: true }));
+      for (const other of [intruder, anonymous]) {
+        const ref = doc(other.db, 'users', uid, 'settings', 'preferredDefaults');
+        await denied(getDocFromServer(ref));
+        await denied(setDoc(ref, legacy));
+      }
+      await owner.store.savePreferredDefaults({ expense: '', list: '', fund: '' }, legacy);
+      await second.store.savePreferredDefaults({}, legacy);
+      assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { expense: '', list: '', fund: '' });
+    });
     await t.test('budget mensile generale: regole, revisioni, esportazione, unione senza sovrascritture e sostituzione', async () => {
       const budgetRef = doc(owner.db, 'users', uid, 'settings', 'budget');
       const schedule = [{ month: '2026-11', amount_minor: 30000 }];

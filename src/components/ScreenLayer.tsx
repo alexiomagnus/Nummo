@@ -478,7 +478,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : bottomInsetSpace(insets.bottom, padding) }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
           </ScrollView>
-          <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side + spacing.xs} /></ThemeProvider>
+          <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side} /></ThemeProvider>
           {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
           </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: bottomInsetSpace(insets.bottom) }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>

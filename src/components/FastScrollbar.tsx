@@ -7,7 +7,8 @@ import { scrollToRendered } from './scrollToRendered';
 
 const FastScrollContext = createContext(false);
 export const FastScrollProvider = FastScrollContext.Provider;
-const minThumb = 44;
+const thumbHeight = 48;
+const railWidth = 7;
 
 type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
@@ -20,7 +21,7 @@ export function FastScrollbar(props: Props) {
   return useContext(FastScrollContext) ? <Scrollbar {...props} /> : null;
 }
 
-function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = spacing.xs }: Props) {
+function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = 0 }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const track = useRef<HTMLDivElement>(null);
@@ -55,14 +56,12 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = spacing.xs
       const parentBounds = parent.getBoundingClientRect();
       const height = bounds.height - topInset - bottomInset - spacing.sm * 2;
       max = Math.max(0, node.scrollHeight - node.clientHeight);
-      const visible = height > minThumb * 2 && max >= minThumb;
+      const visible = height >= thumbHeight * 2 && max >= thumbHeight;
       rail.hidden = !visible;
       if (!visible) return;
-      const length = Math.max(minThumb, height * node.clientHeight / node.scrollHeight);
-      travel = height - length;
+      travel = height - thumbHeight;
       rail.style.top = `${bounds.top - parentBounds.top + topInset + spacing.sm}px`;
       rail.style.height = `${height}px`;
-      handle.style.height = `${length}px`;
       position();
     };
     const schedule = () => { if (!frame) frame = requestAnimationFrame(update); };
@@ -124,12 +123,12 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = spacing.xs
     };
   }, [scroller, scrollId, topInset, bottomInset]);
 
-  return <div ref={track} hidden style={{ position: 'absolute', right, width: 32, zIndex: 1, pointerEvents: 'none' }}>
-    <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: spacing.xs + 2, width: 2, borderRadius: 99, backgroundColor: colors.outlineVariant }} />
+  return <div ref={track} hidden style={{ position: 'absolute', right, width: 24, zIndex: 1, pointerEvents: 'none' }}>
+    <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: 0, width: railWidth, borderRadius: 99, backgroundColor: colors.onSurface, opacity: 0.12 }} />
     <div ref={thumb} tabIndex={0} role="scrollbar" aria-label={t("Scorrimento rapido")} aria-orientation="vertical"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}
-      style={{ position: 'absolute', insetInline: 0, top: 0, touchAction: 'none', pointerEvents: 'auto', cursor: 'grab', display: 'flex', justifyContent: 'flex-end', paddingRight: spacing.xs }}>
-      <div aria-hidden="true" style={{ width: 6, height: '100%', borderRadius: 99, backgroundColor: colors.outline }} />
+      style={{ position: 'absolute', insetInline: 0, top: 0, touchAction: 'none', pointerEvents: 'auto', cursor: 'grab', display: 'flex', justifyContent: 'flex-end', height: thumbHeight }}>
+      <div aria-hidden="true" style={{ width: railWidth, height: '100%', borderRadius: 99, backgroundColor: colors.primary }} />
     </div>
   </div>;
 }

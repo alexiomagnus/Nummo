@@ -73,7 +73,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const [templateId, setTemplateId] = useState('');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>({});
-  // «Scansiona acquisto» exists only once the scan is switched on in Settings (off by default, 21 November).
+  // «Scansiona acquisto» exists only once the scan is switched on in Scan list (off by default, 21 November).
   const scanEnabled = useReceiptAi().settings.enabled;
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';

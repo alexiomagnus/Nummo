@@ -281,6 +281,14 @@ service cloud.firestore {
         && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if owner(uid);
     }
+    match /users/{uid}/settings/preferredDefaults {
+      allow get: if owner(uid);
+      allow create, update: if owner(uid)
+        && request.resource.data.keys().hasOnly(['expense', 'list', 'fund'])
+        && (request.resource.data.expense == '' || uuid(request.resource.data.expense))
+        && (request.resource.data.list == '' || uuid(request.resource.data.list))
+        && (request.resource.data.fund == '' || uuid(request.resource.data.fund));
+    }
     match /users/{uid}/settings/budget {
       allow read: if owner(uid);
       allow create: if owner(uid) && generalBudget(request.resource.data) && request.resource.data.revision == 1;

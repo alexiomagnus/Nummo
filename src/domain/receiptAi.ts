@@ -11,7 +11,7 @@ export const aiProviders = ['claude', 'openai', 'gemini'] as const;
 export type AiProvider = (typeof aiProviders)[number];
 export const aiProviderLabels: Readonly<Record<AiProvider, string>> = { openai: 'OpenAI', gemini: 'Google Gemini', claude: 'Claude' };
 
-// `enabled`: the receipt scan is on (Settings switch): only then «Scansiona acquisto» appears in the new-expense form.
+// `enabled`: the receipt scan is on (Scan list switch): only then «Scansiona acquisto» appears in the new-expense form.
 // `provider`: 'none' until a service is chosen. `consent`: the destination (see `aiDestination`) the user agreed to send
 // receipt pictures to; '' = never asked.
 export type AiSettings = Readonly<{ enabled: boolean; provider: AiProvider | 'none'; model: string; consent: string }>;
@@ -27,7 +27,7 @@ export function parseAiSettings(raw: string | null): AiSettings {
   try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
   const o = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
   const provider = (aiProviders as readonly string[]).includes(o.provider as string) ? (o.provider as AiProvider) : 'none';
-  // Off unless switched on in Settings: settings saved before the switch existed (a service chosen, no `enabled`) read as
+  // Off unless switched on in Scan list: settings saved before the switch existed (a service chosen, no `enabled`) read as
   // off too (user's request of 21 November). The fields of the removed features (`endpoint`, `scan`) are ignored.
   const enabled = o.enabled === true;
   return { enabled, provider, model: provider === 'none' ? '' : text(o.model, 100), consent: text(o.consent, 400) };

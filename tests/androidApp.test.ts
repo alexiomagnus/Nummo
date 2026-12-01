@@ -42,6 +42,29 @@ test('app Android: protocollo nativo solo nella pagina principale, con argomenti
   assert.equal(calls.length, 2);
 });
 
+test('app Android: i file grandi passano nel valore predefinito del prompt', () => {
+  const calls: [string, string | undefined][] = [];
+  const page = {
+    top: {} as unknown,
+    navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1 NummoFile/1' },
+    prompt(message: string, defaultValue?: string) {
+      calls.push([message, defaultValue]);
+      return message.length > 10_240 ? null : '{"value":null}';
+    },
+  };
+  page.top = page;
+  const content = JSON.stringify({ notes: 'Spesa 🧾\n'.repeat(2_000) });
+  const bridge = androidBridge(page)!;
+  bridge.saveFile('nummo-backup.json', 'application/json', content);
+  assert.deepEqual(calls, [['nummo-bridge-v1:["saveFile","nummo-backup.json","application/json"]', content]]);
+
+  const legacy = { ...page, navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1' } };
+  legacy.top = legacy;
+  androidBridge(legacy)!.saveFile('small.json', 'application/json', '{}');
+  assert.deepEqual(calls.at(-1), ['nummo-bridge-v1:["saveFile","small.json","application/json","{}"]', undefined]);
+  assert.throws(() => androidBridge(legacy)!.saveFile('large.json', 'application/json', content), /Aggiorna l’app Android/);
+});
+
 test('app Android: il ponte vale solo con tutti i metodi, mai nel browser', () => {
   const { bridge } = fakeBridge();
   assert.equal(androidBridge({ NummoAndroid: bridge }), bridge);

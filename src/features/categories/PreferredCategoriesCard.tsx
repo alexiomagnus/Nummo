@@ -12,14 +12,14 @@ const none = 'none';
 // Settings section, shown only with an archive open (its categories): the category «Nuova spesa» starts with and the
 // one proposed for a new list. «Nessuna» (dashed icon, as «Nessun fondo»): the forms start from «Nessuna categoria».
 export function PreferredCategoriesCard({ categories, value, onChange }: {
-  categories: readonly Category[]; value: PreferredCategories; onChange: (value: PreferredCategories) => void;
+  categories: readonly Category[]; value: PreferredCategories; onChange: (value: Partial<PreferredCategories>) => void;
 }) {
   const { t } = useI18n();
   const options = [
     { value: none, label: t("Nessuna"), icon: <NoFundAvatar size={24} /> },
     ...categories.map((c) => ({ value: c.id, label: c.label, icon: c.icon ? <CategoryGlyph icon={c.icon} size={20} /> : undefined })),
   ];
-  const pick = (field: keyof PreferredCategories) => (next: string) => onChange({ ...value, [field]: next === none ? '' : next });
+  const pick = (field: keyof PreferredCategories) => (next: string) => onChange({ [field]: next === none ? '' : next });
   return (
     <ListGroup icon={iconShapes.star} label={t("Categorie preferite")}>
       <RowBody>

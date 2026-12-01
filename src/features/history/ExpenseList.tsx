@@ -133,7 +133,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
   const activeFilters = (filter !== ALL ? 1 : 0) + (fundLabel !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const phoneFilters = fundFilter !== undefined;
-  const hasExpenses = occurrences.length > 0;
   const filterSummary = <FilterSummary entries={[
     [t("Fondo"), fundLabel, iconShapes.wallet],
     [t("Categoria"), filter === ALL ? undefined : categoryById.get(filter)?.label, iconShapes.tag],
@@ -141,8 +140,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   ]} />;
   const filters = phoneFilters ? (
     <View style={[styles.toolbar, styles.toolbarCompact]}>
-      <SearchCard><View style={[styles.searchRow, !hasExpenses && { justifyContent: 'flex-end' }]}>
-        {hasExpenses && search}
+      <SearchCard><View style={styles.searchRow}>
+        {search}
         <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
       </View>{filterSummary}</SearchCard>
       {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
@@ -196,8 +195,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     <View style={styles.root}>
       <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
         last={range.last < month ? month : range.last} today={today} />
-      <MonthTotalCard total={monthTotal} count={monthItems.length} />
-      {(hasExpenses || (phoneFilters && fundLabel !== undefined)) && filters}
+      <MonthTotalCard total={monthTotal} />
+      {filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {/* Search total across every matching month, including results beyond the visible page. */}
       {results.length > 0 && searching && (

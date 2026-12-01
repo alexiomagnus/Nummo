@@ -18,7 +18,7 @@ class NummoBridge(private val activity: MainActivity) {
     private val prompts = HashMap<String, CancellationSignal>()
     private val google = GoogleSignIn(activity)
 
-    fun dispatch(payload: String): String {
+    fun dispatch(payload: String, defaultValue: String?): String {
         val request = JSONArray(payload)
         fun text(index: Int) = request.get(index) as String
         fun number(index: Int) = request.get(index) as Number
@@ -26,7 +26,7 @@ class NummoBridge(private val activity: MainActivity) {
             "haptic" -> haptic(text(1))
             "showKeyboard" -> showKeyboard()
             "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
-            "saveFile" -> saveFile(text(1), text(2), text(3))
+            "saveFile" -> saveFile(text(1), text(2), if (request.length() == 3) requireNotNull(defaultValue) else text(3))
             "canAuthenticate" -> canAuthenticate()
             "authenticate" -> authenticate(text(1))
             "cancelAuthentication" -> cancelAuthentication(text(1))

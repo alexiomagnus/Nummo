@@ -59,11 +59,11 @@ import { FundsPage } from '../funds/FundsPage';
 import { FundFilter } from '../funds/FundFilter';
 import { allCategories } from '../history/SubscriptionList';
 import { useRemoteFunds, type RemoteFunds } from '../funds/useRemoteFunds';
-import { readDefaultFund, writeDefaultFund } from '../funds/defaultFund';
 import { DoneButton } from '../../components/DoneButton';
 import { PreferredCategoriesCard } from '../categories/PreferredCategoriesCard';
 import { PreferredFundCard } from '../funds/PreferredFundCard';
-import { noPreferredCategories, readPreferredCategories, writePreferredCategories, type PreferredCategories } from '../categories/preferredCategories';
+import { emptyPreferredDefaults } from '../../domain/preferredDefaults';
+import { usePreferredDefaults } from './usePreferredDefaults';
 import type { FundChoice } from '../funds/FundField';
 import { monthOf, monthOverview } from '../../domain/funds';
 import { ListsPage } from '../lists/ListsPage';
@@ -279,10 +279,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const notify = useSnackbar();
   const [editing, setEditing] = useState<ExpenseRecord | null>(null);
   const [listView, setListView] = useState<ListView>('expenses');
-  const [defaultFundId, setDefaultFundId] = useState(() => readDefaultFund(uid));
-  const changeDefaultFund = useCallback((id: string) => { setDefaultFundId(id); writeDefaultFund(uid, id); }, [uid]);
-  const [preferred, setPreferred] = useState(() => readPreferredCategories(uid));
-  const changePreferred = useCallback((value: PreferredCategories) => { setPreferred(value); writePreferredCategories(uid, value); }, [uid]);
+  const { preferred, error: preferredError, change: changePreferred } = usePreferredDefaults(backend, uid);
+  const defaultFundId = preferred.fund;
+  const changeDefaultFund = useCallback((fund: string) => changePreferred({ fund }), [changePreferred]);
   // Remaining budget of this month, for the fund field of the forms (same figures as the Funds page).
   const fundSummary = useMemo(() => monthOverview({ funds: fundState.funds, movements: fundState.movements, expenses: store.expenses }, monthOf(today), today),
     [fundState.funds, fundState.movements, store.expenses, today]);
@@ -489,7 +488,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
           emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
         {listView === 'subscriptions' && <>
-          <SubscriptionList hasSubscriptions={subscriptions.length > 0} showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={renewals.length > 0 && <UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundLabel={fundLabel} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundLabel={fundLabel} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
             onOpen={openSeries} />
         </>}
       </View>
@@ -517,10 +516,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
     {section === 'settings' && !starting && renderSettings?.(onDone,
       <>
+        {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundState.funds.some((fund) => !fund.archived) && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
           value={defaultFundId} onChange={changeDefaultFund} />}
-      </>, () => { changePreferred(noPreferredCategories); changeDefaultFund(''); })}
+      </>, () => changePreferred(emptyPreferredDefaults))}
     {section === 'notifications' && !starting && <NotificationsPage notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={fundChoices}

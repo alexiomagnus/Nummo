@@ -4,7 +4,7 @@ import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from 
 import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
-import { groupGap, layout, radius } from './tokens';
+import { breakpoints, groupGap, layout, radius } from './tokens';
 import { androidTextEntryInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
 import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
 
@@ -63,6 +63,11 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         [data-menu-scroll]::-webkit-scrollbar-track { background: transparent; margin-block: ${radius.group}px; }
         [data-menu-scroll]::-webkit-scrollbar-thumb { background: ${colors.outline}; background-clip: padding-box; border: 2px solid transparent; border-radius: 5px; }
       }
+      /* The narrow page and list scrollers use the app's fast scrollbar. Hide the browser's own indicator. */
+      @media (width < ${breakpoints.expanded}px) {
+        :is([data-page-scroll], [data-screen-scroll]) { scrollbar-width: none; }
+        :is([data-page-scroll], [data-screen-scroll])::-webkit-scrollbar { display: none; }
+      }
       :focus { outline: none; }
       :focus-visible { outline: 3px solid ${colors.primary}; outline-offset: 2px; }
       /* Keep focus within the actual control: outer rings are clipped by pills, menus and scroll containers. */
@@ -113,10 +118,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         background-color: ${glass.glass}; border: 1px solid ${glass.glassBorder}; border-radius: ${radius.groupInner}px !important; overflow: hidden;
       }
       [data-glass-group] > [role='list'] { gap: ${groupGap}px; }
-      [data-glass-group] > :not([role='list']):first-child, [data-glass-group] > [role='list'] > :first-child {
+      [data-glass-group] > :not([role='list']):first-child, [data-glass-group] > [role='list']:first-child > :first-child {
         border-top-left-radius: ${radius.group}px !important; border-top-right-radius: ${radius.group}px !important;
       }
-      [data-glass-group] > :not([role='list']):last-child, [data-glass-group] > [role='list'] > :last-child {
+      [data-glass-group] > :not([role='list']):last-child, [data-glass-group] > [role='list']:last-child > :last-child {
         border-bottom-left-radius: ${radius.group}px !important; border-bottom-right-radius: ${radius.group}px !important;
       }
       /* Outlined fields are opaque (28 November, on request: the background animation must never show inside a field; they were

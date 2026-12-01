@@ -182,7 +182,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " NummoBridge/1"
+            userAgentString += " NummoBridge/1 NummoFile/1"
             // The viewport tag is honoured (0.3.14): the page sets it for «Scala dell'interfaccia» (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
@@ -216,7 +216,7 @@ class MainActivity : Activity() {
                     return true
                 }
                 bridgeCalls.execute {
-                    val response = runCatching { bridge.dispatch(message.removePrefix(bridgePrefix)) }.getOrNull()
+                    val response = runCatching { bridge.dispatch(message.removePrefix(bridgePrefix), defaultValue) }.getOrNull()
                     runOnUiThread {
                         if (response != null && hasTrustedPage() && !isDestroyed) result.confirm(response)
                         else result.cancel()

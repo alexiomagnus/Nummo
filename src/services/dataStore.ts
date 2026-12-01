@@ -1,3 +1,4 @@
+import type { PreferredDefaults } from '../domain/preferredDefaults.ts';
 // The one persistence contract of the app. Two implementations, never mixed and never copied into each other:
 // - firestoreStore.ts: «Avanzata», the user's own Firebase project (BYOF);
 // - localStore.ts: «Standard», IndexedDB on this device.
@@ -66,6 +67,8 @@ export type DataStore = {
   removeAllExpenses(): Promise<number>;
   saveCategory(id: string, name: string, icon: CategoryIcon | null, previous?: SyncedCategory): Promise<void>;
   removeCategory(previous: SyncedCategory): Promise<void>;
+  watchPreferredDefaults(next: (value: PreferredDefaults | null) => void, error: (reason: Error) => void): Unsubscribe;
+  savePreferredDefaults(patch: Partial<PreferredDefaults>, legacy: PreferredDefaults): Promise<void>;
   saveBudget(budgets: readonly BudgetChange[], previous: SyncedBudget | null): Promise<void>;
   saveFund(id: string, data: FundData, previous?: SyncedFund): Promise<void>;
   removeFund(previous: SyncedFund): Promise<void>;

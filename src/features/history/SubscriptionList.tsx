@@ -32,7 +32,6 @@ type Props = {
   // a fund is chosen. Undefined elsewhere: the page draws Fondo above the list.
   fundFilter?: ReactNode;
   fundLabel?: string;
-  hasSubscriptions: boolean;
   // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
@@ -67,7 +66,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundLabel, hasSubscriptions, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundLabel, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -121,27 +120,19 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     [t("Categoria"), categoryFilter === allCategories ? undefined : categoryById.get(categoryFilter)?.label, iconShapes.tag],
     [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), iconShapes.sort],
   ]} />;
-  const filtersBar = hasSubscriptions && panel && <>
+  const filtersBar = panel ? <>
     <SearchCard><View style={filtersStyles.row}>
-      {allSeries.length > 0 || query ? searchField : <View style={styles.grow} />}
+      {searchField}
       <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
     </View>{filterSummary}</SearchCard>
     {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
       <ResetFiltersButton active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }} />
     </Reveal>}
-  </>;
-  if (allSeries.length === 0 && categoryFilter === allCategories) {
-    return <View style={styles.root}>
-      {monthSection}
-      {filtersBar}
-      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessun abbonamento.")}</Text>
-    </View>;
-  }
+  </> : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View>{filterSummary}</SearchCard>;
   return (
     <View style={styles.root}>
       {monthSection}
-      {hasSubscriptions && (panel ? filtersBar : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View>{filterSummary}</SearchCard>)}
+      {filtersBar}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{allSeries.length === 0 ? t(emptyLabel ?? "Nessun abbonamento.")
         : found.length > 0 ? t("Nessun abbonamento attivo.") : t("Nessun abbonamento corrisponde alla ricerca.")}</Text>}

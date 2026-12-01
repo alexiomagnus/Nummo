@@ -49,7 +49,7 @@ export const schemes: { light: Scheme; dark: Scheme } = {
 export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32, xxxl: 48 } as const;
 
 // Window size classes (dp): compact < 600 ≤ medium < 1024 ≤ expanded.
-const breakpoints = { medium: 600, expanded: 1024 } as const;
+export const breakpoints = { medium: 600, expanded: 1024 } as const;
 export type SizeClass = 'compact' | 'medium' | 'expanded';
 export const sizeClassOf = (width: number): SizeClass =>
   width >= breakpoints.expanded ? 'expanded' : width >= breakpoints.medium ? 'medium' : 'compact';

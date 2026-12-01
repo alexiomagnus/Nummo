@@ -72,7 +72,7 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   // are one row that opens the history (it replaces the separate «Storico dei pagamenti» button).
   const cells: GridCell[] = [
     // In the palette's colour (user's request, 23 November), like the history screen it opens.
-    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} · ${formatAmount(total)}`,
+    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} | ${formatAmount(total)}`,
       onPress: () => setHistory(true), accessibilityLabel: t("Storico dei pagamenti di {p0}, {p1}", { p0: entry.description, p1: payments.length }) },
     { key: 'category', icon: category?.icon ? <CategoryGlyph icon={category.icon} size={26} color={muted} /> : icon(iconShapes.tag),
       label: t("Categoria"), value: category?.label ?? t("Senza categoria") },

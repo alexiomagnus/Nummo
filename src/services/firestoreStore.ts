@@ -1,3 +1,4 @@
+import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
 import { trialTimingError } from '../domain/trial.ts';
@@ -87,6 +88,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const templates = collection(db, 'users', uid, 'templates');
   const receipts = collection(db, 'users', uid, 'receipts');
   // General monthly budget (issue #7): the only document of `settings`.
+  const preferredDefaultsRef = doc(db, 'users', uid, 'settings', 'preferredDefaults');
   const budgetRef = doc(db, 'users', uid, 'settings', 'budget');
   const conflict = () => new Error('I dati sono cambiati in un’altra sessione. Riapri la modifica e riprova.');
   // Rename or removal of a merchant (22 November): every expense pointing at `from`, read from the server (offline: refused
@@ -290,6 +292,23 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       return onSnapshot(movements, { includeMetadataChanges: true }, (s) => {
         try { next(parseSnapshot(s, parseSyncedMovement)); } catch (e) { error(e as Error); }
       }, error);
+    },
+    watchPreferredDefaults(next, error) {
+      return onSnapshot(preferredDefaultsRef, { includeMetadataChanges: true }, (snapshot) => {
+        if (snapshot.metadata.hasPendingWrites) return;
+        try {
+          if (snapshot.exists()) next(parsePreferredDefaults(snapshot.data()));
+          else if (!snapshot.metadata.fromCache) next(null);
+        } catch (reason) { error(reason as Error); }
+      }, error);
+    },
+    async savePreferredDefaults(patch, legacy) {
+      await runTransaction(db, async (tx) => {
+        const current = await tx.get(preferredDefaultsRef);
+        if (current.exists() && Object.keys(patch).length === 0) return;
+        const defaults = parsePreferredDefaults({ ...(current.exists() ? parsePreferredDefaults(current.data()) : legacy), ...patch });
+        tx.set(preferredDefaultsRef, defaults);
+      });
     },
     // General monthly budget (issue #7): a single document, absent until the first budget is set.
     watchBudget(next: (value: BudgetSnapshot) => void, error: (reason: Error) => void) {
