@@ -74,19 +74,21 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
       const inRow = !compact || count === 2;
       const actions = screenActions(child.props.children, dismissable, inRow);
       if (actions.length === 0) return;
-      footers.push(cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>,
-        { style: [child.props.style, screenStyles.actions, inRow && actions.length > 1 && screenStyles.actionsRow], children: <ScreenActionsContext.Provider value>{actions}</ScreenActionsContext.Provider> }));
+      footers.push(cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode; dataSet?: Record<string, string> }>,
+        { dataSet: { screenActions: 'true' }, style: [child.props.style, screenStyles.actions, inRow && actions.length > 1 && screenStyles.actionsRow],
+          children: <ScreenActionsContext.Provider value>{actions}</ScreenActionsContext.Provider> }));
       return;
     }
     blocks.push(child);
   });
-  // Keep the actions within reach when an editor that normally fits loses most of its height to the keyboard.
-  // Details and choice screens with their own ScrollArea keep that scroller, including its list window.
+  // Use one scroll container for the fields and actions while the virtual keyboard is open.
+  // Without a keyboard, keep actions below the existing body scroller.
   const formScroll = footers.length > 0 && !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
   const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
   return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
     onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
-    <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
+    <View testID={testID} {...{ dataSet: footers.length ? { screenEditor: 'true', screenScroll: 'true' } : undefined }}
+      style={sheet ? screenStyles.sheetBody : screenStyles.body}>
       {formScroll ? <View {...{ dataSet: { screenScroll: 'true', screenForm: 'true' } }} style={screenStyles.form}>{blocks}</View> : blocks}
       {footers}
     </View>
@@ -157,7 +159,7 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
 // Scroll area of every dialog (replaces Paper's Dialog.ScrollArea, same layout: 24 dp sides, grows and shrinks, 24 dp
 // below). No dividers at the edges (28 November, on request: cleaner GUI); the scrollbar only shows while scrolling.
 function ScrollArea({ style, children, ...rest }: ComponentProps<typeof View>) {
-  return <View {...rest} style={[scrollAreaStyles.container, style]}>{children}</View>;
+  return <View {...rest} {...{ dataSet: { screenScrollArea: 'true' } }} style={[scrollAreaStyles.container, style]}>{children}</View>;
 }
 
 const scrollAreaStyles = StyleSheet.create({

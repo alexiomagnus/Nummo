@@ -58,16 +58,22 @@ test('database: scritture atomiche, copie isolate, letture dentro la transazione
 
 test('preferenze locali: importazione una volta, modifica di un campo e ripristino esplicito', async () => {
   const { db, store } = open();
-  const legacy = { expense: randomUUID(), list: '', fund: randomUUID() };
+  const fund = randomUUID();
+  const legacy = { expense: randomUUID(), list: '', fund, listFund: fund };
   const observed = latest(store.watchPreferredDefaults);
   await store.savePreferredDefaults({}, legacy);
   assert.deepEqual(observed.state.value, legacy);
   const reopened = open(db).store;
   const list = randomUUID();
-  await reopened.savePreferredDefaults({ list }, { expense: '', list: '', fund: '' });
-  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list });
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', expense: legacy.expense, list: '', fund });
+  await reopened.savePreferredDefaults({ list, listFund: '' }, legacy);
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list, listFund: '' });
+  const newFund = randomUUID();
+  await reopened.savePreferredDefaults({ fund: newFund }, legacy);
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list, fund: newFund, listFund: '' });
   await assert.rejects(reopened.savePreferredDefaults({ fund: 'invalid' }, legacy));
-  const reset = { expense: '', list: '', fund: '' };
+  await assert.rejects(reopened.savePreferredDefaults({ listFund: 'invalid' }, legacy));
+  const reset = { expense: '', list: '', fund: '', listFund: '' };
   await store.savePreferredDefaults(reset, legacy);
   await store.savePreferredDefaults({}, legacy);
   assert.deepEqual(observed.state.value, reset);

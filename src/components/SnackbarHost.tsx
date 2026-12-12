@@ -1,6 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
-import { Portal, Snackbar } from 'react-native-paper';
+import { createPortal } from 'react-dom';
+import { StyleSheet, View } from 'react-native';
+import { Snackbar } from 'react-native-paper';
 import { radius, spacing } from '../theme/tokens';
 
 type Notify = (message: string) => void;
@@ -23,18 +25,25 @@ export function SnackbarProvider({ bottomOffset, onVisibleChange, children }: {
   }, [onVisibleChange]);
   const dismiss = () => { setState((previous) => ({ ...previous, visible: false })); onVisibleChange?.(false); };
   const value = useMemo(() => notify, [notify]);
+  const root = typeof document === 'undefined' ? null : document.getElementById('root');
   return (
     <SnackbarContext.Provider value={value}>
       {children}
-      {/* In a portal remounted with each message: Paper stacks portals in mounting order, so a message sent while a dialog
-          or sheet is open appears above its scrim instead of under it. Texts are translated here (portals lose contexts). */}
-      <Portal key={state.id}>
-        <Snackbar visible={state.visible} onDismiss={dismiss} duration={snackbarDuration}
-          wrapperStyle={{ bottom: bottomOffset + spacing.sm, zIndex: 20 }}
-          style={{ borderRadius: radius.control }} action={{ label: t("Chiudi"), onPress: dismiss }}>
-          {t(state.message)}
-        </Snackbar>
-      </Portal>
+      {/* Screens and their exit copies can open after a message is shown. Keep the notification above both. */}
+      {root && createPortal(
+        <View pointerEvents="box-none" style={styles.layer}>
+          <Snackbar key={state.id} visible={state.visible} onDismiss={dismiss} duration={snackbarDuration}
+            wrapperStyle={{ bottom: bottomOffset + spacing.sm }}
+            style={{ borderRadius: radius.control }} action={{ label: t("Chiudi"), onPress: dismiss }}>
+            {t(state.message)}
+          </Snackbar>
+        </View>,
+        root,
+      )}
     </SnackbarContext.Provider>
   );
 }
+
+const styles = StyleSheet.create({
+  layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1100 },
+});

@@ -282,7 +282,13 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [listView, setListView] = useState<ListView>('expenses');
   const { preferred, error: preferredError, change: changePreferred } = usePreferredDefaults(backend, uid);
   const defaultFundId = preferred.fund;
-  const changeDefaultFund = useCallback((fund: string) => changePreferred({ fund }), [changePreferred]);
+  const clearArchivedFund = useCallback((id: string) => {
+    const patch = {
+      ...(preferred.fund === id ? { fund: '' } : {}),
+      ...(preferred.listFund === id ? { listFund: '' } : {}),
+    };
+    if (Object.keys(patch).length) changePreferred(patch);
+  }, [preferred.fund, preferred.listFund, changePreferred]);
   // Remaining budget of this month, for the fund field of the forms (same figures as the Funds page).
   const fundSummary = useMemo(() => monthOverview({ funds: fundState.funds, movements: fundState.movements, expenses: store.expenses }, monthOf(today), today),
     [fundState.funds, fundState.movements, store.expenses, today]);
@@ -514,10 +520,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} />}
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
-      fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
+      fundChoices={listFundChoices} defaultFundId={preferred.listFund} canRegister={synchronized && listState.ready} notify={notify}
       showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} defaultTotalMode={dashboardPreferences.listTotalMode} /></VisitedSection>}
     <VisitedSection active={section === 'funds' && !starting}><FundsPage remote={fundState} expenses={store.expenses} today={today} canWrite={synchronized}
-      defaultFundId={defaultFundId} onSetDefault={changeDefaultFund} notify={notify}
+      defaultFundId={defaultFundId} onFundArchived={clearArchivedFund} notify={notify}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>
     <VisitedSection active={section === 'dashboard' && !starting}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={fundState.funds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
@@ -526,7 +532,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundState.funds.some((fund) => !fund.archived) && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
-          value={defaultFundId} onChange={changeDefaultFund} />}
+          value={preferred} onChange={changePreferred} />}
       </>, () => changePreferred(emptyPreferredDefaults))}
     {section === 'notifications' && !starting && <NotificationsPage notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}

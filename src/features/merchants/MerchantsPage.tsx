@@ -97,8 +97,7 @@ function RenameDialog({ merchant, merchants, backend, notify, close }: { merchan
   };
   return <Portal>
     <ScreenLayer label={t("Modifica esercente")} title={t("Modifica esercente")} backLabel={t("Torna agli esercenti")}
-      textEntry="touch" onBack={close} backDisabled={busy} onEscape={() => { if (busy) return false; close(); }}
-      footer={<ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>}>
+      textEntry="touch" onBack={close} backDisabled={busy} onEscape={() => { if (busy) return false; close(); }}>
       <View style={styles.content}>
         <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}
           accessibilityLabel={t("Nuovo nome per {p0}", { p0: merchant.name })} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
@@ -107,6 +106,7 @@ function RenameDialog({ merchant, merchants, backend, notify, close }: { merchan
         {other && <Text variant="bodyMedium" accessibilityLiveRegion="polite">
           {t("Esiste già l’esercente {p0}: i due diventeranno uno solo, con il nome che hai scritto, e le loro spese useranno quello.", { p0: other.name })}
         </Text>}
+        <ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>
       </View>
     </ScreenLayer>
   </Portal>;

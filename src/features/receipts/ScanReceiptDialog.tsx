@@ -53,7 +53,9 @@ const unreadable = 'Acquisto non riconosciuto. Prova con una foto nitida o uno s
 export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClose }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const wide = useSizeClass() !== 'compact';
+  const size = useSizeClass();
+  const wide = size !== 'compact';
+  const desktop = size === 'expanded';
   const windowWidth = useWindowWidth();
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
@@ -239,14 +241,14 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
         {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto. Nummo propone i dati della spesa.")}</Text>
       {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
-      <View style={styles.sources}>
+      <View style={[styles.sourceCards, desktop && styles.sourceCardsDesktop]}>
         {[
           { label: t("Scatta una foto"), icon: iconShapes.camera, onPress: () => void openCamera() },
           { label: t("Scegli un’immagine"), icon: iconShapes.image, onPress: () => gallery.current?.click(), loading: preparing },
         ].map(({ label, icon, onPress, loading }) => (
           <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} aria-busy={loading}
             disabled={preparing} onPress={onPress} layerColor={colors.onSecondaryContainer} radius={radius.card}
-            style={[styles.sourceCard, wide ? styles.sourceCardWide : styles.sourceCardSquare, { backgroundColor: colors.secondaryContainer }]}>
+            style={[styles.sourceCard, desktop && styles.sourceCardDesktop, { backgroundColor: colors.secondaryContainer }]}>
             {loading ? <ActivityIndicator size={24} color={colors.onSecondaryContainer} />
               : <SvgIcon shape={icon} size={24} color={colors.onSecondaryContainer} />}
             <Text variant="labelLarge" style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>{label}</Text>
@@ -343,7 +345,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
     <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
-    <Dialog.ScrollArea style={styles.area}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <Dialog.ScrollArea style={styles.area}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, shown === 'pick' && styles.pickContent]}>
       {inputs}
       {body}
     </ScrollView></Dialog.ScrollArea>
@@ -365,9 +367,11 @@ const styles = StyleSheet.create({
   // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
   source: { flex: 1, minWidth: 0 },
-  sourceCard: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
-  sourceCardSquare: { aspectRatio: 1 },
-  sourceCardWide: { minHeight: 128 },
+  pickContent: { flexGrow: 1, paddingBottom: spacing.sm + 2 * spacing.xl },
+  sourceCards: { flexGrow: 1, gap: spacing.md },
+  sourceCardsDesktop: { flexDirection: 'row', minHeight: 128, maxHeight: 320 },
+  sourceCard: { flexGrow: 1, flexBasis: 128, minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
+  sourceCardDesktop: { flexBasis: 0, minWidth: 0 },
   sourceLabel: { textAlign: 'center' },
   picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },

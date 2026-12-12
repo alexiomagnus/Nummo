@@ -33,7 +33,7 @@ type Props = {
   // Writes need a complete, confirmed view of the data (online, nothing pending, not from cache).
   canWrite: boolean;
   defaultFundId: string;
-  onSetDefault: (id: string) => void;
+  onFundArchived: (id: string) => void;
   notify: (message: string) => void;
   // Display preference (Settings → Features): offers the archived funds.
   showArchivedFunds: boolean;
@@ -41,7 +41,7 @@ type Props = {
 
 export const FundsPage = memo(FundsPageView);
 
-function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSetDefault, notify, showArchivedFunds }: Props) {
+function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
@@ -97,7 +97,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onSet
   const archive = async (fund: SyncedFund, value: boolean) => {
     const { id: _id, created_at: _c, revision: _r, updated_at: _u, ...data } = fund;
     if (await remote.updateFund(fund, { ...data, archived: value })) {
-      if (value && defaultFundId === fund.id) onSetDefault('');
+      if (value) onFundArchived(fund.id);
       notify(value ? "Fondo archiviato." : "Fondo ripristinato.");
     }
   };

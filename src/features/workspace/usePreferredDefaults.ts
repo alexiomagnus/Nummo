@@ -14,7 +14,8 @@ function preferenceError(reason: unknown): string {
 export function usePreferredDefaults(backend: DataStore, uid: string) {
   const legacy = useMemo(() => {
     const categories = readPreferredCategories(uid);
-    return { expense: legacyDefaultId(categories.expense), list: legacyDefaultId(categories.list), fund: legacyDefaultId(readDefaultFund(uid)) };
+    const fund = legacyDefaultId(readDefaultFund(uid));
+    return { expense: legacyDefaultId(categories.expense), list: legacyDefaultId(categories.list), fund, listFund: fund };
   }, [uid]);
   const [saved, setSaved] = useState<PreferredDefaults | null>(null);
   const [error, setError] = useState<string | null>(null);

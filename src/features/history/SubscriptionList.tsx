@@ -41,7 +41,7 @@ type Props = {
   monthCard?: ReactNode;
   // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
   onResetFund?: () => void;
-  // Settings → Funzionalità: false hides the «Annullati» section (the data stays).
+  // Settings → Nascondi: false hides the «Annullati» section (the data stays).
   showCancelled?: boolean;
 };
 

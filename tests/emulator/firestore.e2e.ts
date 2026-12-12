@@ -212,29 +212,36 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     });
     await t.test('preferenze archivio: migrazione, sincronizzazione e autorizzazioni', async () => {
       const defaultsRef = doc(owner.db, 'users', uid, 'settings', 'preferredDefaults');
-      const legacy = { expense: randomUUID(), list: '', fund: '' };
+      const sharedFund = randomUUID();
+      const legacy = { expense: randomUUID(), list: '', fund: sharedFund, listFund: sharedFund };
       const list = randomUUID();
       const fund = randomUUID();
       await owner.store.savePreferredDefaults({}, legacy);
       await second.store.savePreferredDefaults({}, { ...legacy, expense: randomUUID() });
+      const storedLegacy = { expense: legacy.expense, list: '', fund: sharedFund };
+      assert.deepEqual((await getDocFromServer(defaultsRef)).data(), storedLegacy);
       let stop: () => void = () => {};
       const received = new Promise<void>((resolve, reject) => {
         stop = second.store.watchPreferredDefaults((value) => {
-          if (value?.expense === legacy.expense && value.list === list && value.fund === fund) resolve();
+          if (value?.expense === legacy.expense && value.list === list && value.fund === fund && value.listFund === '') resolve();
         }, reject);
       });
       try {
-        await Promise.all([owner.store.savePreferredDefaults({ list }, legacy), second.store.savePreferredDefaults({ fund }, legacy)]);
+        await Promise.all([
+          owner.store.savePreferredDefaults({ list, listFund: '' }, legacy),
+          second.store.savePreferredDefaults({ fund }, legacy),
+        ]);
         await deadline(received);
       } finally { stop(); }
-      await denied(setDoc(defaultsRef, { ...legacy, fund: 'invalid' }));
+      await denied(setDoc(defaultsRef, { ...storedLegacy, fund: 'invalid' }));
+      await denied(setDoc(defaultsRef, { ...storedLegacy, listFund: 'invalid' }));
       await denied(setDoc(defaultsRef, { ...legacy, extra: true }));
       for (const other of [intruder, anonymous]) {
         const ref = doc(other.db, 'users', uid, 'settings', 'preferredDefaults');
         await denied(getDocFromServer(ref));
         await denied(setDoc(ref, legacy));
       }
-      await owner.store.savePreferredDefaults({ expense: '', list: '', fund: '' }, legacy);
+      await owner.store.savePreferredDefaults({ expense: '', list: '', fund: '', listFund: '' }, legacy);
       await second.store.savePreferredDefaults({}, legacy);
       assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { expense: '', list: '', fund: '' });
     });
