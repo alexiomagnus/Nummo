@@ -7,7 +7,7 @@ import { dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import { parseSyncedExpense, parseSyncedList } from '../src/domain/firestore.ts';
 import { monthOverview, type Fund } from '../src/domain/funds.ts';
 import {
-  copyItems, decodeListItems, duplicateItemNameError, encodeListItems, itemNameError, itemsOf, listNameError, listState, nextPosition, parseListItem,
+  checkAutomaticListTotal, sumListPrices, copyItems, decodeListItems, duplicateItemNameError, encodeListItems, itemNameError, itemsOf, listNameError, listState, nextPosition, parseListItem,
   parseListRecord, parseShoppingList, progress, purchasedNames, sameListRecord, type ListItem, type ShoppingListRecord,
 } from '../src/domain/shoppingList.ts';
 import { translate } from '../src/i18n/translate.ts';
@@ -107,7 +107,7 @@ test('backup corrente: liste con prodotti e collegamento della spesa ricostruiti
   const active = list({ id: uuid(2), name: 'Casa', created_at: '2026-11-03T10:00:00.000Z', items: [{ id: uuid(103), name: 'Detersivo', checked: false, position: 0 }] });
   const file = JSON.parse(makeBackup({ expenses: [expense()], categories: [], lists: [active, registered] }));
   assert.equal(file.version, backupVersion);
-  assert.equal(backupVersion, 12);
+  assert.equal(backupVersion, 13);
   assert.deepEqual(file.lists.map((l: { id: string }) => l.id), [uuid(1), uuid(2)]);
   assert.deepEqual(Object.keys(file.lists[0]).sort(), ['category_id', 'created_at', 'expense_id', 'id', 'items', 'name', 'total_minor']);
   assert.deepEqual(file.expenses[0].list_items, ['Pane', 'Latte']);
@@ -182,4 +182,24 @@ test('prodotti non acquistati: modo opzionale, solo i tre valori, conservato da 
   assert.equal(file.lists[0].unchecked, 'move');
   assert.equal(parseBackup(file).lists[0]!.unchecked, 'move');
   assert.equal(JSON.parse(makeBackup({ expenses: [], categories: [], lists: [parseListRecord(base)!] })).lists[0].unchecked, undefined);
+});
+
+test('liste automatiche: somme parziali, registrazione, copia e backup dei prezzi', () => {
+  const bread = item(1, { name: 'Pane', price_minor: 125, checked: true });
+  const sample = item(2, { name: 'Assaggio', price_minor: 0, checked: true });
+  const milk = item(3, { name: 'Latte' });
+  assert.deepEqual(sumListPrices([bread, sample, milk], 'include'), { total: 125, missing: 1, included: 3 });
+  assert.deepEqual(sumListPrices([bread, sample, milk], 'move'), { total: 125, missing: 0, included: 2 });
+  checkAutomaticListTotal([milk, sample, bread], 'move', 125, ['Pane', 'Assaggio']);
+  assert.throws(() => checkAutomaticListTotal([bread, sample, milk], 'include', 125, ['Pane', 'Assaggio', 'Latte']), /prezzi o i prodotti/);
+  assert.throws(() => checkAutomaticListTotal([bread, sample], 'move', 124, ['Pane', 'Assaggio']), /prezzi o i prodotti/);
+  assert.equal(parseListItem({ ...bread, price_minor: -1 }), null);
+  assert.equal(parseListItem({ ...bread, price_minor: 1.5 }), null);
+  assert.deepEqual(copyItems([milk, sample, bread], false).map((product) => product.price_minor), [125, 0, undefined]);
+  const priced = list({ total_mode: 'automatic', items: [bread, sample, milk] });
+  const file = JSON.parse(makeBackup({ expenses: [], categories: [], lists: [priced] }));
+  assert.equal(file.version, 13);
+  assert.equal(file.lists[0].total_mode, 'automatic');
+  assert.equal(file.lists[0].items[1].price_minor, 0);
+  assert.ok(sameListRecord(parseBackup(file).lists[0]!, priced));
 });

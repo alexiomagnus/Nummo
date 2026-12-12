@@ -70,11 +70,16 @@ export function newDraft(): ExpenseDraft {
 const amountWholeDigits = String(Math.floor(expensePolicy.maxAmountMinor / 100)).length;
 const amountPattern = new RegExp(`^(\\d{1,${amountWholeDigits}})(?:[,.](\\d{1,2}))?$`);
 
-export function parseAmountMinor(input: string): number | null {
+export function parseNonnegativeAmountMinor(input: string): number | null {
   const match = amountPattern.exec(input.trim());
   if (!match) return null;
   const amount = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
-  return amount > 0 && amount <= expensePolicy.maxAmountMinor ? amount : null;
+  return amount <= expensePolicy.maxAmountMinor ? amount : null;
+}
+
+export function parseAmountMinor(input: string): number | null {
+  const amount = parseNonnegativeAmountMinor(input);
+  return amount === 0 ? null : amount;
 }
 
 // What the amount field still accepts while typing: at most 9 digits before the decimal separator and 2 after it, as many as

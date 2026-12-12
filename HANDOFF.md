@@ -12,7 +12,7 @@
 - Nel checkout, Nuova spesa desktop ha un modulo a tutta larghezza con più spazio tra le sezioni. Verificato in Chromium IT/EN tra 390 e 1920 px. Resta la prova su Windows 11. Uscite senza risultati e icone filtro verificati in Chromium IT/EN.
 
 - Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale. Nel checkout, dettaglio scansione allineato al dettaglio spesa e separatore `|` in Prodotti acquistati, verificati in Chromium IT/EN a 390 px.
-- Liste: controllo duplicati in aggiunta e modifica, Invio sul totale per registrare la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
+- Liste: nel checkout, modalità semplice o automatica e backup v13. Test Node e Firestore demo passati. Per Avanzata servono le Rules aggiornate.
 - Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
 
 ## Attività aperte

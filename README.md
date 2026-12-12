@@ -57,7 +57,7 @@ either mode.
 - **App lock** with fingerprint, face or device PIN. It hides the data on screen but does not encrypt it. In Standard a
   6-digit Nummo PIN (stored only as a salted PBKDF2-SHA-256 hash) turns it off if you cannot unlock; in Advanced, sign
   out and back in.
-- **Storage and backup**: JSON backup (v12, the only restore format, reads older versions) and CSV for viewing or
+- **Storage and backup**: JSON backup (v13, the only restore format, reads older versions) and CSV for viewing or
   importing one-off expenses.
 - Light/dark theme, colours, Italian/English, layouts for phone, tablet and desktop; Android Back closes the top layer
   first.

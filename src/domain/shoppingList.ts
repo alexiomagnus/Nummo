@@ -14,9 +14,44 @@ import { expensePolicy, listPolicy } from './policy.ts';
 export const uncheckedModes = ['include', 'move'] as const;
 export type UncheckedMode = (typeof uncheckedModes)[number];
 export const isUncheckedMode = (value: unknown): value is UncheckedMode => typeof value === 'string' && (uncheckedModes as readonly string[]).includes(value);
+export const listTotalModes = ['simple', 'automatic'] as const;
+export type ListTotalMode = (typeof listTotalModes)[number];
+const isListTotalMode = (value: unknown): value is ListTotalMode => value === 'simple' || value === 'automatic';
+const isPriceMinor = (value: unknown): value is number =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value <= expensePolicy.maxAmountMinor;
+
+export function listPriceFields(item: { price_minor?: number | null }): { price_minor?: number | null } {
+  return item.price_minor !== undefined ? { price_minor: item.price_minor } : {};
+}
+
+export function sumListPrices(items: readonly Pick<ListItem, 'checked' | 'price_minor'>[], unchecked: UncheckedMode) {
+  let total = 0;
+  let missing = 0;
+  let included = 0;
+  for (const item of items) {
+    if (unchecked === 'move' && !item.checked) continue;
+    included += 1;
+    if (item.price_minor == null) missing += 1;
+    else total += item.price_minor;
+  }
+  return { total, missing, included };
+}
+
+export function checkAutomaticListTotal(
+  items: readonly ListItem[], unchecked: UncheckedMode, amount: number, names: readonly string[],
+): void {
+  const { total, missing, included } = sumListPrices(items, unchecked);
+  const expectedNames = sortItems(items).filter((item) => unchecked === 'include' || item.checked).map((item) => item.name);
+  if (!included || missing || amount !== total || names.length !== expectedNames.length
+    || names.some((name, index) => name !== expectedNames[index])) {
+    throw new Error('I prezzi o i prodotti della lista sono cambiati. Controlla il totale e riprova.');
+  }
+}
+
 // The optional fields of a list, written only when present (lists saved before them have none).
-export const optionalListFields = (data: Readonly<{ fund_id?: string | null; unchecked?: UncheckedMode }>) =>
-  ({ ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), ...(data.unchecked !== undefined ? { unchecked: data.unchecked } : {}) });
+export const optionalListFields = (data: Pick<ShoppingListData, 'fund_id' | 'unchecked' | 'total_mode'>) =>
+  ({ ...(data.fund_id !== undefined ? { fund_id: data.fund_id } : {}), ...(data.unchecked !== undefined ? { unchecked: data.unchecked } : {}),
+    ...(data.total_mode !== undefined ? { total_mode: data.total_mode } : {}) });
 
 export type ShoppingListData = Readonly<{
   name: string;
@@ -26,16 +61,17 @@ export type ShoppingListData = Readonly<{
   fund_id?: string | null;
   // What registration does with the products not ticked. Absent on lists saved before the choice: the preferred mode applies.
   unchecked?: UncheckedMode;
+  total_mode?: ListTotalMode;
   // Total typed by hand (no prices per product); null = not entered yet.
   total_minor: number | null;
   // Expense that registered the list; null = active list. A registered list is archived (read-only).
   expense_id: string | null;
 }>;
 export type ShoppingList = Readonly<ShoppingListData & { id: string; created_at: string }>;
-export type ListItemData = Readonly<{ list_id: string; name: string; checked: boolean; position: number }>;
+export type ListItemData = Readonly<{ list_id: string; name: string; checked: boolean; position: number; price_minor?: number | null }>;
 export type ListItem = Readonly<ListItemData & { id: string }>;
 // Backup shape: a list with its items (no list_id inside the items, they belong to the list around them).
-export type BackupItem = Readonly<{ id: string; name: string; checked: boolean; position: number }>;
+export type BackupItem = Readonly<{ id: string; name: string; checked: boolean; position: number; price_minor?: number | null }>;
 export type ShoppingListRecord = Readonly<ShoppingList & { items: readonly BackupItem[] }>;
 
 export const normalizeListText = (value: string): string => normalizeDescription(value);
@@ -72,8 +108,9 @@ export function parseListData(v: Record<string, unknown>): ShoppingListData | nu
     && (total === null || (typeof total === 'number' && Number.isSafeInteger(total) && total > 0 && total <= expensePolicy.maxAmountMinor))
     && (v.fund_id === undefined || v.fund_id === null || isUuid(v.fund_id))
     && (v.unchecked === undefined || isUncheckedMode(v.unchecked))
+    && (v.total_mode === undefined || isListTotalMode(v.total_mode))
     && (v.expense_id === null || isUuid(v.expense_id));
-  return ok ? { name: v.name as string, category_id: v.category_id as string | null, ...(v.fund_id !== undefined ? { fund_id: v.fund_id as string | null } : {}), ...(v.unchecked !== undefined ? { unchecked: v.unchecked as UncheckedMode } : {}), total_minor: total as number | null, expense_id: v.expense_id as string | null } : null;
+  return ok ? { name: v.name as string, category_id: v.category_id as string | null, ...(v.fund_id !== undefined ? { fund_id: v.fund_id as string | null } : {}), ...(v.unchecked !== undefined ? { unchecked: v.unchecked as UncheckedMode } : {}), ...(isListTotalMode(v.total_mode) ? { total_mode: v.total_mode } : {}), total_minor: total as number | null, expense_id: v.expense_id as string | null } : null;
 }
 export function parseShoppingList(value: unknown): ShoppingList | null {
   const v = asObject(value);
@@ -81,12 +118,13 @@ export function parseShoppingList(value: unknown): ShoppingList | null {
   const data = parseListData(v);
   return data && { ...data, id: v.id, created_at: v.created_at };
 }
-type ListItemChange = Partial<Pick<ListItem, 'name' | 'checked'>>;
+type ListItemChange = Partial<Pick<ListItem, 'name' | 'checked' | 'price_minor'>>;
 
 export function listItemPatch(item: ListItem, change: ListItemChange): ListItemChange {
   const patch: ListItemChange = {
     ...(change.name !== undefined && { name: normalizeListText(change.name) }),
     ...(change.checked !== undefined && { checked: change.checked }),
+    ...listPriceFields(change),
   };
   if (!parseListItem({ ...item, ...patch })) throw new Error('Prodotto non valido.');
   return patch;
@@ -95,7 +133,9 @@ export function listItemPatch(item: ListItem, change: ListItemChange): ListItemC
 export function parseListItem(value: unknown): ListItem | null {
   const v = asObject(value);
   if (!v || !isUuid(v.id) || !isUuid(v.list_id) || !isListItemName(v.name) || typeof v.checked !== 'boolean' || !isPosition(v.position)) return null;
-  return { id: v.id, list_id: v.list_id, name: v.name, checked: v.checked, position: v.position };
+  const price = v.price_minor;
+  if (price !== undefined && price !== null && !isPriceMinor(price)) return null;
+  return { ...listPriceFields({ price_minor: price }), id: v.id, list_id: v.list_id, name: v.name, checked: v.checked, position: v.position };
 }
 // A list read from a backup: strict, duplicates and invalid items reject the whole list.
 export function parseListRecord(value: unknown): ShoppingListRecord | null {
@@ -106,7 +146,7 @@ export function parseListRecord(value: unknown): ShoppingListRecord | null {
   for (const raw of v.items) {
     const item = parseListItem({ ...asObject(raw), list_id: list.id });
     if (!item || items.some((i) => i.id === item.id)) return null;
-    items.push({ id: item.id, name: item.name, checked: item.checked, position: item.position });
+    items.push({ id: item.id, name: item.name, checked: item.checked, position: item.position, ...listPriceFields(item) });
   }
   return { ...list, items: sortItems(items) };
 }
@@ -129,8 +169,8 @@ export function purchasedNames(items: readonly { id: string; position: number; c
   return sortItems(items).filter((item) => item.checked).map((item) => item.name);
 }
 // Items of a new list made from an existing one (duplicate, or the products not bought): unticked, renumbered.
-export function copyItems(items: readonly { id: string; position: number; checked: boolean; name: string }[], onlyUnchecked: boolean): { name: string; position: number }[] {
-  return sortItems(items).filter((item) => !onlyUnchecked || !item.checked).slice(0, listPolicy.maxItems).map((item, index) => ({ name: item.name, position: index }));
+export function copyItems(items: readonly BackupItem[], onlyUnchecked: boolean): Pick<BackupItem, 'name' | 'position' | 'price_minor'>[] {
+  return sortItems(items).filter((item) => !onlyUnchecked || !item.checked).slice(0, listPolicy.maxItems).map((item, index) => ({ name: item.name, position: index, ...listPriceFields(item) }));
 }
 
 // active: still being filled; registered: archived with its expense; detached: archived but the expense no longer exists
@@ -152,8 +192,8 @@ export function decodeListItems(value: unknown): string[] | null {
 }
 
 export function sameListRecord(a: ShoppingListRecord, b: ShoppingListRecord): boolean {
-  if (a.name !== b.name || a.category_id !== b.category_id || (a.fund_id ?? null) !== (b.fund_id ?? null) || a.unchecked !== b.unchecked || a.total_minor !== b.total_minor || a.expense_id !== b.expense_id
+  if (a.name !== b.name || a.category_id !== b.category_id || (a.fund_id ?? null) !== (b.fund_id ?? null) || a.unchecked !== b.unchecked || (a.total_mode ?? 'simple') !== (b.total_mode ?? 'simple') || a.total_minor !== b.total_minor || a.expense_id !== b.expense_id
     || a.created_at !== b.created_at || a.items.length !== b.items.length) return false;
   const x = sortItems(a.items), y = sortItems(b.items);
-  return x.every((item, i) => item.id === y[i]!.id && item.name === y[i]!.name && item.checked === y[i]!.checked && item.position === y[i]!.position);
+  return x.every((item, i) => item.id === y[i]!.id && item.name === y[i]!.name && item.checked === y[i]!.checked && item.position === y[i]!.position && (item.price_minor ?? null) === (y[i]!.price_minor ?? null));
 }

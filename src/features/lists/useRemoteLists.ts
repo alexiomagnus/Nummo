@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { ExpenseData } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { copyItems, itemsOf, nextPosition, type ShoppingListData } from '../../domain/shoppingList';
+import { copyItems, itemsOf, nextPosition, type ShoppingListData, type UncheckedMode } from '../../domain/shoppingList';
 import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, listenerRecovered, noDataErrors, visibleError } from '../workspace/dataErrors';
@@ -31,7 +31,7 @@ export function useRemoteLists(backend: DataStore) {
     try { action(); setErrors(actionCleared); return true; } catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
   }, []);
   // Keep the total field's save handler stable while checklist snapshots arrive.
-  const updateList = useCallback((list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_minor'>>) =>
+  const updateList = useCallback((list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode' | 'total_minor'>>) =>
     run(() => backend.updateList(list, change)), [backend, run]);
   const byList = useMemo(() => {
     const map = new Map<string, SyncedListItem[]>();
@@ -43,7 +43,7 @@ export function useRemoteLists(backend: DataStore) {
     lists, items, itemsFor, error: visibleError(errors), ready: listsReady && itemsReady,
     sync: { fromCache: listSync.fromCache || itemSync.fromCache, pending: listSync.pending || itemSync.pending },
     // Returns the new list's ID (chosen here, once), or null when refused.
-    createList: (data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked'>, from?: { listId: string; onlyUnchecked: boolean }) => {
+    createList: (data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode'>, from?: { listId: string; onlyUnchecked: boolean }) => {
       const id = crypto.randomUUID();
       const copied = from ? copyItems(itemsFor(from.listId), from.onlyUnchecked) : [];
       return run(() => backend.createList(id, data, copied)) ? id : null;
@@ -57,11 +57,11 @@ export function useRemoteLists(backend: DataStore) {
       for (const list of some) { if (!run(() => backend.removeList(list, itemsFor(list.id)))) break; removed++; }
       return removed;
     },
-    addItem: (listId: string, name: string) => run(() => backend.addListItem(listId, name, nextPosition(itemsFor(listId)))),
-    updateItem: (item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>) => run(() => backend.updateListItem(item, change)),
+    addItem: (listId: string, name: string, priceMinor?: number | null) => run(() => backend.addListItem(listId, name, nextPosition(itemsFor(listId)), priceMinor)),
+    updateItem: (item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked' | 'price_minor'>>) => run(() => backend.updateListItem(item, change)),
     removeItem: (item: SyncedListItem) => run(() => backend.removeListItem(item)),
-    register: async (list: SyncedList, expenseId: string, data: ExpenseData, itemId: string) => {
-      try { await backend.registerList(list, expenseId, data, itemId); setErrors(actionCleared); return true; }
+    register: async (list: SyncedList, expenseId: string, data: ExpenseData, itemId: string, unchecked: UncheckedMode) => {
+      try { await backend.registerList(list, expenseId, data, itemId, unchecked); setErrors(actionCleared); return true; }
       catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
     },
   };

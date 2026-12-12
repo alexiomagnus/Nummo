@@ -196,11 +196,12 @@ service cloud.firestore {
     // by the registration transaction together with the expense, and kept when that expense is deleted.
     function shoppingList(d) {
       return d.keys().hasAll(['name', 'category_id', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
-        && d.keys().hasOnly(['name', 'category_id', 'fund_id', 'unchecked', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
+        && d.keys().hasOnly(['name', 'category_id', 'fund_id', 'unchecked', 'total_mode', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
         && (d.category_id == null || uuid(d.category_id))
         && (d.get('fund_id', null) == null || uuid(d.fund_id))
         && (!('unchecked' in d) || d.unchecked in ['include', 'move'])
+        && (!('total_mode' in d) || d.total_mode in ['simple', 'automatic'])
         && (d.total_minor == null || (d.total_minor is int && d.total_minor > 0 && d.total_minor <= 99999999999))
         && (d.expense_id == null || uuid(d.expense_id))
         && d.created_at is timestamp && d.created_at <= request.time && d.updated_at == request.time;
@@ -236,7 +237,8 @@ service cloud.firestore {
     }
     // Product of a list: one small document, so ticking it is a single write the SDK can queue offline.
     function listItem(d) {
-      return d.keys().hasAll(['list_id', 'name', 'checked', 'position']) && d.keys().hasOnly(['list_id', 'name', 'checked', 'position'])
+      return d.keys().hasAll(['list_id', 'name', 'checked', 'position']) && d.keys().hasOnly(['list_id', 'name', 'checked', 'position', 'price_minor'])
+        && (d.get('price_minor', null) == null || (d.price_minor is int && d.price_minor >= 0 && d.price_minor <= 99999999999))
         && uuid(d.list_id)
         && d.name is string && d.name.size() > 0 && d.name.size() <= 60 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
         && d.checked is bool && d.position is int && d.position >= 0 && d.position <= 999999999;

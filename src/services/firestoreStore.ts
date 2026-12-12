@@ -14,7 +14,7 @@ import { categoryNameError, normalizeCategoryName, type Category, type CategoryI
 import { decodeStatusChanges, encodeStatusChanges } from '../domain/subscription.ts';
 import { decodeSkippedPayments, encodeSkippedPayments } from '../domain/skippedPayments.ts';
 import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem, parseSyncedMovement, parseSyncedTemplate, type SyncedTemplate, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement } from '../domain/firestore.ts';
-import { decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, normalizeListText, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { checkAutomaticListTotal, decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
@@ -398,15 +398,15 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // Receives the outcome of queued checklist writes rejected by the server (Rules, permissions).
     onQueuedWriteError(handler: (reason: unknown) => void) { writeErrorHandlers.add(handler); return () => { writeErrorHandlers.delete(handler); }; },
     // New list (optionally with items: duplicate, products not bought) in one batch, so it never appears half-made.
-    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked'>, items: readonly { name: string; position: number }[] = []) {
+    createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode'>, items: readonly { name: string; position: number; price_minor?: number | null }[] = []) {
       const list = { name: normalizeListText(data.name), category_id: data.category_id, ...optionalListFields(data), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
       const batch = writeBatch(db);
       batch.set(doc(lists, id), { ...list, created_at: serverTimestamp(), updated_at: serverTimestamp() });
-      for (const item of items) batch.set(doc(listItems, crypto.randomUUID()), { list_id: id, name: normalizeListText(item.name), checked: false, position: item.position });
+      for (const item of items) batch.set(doc(listItems, crypto.randomUUID()), { list_id: id, name: normalizeListText(item.name), checked: false, position: item.position, ...listPriceFields(item) });
       queued(batch.commit());
     },
-    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_minor'>>) {
+    updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode' | 'total_minor'>>) {
       const next = { ...storedList(list), ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
       if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
       queued(updateDoc(doc(lists, list.id), { ...change, ...(change.name !== undefined ? { name: next.name } : {}), updated_at: serverTimestamp() }));
@@ -417,17 +417,27 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       for (const item of items) if (item.list_id === list.id) batch.delete(doc(listItems, item.id));
       queued(batch.commit());
     },
-    addListItem(listId: string, name: string, position: number) {
-      const item = { list_id: listId, name: normalizeListText(name), checked: false, position };
+    addListItem(listId: string, name: string, position: number, priceMinor?: number | null) {
+      const item = { list_id: listId, name: normalizeListText(name), checked: false, position, ...listPriceFields({ price_minor: priceMinor }) };
       if (!parseSyncedListItem({ ...item, id: crypto.randomUUID() })) throw new Error('Prodotto non valido.');
-      queued(setDoc(doc(listItems, crypto.randomUUID()), item));
+      const batch = writeBatch(db);
+      batch.set(doc(listItems, crypto.randomUUID()), item);
+      batch.update(doc(lists, listId), { updated_at: serverTimestamp() });
+      queued(batch.commit());
     },
-    updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked'>>) {
+    updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked' | 'price_minor'>>) {
       const patch = listItemPatch(item, change);
-      if (Object.keys(patch).length > 0) queued(updateDoc(doc(listItems, item.id), patch));
+      if (Object.keys(patch).length === 0) return;
+      const batch = writeBatch(db);
+      batch.update(doc(listItems, item.id), patch);
+      batch.update(doc(lists, item.list_id), { updated_at: serverTimestamp() });
+      queued(batch.commit());
     },
     removeListItem(item: SyncedListItem) {
-      queued(deleteDoc(doc(listItems, item.id)));
+      const batch = writeBatch(db);
+      batch.delete(doc(listItems, item.id));
+      batch.update(doc(lists, item.list_id), { updated_at: serverTimestamp() });
+      queued(batch.commit());
     },
     saveTemplate(id: string, data: TemplateData, previous?: SyncedTemplate) {
       const fields = templateFields(data);
@@ -445,7 +455,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // Registers a list: ONE server transaction creates the expense (ID chosen on the first attempt) and archives
     // the list. Repeating it after an uncertain outcome finds the same expense and does nothing; a list already registered
     // (other device, double press) is refused, so a purchase is never counted twice.
-    async registerList(list: SyncedList, expenseId: string, data: ExpenseData, itemId: string) {
+    async registerList(list: SyncedList, expenseId: string, data: ExpenseData, itemId: string, unchecked: UncheckedMode = 'include') {
       if (data.list_id !== list.id || data.recurrence !== null || !parseExpenseRequest({ ...data, expense_id: expenseId }, new Date())) throw new Error('Spesa non valida.');
       await runTransaction(db, async (tx) => {
         const listRef = doc(lists, list.id);
@@ -461,6 +471,14 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         if (currentList.data().expense_id !== null) throw new Error('Questa lista è già stata registrata come spesa.');
         const item = await tx.get(doc(listItems, itemId));
         if (item.data()?.list_id !== list.id) throw new Error('La lista è vuota o i prodotti sono cambiati.');
+        const savedList = currentList.data();
+        if ((savedList.total_mode ?? 'simple') !== (list.total_mode ?? 'simple')) throw conflict();
+        if (savedList.total_mode === 'automatic') {
+          // Item writes also touch the parent, so concurrent inserts, edits and removals retry this transaction.
+          const currentItems = await getDocsFromServer(query(listItems, where('list_id', '==', list.id)));
+          const records = parseSnapshot(currentItems, parseSyncedListItem).records;
+          checkAutomaticListTotal(records, savedList.unchecked ?? unchecked, data.amount_minor, data.list_items);
+        }
         tx.set(expenseRef, { ...stored(data), created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
         tx.update(listRef, { expense_id: expenseId, total_minor: data.amount_minor, updated_at: serverTimestamp() });
       });
@@ -601,7 +619,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
             }
             if (itemDocs.some((d) => d.exists())) throw conflict();
             tx.set(ref, { ...storedList(list), created_at: Timestamp.fromDate(new Date(list.created_at)), updated_at: serverTimestamp() });
-            list.items.forEach((i) => tx.set(doc(listItems, i.id), { list_id: list.id, name: i.name, checked: i.checked, position: i.position }));
+            list.items.forEach((i) => tx.set(doc(listItems, i.id), { list_id: list.id, name: i.name, checked: i.checked, position: i.position, ...listPriceFields(i) }));
           });
         }
         // Templates: simple documents, an identical saved one is skipped (rechecked in the transaction).

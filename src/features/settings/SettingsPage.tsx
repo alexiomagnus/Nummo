@@ -1,3 +1,4 @@
+import { ListTotalModePicker } from '../lists/ListDialogs';
 import { useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { StyleSheet, View } from 'react-native';
@@ -246,6 +247,10 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
         <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
           value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
+        <RowDivider />
+        <OptionRow icon={iconShapes.checklist} title={t("Tipo di lista predefinito")} disabled={!preferences.listsEnabled}>
+          <ListTotalModePicker disabled={!preferences.listsEnabled} value={preferences.listTotalMode} onChange={(listTotalMode) => onChange({ listTotalMode })} />
+        </OptionRow>
         <RowDivider />
         <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")} disabled={!preferences.listsEnabled}>
           <SegmentedButtons disabled={!preferences.listsEnabled} label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[

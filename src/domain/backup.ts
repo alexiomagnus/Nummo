@@ -4,7 +4,7 @@ import { categoryNameKey, validateImportedExpense } from './firestore.ts';
 import { expandOccurrences } from './history.ts';
 import { fundNameError, parseBudgets, parseFund, parseMovement, sameBudgets, type BudgetChange, type Fund, type Movement } from './funds.ts';
 import { todayInRome } from './policy.ts';
-import { optionalListFields, parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
+import { listPriceFields, optionalListFields, parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
 import { recurrenceLabels } from './recurrence.ts';
 import { parseMerchant, type Merchant } from './merchant.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
@@ -34,7 +34,7 @@ export const backupFormat = 'nummo-backup';
 // v11 brings `templates` back (reintroduced on 21 November 2026), now with an optional `merchant` name. The `templates` of a
 // v7 file are read again (without merchant); v8–v10 files have none.
 // v12 adds `receipts` (scanned receipts, 26 November 2026: what the AI read, never the photo); older files have none.
-export const backupVersion = 12;
+export const backupVersion = 13;
 
 // --- JSON backup -----------------------------------------------------------------------------
 
@@ -64,7 +64,7 @@ export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categorie
   })).sort((a, b) => a.date.localeCompare(b.date) || a.id.localeCompare(b.id));
   const lists = (data.lists ?? []).map((l) => ({
     id: l.id, name: l.name, category_id: l.category_id, ...optionalListFields(l), total_minor: l.total_minor, expense_id: l.expense_id, created_at: l.created_at,
-    items: sortItems(l.items).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position })),
+    items: sortItems(l.items).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position, ...listPriceFields(i) })),
   })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const general_budget = (data.budget ?? []).map((c) => ({ month: c.month, amount_minor: c.amount_minor }));
   const merchants = (data.merchants ?? []).map((m) => ({ id: m.id, name: m.name })).sort((a, b) => a.id.localeCompare(b.id));
@@ -180,6 +180,8 @@ const readers: Record<number, (file: Record<string, unknown>) => ImportData> = {
   11: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? []),
   // v12: scanned receipts.
   12: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? []),
+  // v13: optional list total mode and item prices.
+  13: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? []),
 };
 
 export function parseBackup(value: unknown): ImportData {

@@ -230,6 +230,32 @@ test('prodotti locali: due schede conservano rinomina e spunta sulla stessa copi
   assert.deepEqual(await current(), { ...list!.items[0], name: 'Pane integrale', checked: false });
 });
 
+test('liste locali automatiche: il totale è verificato prima di archiviare e i prezzi sono ripristinabili', async () => {
+  const { store } = open();
+  const id = randomUUID();
+  store.createList(id, { name: 'Acquisti', category_id: null, total_mode: 'automatic' },
+    [{ name: 'Pane', position: 0, price_minor: 125 }]);
+  store.addListItem(id, 'Latte', 1, 200);
+  const observed = (await store.exportSnapshot()).lists[0]!;
+  const list = { ...observed, updated_at: observed.created_at };
+  const milk = { ...observed.items[1]!, list_id: id };
+  const expenseId = randomUUID();
+  const { expense_id: _, ...data } = expense({ description: 'Acquisti', list_id: id, list_items: ['Pane', 'Latte'], amount_minor: 325 });
+  store.updateListItem(milk, { price_minor: 220 });
+  await assert.rejects(store.registerList(list, expenseId, data, milk.id), /prezzi o i prodotti/);
+  const current = { ...data, amount_minor: 345 };
+  await store.registerList(list, expenseId, current, milk.id);
+  await store.registerList(list, expenseId, current, milk.id);
+  const archive = await store.exportSnapshot();
+  assert.equal(archive.expenses.length, 1);
+  const copy = open();
+  await restore(copy.store, makeBackup(archive), 'merge');
+  const saved = (await copy.store.exportSnapshot()).lists[0]!;
+  assert.equal(saved.total_mode, 'automatic');
+  assert.equal(saved.total_minor, 345);
+  assert.deepEqual(saved.items.map((item) => item.price_minor), [125, 220]);
+});
+
 test('liste locali: modifiche in ordine, registrazione unica, eliminazione della spesa che riattiva la lista', async () => {
   const { store } = open();
   const errors: unknown[] = [];
@@ -504,7 +530,7 @@ test('template nel backup: v11 completo e ripetibile, unione con conflitto, sost
   await tick();
   const json = makeBackup(await first.store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 12);
+  assert.equal(file.version, 13);
   assert.equal(file.templates.length, 2);
   // Sorted by description; the merchant only when there is one.
   assert.deepEqual(Object.keys(file.templates[0]).sort(), ['amount_minor', 'category_id', 'created_at', 'date', 'description', 'fund_id', 'id']);
@@ -715,7 +741,7 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   // Backup v12: round trip byte for byte, then the receipt alone, then with its expense.
   const json = makeBackup(await store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 12);
+  assert.equal(file.version, 13);
   assert.deepEqual(Object.keys(file.receipts[0]).sort(), ['created_at', 'date', 'discount_minor', 'id', 'items', 'merchant', 'provider', 'total_minor']);
   const other = open();
   await restore(other.store, json, 'merge');

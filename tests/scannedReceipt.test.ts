@@ -38,7 +38,7 @@ test('scontrini: più recenti prima, per data dello scontrino o del salvataggio'
 
 test('backup v12: scontrini con la loro spesa, rifiutati senza o nei file precedenti; piano di importazione', () => {
   const file = JSON.parse(makeBackup({ expenses: [expense(1), expense(2)], categories: [], receipts: [receipt()] }));
-  assert.equal(file.version, 12);
+  assert.equal(file.version, 13);
   assert.deepEqual(parseBackup(file).receipts, [receipt()]);
   // A receipt left without its expense is not exported (it would make the file invalid).
   assert.deepEqual(JSON.parse(makeBackup({ expenses: [expense(2)], categories: [], receipts: [receipt()] })).receipts, undefined);

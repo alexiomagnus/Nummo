@@ -681,14 +681,14 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(setDoc(doc(intruder.db, 'users', uid, 'listItems', randomUUID()), { list_id: listId, name: 'x', checked: false, position: 0 }));
       const rawList = { name: 'Lista', category_id: null, total_minor: null, expense_id: null, created_at: serverTimestamp(), updated_at: serverTimestamp() };
       for (const patch of [{ name: '' }, { name: ' x' }, { name: 'x'.repeat(41) }, { total_minor: 0 }, { total_minor: 1.5 }, { total_minor: 100000000000 },
-        { expense_id: 'x' }, { category_id: 'x' }, { fund_id: 'x' }, { unchecked: 'all' }, { unchecked: 'leave' }, { unchecked: null }, { unchecked: 1 }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
+        { expense_id: 'x' }, { category_id: 'x' }, { fund_id: 'x' }, { unchecked: 'all' }, { unchecked: 'leave' }, { unchecked: null }, { unchecked: 1 }, { total_mode: 'invalid' }, { extra: true }, { updated_at: Timestamp.fromMillis(1) }]) {
         await denied(setDoc(listRef(randomUUID()), { ...rawList, ...patch }));
       }
       for (const unchecked of ['include', 'move']) await setDoc(listRef(randomUUID()), { ...rawList, unchecked });
       await denied(setDoc(listRef('not-a-uuid'), rawList));
       await denied(updateDoc(listRef(listId), { created_at: Timestamp.fromMillis(1), updated_at: serverTimestamp() }));
       const rawItem = { list_id: listId, name: 'Mele', checked: false, position: 3 };
-      for (const patch of [{ name: '' }, { name: 'a\nb' }, { name: 'x'.repeat(61) }, { checked: 'yes' }, { position: -1 }, { position: 1.5 }, { list_id: 'x' }, { extra: 1 }]) {
+      for (const patch of [{ name: '' }, { name: 'a\nb' }, { name: 'x'.repeat(61) }, { checked: 'yes' }, { position: -1 }, { position: 1.5 }, { list_id: 'x' }, { price_minor: -1 }, { price_minor: 1.5 }, { extra: 1 }]) {
         await denied(setDoc(itemRef(randomUUID()), { ...rawItem, ...patch }));
       }
       await denied(updateDoc(itemRef(bread.id), { list_id: randomUUID() }));
@@ -736,6 +736,21 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await assert.rejects(owner.store.registerList(synced, randomUUID(), data, bread.id), /già stata registrata/);
       await assert.rejects(owner.store.registerList(synced, expenseId, { ...data, amount_minor: 1 }, bread.id), /altra sessione/);
       await assert.rejects(owner.store.registerList(synced, randomUUID(), { ...data, recurrence: 'monthly' }, bread.id), /non valida/);
+      const pricedId = randomUUID();
+      owner.store.createList(pricedId, { name: 'Lista automatica', category_id: null, total_mode: 'automatic', unchecked: 'include' },
+        [{ name: 'Pane', position: 0, price_minor: 125 }, { name: 'Latte', position: 1 }]);
+      await waitForPendingWrites(owner.db);
+      const priced = (await owner.store.exportSnapshot()).lists.find((l) => l.id === pricedId)!;
+      const pricedList = { ...priced, updated_at: priced.created_at };
+      const pricedExpenseId = randomUUID();
+      const pricedData = { ...data, list_id: pricedId, list_items: ['Pane', 'Latte'], amount_minor: 250 };
+      await assert.rejects(owner.store.registerList(pricedList, pricedExpenseId, pricedData, priced.items[0]!.id), /prezzi o i prodotti/);
+      owner.store.updateListItem({ ...priced.items[1]!, list_id: pricedId }, { price_minor: 125 });
+      await waitForPendingWrites(owner.db);
+      await owner.store.registerList(pricedList, pricedExpenseId, pricedData, priced.items[0]!.id);
+      await owner.store.registerList(pricedList, pricedExpenseId, pricedData, priced.items[0]!.id);
+      const pricedArchive = (await owner.store.exportSnapshot()).lists.find((l) => l.id === pricedId)!;
+      assert.deepEqual([pricedArchive.total_mode, pricedArchive.total_minor, pricedArchive.items[1]?.price_minor], ['automatic', 250, 125]);
       let snapshot = await owner.store.exportSnapshot();
       assert.equal(snapshot.expenses.filter((e) => e.list_id === listId).length, 1);
       const archived = snapshot.lists.find((l) => l.id === listId)!;

@@ -16,15 +16,15 @@ import { leadingIcon } from '../../components/FieldIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
-import { amountInputFits, newDraft, parseAmountMinor, validateDraft } from '../../domain/expense';
+import { amountInputFits, newDraft, parseAmountMinor, parseNonnegativeAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, type ListState, type UncheckedMode } from '../../domain/shoppingList';
+import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
-import { ItemEditor, ListEditor } from './ListDialogs';
+import { ItemEditor, ListEditor, ListItemPriceField } from './ListDialogs';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -46,6 +46,7 @@ type Props = {
   showArchivedLists: boolean;
   // Preferred mode for the products left unticked (Settings → Funzionalità), the starting point of a new list.
   defaultUnchecked: UncheckedMode;
+  defaultTotalMode: ListTotalMode;
 };
 
 const fillTransition = transition(['transform'], 400);
@@ -54,7 +55,7 @@ const fillTransition = transition(['transform'], 400);
 // The page draws its own header, so the open list's name is the page title.
 export const ListsPage = memo(ListsPageView);
 
-function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundChoices, defaultFundId, canRegister, notify, showArchivedLists, defaultUnchecked }: Props) {
+function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundChoices, defaultFundId, canRegister, notify, showArchivedLists, defaultUnchecked, defaultTotalMode }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -78,14 +79,15 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   useEffect(() => { if (openId && !open && seen.current === openId) setOpenId(null); }, [openId, open]);
   const muted = { color: colors.onSurfaceVariant };
 
-  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} fundChoices={fundChoices} defaultFundId={defaultFundId} defaultUnchecked={defaultUnchecked} close={() => setEditing(null)}
-    onSave={(name, categoryId, fundId, unchecked) => {
+  const editor = editing && <ListEditor record={editing === 'new' ? undefined : editing} categories={categories} defaultCategoryId={defaultCategoryId} fundChoices={fundChoices} defaultFundId={defaultFundId} defaultUnchecked={defaultUnchecked} defaultTotalMode={defaultTotalMode} close={() => setEditing(null)}
+    onSave={(name, categoryId, fundId, unchecked, totalMode) => {
       if (editing === 'new') {
-        const id = remote.createList({ name, category_id: categoryId, fund_id: fundId, unchecked });
+        const id = remote.createList({ name, category_id: categoryId, fund_id: fundId, unchecked, ...(totalMode === 'automatic' ? { total_mode: totalMode } : {}) });
         if (id) { setOpenId(id); notify("Lista creata."); }
         return id !== null;
       }
-      const done = remote.updateList(editing, { name, category_id: categoryId, fund_id: fundId, unchecked });
+      const done = remote.updateList(editing, { name, category_id: categoryId, fund_id: fundId, unchecked,
+        ...((editing.total_mode ?? 'simple') !== totalMode ? { total_mode: totalMode } : {}) });
       if (done) notify("Lista aggiornata.");
       return done;
     }} />;
@@ -204,6 +206,12 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const registration = useRef<{ id: string; pending: boolean } | null>(null);
   // The list's own choice (Modifica lista); lists saved before it follow the preferred mode.
   const unchecked = list.unchecked ?? defaultUnchecked;
+  const automatic = list.total_mode === 'automatic';
+  const [priceText, setPriceText] = useState('');
+  const totals = useMemo(() => automatic ? {
+    list: sumListPrices(items, 'include'),
+    checkout: sumListPrices(items, unchecked),
+  } : null, [automatic, items, unchecked]);
   const [registerError, setRegisterError] = useState<string | null>(null);
   const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
   const [totalText, setTotalText] = useState(typedTotal(list.total_minor));
@@ -215,9 +223,14 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const muted = { color: colors.onSurfaceVariant };
 
   const add = () => {
-    const problem = itemNameError(name, total) ?? duplicateItemNameError(name, items);
+    const price = automatic && priceText.trim() ? parseNonnegativeAmountMinor(priceText) : undefined;
+    const problem = itemNameError(name, total) ?? duplicateItemNameError(name, items)
+      ?? (price === null ? "Importo non valido (es. 12,50)." : null);
     setNameError(problem);
-    if (!problem && remote.addItem(list.id, name)) setName('');
+    if (!problem && remote.addItem(list.id, name, price)) {
+      setName('');
+      setPriceText('');
+    }
   };
   // Save drafts on blur; registration stores the final total with the expense.
   const updateList = remote.updateList;
@@ -245,7 +258,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   }, [shownRows, items.length]);
   const shownItems = shownRows >= items.length ? items : items.slice(0, shownRows);
   const copy = (onlyUnchecked: boolean) => {
-    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id, ...(list.unchecked ? { unchecked: list.unchecked } : {}) }, { listId: list.id, onlyUnchecked });
+    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id, ...(list.unchecked ? { unchecked: list.unchecked } : {}),
+      ...(list.total_mode ? { total_mode: list.total_mode } : {}) }, { listId: list.id, onlyUnchecked });
     if (id) { notify(onlyUnchecked ? "Nuova lista creata con i prodotti non acquistati." : "Lista duplicata."); onOpen(id); }
   };
   const register = async () => {
@@ -257,12 +271,16 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       setRegisterError("Scegli una categoria in Modifica lista prima di registrare la spesa.");
       return;
     }
+    if (totals && (totals.checkout.missing > 0 || totals.checkout.included === 0)) {
+      setRegisterError(totals.checkout.included === 0 ? "Spunta almeno un prodotto da registrare." : "Completa i prezzi dei prodotti da registrare.");
+      return;
+    }
     const activeFunds = fundChoices.filter(({ fund }) => !fund.archived).map(({ fund }) => fund);
     const fundId = list.fund_id ?? '';
-    const result = validateDraft({ ...newDraft(), amount: totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
+    const result = validateDraft({ ...newDraft(), amount: totals ? typedTotal(totals.checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
     if (!result.ok) {
-      setTotalError(result.errors.amount ?? null);
-      setRegisterError(result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null);
+      setTotalError(automatic ? null : result.errors.amount ?? null);
+      setRegisterError((automatic && result.errors.amount) || (result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null));
       return;
     }
     setTotalError(null);
@@ -274,7 +292,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     try {
       const saved = await remote.register(list, attempt.id, {
         ...result.data, list_id: list.id, list_items: unchecked === 'include' ? items.map((product) => product.name) : purchasedNames(items),
-      }, item.id);
+      }, item.id, unchecked);
       if (saved) {
         notify("Spesa registrata: la lista è stata archiviata.");
         if (unchecked === 'move' && remaining > 0) copy(true);
@@ -310,6 +328,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           </View>
         </View>
         <ProgressBar done={done} total={total} />
+        {totals && editable && <Text variant="titleMedium" aria-live="polite">
+          {t(totals.list.missing > 0 ? "Totale parziale della lista: {p0}" : "Totale della lista: {p0}", { p0: formatAmount(totals.list.total) })}
+        </Text>}
       </View>
 
       {state !== 'active' && <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
@@ -329,6 +350,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Aggiungi prodotto")} value={name} style={styles.grow}
             onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
             error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} left={leadingIcon(iconShapes.plus)} />
+          {automatic && <View style={styles.priceInput}><ListItemPriceField value={priceText} onChange={(value) => { setPriceText(value); setNameError(null); }} onSubmit={add} /></View>}
           <Button mode="contained-tonal" style={styles.addButton} contentStyle={styles.addContent} onPress={add}>{t("Aggiungi")}</Button>
         </View>
         {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
@@ -338,14 +360,16 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} onToggle={toggleItem} onEdit={setEditingItem} />
+            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onEdit={setEditingItem} />
           ))}
         </View></View>}
 
       {editable && total > 0 && <View style={styles.checkout}>
         {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
         <View style={styles.addRow}>
-          <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />
+          {totals ? <Text style={styles.grow} variant="titleMedium" aria-live="polite">
+            {t(totals.checkout.missing > 0 ? "Totale spesa parziale: {p0}" : "Totale spesa: {p0}", { p0: formatAmount(totals.checkout.total) })}
+          </Text> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
           <Button mode="contained" style={styles.addButton} contentStyle={styles.addContent}
             loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
         </View>
@@ -356,8 +380,11 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           {remaining === 1 ? t("Nuova lista con 1 prodotto non acquistato") : t("Nuova lista con {p0} prodotti non acquistati", { p0: remaining })}</Button>
       </View>}
 
-      {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
-        onSave={(next) => remote.updateItem(editingItem, { name: next })}
+      {editingItem && <ItemEditor item={editingItem} items={items} automatic={automatic} close={() => setEditingItem(null)}
+        onSave={(next, price) => remote.updateItem(editingItem, {
+          ...(next !== editingItem.name ? { name: next } : {}),
+          ...(price !== undefined && price !== (editingItem.price_minor ?? null) ? { price_minor: price } : {}),
+        })}
         onDelete={() => remote.removeItem(editingItem)} />}
 
     </View>
@@ -369,10 +396,10 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, onToggle, onEdit }: {
-  item: SyncedListItem; editable: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onEdit }: {
+  item: SyncedListItem; editable: boolean; automatic: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
 }) {
-  const { t } = useI18n();
+  const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   // The tick shows at once: the store's snapshot comes back only after the write (in Standard an IndexedDB transaction with strict
   // durability, tens of ms or more), so the box looked unresponsive (28 November, on report). Dropped when the snapshot arrives
@@ -390,12 +417,13 @@ const ItemRow = memo(function ItemRow({ item, editable, onToggle, onEdit }: {
         </View>
         <Text variant="bodyLarge" style={[styles.grow, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
+      {automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
       {editable && <IconButton style={styles.itemEdit} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)}
         icon={pencilIcon} />}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.onToggle === b.onToggle && a.onEdit === b.onEdit
-  && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked
+}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit
+  && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;
 
@@ -440,6 +468,7 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   summary: { gap: spacing.sm },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
+  priceInput: { width: 104 },
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   // Paper's outlined field is 56 dp with 6 dp reserved above its box: the button takes the same box and offset.
   addButton: { marginTop: 6, height: layout.fieldBoxHeight },

@@ -14,7 +14,7 @@ import {
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { todayInRome } from '../domain/policy.ts';
-import { itemNameError, listNameError, listItemPatch, normalizeListText, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
@@ -349,7 +349,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     createList(id, data, items = []) {
       const list = { name: normalizeListText(data.name), category_id: data.category_id, ...optionalListFields(data), total_minor: null, expense_id: null };
       if (listNameError(list.name) || !parseListData(list) || items.some((i) => itemNameError(i.name))) throw new Error('Lista non valida.');
-      const rows = items.map((item) => ({ id: crypto.randomUUID(), list_id: id, name: normalizeListText(item.name), checked: false, position: item.position }));
+      const rows = items.map((item) => ({ id: crypto.randomUUID(), list_id: id, name: normalizeListText(item.name), checked: false, position: item.position, ...listPriceFields(item) }));
       queued(['lists', 'listItems'], async (tx) => {
         const time = now();
         tx.put('lists', { id, ...list, created_at: time, updated_at: time });
@@ -372,8 +372,8 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         for (const item of items) if (item.list_id === list.id) tx.delete('listItems', item.id);
       });
     },
-    addListItem(listId, name, position) {
-      const item = { id: crypto.randomUUID(), list_id: listId, name: normalizeListText(name), checked: false, position };
+    addListItem(listId, name, position, priceMinor) {
+      const item = { id: crypto.randomUUID(), list_id: listId, name: normalizeListText(name), checked: false, position, ...listPriceFields({ price_minor: priceMinor }) };
       if (!parseSyncedListItem(item)) throw new Error('Prodotto non valido.');
       queued(['listItems'], async (tx) => { tx.put('listItems', item); });
     },
@@ -414,7 +414,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     },
     // ONE write creates the expense and archives the list. Repeating it finds the same expense and does nothing; a list
     // already registered is refused, so a purchase is never counted twice.
-    async registerList(list, expenseId, data, itemId) {
+    async registerList(list, expenseId, data, itemId, unchecked = 'include') {
       if (data.list_id !== list.id || data.recurrence !== null || !parseExpenseRequest({ ...data, expense_id: expenseId }, new Date())) throw new Error('Spesa non valida.');
       // Checklist edits still in the background queue come first.
       await queue;
@@ -430,6 +430,12 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         if (currentList.expense_id !== null) throw new Error('Questa lista è già stata registrata come spesa.');
         const item = await tx.get('listItems', itemId);
         if (item?.list_id !== list.id) throw new Error('La lista è vuota o i prodotti sono cambiati.');
+        if ((currentList.total_mode ?? 'simple') !== (list.total_mode ?? 'simple')) throw conflict();
+        if (currentList.total_mode === 'automatic') {
+          const items = parseAll((await tx.getAll('listItems')).filter((row) => row.list_id === list.id), parseSyncedListItem);
+          const storedMode = currentList.unchecked === 'include' || currentList.unchecked === 'move' ? currentList.unchecked : unchecked;
+          checkAutomaticListTotal(items, storedMode, data.amount_minor, data.list_items);
+        }
         const time = now();
         tx.put('expenses', { ...data, id: expenseId, created_at: time, updated_at: time, revision: 1 });
         tx.put('lists', { ...currentList, expense_id: expenseId, total_minor: data.amount_minor, updated_at: time });
@@ -489,7 +495,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         for (const list of plan.addLists) {
           if (list.items.some((i) => takenItems.has(i.id))) throw conflict();
           tx.put('lists', { id: list.id, ...listFields(list), created_at: list.created_at, updated_at: time });
-          for (const i of list.items) { takenItems.add(i.id); tx.put('listItems', { id: i.id, list_id: list.id, name: i.name, checked: i.checked, position: i.position }); }
+          for (const i of list.items) { takenItems.add(i.id); tx.put('listItems', { id: i.id, list_id: list.id, name: i.name, checked: i.checked, position: i.position, ...listPriceFields(i) }); }
         }
         if (plan.setBudget) tx.put('settings', { id: budgetId, budgets: plan.setBudget, revision: (current.budgetRecord?.revision ?? 0) + 1, updated_at: time });
       });
