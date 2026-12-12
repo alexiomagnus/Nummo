@@ -246,7 +246,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
         ].map(({ label, icon, onPress, loading }) => (
           <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} aria-busy={loading}
             disabled={preparing} onPress={onPress} layerColor={colors.onSecondaryContainer} radius={radius.card}
-            style={[styles.sourceCard, { backgroundColor: colors.secondaryContainer }]}>
+            style={[styles.sourceCard, wide ? styles.sourceCardWide : styles.sourceCardSquare, { backgroundColor: colors.secondaryContainer }]}>
             {loading ? <ActivityIndicator size={24} color={colors.onSecondaryContainer} />
               : <SvgIcon shape={icon} size={24} color={colors.onSecondaryContainer} />}
             <Text variant="labelLarge" style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>{label}</Text>
@@ -365,7 +365,9 @@ const styles = StyleSheet.create({
   // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
   source: { flex: 1, minWidth: 0 },
-  sourceCard: { width: 128, minWidth: 0, flexShrink: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
+  sourceCard: { flex: 1, minWidth: 0, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
+  sourceCardSquare: { aspectRatio: 1 },
+  sourceCardWide: { minHeight: 128 },
   sourceLabel: { textAlign: 'center' },
   picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },

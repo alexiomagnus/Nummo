@@ -5,6 +5,7 @@ import { Pressable } from 'react-native';
 import { Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from './AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from './Button';
+import { ScreenActionsContext } from './screenActions';
 import { leadingIcon } from './FieldIcon';
 import { expensePolicy, todayInRome } from '../domain/policy';
 import { inputOutline, radius, spacing } from '../theme/tokens';
@@ -53,7 +54,9 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
   // Phones: a panel with three positions (opens in peek or whole as chosen in Settings; a sheet until 24 November, changed on
   // request); lowered, it rises as far as the whole month needs (`fitPeek`, user's request of 24 November); from medium the whole content panel, as before (user's request, 23 November: the sheet in the middle of a desktop
   // page did not please). `sheet` keeps the phone layout: the headline inside, no title.
-  const sheet = useSizeClass() === 'compact';
+  const sizeClass = useSizeClass();
+  const sheet = sizeClass === 'compact';
+  const desktop = sizeClass === 'expanded';
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const today = todayInRome();
@@ -65,6 +68,8 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
     setWasVisible(visible);
     if (visible) { setPicked(value || today); setMonth((value || today).slice(0, 7)); }
   }
+  const confirm = <ConfirmButton small disabled={picked < minDate || picked > maxDate}
+    onPress={() => onConfirm(picked === today ? '' : picked)}>OK</ConfirmButton>;
   return (
     <Portal>
       <Dialog detents opensHalf fitPeek visible={visible} onDismiss={onDismiss} style={styles.dialog} label={t("Seleziona data")}>
@@ -78,17 +83,18 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
               <Text variant="headlineMedium" style={styles.headlineText}>{headlineFormat(locale).format(new Date(`${picked}T00:00:00Z`))}</Text>
             </View>}
             {sheet && <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
-            <View style={styles.body}>
+            <View style={[styles.body, desktop && styles.desktopBody]}>
               <Calendar selected={picked} month={month} minDate={minDate} maxDate={maxDate} onMonth={setMonth} onPick={setPicked} />
+              {desktop && <ScreenActionsContext.Provider value>{confirm}</ScreenActionsContext.Provider>}
             </View>
           </ScrollView>
         </Dialog.ScrollArea>
-        <Dialog.Actions style={dialogActionsRow}>
+        {!desktop && <Dialog.Actions style={dialogActionsRow}>
           {/* Smaller than the other dialogs' actions (user's request, 21 November); «OK» keeps a minimum width all the same
               (17 November: it was 37 dp wide). */}
           <CancelButton small onPress={onDismiss}>{t("Annulla")}</CancelButton>
-          <ConfirmButton small disabled={picked < minDate || picked > maxDate} onPress={() => onConfirm(picked === today ? '' : picked)}>OK</ConfirmButton>
-        </Dialog.Actions>
+          {confirm}
+        </Dialog.Actions>}
       </Dialog>
     </Portal>
   );
@@ -150,6 +156,7 @@ const styles = StyleSheet.create({
   headlineText: { textTransform: 'capitalize' },
   divider: { height: 1 },
   body: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
+  desktopBody: { alignSelf: 'center', width: '100%', maxWidth: 440, gap: spacing.lg, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   month: { textTransform: 'capitalize' },
   nav: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
