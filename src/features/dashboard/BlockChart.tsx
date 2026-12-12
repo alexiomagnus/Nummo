@@ -81,7 +81,8 @@ export function BlockChart({ data, counts, colors, active, onActive, percent, on
               // A press ends any preview. Focus previews only from the keyboard: a tap leaves the focus on the tile, and the
               // browser fires focus again when the window or tab comes back, which must not open details nobody chose.
               onPress={() => { haptic(); setHovered(null); onActive(selected ? null : index); }} aria-pressed={selected}
-              onHoverIn={() => setHovered(index)} onHoverOut={() => setHovered((current) => (current === index ? null : current))}
+              onHoverIn={() => setHovered(index)}
+              onHoverOut={stretchDetails ? undefined : () => setHovered((current) => (current === index ? null : current))}
               onFocus={(event) => { if (isKeyboardFocus(event.currentTarget)) setHovered(index); }} onBlur={() => setHovered((current) => (current === index ? null : current))}
               accessibilityLabel={`${name}: ${amount}, ${share}`}
               tabIndex={0}
@@ -99,9 +100,9 @@ export function BlockChart({ data, counts, colors, active, onActive, percent, on
       {/* Fixed-height details: name, amount, share and transactions of the previewed or selected category. */}
       <View style={[styles.panel, stretchDetails && [styles.stretch, styles.desktopPanel], { minHeight: panelHeight }, surface]} aria-live="polite">
         {focus ? <>
-          <View style={stretchDetails ? styles.summaryRow : styles.summaryStack}>
-            <View style={[styles.panelHeader, stretchDetails && styles.grow]}>
-              <View style={[styles.swatch, { backgroundColor: seriesColor(focus, colors) }]} />
+          <View style={stretchDetails ? [styles.summaryRow, { minHeight: theme.fonts.titleMedium.lineHeight * 2 }] : styles.summaryStack}>
+            <View style={[styles.panelHeader, stretchDetails && [styles.grow, styles.desktopHeader]]}>
+              <View style={[styles.swatch, stretchDetails && { marginTop: (theme.fonts.titleMedium.lineHeight - 14) / 2 }, { backgroundColor: seriesColor(focus, colors) }]} />
               <Text variant="titleMedium" numberOfLines={2} style={styles.grow}>{seriesLabel(focus, t)}</Text>
             </View>
             <View style={[styles.facts, stretchDetails && styles.desktopFacts]}>
@@ -140,10 +141,11 @@ const styles = StyleSheet.create({
   // Tall enough for the selected state (header, facts, link): previews and selections never move the legend below.
   panel: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.sm, justifyContent: 'center' },
   desktopPanel: { paddingVertical: spacing.md },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  summaryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   summaryStack: { gap: spacing.sm },
-  share: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
-  desktopFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  share: { width: 48, textAlign: 'center', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  desktopFooter: { minHeight: layout.minTouch, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  desktopHeader: { alignItems: 'flex-start' },
   desktopFacts: { flexWrap: 'nowrap', alignItems: 'center', columnGap: spacing.sm },
   panelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   swatch: { width: 14, height: 14, borderRadius: 3 },
