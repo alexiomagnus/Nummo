@@ -72,13 +72,12 @@ test('grafici: tradurre solo aggregati sintetici, mai categorie dell’utente', 
   assert.equal(seriesLabel({ key: 'user-category', label: 'Senza categoria' }, t), 'Senza categoria');
   assert.equal(seriesLabel({ key: 'user-category', label: 'Spesa' }, t), 'Spesa');
   assert.equal(seriesLabel({ key: 'user-category', label: 'Altre categorie' }, t), 'Altre categorie');
-  assert.equal(t('Mostra dettaglio di Altre ({p0})').includes('Other'), true);
   for (const [it, en] of [['Ciambella', 'Donut'], ['Blocchi', 'Blocks'], ['Barre', 'Bars'],
     ['Tocca una sezione per vedere i dettagli della categoria.', 'Tap a segment to see the category details.']] as const) {
     assert.equal(translate('it', it), it);
     assert.equal(translate('en', it), en);
   }
-  assert.equal(translate('en', 'Mostra dettaglio di Altre ({p0})', { p0: 23 }), 'Show Other category details (23)');
+  assert.equal(t('Categorie incluse in Altre'), 'Categories included in Other');
 });
 
 test('catalogo: parametri corrispondenti, opzioni e testi statici UI coperti', () => {

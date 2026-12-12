@@ -16,7 +16,7 @@ export function categoryPresentation(source: Breakdown): { data: Breakdown; othe
     total: others.reduce((sum, series) => sum + series.total, 0),
     values: source.buckets.map((_, index) => others.reduce((sum, series) => sum + series.values[index]!, 0)),
   };
-  return { data: { ...source, series: [...named.slice(0, keep), group, ...(uncategorized ? [uncategorized] : [])] }, others };
+  return { data: { ...source, series: [...named.slice(0, keep), ...(uncategorized ? [uncategorized] : []), group] }, others };
 }
 
 // Keep compact charts readable when browser chrome or safe areas reduce the visible height.
@@ -32,8 +32,8 @@ const clamp = (value: number, min: number, max: number) => Math.min(Math.max(val
 export function blockHeight(width: number): number {
   return Math.round(width < 600 ? clamp(width * 0.85, 240, 380) : clamp(width * 0.45, 300, 440));
 }
-export function blockLayout(series: readonly Series[], width: number, maxHeight = Infinity) {
-  const height = Math.min(blockHeight(width), maxHeight);
+export function blockLayout(series: readonly Series[], width: number, maxHeight = Infinity, preferredHeight = blockHeight(width)) {
+  const height = Math.min(preferredHeight, maxHeight);
   const tiles = treemap(series.map((item) => ({ item, value: item.total })), width, height);
   return { height, tiles };
 }

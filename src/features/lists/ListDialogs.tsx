@@ -19,8 +19,8 @@ import { inputOutline, spacing } from '../../theme/tokens';
 export function ListTotalModePicker({ value, onChange, disabled }: { value: ListTotalMode; onChange: (mode: ListTotalMode) => void; disabled?: boolean }) {
   const { t } = useI18n();
   return <SegmentedButtons disabled={disabled} label={t("Tipo di lista")} value={value} onChange={onChange} options={[
-    { value: 'simple', label: t("Lista semplice") },
-    { value: 'automatic', label: t("Lista automatica") },
+    { value: 'simple', label: t("Lista rapida") },
+    { value: 'automatic', label: t("Lista dettagliata") },
   ]} />;
 }
 

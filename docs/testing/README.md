@@ -1,9 +1,9 @@
 # Backup di collaudo
 
-Otto file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
+Nove file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
 `dev:demo`) o in un archivio Standard di prova: casi limite (v5), utente medio (v6), pagamenti eliminati (v9), esercenti (v10),
-template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12) e volume (v12). Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
-`Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
+template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12), volume (v12) e grafici (v13). Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
+`Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`, `Grafici ·`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
 tra file, come «Esselunga» o «Q8», hanno lo stesso nome e si riconoscono come lo stesso esercente).
 
 ## Casi limite (backup v5)
@@ -347,6 +347,14 @@ conflitto: tutto coperto dal test.
 Dati interamente fittizi. Il file volume resta fuori da Git (scelta dell'utente, 29 novembre 2026): copiarlo a mano in questa cartella per usarlo. Non ha prefissi (categorie come «Alimentari | Forno»): non unirlo ad archivi con dati da conservare. Il mese corrente del file (novembre 2026) contiene 1.406 spese singole. Nessuno dei due è verificato da `tests/testingBackups.test.ts`; `tests/fundsVolume.test.ts` confronta i saldi dei fondi del file volume con il calcolo da zero e si salta se il file manca.
 
 Volumi sintetici: `node --experimental-strip-types scripts/generate-volume.ts DIR [--sizes 100,1000,…]` scrive in `DIR` backup v13 da 100 a 50.000 spese a partire dalla fixture volume v12. Categorie, fondi, esercenti, liste e scontrini vengono dal file volume. Le spese singole oltre le sue 7.515 sono copie con nuovi UUID, circa 10 al giorno all'indietro da oggi. La dimensione 7.515 coincide con il file. Scrivere `DIR` fuori dal repository. Misure: `scripts/bench-data.ts` (funzioni di dominio, Node) e `scripts/measure-volume.mjs` (build web, Chromium). Procedura in [Avvio e prestazioni](../avvio-prestazioni.md#volumi-di-dati).
+
+## Grafici di Analisi (backup v13)
+
+Importare [nummo-collaudo-grafici-v13.json](nummo-collaudo-grafici-v13.json) in un archivio di prova.
+Contiene 81 spese fittizie da ottobre a dicembre 2026 e 26 categorie con prefisso `Grafici ·`.
+In Analisi, scegliere il periodo mensile e dicembre 2026. Su un archivio vuoto il totale atteso è **1.505,60 €**.
+Controllare «Altre categorie» in Ciambella e Blocchi, «Senza categoria», l’ordine per importo in Barre e il passaggio a novembre.
+Verificati il lettore v13, il totale mensile e il piano di unione ripetuto senza conflitti né nuove spese o categorie.
 
 ## Fixture dei test automatici
 

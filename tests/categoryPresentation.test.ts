@@ -88,6 +88,7 @@ test('Senza categoria e riferimenti orfani restano leggibili separatamente da Al
   const { data, others } = categoryPresentation(source);
   assert.equal(data.series.find((s) => s.key === uncategorizedKey)?.total, 2);
   assert.ok(!others.some((s) => s.key === uncategorizedKey));
+  assert.deepEqual(data.series.slice(-2).map((series) => series.key), [uncategorizedKey, otherCategoriesKey]);
   assert.equal(data.series.length, 10);
   assert.equal(source.series.some((s) => s.key === otherCategoriesKey), false);
 });

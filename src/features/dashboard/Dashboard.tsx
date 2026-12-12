@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type DimensionValue } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { chartTypes, type ChartType, type DashboardPreferences } from '../settings/preferences';
@@ -28,12 +28,12 @@ import { dashboardInsights } from './insights';
 import { TransactionDetails } from './TransactionDetails';
 import { TimeChart } from './TimeChart';
 import { seriesLabel } from './seriesLabel';
-import { otherCategoriesKey } from '../../domain/history';
+import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, type ChartColors } from './charts';
 import { categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
 import { chartPalette } from '../../theme/chartPalette';
-import { CategoryLegend } from './CategoryLegend';
+import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
 const chartLabels: Record<ChartType, string> = { donut: 'Ciambella', blocks: 'Blocchi', bars: 'Barre' };
 const chartIcons: Record<ChartType, string> = { donut: iconShapes.donut, bars: iconShapes.bars, blocks: iconShapes.blocks };
@@ -75,6 +75,18 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const source = useMemo(() => breakdown(occurrences, categories, period, todayInRome(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);
   const insights = useMemo(() => dashboardInsights(source, occurrences, categories, todayInRome()), [source, occurrences, categories]);
+  const blockCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    if (chart !== 'blocks' || !wide) return counts;
+    for (const item of insights.current) {
+      const key = insights.keyOf(item);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    if (others.length) {
+      counts.set(otherCategoriesKey, others.reduce((sum, item) => sum + (counts.get(item.key) ?? 0), 0));
+    }
+    return counts;
+  }, [chart, wide, insights, others]);
   // Stable while the data does not change: the chart and legend below are memoised and must not re-render with the page.
   const openCategory = useCallback((key: string) => {
     const series = data.series.find(item => item.key === key) ?? source.series.find(item => item.key === key);
@@ -160,7 +172,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
       {source.count === 0 ? <Text variant="bodyMedium" style={muted}>{t('Nessuna spesa in questo periodo.')}</Text> :
         <Card>
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
-            <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} categories={categories} colors={colors}
+            <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} blockCounts={blockCounts} categories={categories} colors={colors}
               compact={compact} wide={wide} onOpen={openCategory} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
@@ -171,11 +183,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 }
 
 type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: readonly Series[]; categories: readonly Category[];
-  colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void };
+  blockCounts: ReadonlyMap<string, number>; colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void };
 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
-const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, colors, compact, wide, onOpen }: CategoryChartProps) {
+const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, blockCounts, colors, compact, wide, onOpen }: CategoryChartProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -184,36 +196,36 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
   const setActive = useCallback((index: number | null) => setActiveKey(index === null ? null : data.series[index]?.key ?? null), [data]);
   const muted = { color: theme.colors.onSurfaceVariant };
   const donutHint = t('Tocca una sezione per vedere i dettagli della categoria.');
-  if (chart === 'blocks') return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
-    <View style={wide ? styles.chartColWide : undefined}>
-      <BlockChart compact={compact} maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
+  const alignWithLegend = wide && data.series.some((series) => series.key === uncategorizedKey);
+  const chartContent = chart === 'blocks' ? (
+    <View style={wide && [styles.chartColWide, styles.blocksColWide]}>
+      <BlockChart counts={blockCounts} compact={compact} stretchDetails={wide}
+        legendAlignment={alignWithLegend ? {
+          height: data.series.length * categoryLegendRowHeight,
+          detailHeight: 3 * categoryLegendRowHeight,
+        } : undefined}
+        maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     </View>
-    {/* Every category, by amount, identified by colour; «Altre» expands to the categories it groups. */}
-    <View style={wide ? styles.legendWide : undefined}>
-      <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
-        colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
-    </View>
-  </View>;
-  return <View style={[styles.chartRow, wide && styles.chartRowWide]}>
+  ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide]}>
-      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? 380 : 400, alignSelf: 'center' }}>
+      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
-      <View style={styles.donutAction}>
+      <View style={[styles.donutAction, wide && styles.donutActionWide]}>
         {active !== null ? <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>
           : <Text variant="bodyMedium" style={[muted, styles.donutHintBelow]}>{donutHint}</Text>}
       </View>
     </View>
-    <View style={wide ? styles.legendWide : undefined}>
-      <CategoryLegend series={data.series} others={others} categories={categories} total={data.total}
-        colors={colors} active={active} onActive={setActive} onOpen={onOpen} compact />
-    </View>
-  </View>;
+  );
+  return <CategoryLegend key={chart} series={data.series} others={others} categories={categories} total={data.total}
+    colors={colors} active={active} onActive={setActive} onOpen={onOpen} chart={chartContent} wide={wide} />;
 });
 
 // Height of the blocks beside the legend on a desktop window.
-const wideChartHeight = 380;
+const wideChartHeight = 410;
+// Leave vertical room for the filters, summary and action above the bottom edge of the desktop panel.
+const wideDonutMaxSize = 'clamp(240px, calc(100dvh - 480px), 430px)' as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },
@@ -224,14 +236,13 @@ const styles = StyleSheet.create({
   filters: { gap: spacing.md },
   summary: { flex: 1, minWidth: 0, gap: 2 },
   total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  chartRow: { gap: spacing.lg },
-  chartRowWide: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
-  chartColWide: { flex: 1, minWidth: 0, maxWidth: 480 },
-  legendWide: { flex: 1.2, minWidth: 0 },
+  chartColWide: { flex: 1.25, minWidth: 0, maxWidth: 660 },
+  blocksColWide: { alignSelf: 'stretch' },
   wideStepper: { flex: 1.4, minWidth: 0 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
   donutHintBelow: { textAlign: 'center' },
   donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },
+  donutActionWide: { marginTop: spacing.xs },
   chartCol: { minWidth: 0, gap: spacing.sm },
   // Two glass tiles side by side, a little apart (the connected cards of the glass language).
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.

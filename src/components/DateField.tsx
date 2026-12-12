@@ -5,7 +5,6 @@ import { Pressable } from 'react-native';
 import { Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from './AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from './Button';
-import { ScreenActionsContext } from './screenActions';
 import { leadingIcon } from './FieldIcon';
 import { expensePolicy, todayInRome } from '../domain/policy';
 import { inputOutline, radius, spacing } from '../theme/tokens';
@@ -56,7 +55,6 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
   // page did not please). `sheet` keeps the phone layout: the headline inside, no title.
   const sizeClass = useSizeClass();
   const sheet = sizeClass === 'compact';
-  const desktop = sizeClass === 'expanded';
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const today = todayInRome();
@@ -82,25 +80,24 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
               <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{t("Seleziona data")}</Text>
               <Text variant="headlineMedium" style={styles.headlineText}>{headlineFormat(locale).format(new Date(`${picked}T00:00:00Z`))}</Text>
             </View>}
-            {sheet && <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
-            <View style={[styles.body, desktop && styles.desktopBody]}>
-              <Calendar selected={picked} month={month} minDate={minDate} maxDate={maxDate} onMonth={setMonth} onPick={setPicked} />
-              {desktop && <ScreenActionsContext.Provider value>{confirm}</ScreenActionsContext.Provider>}
+            {sizeClass !== 'medium' && <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
+            <View style={styles.body}>
+              <Calendar desktop={sizeClass === 'expanded'} selected={picked} month={month} minDate={minDate} maxDate={maxDate} onMonth={setMonth} onPick={setPicked} />
             </View>
           </ScrollView>
         </Dialog.ScrollArea>
-        {!desktop && <Dialog.Actions style={dialogActionsRow}>
+        <Dialog.Actions style={dialogActionsRow}>
           {/* Smaller than the other dialogs' actions (user's request, 21 November); «OK» keeps a minimum width all the same
               (17 November: it was 37 dp wide). */}
           <CancelButton small onPress={onDismiss}>{t("Annulla")}</CancelButton>
           {confirm}
-        </Dialog.Actions>}
+        </Dialog.Actions>
       </Dialog>
     </Portal>
   );
 }
 
-function Calendar({ selected, month, minDate, maxDate, onMonth, onPick }: { selected: string; month: string; minDate: string; maxDate: string; onMonth: (month: string) => void; onPick: (date: string) => void }) {
+function Calendar({ desktop, selected, month, minDate, maxDate, onMonth, onPick }: { desktop: boolean; selected: string; month: string; minDate: string; maxDate: string; onMonth: (month: string) => void; onPick: (date: string) => void }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const today = todayInRome();
@@ -109,6 +106,7 @@ function Calendar({ selected, month, minDate, maxDate, onMonth, onPick }: { sele
   const lead = (new Date(Date.UTC(year, monthIndex, 1)).getUTCDay() + 6) % 7;
   const days = new Date(Date.UTC(year, monthIndex + 1, 0)).getUTCDate();
   const cells = Array.from({ length: Math.ceil((lead + days) / 7) * 7 }, (_, index) => (index < lead || index >= lead + days ? null : iso(year, monthIndex, index - lead + 1)));
+  const cellStyle = [styles.cell, desktop && styles.desktopCell];
   const shift = (delta: number) => onMonth(iso(year, monthIndex + delta, 1).slice(0, 7));
   const canPrev = iso(year, monthIndex, 1) > minDate;
   const canNext = iso(year, monthIndex + 1, 1) <= maxDate;
@@ -126,18 +124,18 @@ function Calendar({ selected, month, minDate, maxDate, onMonth, onPick }: { sele
         {nav(t("Mese successivo"), iconShapes.chevronRight, canNext, () => shift(1))}
       </View>
       <View style={styles.grid}>
-        {(locale === 'it-IT' ? italianWeekdays : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day, index) => <View key={index} style={styles.cell}><Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{day}</Text></View>)}
+        {(locale === 'it-IT' ? italianWeekdays : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day, index) => <View key={index} style={cellStyle}><Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{day}</Text></View>)}
         {cells.map((date, index) => {
-          if (!date) return <View key={index} style={styles.cell} />;
+          if (!date) return <View key={index} style={cellStyle} />;
           const active = date === selected;
           const allowed = date >= minDate && date <= maxDate;
           return (
-            <View key={index} style={styles.cell}>
+            <View key={index} style={cellStyle}>
               <StateLayerPressable layerColor={active ? colors.onPrimary : colors.onSurface} radius={radius.pill} disabled={!allowed}
                 onPress={() => onPick(date)} accessibilityRole="button" aria-pressed={active}
                 accessibilityLabel={dayFormat(locale).format(new Date(`${date}T00:00:00Z`))}
                 style={[styles.day, active && { backgroundColor: colors.primary }, !active && date === today && { borderWidth: 1, borderColor: colors.primary }]}>
-                <Text variant="bodyMedium" style={{ color: active ? colors.onPrimary : colors.onSurface, fontVariant: ['tabular-nums'] }}>{Number(date.slice(8))}</Text>
+                <Text variant={desktop ? "bodyLarge" : "bodyMedium"} style={{ color: active ? colors.onPrimary : colors.onSurface, fontVariant: ['tabular-nums'] }}>{Number(date.slice(8))}</Text>
               </StateLayerPressable>
             </View>
           );
@@ -156,11 +154,11 @@ const styles = StyleSheet.create({
   headlineText: { textTransform: 'capitalize' },
   divider: { height: 1 },
   body: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
-  desktopBody: { alignSelf: 'center', width: '100%', maxWidth: 440, gap: spacing.lg, paddingBottom: spacing.xl },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   month: { textTransform: 'capitalize' },
   nav: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   grid: { flexDirection: 'row', flexWrap: 'wrap' },
   cell: { width: `${100 / 7}%`, height: 44, alignItems: 'center', justifyContent: 'center' },
+  desktopCell: { height: 48 },
   day: { width: '100%', maxWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
 });

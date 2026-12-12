@@ -78,7 +78,7 @@ export const paperRoundness = radius.control / 5;
 export const layout = {
   floatingBar: 64, // compact floating navigation pill / round action
   railWidth: 80,
-  drawerWidth: 232,
+  drawerWidth: 244,
   topBarHeight: 64,
   // Dialogs.
   maxForm: 560,

@@ -632,39 +632,22 @@ function Rail<T extends string>({ entries, selected, onSelect, fab }: NavProps<T
 }
 
 const drawerMotion = transitions([['width', motion.long]]);
-const labelMotion = transitions([['opacity', motion.medium]]);
+const labelMotion = transitions([['opacity', motion.short]]);
+const drawerChevronMotion = transitions([['transform', motion.long]]);
 
 function Drawer<T extends string>({ entries, selected, onSelect, fab, folded, onToggle }: NavProps<T> & { folded: boolean; onToggle?: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const fabIcon = useIconSource(fab?.icon);
   const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');
-  // Folding is one movement (user's request, 27 November: the swap looked cheap): the drawer's width eases between 224 and 80 while the
-  // labels fade (always mounted, clipped by the drawer) and the icons stay where they are; the button at the top, which changes shape
-  // (extended ↔ icon), settles in from a little smaller. Nothing at the first render, nothing with reduced motion (the global rule).
-  const reduced = useReducedMotion();
-  const fabRef = useRef<ComponentRef<typeof View>>(null);
-  const first = useRef(true);
-  useLayoutEffect(() => {
-    if (first.current) { first.current = false; return undefined; }
-    const node = fabRef.current as unknown as HTMLElement | null;
-    if (reduced || !node || typeof node.animate !== 'function') return undefined;
-    const move = node.animate([{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }],
-      { duration: motion.medium, easing: `cubic-bezier(${motion.easing.join(',')})`, fill: 'backwards' });
-    return () => move.cancel();
-  }, [folded, reduced]);
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
-      <View ref={fabRef} style={styles.drawerFabBox}>
-      {fab && (folded ? (
-        <FAB mode="flat" icon={fabIcon} accessibilityLabel={fab.label} onPress={() => onSelect(fab.target)} color={colors.onPrimaryContainer}
-          style={[styles.railFab, styles.drawerFabFolded, { backgroundColor: colors.primaryContainer }]} />
-      ) : (
-        <FAB mode="flat" customSize={60} label={fab.label} icon={fabIcon}
-          accessibilityLabel={fab.label} onPress={() => onSelect(fab.target)} color={colors.onPrimaryContainer}
-          style={[styles.drawerFab, { backgroundColor: colors.primaryContainer }]} />
-      ))}
-      </View>
+      {fab && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.button}
+        accessibilityRole="button" accessibilityLabel={fab.label} onPress={() => onSelect(fab.target)}
+        style={[styles.drawerFab, folded && styles.drawerFabFolded, drawerMotion, { backgroundColor: colors.primaryContainer }]}>
+        <SvgIcon shape={fab.icon} size={24} color={colors.onPrimaryContainer} />
+        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion,
+          { color: colors.onPrimaryContainer, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
+      </StateLayerPressable>}
       {entries.map(({ item, present, enter }) => {
         const active = item.value === selected;
         const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
@@ -683,7 +666,9 @@ function Drawer<T extends string>({ entries, selected, onSelect, fab, folded, on
       {/* At the foot, a row like the destinations (same height, shape and colours), so it reads as part of the menu. */}
       <StateLayerPressable layerColor={colors.onSurfaceVariant} accessibilityRole="button" accessibilityLabel={toggleLabel} aria-expanded={!folded}
         radius={radius.pill} onPress={onToggle} style={[styles.drawerItem, styles.drawerToggle, { borderColor: 'transparent' }]}>
-        <SvgIcon shape={folded ? iconShapes.chevronRight : iconShapes.chevronLeft} size={24} color={colors.onSurfaceVariant} />
+        <View style={[drawerChevronMotion, { transform: [{ rotate: folded ? '180deg' : '0deg' }] }]}>
+          <SvgIcon shape={iconShapes.chevronLeft} size={24} color={colors.onSurfaceVariant} />
+        </View>
         <Text variant="titleSmall" numberOfLines={1} aria-hidden={folded} style={[styles.drawerLabel, labelMotion, { color: colors.onSurfaceVariant, fontWeight: '500', opacity: folded ? 0 : 1 }]}>{t('Comprimi')}</Text>
       </StateLayerPressable>
       </>}
@@ -725,11 +710,11 @@ const styles = StyleSheet.create({
   railItem: { width: layout.railWidth - spacing.sm, alignItems: 'center', gap: spacing.xs, paddingVertical: 4 },
   railIndicator: { overflow: 'hidden', width: 56, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },
-  drawerFabBox: { alignSelf: 'stretch' },
   drawerLabel: { flexShrink: 0, whiteSpace: 'nowrap' } as object,
-  drawerFab: { alignSelf: 'flex-start', marginTop: spacing.md, marginBottom: spacing.md, marginLeft: spacing.xs, borderRadius: radius.button },
+  drawerFab: { alignSelf: 'flex-start', width: 164, height: 60, flexDirection: 'row', alignItems: 'center',
+    paddingHorizontal: spacing.lg, gap: spacing.md, marginVertical: spacing.md, borderRadius: radius.button },
   drawerFolded: { width: layout.railWidth },
   drawerToggle: { marginTop: 'auto' },
-  drawerFabFolded: { alignSelf: 'flex-start', marginLeft: 0, marginTop: 0, marginBottom: 0 },
+  drawerFabFolded: { width: layout.railWidth - spacing.md * 2 },
   drawerItem: { height: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, overflow: 'hidden', borderWidth: 1 },
 });

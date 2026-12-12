@@ -12,13 +12,16 @@ import { transition } from '../../theme/motion';
 import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { seriesColor, type ChartColors } from './charts';
 import { useHaptics } from '../../components/Haptics';
-import { blockLayout, blockRadius, blockTileBounds, compactBlockHeight } from './categoryPresentation';
+import { blockHeight, blockLayout, blockRadius, blockTileBounds, compactBlockHeight } from './categoryPresentation';
 import { blockLabelColors } from './blockLabels';
 
 type Props = {
   data: Breakdown;
+  counts: ReadonlyMap<string, number>;
   maxHeight?: number;
   compact: boolean;
+  stretchDetails?: boolean;
+  legendAlignment?: { height: number; detailHeight: number };
   colors: ChartColors;
   active: number | null;
   onActive: (index: number | null) => void;
@@ -33,24 +36,34 @@ const tileTransition = transition(['left', 'top', 'width', 'height', 'opacity', 
 // Squarified treemap of the spending by category (proportional areas, see treemap.ts). Hover previews a tile, a click or
 // tap selects it (second press clears); the panel below always shows the previewed or selected category, so the page does
 // not jump while the pointer moves.
-export function BlockChart({ data, colors, active, onActive, percent, onOpen, maxHeight, compact }: Props) {
+export function BlockChart({ data, counts, colors, active, onActive, percent, onOpen, maxHeight, compact, stretchDetails = false, legendAlignment }: Props) {
   const { t, formatAmount } = useI18n();
   const theme = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
   const haptic = useHaptics(); // on selecting a part of the chart («Vibrazione» in Settings)
   const shown = hovered ?? active;
   const focus = shown === null ? null : data.series[shown] ?? null;
+  const focusCount = focus ? counts.get(focus.key) ?? 0 : 0;
+  const focusShare = focus ? percent(focus.total, data.total) : null;
   const [width, setWidth] = useState(0);
   const onLayout = (event: LayoutChangeEvent) => setWidth(Math.round(event.nativeEvent.layout.width));
-  const { height, tiles } = blockLayout(data.series, width, compact ? compactBlockHeight(width) : maxHeight);
   const indexOf = new Map<Series, number>(data.series.map((series, index) => [series, index]));
   const { ink, layer } = blockLabelColors(theme.dark, theme.colors.onSurface);
   const muted = { color: theme.colors.onSurfaceVariant };
   // Reserve both title lines and room for the percentage to wrap below the amount.
-  const panelHeight = theme.fonts.titleMedium.lineHeight + theme.fonts.titleLarge.lineHeight +
-    theme.fonts.bodyMedium.lineHeight + layout.minTouch + 2 * spacing.md + spacing.sm + spacing.xs;
+  const minimumPanelHeight = theme.fonts.titleMedium.lineHeight + theme.fonts.titleLarge.lineHeight +
+    theme.fonts.bodyMedium.lineHeight + layout.minTouch + 2 * spacing.md + spacing.sm + spacing.xs - (stretchDetails ? spacing.sm : 0);
+  const alignedPanelHeight = Math.max(minimumPanelHeight, legendAlignment?.detailHeight ?? 0);
+  const availablePlotHeight = (legendAlignment?.height ?? 0) - alignedPanelHeight - spacing.md;
+  const alignPanel = availablePlotHeight >= 300;
+  const panelHeight = alignPanel ? alignedPanelHeight : minimumPanelHeight;
+  // Give spare legend height to the plot while keeping short legends from shrinking it.
+  const desktopPlotHeight = alignPanel ? availablePlotHeight : blockHeight(width) + 20;
+  const { height, tiles } = blockLayout(data.series, width, compact ? compactBlockHeight(width) : maxHeight,
+    stretchDetails ? desktopPlotHeight : undefined);
+  const surface = glassSurface(theme.colors);
   return (
-    <View style={styles.chart}>
+    <View style={[styles.chart, stretchDetails && styles.stretch]}>
       <View onLayout={onLayout} style={{ height }} role="group" accessibilityLabel={t("Blocchi delle spese per categoria")}
         onPointerLeave={() => setHovered(null)}>
         {width > 0 && tiles.map(({ item: series, x, y, w, h }) => {
@@ -84,20 +97,37 @@ export function BlockChart({ data, colors, active, onActive, percent, onOpen, ma
         })}
       </View>
       {/* Fixed-height details: name, amount, share and transactions of the previewed or selected category. */}
-      <View style={[styles.panel, { minHeight: panelHeight }, glassSurface(theme.colors)]} aria-live="polite">
+      <View style={[styles.panel, stretchDetails && [styles.stretch, styles.desktopPanel], { minHeight: panelHeight }, surface]} aria-live="polite">
         {focus ? <>
-          <View style={styles.panelHeader}>
-            <View style={[styles.swatch, { backgroundColor: seriesColor(focus, colors) }]} />
-            <Text variant="titleMedium" numberOfLines={2} style={styles.grow}>{seriesLabel(focus, t)}</Text>
+          <View style={stretchDetails ? styles.summaryRow : styles.summaryStack}>
+            <View style={[styles.panelHeader, stretchDetails && styles.grow]}>
+              <View style={[styles.swatch, { backgroundColor: seriesColor(focus, colors) }]} />
+              <Text variant="titleMedium" numberOfLines={2} style={styles.grow}>{seriesLabel(focus, t)}</Text>
+            </View>
+            <View style={[styles.facts, stretchDetails && styles.desktopFacts]}>
+              <Text variant="titleLarge" style={styles.amount}>{formatAmount(focus.total)}</Text>
+              <Text variant={stretchDetails ? "labelMedium" : "bodyMedium"}
+                style={stretchDetails ? [styles.share, { backgroundColor: theme.colors.secondaryContainer, color: theme.colors.onSecondaryContainer }] : muted}
+                accessibilityLabel={stretchDetails ? t("{p0} del totale", { p0: focusShare ?? '' }) : undefined}>
+                {stretchDetails ? focusShare : t("{p0} del totale", { p0: focusShare ?? '' })}
+              </Text>
+            </View>
           </View>
-          <View style={styles.facts}>
-            <Text variant="titleLarge" style={styles.amount}>{formatAmount(focus.total)}</Text>
-            <Text variant="bodyMedium" style={muted}>{t("{p0} del totale", { p0: percent(focus.total, data.total) })}</Text>
+          <View style={stretchDetails ? styles.desktopFooter : undefined}>
+            {stretchDetails && <Text variant="labelLarge">
+              {focusCount === 1 ? t("1 transazione") : t("{p0} transazioni", { p0: focusCount })}
+            </Text>}
+            {shown === active
+              ? <View style={!stretchDetails && styles.start}>
+                  <Button mode="text" compact onPress={() => onOpen(focus.key)}
+                    contentStyle={stretchDetails && styles.trailingAction}
+                    icon={({ size, color }) => <SvgIcon shape={stretchDetails ? iconShapes.chevronRight : iconShapes.list}
+                      size={stretchDetails ? 16 : size} color={color} />}>
+                    {t("Mostra transazioni")}
+                  </Button>
+                </View>
+              : !stretchDetails && <Text variant="bodySmall" style={muted}>{t("Seleziona il blocco per vederne le transazioni.")}</Text>}
           </View>
-          {shown === active
-            ? <View style={styles.start}><Button mode="text" compact onPress={() => onOpen(focus.key)}
-                icon={({ size, color }) => <SvgIcon shape={iconShapes.list} size={size} color={color} />}>{t("Mostra transazioni")}</Button></View>
-            : <Text variant="bodySmall" style={muted}>{t("Seleziona il blocco per vederne le transazioni.")}</Text>}
         </> : <Text variant="bodyMedium" style={muted}>{t("Tocca un blocco per vedere i dettagli della categoria.")}</Text>}
       </View>
     </View>
@@ -109,11 +139,19 @@ const styles = StyleSheet.create({
   chart: { gap: spacing.md },
   // Tall enough for the selected state (header, facts, link): previews and selections never move the legend below.
   panel: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.sm, justifyContent: 'center' },
+  desktopPanel: { paddingVertical: spacing.md },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  summaryStack: { gap: spacing.sm },
+  share: { borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  desktopFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
+  desktopFacts: { flexWrap: 'nowrap', alignItems: 'center', columnGap: spacing.sm },
   panelHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   swatch: { width: 14, height: 14, borderRadius: 3 },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.lg, rowGap: spacing.xs },
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
+  stretch: { flexGrow: 1 },
   grow: { flex: 1, minWidth: 0 },
+  trailingAction: { flexDirection: 'row-reverse' },
   start: { alignSelf: 'flex-start', marginLeft: -spacing.sm },
 });
 

@@ -1,5 +1,5 @@
 import { MD3DarkTheme, MD3LightTheme, configureFonts, type MD3Theme } from 'react-native-paper';
-import { accentSwatches, buildScheme, cardColor, dialogColors, glassColors, positiveColors, type GlassColors } from './palette';
+import { accentSwatches, buildScheme, cardColor, dialogColors, glassColors, mixColors, positiveColors, type GlassColors } from './palette';
 import { paperRoundness, typefaces } from './tokens';
 import type { Preferences } from '../features/settings/preferences';
 
@@ -10,8 +10,8 @@ export function createTheme(dark: boolean, reduceMotion = false, preferences?: P
   const s = buildScheme(preferences?.accent ?? 'blue', preferences?.colorMode ?? 'mono', dark, preferences?.amoled ?? false);
   const colors = {
     ...base.colors,
-    // Page panel: a touch lighter than the background (lowest container in light, low in dark).
-    panel: dark ? s.surfaceContainerLow : s.surfaceContainerLowest,
+    // Keep the opaque light panel distinct from the shell with a soft tint from its background.
+    panel: dark ? s.surfaceContainerLow : mixColors(s.background, s.surfaceContainerLowest, 0.65),
     positive: dark ? positiveColors.dark : positiveColors.light,
     card: cardColor(s, dark),
     // The accent as shown, not read (avatar ring «Colore dell'app»): see accentSwatches.
