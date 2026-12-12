@@ -2,14 +2,14 @@
 
 ## Stato al 12 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting da `7c1e781`, HTML e 2 bundle verificati. Rules attive da `d71e446`; aggiornare le Rules dei progetti personali per preferenze e liste con prezzi.
+- **Produzione** (`nummo-6b6e2`): Hosting da `4ffc733`, HTML e 2 bundle verificati. Rules attive da `d71e446`; aggiornare le Rules dei progetti personali per preferenze e liste con prezzi.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
-- In locale, fondi preferiti separati, card di scansione adattive, conferme visibili e azioni scorrevoli con tastiera. Avanzata richiede Rules aggiornate.
+- Fondi preferiti separati, card adattive, conferme e azioni con tastiera collaudati in Chromium IT/EN. Per fondi distinti in Avanzata servono Rules aggiornate.
 
 - Nuova spesa desktop ha un modulo a tutta larghezza con più spazio tra le sezioni. Verificato in Chromium IT/EN tra 390 e 1920 px. Resta la prova su Windows 11. Uscite senza risultati e icone filtro verificati in Chromium IT/EN.
 
