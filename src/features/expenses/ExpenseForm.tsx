@@ -169,9 +169,6 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
 
   const startDate = draft.date || todayInRome();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
-  // Space before Save, which follows the subscription sections when they are visible.
-  const blockGap = desktop ? spacing.lg : spacing.xl;
-  const formGap = desktop ? spacing.md : spacing.lg;
   // Fondo follows Categoria: beside it, in halves, from medium; on its own row below it on phones (user's requests,
   // 17 November), where the shorter description keeps «Salva» whole above the navigation.
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
@@ -206,11 +203,11 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
           style={styles.scanHalf} />}
       </View></RowBody></ListGroup>}
       {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so «Salva spesa» fits above the navigation. */}
-      <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight>
+      <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!desktop}>
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
-      <ExpenseFields dense={desktop} key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled}
+      <ExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled}
         fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop}
         merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
         onChange={(field, value) => update({ [field]: value })} onBlur={validateField} />
@@ -229,7 +226,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
             <View style={styles.actions}><Button mode="contained" onPress={store.retry}>{t("Verifica sul server")}</Button></View>
           </>
         ) : (
-          <View style={[styles.actions, { marginTop: blockGap - formGap }]}>
+          <View style={[styles.actions, !desktop && styles.compactSubmitGap]}>
             <Button mode="contained" onPress={() => { haptic(); save(); }} disabled={!enabled} loading={submission.status === 'sending'}
               contentStyle={styles.button} labelStyle={styles.label} style={styles.submit}>
               {submission.status === 'sending' ? t("In attesa di conferma…") : t("Salva spesa")}
@@ -248,9 +245,10 @@ const rowFade = transition(['opacity']);
 const styles = StyleSheet.create({
   page: { width: '100%' },
   form: { width: '100%', gap: spacing.md },
-  formDesktop: { gap: spacing.md },
+  formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md },
   actions: { flexDirection: 'row' },
+  compactSubmitGap: { marginTop: spacing.sm },
   scan: { flexDirection: 'row', gap: spacing.md },
   scanCompact: {},
   scanHalf: { flex: 1, minWidth: 0 },

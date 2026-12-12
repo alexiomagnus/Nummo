@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { GlassCardTheme } from '../../components/GlassCardTheme';
 import { glassSurface } from '../../theme/theme';
+import { ListGroup, StatusRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -25,7 +26,7 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
   );
 }
 
-export function FilterSummary({ entries }: { entries: readonly (readonly [string, string | undefined, string])[] }) {
+export function FilterSummary({ entries }: { entries: readonly (readonly [string, string | undefined, string | ReactElement])[] }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const desktop = useSizeClass() === 'expanded';
@@ -35,9 +36,9 @@ export function FilterSummary({ entries }: { entries: readonly (readonly [string
     <View role="group" accessibilityLabel={t("Filtri attivi")} style={[styles.summary, desktop && styles.summaryDesktop]}>
       {active.map(([label, value, icon]) => (
         <View key={label} style={[styles.summaryRow, desktop && styles.summaryRowDesktop]}>
-          <View style={[styles.summaryIcon, { backgroundColor: colors.secondaryContainer }]}>
+          {typeof icon === 'string' ? <View style={[styles.summaryIcon, { backgroundColor: colors.secondaryContainer }]}>
             <SvgIcon shape={icon} size={16} color={colors.onSecondaryContainer} />
-          </View>
+          </View> : icon}
           <Text variant="bodyMedium" style={[styles.summaryText, !desktop && styles.summaryTextMobile, { color: colors.onSurfaceVariant }]}>
             <Text style={{ color: colors.onSurface, fontWeight: '600' }}>{label}</Text>{' | '}{value}
           </Text>
@@ -45,6 +46,10 @@ export function FilterSummary({ entries }: { entries: readonly (readonly [string
       ))}
     </View>
   );
+}
+
+export function EmptyHistoryResults({ message }: { message: string }) {
+  return <ListGroup><StatusRow icon={iconShapes.search} title={message} /></ListGroup>;
 }
 
 // «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.

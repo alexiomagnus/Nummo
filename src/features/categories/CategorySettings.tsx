@@ -102,14 +102,6 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   return (
       <View style={styles.root}>
         {createForm}
-        <View style={[styles.chartNote, { backgroundColor: theme.colors.secondaryContainer }]}>
-          <View aria-hidden style={styles.chartNoteIcon}>
-            <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
-          </View>
-          <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
-            {t("In Analisi, Ciambella e Blocchi mostrano fino a {p0} voci. Le categorie con meno spesa possono confluire in «Altre categorie».", { p0: categoryChartEntryLimit })}
-          </Text>
-        </View>
         {categories.length > 8 && (
           <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
             left={leadingIcon(iconShapes.search)}
@@ -147,6 +139,14 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
           </ResetButton>
         </View>}
         {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
+        <View style={[styles.chartNote, { backgroundColor: theme.colors.secondaryContainer }]}>
+          <View aria-hidden style={styles.chartNoteIcon}>
+            <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
+          </View>
+          <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
+            {t("In Analisi, Ciambella e Blocchi mostrano fino a {p0} voci. Le categorie con meno spesa possono confluire in «Altre categorie».", { p0: categoryChartEntryLimit })}
+          </Text>
+        </View>
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
           onSave={async (nextName, nextIcon) => {
             const saved = await onUpdate(editing.id, nextName, nextIcon, editing);

@@ -24,7 +24,7 @@ type Props = {
   categories: readonly Category[];
   dataState?: 'loading' | 'ready' | 'error';
   disabled?: boolean;
-  // A shorter, denser form: the desktop new-expense page, the receipt review and the editors (expense, series, template, list).
+  // A shorter, denser form: the receipt review and the editors (expense, series, template, list).
   dense?: boolean;
   // Rendered below the category picker (the repeat switch and its options).
   extra?: ReactNode;
@@ -39,7 +39,7 @@ type Props = {
   // Templates: no date field (22 November, on request); the amount takes the whole first row.
   withoutDate?: boolean;
   // The editors (expense, series, template, list): with `dense`, a three-line description (104) instead of two (user's request,
-  // 24 November: «ingrandisci un po' di più la descrizione»); the desktop new-expense page and the receipt review keep two.
+  // 24 November: «ingrandisci un po' di più la descrizione»); the receipt review keeps two.
   // 'tall': four lines (128), only «Modifica spesa» of a one-off expense, which has room to spare (user's request, 25 November).
   editor?: boolean | 'tall';
   onChange: (field: BaseField, value: string) => void;

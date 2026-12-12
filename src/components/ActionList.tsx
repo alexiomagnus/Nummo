@@ -56,11 +56,11 @@ function useToneColor(tone: Tone): string {
 }
 
 type Content = { icon: string; tone?: Tone; title: string; subtitle?: string };
-function RowContent({ icon, tone = 'primary', title, subtitle, trailing }: Content & { trailing?: ReactNode }) {
+function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
   const { colors } = useTheme();
   const color = useToneColor(tone);
   return <>
-    <View style={styles.icon}><SvgIcon shape={icon} size={24} color={color} /></View>
+    <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
     <View style={styles.text}>
       <Text variant="titleMedium" style={styles.title}>{title}</Text>
       {subtitle ? <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
@@ -70,12 +70,12 @@ function RowContent({ icon, tone = 'primary', title, subtitle, trailing }: Conte
 }
 
 // Pressable row. `busy` shows a spinner in place of the chevron (the action is running); `disabled` dims it.
-export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, ...content }: Content & { label?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean }) {
+export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, leading, ...content }: Content & { label?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean; leading?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="button" accessibilityLabel={label ?? content.title} disabled={disabled || busy}
       onPress={onPress} style={styles.row}>
-      <RowContent {...content} trailing={busy
+      <RowContent {...content} leading={leading} trailing={busy
         ? <Spinner size={20} label={busyLabel ?? content.title} />
         : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} /> : undefined} />
     </StateLayerPressable>

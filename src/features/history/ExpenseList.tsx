@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { memo, useCallback, useMemo, useState, type ReactNode } from 'react';
+import { memo, useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -11,7 +11,7 @@ import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { Reveal } from '../../components/Reveal';
 import { ListGroup } from '../../components/ActionList';
-import { FilterSummary, FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
+import { EmptyHistoryResults, FilterSummary, FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -21,7 +21,6 @@ import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthBar } from './MonthBar';
 import { MonthTotalCard } from './MonthTotalCard';
-import { monthRange } from '../../domain/monthSpending';
 import { monthOf, type Month } from '../../domain/funds';
 
 type Props = {
@@ -37,9 +36,10 @@ type Props = {
   // Expenses written on this device and not yet confirmed by the server (Advanced mode, offline): «In attesa di invio».
   pendingIds?: ReadonlySet<string>;
   // The page's «Fondo» filter, handed over so that on phones it lives in the «Filtri» panel with Categoria (28 November, on
-  // request); `fundLabel` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
+  // request); `fundSummary` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
-  fundLabel?: string;
+  fundSummary?: { label: string; icon: ReactElement };
+  monthLimits: { first: Month; last: Month };
   // Shown instead of «Nessuna spesa.» when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
   // Month shown by the «< mese >» bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
@@ -66,7 +66,7 @@ const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundLabel, month, onMonth, today, onResetFund }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundSummary, monthLimits, month, onMonth, today, onResetFund }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -91,13 +91,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     return searchAndSort(inMonth, query, sort);
   }, [occurrences, filter, query, sort, month]);
   const searching = query.trim() !== '';
-  const monthEntries = useMemo(() => occurrences.filter((item) => filter === ALL || item.category_id === filter).map((item) => ({
-    id: item.key, amount_minor: item.amount_minor, description: item.description, category_id: item.category_id, expense_date: item.date,
-    recurrence: null, created_at: '' })), [occurrences, filter]);
   // The month's expenses of the chosen category (and fund), whatever the search says.
   const monthItems = useMemo(() => occurrences.filter((item) => monthOf(item.date) === month && (filter === ALL || item.category_id === filter)), [occurrences, filter, month]);
   const monthTotal = useMemo(() => monthItems.reduce((sum, item) => sum + item.amount_minor, 0), [monthItems]);
-  const range = useMemo(() => monthRange(monthEntries, today, false), [monthEntries, today]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
   const resultsTotal = useMemo(() => results.reduce((sum, item) => sum + item.amount_minor, 0), [results]);
   const byDate = sort === 'date-desc' || sort === 'date-asc';
@@ -124,19 +120,20 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
-      row={{ title: t("Categoria"), icon: iconShapes.tag }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
+      row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
   );
   const sortRow = (
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
-      row={{ title: t("Ordina"), icon: iconShapes.sort }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
+      row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
   );
   // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
-  const activeFilters = (filter !== ALL ? 1 : 0) + (fundLabel !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
+  const activeFilters = (filter !== ALL ? 1 : 0) + (fundSummary !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const phoneFilters = fundFilter !== undefined;
+  const selectedCategory = filter === ALL ? undefined : categoryById.get(filter);
   const filterSummary = <FilterSummary entries={[
-    [t("Fondo"), fundLabel, iconShapes.wallet],
-    [t("Categoria"), filter === ALL ? undefined : categoryById.get(filter)?.label, iconShapes.tag],
-    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), iconShapes.sort],
+    [t("Fondo"), fundSummary?.label, fundSummary?.icon ?? iconShapes.wallet],
+    [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
+    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), sortIcons[sort]],
   ]} />;
   const filters = phoneFilters ? (
     <View style={[styles.toolbar, styles.toolbarCompact]}>
@@ -193,8 +190,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 
   return (
     <View style={styles.root}>
-      <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={range.first}
-        last={range.last < month ? month : range.last} today={today} />
+      <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
+        last={monthLimits.last < month ? month : monthLimits.last} today={today} />
       <MonthTotalCard total={monthTotal} />
       {filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
@@ -206,17 +203,11 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         </Text>
       )}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
-        estimate={rowEstimate} renderItem={renderRow} /> : <View role="list">
-        {occurrences.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t(emptyLabel ?? "Nessuna spesa.")}</Text>}
-        {occurrences.length > 0 && results.length === 0 && !searching && filter === ALL && (
-          <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessuna spesa in questo mese.")}</Text>
-        )}
-        {occurrences.length > 0 && results.length === 0 && (searching || filter !== ALL) && (
-          <View style={styles.empty}>
-            <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>
-          </View>
-        )}
-      </View>}
+        estimate={rowEstimate} renderItem={renderRow} /> : <EmptyHistoryResults message={t(
+          occurrences.length === 0 ? emptyLabel ?? "Nessuna spesa."
+            : searching || filter !== ALL ? "Nessun risultato."
+              : "Nessuna spesa in questo mese."
+        )} />}
       {results.length > visibleCount && <View style={styles.empty}>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
           {t("Mostrate {p0} di {p1} spese", { p0: visibleCount, p1: results.length })}
