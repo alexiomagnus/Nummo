@@ -1,8 +1,8 @@
 # HANDOFF — Nummo
 
-## Stato al 1 dicembre 2026
+## Stato al 12 dicembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `473269e` verificato. HTML e due bundle JS identici alla build. L’ultima pubblicazione delle Rules registrata qui è `2263471`. Le Rules nel repository includono `settings/preferredDefaults`. Per sincronizzare categorie e fondo preferiti, pubblicare le Rules aggiornate nel proprio progetto Firebase.
+- **Hosting e Rules** (`nummo-6b6e2`): pubblicati da `d71e446`. HTML, due bundle JS e Rules attive verificati. Le Rules abilitano preferenze dell’archivio e liste automatiche. Nei progetti Firebase personali serve pubblicare le Rules aggiornate.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
@@ -12,7 +12,7 @@
 - Nel checkout, Nuova spesa desktop ha un modulo a tutta larghezza con più spazio tra le sezioni. Verificato in Chromium IT/EN tra 390 e 1920 px. Resta la prova su Windows 11. Uscite senza risultati e icone filtro verificati in Chromium IT/EN.
 
 - Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale. Nel checkout, dettaglio scansione allineato al dettaglio spesa e separatore `|` in Prodotti acquistati, verificati in Chromium IT/EN a 390 px.
-- Liste: nel checkout, modalità semplice o automatica e backup v13. Test Node e Firestore demo passati. Per Avanzata servono le Rules aggiornate.
+- Liste: modalità semplice e automatica, backup v13. Passati 670 test Node, build cloud, 35 test Firestore demo e prezzi in Chromium IT/EN. Resta la prova su telefono.
 - Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
 
 ## Attività aperte
