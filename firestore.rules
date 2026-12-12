@@ -54,7 +54,7 @@ service cloud.firestore {
       // the client decoder. Optional: absent = the original calendar.
       function calendarChanges(d) {
         return !('calendar_changes' in d) || (d.schema_version == 3 && d.recurrence != null && d.calendar_changes is string && d.calendar_changes.size() <= 1799
-          && d.calendar_changes.matches('([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy](;([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy]){0,99}'));
+          && d.calendar_changes.matches('([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy](;([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy])*') && d.calendar_changes.split(';').size() <= 100);
       }
       function trialUpdate(d, old) {
         return !('first_payment_date' in old) ? !('first_payment_date' in d)
@@ -78,17 +78,16 @@ service cloud.firestore {
           && index is int && index >= 1 && index <= 4999
           && amount is int && amount > 0 && amount <= 99999999999 && c.once is bool;
       }
-      function priceChanges(l) {
-        let count = l.size();
-        return l is list && count <= 8
-          && (count < 1 || priceChange(l[0]))
-          && (count < 2 || priceChange(l[1]))
-          && (count < 3 || priceChange(l[2]))
-          && (count < 4 || priceChange(l[3]))
-          && (count < 5 || priceChange(l[4]))
-          && (count < 6 || priceChange(l[5]))
-          && (count < 7 || priceChange(l[6]))
-          && (count < 8 || priceChange(l[7]));
+      function priceChanges(prices) {
+        // Pad the list with valid sentinels. This keeps validation of every real entry without
+        // eight independent short-circuit branches for the Rules compiler to expand.
+        let sentinel = { 'index': 1, 'amount_minor': 1, 'once': false };
+        let padded = prices.concat([sentinel, sentinel, sentinel, sentinel, sentinel, sentinel, sentinel, sentinel]);
+        return prices is list && prices.size() <= 8
+          && priceChange(padded[0]) && priceChange(padded[1])
+          && priceChange(padded[2]) && priceChange(padded[3])
+          && priceChange(padded[4]) && priceChange(padded[5])
+          && priceChange(padded[6]) && priceChange(padded[7]);
       }
       // Subscription status history (mirrors src/domain/subscription.ts), stored as ONE string
       // "YYYY-MM-DD:status;…" (1..1000 entries; 8, then 40, until 22 November): a single regex keeps it within the
@@ -200,11 +199,11 @@ service cloud.firestore {
           && d.initial_minor is int && d.initial_minor >= 0 && d.initial_minor <= 999999999
           && d.start_date is string && validDate(d.start_date)
           && d.recharges is string && d.recharges.size() <= 2519
-          && d.recharges.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap](;[0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap]){0,119})?')
+          && d.recharges.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap](;[0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap])*)?') && d.recharges.split(';').size() <= 120
           && d.budgets is string && d.budgets.size() <= 1919
-          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7}){0,119})?')
+          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budgets.split(';').size() <= 120
           && d.budget_exceptions is string && d.budget_exceptions.size() <= 1919
-          && d.budget_exceptions.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7}){0,119})?')
+          && d.budget_exceptions.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budget_exceptions.split(';').size() <= 120
           && d.archived is bool
           && d.created_at is timestamp && d.created_at <= request.time
           && d.updated_at == request.time && d.revision is int;
@@ -231,7 +230,7 @@ service cloud.firestore {
       function generalBudget(d) {
         return d.keys().hasAll(['budgets', 'revision', 'updated_at']) && d.keys().hasOnly(['budgets', 'revision', 'updated_at'])
           && d.budgets is string && d.budgets.size() <= 1919
-          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7}){0,119})?')
+          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budgets.split(';').size() <= 120
           && d.revision is int && d.updated_at == request.time;
       }
       allow read: if owner(uid);
