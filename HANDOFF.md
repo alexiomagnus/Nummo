@@ -2,14 +2,14 @@
 
 ## Stato al 1 dicembre 2026
 
-- **Hosting** (`nummo-6b6e2`): deploy `473269e` verificato. HTML e due bundle JS identici alla build. Rules di `2263471`. Per sincronizzare categorie e fondo preferiti servono le nuove Rules del progetto personale.
+- **Hosting** (`nummo-6b6e2`): deploy `473269e` verificato. HTML e due bundle JS identici alla build. L’ultima pubblicazione delle Rules registrata qui è `2263471`. Le Rules nel repository includono `settings/preferredDefaults`. Per sincronizzare categorie e fondo preferiti, pubblicare le Rules aggiornate nel proprio progetto Firebase.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
-- Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale.
+- Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale. Nel checkout, dettaglio scansione allineato al dettaglio spesa e separatore `|` in Prodotti acquistati, verificati in Chromium IT/EN a 390 px.
 - Liste: controllo duplicati in aggiunta e modifica, Invio sul totale per registrare la spesa. Collaudo Chromium IT/EN a 390 px. Scheda Blocchi stabile a 320, 390 e 1280 px.
 - Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
 

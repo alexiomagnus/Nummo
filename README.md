@@ -231,7 +231,7 @@ key**, then hands it to Android's installer. To publish a release the app will s
 
 ## Security
 
-- **Standard**: data never leaves the device except for the backups you export; anyone using that browser can see it.
+- **Standard**: the archive is stored in the browser, and anyone using that browser can see it. Optional purchase scanning sends the selected image, category names and API key to your chosen AI provider. Optional web notifications send delivery and reminder settings to the push service.
 - **Advanced**: only the UID in `config/owner` can read or write, and the app cannot appoint the owner. The rules in
   `firestore.rules` are the real protection (the `apiKey` is public): publish them before use, never use test mode.
 - With `EXPO_PUBLIC_FIRESTORE_CACHE=persistent` the on-disk cache holds personal data until you **Sign out**; always

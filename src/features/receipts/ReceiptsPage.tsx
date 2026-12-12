@@ -105,24 +105,24 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
   const longDate = receipt.date ? formatDate(receipt.date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const products = receipt.items.length;
   const rows = [
-    <InfoRow key="date" icon={<SvgIcon shape={iconShapes.calendar} size={24} color={muted} />} label={t("Data")}
+    <InfoRow key="date" icon={<SvgIcon shape={iconShapes.calendar} size={28} color={muted} />} label={t("Data")}
       value={longDate ? longDate.charAt(0).toLocaleUpperCase() + longDate.slice(1) : t("Non letta")} />,
-    <InfoRow key="expense" icon={linked?.category?.icon ? <CategoryGlyph icon={linked.category.icon} size={24} color={muted} />
-      : <SvgIcon shape={iconShapes.tag} size={24} color={muted} />} label={t("Spesa")}
+    <InfoRow key="expense" icon={linked?.category?.icon ? <CategoryGlyph icon={linked.category.icon} size={28} color={muted} />
+      : <SvgIcon shape={iconShapes.tag} size={28} color={muted} />} label={t("Spesa")}
       value={linked ? (linked.category ? `${linked.description} · ${linked.category.label}` : linked.description) : t("La spesa non esiste più")} />,
   ];
-  if (receipt.discount_minor !== null) rows.push(<InfoRow key="discount" icon={<SvgIcon shape={iconShapes.tag} size={24} color={muted} />}
+  if (receipt.discount_minor !== null) rows.push(<InfoRow key="discount" icon={<SvgIcon shape={iconShapes.tag} size={28} color={muted} />}
     label={t("Sconto")} value={formatAmount(receipt.discount_minor)} />);
-  rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={24} color={muted} />} label={t("Prodotti letti")}
+  rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />} label={t("Prodotti letti")}
     value={products === 0 ? t("Nessun prodotto letto") : products === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: products })}
     action={products > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
       accessibilityLabel={t("Prodotti letti dalla scansione di {p0}, {p1}", { p0: title, p1: products })}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
       {t("Prodotti ({p0})", { p0: products })}</Button> : undefined} />);
-  rows.push(<InfoRow key="provider" icon={<SvgIcon shape={iconShapes.receipt} size={24} color={muted} />} label={t("Letto con")}
+  rows.push(<InfoRow key="provider" icon={<SvgIcon shape={iconShapes.receipt} size={28} color={muted} />} label={t("Letto con")}
     value={aiProviderLabels[receipt.provider]} />);
   return <>
-    <DetailHero icon={linked?.category?.icon ?? null} title={title} amount={receipt.total_minor !== null ? formatAmount(receipt.total_minor) : t("Totale non letto")}
+    <DetailHero largeIconTile icon={linked?.category?.icon ?? null} title={title} amount={receipt.total_minor !== null ? formatAmount(receipt.total_minor) : t("Totale non letto")}
       muted={receipt.total_minor === null} />
     <InfoGroup rows={rows} />
     {/* Red pill, as every labelled «Elimina»: only the receipt goes, the expense stays. */}
