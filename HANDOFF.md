@@ -2,7 +2,7 @@
 
 ## Stato al 12 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting verificato da `4ffc733`. Rules `d71e446` ammettono i prezzi. Per `listFund` serve l’aggiornamento. Usare le Rules del repository nei progetti personali.
+- **Produzione** (`nummo-6b6e2`): Hosting `82d6198` verificato (HTML e 2 bundle). Rules `d71e446` ammettono i prezzi. Per `listFund` serve l’aggiornamento. Rules del repository per i progetti personali.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
@@ -11,7 +11,7 @@
 
 - Fondi preferiti separati, card adattive, conferme e azioni con tastiera collaudati in Chromium IT/EN. Per fondi distinti in Avanzata servono Rules aggiornate.
 
-- Desktop: Nuova spesa a tutta larghezza, calendario compatto con OK in fondo, pannello chiaro tenue, navigazione da 244 dp e grafici di Analisi più grandi. Uscite senza risultati e filtri provati in Chromium IT/EN. Resta Windows 11.
+- Desktop: Nuova spesa a tutta larghezza, calendario compatto con OK in fondo, pannello chiaro tenue, navigazione da 244 dp e grafici di Analisi più grandi. Uscite e Analisi provati in Chromium IT/EN. Resta Windows 11.
 
 - Lista scansioni con ricerca, barra rapida mobile e filtri orizzontali su desktop. Card di scansione e calendario desktop compatto provati in Chromium IT/EN a 390 e 1280 px, con touch simulato e AI fittizia. Restano la prova su telefono e quella con un provider reale. Dettagli scansione e spesa e separatore `|` verificati in Chromium IT/EN a 390 px.
 - Liste: rapida e dettagliata, backup v13. Prima dei ritocchi UI, build cloud e 35 test Firestore. Categoria obbligatoria, fondo facoltativo e prezzo in riga. Su desktop, «Aggiungi» a destra dei campi. Collaudo Chromium IT/EN a 320 e 1280 px. Passati 670 test Node e build demo. Resta la prova su telefono.
