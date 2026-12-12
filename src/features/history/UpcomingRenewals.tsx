@@ -1,5 +1,5 @@
 import { SectionLabel } from '../../components/ActionList';
-import { useHeroIconEntry } from './DetailScreen';
+import { ActivityRow, ActivitySummary } from './ActivityDetail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
 import { useState } from 'react';
@@ -7,7 +7,6 @@ import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ScreenLayer } from '../../components/ScreenLayer';
-import { listRowStyles } from '../../components/ListRow';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -74,26 +73,15 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
   const { t, locale, formatAmount } = useI18n();
   const { title, count, label, empty } = useMonthTexts({ renewals, month, today });
   const { colors } = useTheme();
-  // The list in the page's colours; the summary on top in the colours of the card it was opened from (container, its ink, the icon
-  // tile as on the card), so the screen keeps the colour of the card (user's request, 24 November).
-  const tone = { color: colors.onSurface };
   const muted = { color: colors.onSurfaceVariant };
   const groups = [
     { title: t("Pagamenti effettuati"), icon: iconShapes.receipt, items: renewals.filter(({ occurrence }) => occurrence.date <= today) },
     { title: t("Prossimi rinnovi"), icon: iconShapes.calendar, items: renewals.filter(({ occurrence }) => occurrence.date > today) },
   ];
-  const card = { color: colors.onPrimaryContainer };
-  // The same entry as the icon of the details (user's request, 26 November).
-  const { tile, glyph } = useHeroIconEntry();
   return <>
-    <View style={[styles.hero, { backgroundColor: colors.primaryContainer }]}>
-      <View ref={tile} style={[styles.heroTile, { backgroundColor: colors.primary }]}>
-        <View ref={glyph}><SvgIcon shape={iconShapes.calendar} size={32} color={colors.onPrimary} /></View>
-      </View>
-      <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={[card, styles.center]}>{title}</Text>
-      <Text variant="displaySmall" style={[card, styles.amount, styles.bold, styles.center]}>{formatAmount(total)}</Text>
-      <Text variant="bodyLarge" style={[card, styles.soft, styles.center, styles.capitalize]}>{count}{'\u2002|\u2002'}{label}</Text>
-    </View>
+    <ActivitySummary icon={iconShapes.calendar} title={title} amount={formatAmount(total)}>
+      {count}{'\u2002|\u2002'}{label}
+    </ActivitySummary>
     {renewals.length === 0 && <Text variant="bodyMedium" style={muted}>{empty}</Text>}
     {groups.filter(({ items }) => items.length > 0).map(({ title: groupTitle, icon, items }) => (
       <View key={groupTitle} style={styles.group}>
@@ -105,17 +93,11 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
             const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
               changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' · ');
             return (
-              <View key={occurrence.key} role="listitem">
-                <View style={styles.row}>
-                  <View aria-hidden style={styles.rowIcon}>{category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
-                    : <SvgIcon shape={iconShapes.tag} size={24} color={colors.onSurfaceVariant} />}</View>
-                  <View style={styles.text}>
-                    <Text variant="titleMedium" numberOfLines={2} style={[tone, styles.strong]}>{occurrence.description}</Text>
-                    <Text variant="bodyMedium" style={muted}>{details}</Text>
-                  </View>
-                  <Text variant="titleLarge" style={[tone, listRowStyles.amount]}>{formatAmount(occurrence.amount_minor)}</Text>
-                </View>
-              </View>
+              <ActivityRow key={occurrence.key} title={occurrence.description} amount={formatAmount(occurrence.amount_minor)}
+                icon={category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
+                  : <SvgIcon shape={iconShapes.tag} size={24} color={colors.onSurfaceVariant} />}>
+                <Text variant="bodyMedium" style={muted}>{details}</Text>
+              </ActivityRow>
             );
           })}
         </View></View>
@@ -132,16 +114,7 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   amount: { fontVariant: ['tabular-nums'] },
   strong: { fontWeight: '600' },
-  hero: { alignItems: 'center', gap: spacing.sm, borderRadius: radius.group, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg, marginBottom: spacing.md },
-  // The card's tile, larger.
-  heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  soft: { opacity: 0.85 },
   amountRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
   count: { flexShrink: 1, opacity: 0.7 },
-  center: { textAlign: 'center' },
-  capitalize: { textTransform: 'capitalize' },
-  bold: { fontWeight: '700' },
   group: { gap: spacing.sm, marginBottom: spacing.lg },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 64, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  rowIcon: { width: 28, alignItems: 'center', justifyContent: 'center' },
 });
