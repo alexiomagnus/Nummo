@@ -9,10 +9,10 @@
 
 ## Funzioni da ricollaudare
 
-- Nel checkout, Nuova spesa desktop ha un modulo a tutta larghezza con più spazio tra le sezioni. Verificato in Chromium IT/EN tra 390 e 1920 px. Resta la prova su Windows 11. Uscite senza risultati e icone filtro verificati in Chromium IT/EN.
+- Nuova spesa desktop ha un modulo a tutta larghezza con più spazio tra le sezioni. Verificato in Chromium IT/EN tra 390 e 1920 px. Resta la prova su Windows 11. Uscite senza risultati e icone filtro verificati in Chromium IT/EN.
 
-- Lista scansioni con ricerca, barra di scorrimento rapido mobile, riepilogo orizzontale dei filtri attivi su desktop e «Scansiona acquisto» con foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale. Nel checkout, dettaglio scansione allineato al dettaglio spesa e separatore `|` in Prodotti acquistati, verificati in Chromium IT/EN a 390 px.
-- Liste: modalità semplice e automatica, backup v13. Passati 670 test Node, build cloud, 35 test Firestore demo e prezzi in Chromium IT/EN. Resta la prova su telefono.
+- Lista scansioni con ricerca, barra rapida mobile e filtri orizzontali su desktop. «Scansiona acquisto» apre due card quadrate per foto e screenshot. Chromium IT/EN a 390 e 1280 px, con trascinamento touch simulato e risposta AI fittizia. Restano la prova su telefono e quella con un provider reale. Dettaglio scansione allineato al dettaglio spesa e separatore `|` in Prodotti acquistati, verificati in Chromium IT/EN a 390 px.
+- Liste: semplice e automatica, backup v13. Prima dei ritocchi UI, build cloud e 35 test Firestore demo. Categoria obbligatoria, fondo facoltativo e prezzo in riga. Su desktop, «Aggiungi» a destra dei campi e menu a 232 px. Collaudo Chromium IT/EN a 320 e 1280 px. Passati 670 test Node e build demo. Resta la prova su telefono.
 - Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
 
 ## Attività aperte

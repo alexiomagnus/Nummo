@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, HelperText, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { SwitchRow } from '../../components/SwitchRow';
@@ -218,9 +218,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       void choose(file);
     }} />
   </>;
-  // Always one row, the two buttons in equal halves (on phones compact, with short labels: the full ones did not fit half
-  // of a 390 px screen; the full name for screen readers), 12 apart as «Annulla» and «Scansiona» under them, so the two
-  // rows make two equal columns at every size.
+  // In the preview, the source buttons align with the two actions below.
   const sourceButtons = (mode: 'contained-tonal' | 'outlined') => <View style={styles.sources}>
     <Button mode={mode} disabled={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.camera} size={size} color={color} />}
       compact={!wide} style={styles.source} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
@@ -241,7 +239,20 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
         {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto. Nummo propone i dati della spesa.")}</Text>
       {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
-      {sourceButtons('contained-tonal')}
+      <View style={styles.sources}>
+        {[
+          { label: t("Scatta una foto"), icon: iconShapes.camera, onPress: () => void openCamera() },
+          { label: t("Scegli un’immagine"), icon: iconShapes.image, onPress: () => gallery.current?.click(), loading: preparing },
+        ].map(({ label, icon, onPress, loading }) => (
+          <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} aria-busy={loading}
+            disabled={preparing} onPress={onPress} layerColor={colors.onSecondaryContainer} radius={radius.card}
+            style={[styles.sourceCard, { backgroundColor: colors.secondaryContainer }]}>
+            {loading ? <ActivityIndicator size={24} color={colors.onSecondaryContainer} />
+              : <SvgIcon shape={icon} size={24} color={colors.onSecondaryContainer} />}
+            <Text variant="labelLarge" style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>{label}</Text>
+          </StateLayerPressable>
+        ))}
+      </View>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
     </>;
     actions = <CancelButton onPress={onClose}>{t("Annulla")}</CancelButton>;
@@ -354,6 +365,8 @@ const styles = StyleSheet.create({
   // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
   source: { flex: 1, minWidth: 0 },
+  sourceCard: { width: 128, minWidth: 0, flexShrink: 1, aspectRatio: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
+  sourceLabel: { textAlign: 'center' },
   picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },
   pictureFill: { flex: 1, minHeight: 240 },

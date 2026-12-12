@@ -9,7 +9,7 @@ tra file, come «Esselunga» o «Q8», hanno lo stesso nome e si riconoscono com
 ## Casi limite (backup v5)
 
 File: [`nummo-test-casi-limite-2026-11-08.json`](nummo-test-casi-limite-2026-11-08.json).
-Dati interamente fittizi, formato storico `nummo-backup` **v5**, leggibile dal client corrente (backup v12):
+Dati interamente fittizi, formato storico `nummo-backup` **v5**, leggibile dal client corrente (backup v13):
 89 spese/serie, 15 categorie, 6 fondi, 2 movimenti, 4 liste con 112 prodotti. Circa 76 kB.
 Non è compatibile con versioni dell’app che leggono solo backup v1/v2/v3.
 
@@ -346,7 +346,7 @@ conflitto: tutto coperto dal test.
 
 Dati interamente fittizi. Il file volume resta fuori da Git (scelta dell'utente, 29 novembre 2026): copiarlo a mano in questa cartella per usarlo. Non ha prefissi (categorie come «Alimentari | Forno»): non unirlo ad archivi con dati da conservare. Il mese corrente del file (novembre 2026) contiene 1.406 spese singole. Nessuno dei due è verificato da `tests/testingBackups.test.ts`; `tests/fundsVolume.test.ts` confronta i saldi dei fondi del file volume con il calcolo da zero e si salta se il file manca.
 
-Volumi sintetici: `node --experimental-strip-types scripts/generate-volume.ts DIR [--sizes 100,1000,…]` scrive in `DIR` backup v12 da 100 a 50.000 spese. Categorie, fondi, esercenti, liste e scontrini vengono dal file volume. Le spese singole oltre le sue 7.515 sono copie con nuovi UUID, circa 10 al giorno all'indietro da oggi. La dimensione 7.515 coincide con il file. Scrivere `DIR` fuori dal repository. Misure: `scripts/bench-data.ts` (funzioni di dominio, Node) e `scripts/measure-volume.mjs` (build web, Chromium). Procedura in [Avvio e prestazioni](../avvio-prestazioni.md#volumi-di-dati).
+Volumi sintetici: `node --experimental-strip-types scripts/generate-volume.ts DIR [--sizes 100,1000,…]` scrive in `DIR` backup v13 da 100 a 50.000 spese a partire dalla fixture volume v12. Categorie, fondi, esercenti, liste e scontrini vengono dal file volume. Le spese singole oltre le sue 7.515 sono copie con nuovi UUID, circa 10 al giorno all'indietro da oggi. La dimensione 7.515 coincide con il file. Scrivere `DIR` fuori dal repository. Misure: `scripts/bench-data.ts` (funzioni di dominio, Node) e `scripts/measure-volume.mjs` (build web, Chromium). Procedura in [Avvio e prestazioni](../avvio-prestazioni.md#volumi-di-dati).
 
 ## Fixture dei test automatici
 

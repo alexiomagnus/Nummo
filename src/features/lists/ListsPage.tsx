@@ -5,6 +5,7 @@ import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { Button, compactIconPadding, DangerButton } from '../../components/Button';
+import { screenActionStyles } from '../../components/screenActions';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
@@ -24,7 +25,7 @@ import { transition } from '../../theme/motion';
 import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
-import { ItemEditor, ListEditor, ListItemPriceField } from './ListDialogs';
+import { ItemEditor, ListEditor } from './ListDialogs';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -193,27 +194,41 @@ type DetailProps = {
   notify: (message: string) => void; defaultUnchecked: UncheckedMode; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
 };
 
+const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
+
 function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, defaultUnchecked, onBack, onEdit, onOpen }: DetailProps) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
+  const sizeClass = useSizeClass();
+  const compact = sizeClass === 'compact';
   const editable = state === 'active';
   const { done, total } = progress(items);
   const remaining = total - done;
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
+  const [copyWithoutCategory, setCopyWithoutCategory] = useState<boolean | null>(null);
   const [registering, setRegistering] = useState(false);
   const registration = useRef<{ id: string; pending: boolean } | null>(null);
   // The list's own choice (Modifica lista); lists saved before it follow the preferred mode.
   const unchecked = list.unchecked ?? defaultUnchecked;
   const automatic = list.total_mode === 'automatic';
   const [priceText, setPriceText] = useState('');
-  const totals = useMemo(() => automatic ? {
-    list: sumListPrices(items, 'include'),
-    checkout: sumListPrices(items, unchecked),
-  } : null, [automatic, items, unchecked]);
+  const checkout = useMemo(() => automatic ? sumListPrices(items, unchecked) : null, [automatic, items, unchecked]);
+  // Blur queues the price write before a checkout click. Wait for the item snapshot
+  // so registration uses the updated amount, including in Standard with IndexedDB.
+  const invalidPrices = useRef(new Set<string>());
+  const pendingPrices = useRef(new Map<string, number | null>());
+  useEffect(() => {
+    for (const [id, price] of pendingPrices.current) {
+      const current = items.find((item) => item.id === id);
+      if (!current || (current.price_minor ?? null) === price) pendingPrices.current.delete(id);
+    }
+    for (const id of invalidPrices.current) {
+      if (!items.some((item) => item.id === id)) invalidPrices.current.delete(id);
+    }
+  }, [items]);
   const [registerError, setRegisterError] = useState<string | null>(null);
-  const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
   const [totalText, setTotalText] = useState(typedTotal(list.total_minor));
   const [totalError, setTotalError] = useState<string | null>(null);
   // Another device changed the total: show it, unless the field holds the same amount typed differently.
@@ -232,6 +247,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       setPriceText('');
     }
   };
+  const addButton = <Button mode="contained-tonal" compact={sizeClass === 'medium'}
+    style={compact ? styles.fullWidthAction : styles.addInlineButton} contentStyle={compact ? styles.addContent : undefined}
+    icon={compact ? undefined : ({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}
+    onPress={add}>{t("Aggiungi")}</Button>;
   // Save drafts on blur; registration stores the final total with the expense.
   const updateList = remote.updateList;
   const saveTotal = useCallback(() => {
@@ -247,6 +266,19 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const updateItem = useRef(remote.updateItem);
   updateItem.current = remote.updateItem;
   const toggleItem = useCallback((item: SyncedListItem, checked: boolean) => updateItem.current(item, { checked }), []);
+  const saveItemPrice = useCallback((item: SyncedListItem, price: number | null, invalid: boolean) => {
+    if (invalid) {
+      invalidPrices.current.add(item.id);
+      return false;
+    }
+    invalidPrices.current.delete(item.id);
+    const queued = pendingPrices.current.get(item.id);
+    const previous = queued === undefined ? item : { ...item, price_minor: queued };
+    if ((previous.price_minor ?? null) === price && queued === undefined) return true;
+    if (!updateItem.current(queued === price ? item : previous, { price_minor: price })) return false;
+    pendingPrices.current.set(item.id, price);
+    return true;
+  }, []);
   // A long list is drawn progressively: the first rows at once, the rest in chunks, each in an interruptible transition after
   // the previous one has been painted. 500 rows in one go blocked a mid-range phone for about 4 s (CPU slowed 4×); lists up to
   // `firstRows` products are drawn whole, as before. The component is keyed by list, so each list starts again.
@@ -257,27 +289,44 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     return () => clearTimeout(timer);
   }, [shownRows, items.length]);
   const shownItems = shownRows >= items.length ? items : items.slice(0, shownRows);
-  const copy = (onlyUnchecked: boolean) => {
-    const id = remote.createList({ name: list.name, category_id: list.category_id, fund_id: list.fund_id, ...(list.unchecked ? { unchecked: list.unchecked } : {}),
-      ...(list.total_mode ? { total_mode: list.total_mode } : {}) }, { listId: list.id, onlyUnchecked });
-    if (id) { notify(onlyUnchecked ? "Nuova lista creata con i prodotti non acquistati." : "Lista duplicata."); onOpen(id); }
+  const copy = (onlyUnchecked: boolean, selection?: {
+    name: string; category_id: string; fund_id: string | null; unchecked: UncheckedMode; total_mode: ListTotalMode;
+  }) => {
+    const categoryId = selection?.category_id ?? categories.find((category) => category.id === list.category_id)?.id;
+    if (!categoryId) {
+      setCopyWithoutCategory(onlyUnchecked);
+      return false;
+    }
+    const id = remote.createList(selection ?? {
+      name: list.name, category_id: categoryId, fund_id: list.fund_id,
+      ...(list.unchecked ? { unchecked: list.unchecked } : {}), ...(list.total_mode ? { total_mode: list.total_mode } : {}),
+    }, { listId: list.id, onlyUnchecked });
+    if (id) {
+      notify(onlyUnchecked ? "Nuova lista creata con i prodotti non acquistati." : "Lista duplicata.");
+      onOpen(id);
+    }
+    return id !== null;
   };
   const register = async () => {
     const item = items[0];
     if (!editable || !item || registration.current?.pending) return;
-    if (!canRegister) { setRegisterError("Attendi la sincronizzazione prima di registrare la spesa."); return; }
+    if (automatic && invalidPrices.current.size > 0) {
+      setRegisterError("Importo non valido (es. 12,50).");
+      return;
+    }
+    if (!canRegister || (automatic && pendingPrices.current.size > 0)) { setRegisterError("Attendi la sincronizzazione prima di registrare la spesa."); return; }
     const categoryId = list.category_id ?? '';
     if (!categories.some((category) => category.id === categoryId)) {
       setRegisterError("Scegli una categoria in Modifica lista prima di registrare la spesa.");
       return;
     }
-    if (totals && (totals.checkout.missing > 0 || totals.checkout.included === 0)) {
-      setRegisterError(totals.checkout.included === 0 ? "Spunta almeno un prodotto da registrare." : "Completa i prezzi dei prodotti da registrare.");
+    if (checkout && (checkout.missing > 0 || checkout.included === 0)) {
+      setRegisterError(checkout.included === 0 ? "Spunta almeno un prodotto da registrare." : "Completa i prezzi dei prodotti da registrare.");
       return;
     }
     const activeFunds = fundChoices.filter(({ fund }) => !fund.archived).map(({ fund }) => fund);
     const fundId = list.fund_id ?? '';
-    const result = validateDraft({ ...newDraft(), amount: totals ? typedTotal(totals.checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
+    const result = validateDraft({ ...newDraft(), amount: checkout ? typedTotal(checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
     if (!result.ok) {
       setTotalError(automatic ? null : result.errors.amount ?? null);
       setRegisterError((automatic && result.errors.amount) || (result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null));
@@ -328,9 +377,6 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           </View>
         </View>
         <ProgressBar done={done} total={total} />
-        {totals && editable && <Text variant="titleMedium" aria-live="polite">
-          {t(totals.list.missing > 0 ? "Totale parziale della lista: {p0}" : "Totale della lista: {p0}", { p0: formatAmount(totals.list.total) })}
-        </Text>}
       </View>
 
       {state !== 'active' && <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
@@ -345,34 +391,34 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
 
       </View>}
 
-      {editable && <View>
+      {editable && <View style={styles.addForm}>
         <View style={styles.addRow}>
           <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Aggiungi prodotto")} value={name} style={styles.grow}
             onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
             error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} left={leadingIcon(iconShapes.plus)} />
-          {automatic && <View style={styles.priceInput}><ListItemPriceField value={priceText} onChange={(value) => { setPriceText(value); setNameError(null); }} onSubmit={add} /></View>}
-          <Button mode="contained-tonal" style={styles.addButton} contentStyle={styles.addContent} onPress={add}>{t("Aggiungi")}</Button>
+          {automatic && <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Prezzo (€)")} accessibilityLabel={t("Prezzo (€)")} value={priceText} style={styles.priceInput}
+            onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
+          {!compact && addButton}
         </View>
         {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
+        {compact && addButton}
       </View>}
 
       {items.length === 0 ? <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onEdit={setEditingItem} />
+            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
           ))}
         </View></View>}
 
       {editable && total > 0 && <View style={styles.checkout}>
         {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
-        <View style={styles.addRow}>
-          {totals ? <Text style={styles.grow} variant="titleMedium" aria-live="polite">
-            {t(totals.checkout.missing > 0 ? "Totale spesa parziale: {p0}" : "Totale spesa: {p0}", { p0: formatAmount(totals.checkout.total) })}
-          </Text> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
-          <Button mode="contained" style={styles.addButton} contentStyle={styles.addContent}
-            loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
-        </View>
+        {checkout ? <Text variant="titleMedium" aria-live="polite">
+          {t(checkout.missing > 0 ? "Totale spesa parziale: {p0}" : "Totale spesa: {p0}", { p0: formatAmount(checkout.total) })}
+        </Text> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
+        <Button mode="contained" style={screenActionStyles.button} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
+          loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
       </View>}
 
       {!editable && remaining > 0 && <View style={styles.start}>
@@ -380,11 +426,13 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           {remaining === 1 ? t("Nuova lista con 1 prodotto non acquistato") : t("Nuova lista con {p0} prodotti non acquistati", { p0: remaining })}</Button>
       </View>}
 
-      {editingItem && <ItemEditor item={editingItem} items={items} automatic={automatic} close={() => setEditingItem(null)}
-        onSave={(next, price) => remote.updateItem(editingItem, {
-          ...(next !== editingItem.name ? { name: next } : {}),
-          ...(price !== undefined && price !== (editingItem.price_minor ?? null) ? { price_minor: price } : {}),
-        })}
+      {copyWithoutCategory !== null && <ListEditor record={list} copying categories={categories}
+        fundChoices={fundChoices} defaultFundId="" defaultUnchecked={defaultUnchecked} defaultTotalMode="simple"
+        close={() => setCopyWithoutCategory(null)}
+        onSave={(name, category_id, fund_id, unchecked, total_mode) =>
+          copy(copyWithoutCategory, { name, category_id, fund_id, unchecked, total_mode })} />}
+      {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
+        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })}
         onDelete={() => remote.removeItem(editingItem)} />}
 
     </View>
@@ -396,8 +444,9 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onEdit }: {
+const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit }: {
   item: SyncedListItem; editable: boolean; automatic: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+  onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -417,21 +466,49 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onE
         </View>
         <Text variant="bodyLarge" style={[styles.grow, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
-      {automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
+      {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
       {editable && <IconButton style={styles.itemEdit} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)}
         icon={pencilIcon} />}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit
+}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onSavePrice === b.onSavePrice
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;
+
+function InlineItemPrice({ item, onSave }: {
+  item: SyncedListItem; onSave: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
+}) {
+  const { t } = useI18n();
+  const price = item.price_minor ?? null;
+  const [draft, setDraft] = useState<string | null>(null);
+  const [error, setError] = useState(false);
+  const save = () => {
+    if (draft === null) return;
+    const minor = draft.trim() ? parseNonnegativeAmountMinor(draft) : null;
+    const invalid = draft.trim() !== '' && minor === null;
+    setError(invalid);
+    if (onSave(item, minor, invalid)) setDraft(null);
+  };
+  const { colors } = useTheme();
+  return <View style={styles.inlinePrice}>
+    <View style={styles.inlineAmountRow}>
+      <AmountInput dense mode="flat" value={draft ?? typedTotal(price)} style={styles.inlineAmount}
+        contentStyle={styles.inlineAmountText} underlineColor="transparent" activeUnderlineColor={colors.primary}
+        placeholder="—" accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} error={error} selectTextOnFocus
+        onChangeText={(value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } }}
+        onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
+      <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>
+    </View>
+    {error && <HelperText type="error" accessibilityRole="alert">{t("Importo non valido (es. 12,50).")}</HelperText>}
+  </View>;
+}
 
 function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
   value: string; error: string | null; onChange: (value: string) => void; onSave: () => void; onSubmit: () => Promise<void>;
 }) {
   const { t } = useI18n();
-  return <View style={styles.grow}>
+  return <View>
     <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Totale spesa")} value={value} inputMode="decimal"
       placeholder="0,00" error={Boolean(error)} left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
       onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />
@@ -468,10 +545,15 @@ const styles = StyleSheet.create({
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   summary: { gap: spacing.sm },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
-  priceInput: { width: 104 },
+  addForm: { gap: spacing.sm },
+  fullWidthAction: { alignSelf: 'stretch', height: layout.fieldBoxHeight },
+  addInlineButton: { alignSelf: 'center', marginTop: 6, flexShrink: 0 },
+  priceInput: { flex: 0.6, minWidth: 0 },
+  inlinePrice: { width: 104 },
+  inlineAmountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  inlineAmount: { flex: 1, minWidth: 0, height: layout.minTouch, backgroundColor: 'transparent' },
+  inlineAmountText: { paddingHorizontal: spacing.xs, fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] },
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  // Paper's outlined field is 56 dp with 6 dp reserved above its box: the button takes the same box and offset.
-  addButton: { marginTop: 6, height: layout.fieldBoxHeight },
   addContent: { height: '100%' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 56 },
   // Flush with its card on the left, top and bottom (the card clips the hover layer to its own corners: 26 November, on request,
