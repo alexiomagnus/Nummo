@@ -213,7 +213,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     await t.test('preferenze archivio: migrazione, sincronizzazione e autorizzazioni', async () => {
       const defaultsRef = doc(owner.db, 'users', uid, 'settings', 'preferredDefaults');
       const sharedFund = randomUUID();
-      const legacy = { expense: randomUUID(), list: '', fund: sharedFund, listFund: sharedFund };
+      const legacy = { expense: randomUUID(), list: '', fund: sharedFund };
       const list = randomUUID();
       const fund = randomUUID();
       await owner.store.savePreferredDefaults({}, legacy);
@@ -223,16 +223,20 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       let stop: () => void = () => {};
       const received = new Promise<void>((resolve, reject) => {
         stop = second.store.watchPreferredDefaults((value) => {
-          if (value?.expense === legacy.expense && value.list === list && value.fund === fund && value.listFund === '') resolve();
+          if (value?.expense === legacy.expense && value.list === list && value.fund === fund) resolve();
         }, reject);
       });
       try {
         await Promise.all([
-          owner.store.savePreferredDefaults({ list, listFund: '' }, legacy),
+          owner.store.savePreferredDefaults({ list }, legacy),
           second.store.savePreferredDefaults({ fund }, legacy),
         ]);
         await deadline(received);
       } finally { stop(); }
+      assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { ...storedLegacy, list, fund });
+      await setDoc(defaultsRef, { ...storedLegacy, list, fund, listFund: sharedFund });
+      await owner.store.savePreferredDefaults({ expense: '' }, legacy);
+      assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { expense: '', list, fund });
       await denied(setDoc(defaultsRef, { ...storedLegacy, fund: 'invalid' }));
       await denied(setDoc(defaultsRef, { ...storedLegacy, listFund: 'invalid' }));
       await denied(setDoc(defaultsRef, { ...legacy, extra: true }));
@@ -241,7 +245,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         await denied(getDocFromServer(ref));
         await denied(setDoc(ref, legacy));
       }
-      await owner.store.savePreferredDefaults({ expense: '', list: '', fund: '', listFund: '' }, legacy);
+      await owner.store.savePreferredDefaults({ expense: '', list: '', fund: '' }, legacy);
       await second.store.savePreferredDefaults({}, legacy);
       assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { expense: '', list: '', fund: '' });
     });

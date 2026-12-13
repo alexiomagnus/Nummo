@@ -59,21 +59,21 @@ test('database: scritture atomiche, copie isolate, letture dentro la transazione
 test('preferenze locali: importazione una volta, modifica di un campo e ripristino esplicito', async () => {
   const { db, store } = open();
   const fund = randomUUID();
-  const legacy = { expense: randomUUID(), list: '', fund, listFund: fund };
+  const legacy = { expense: randomUUID(), list: '', fund };
   const observed = latest(store.watchPreferredDefaults);
   await store.savePreferredDefaults({}, legacy);
   assert.deepEqual(observed.state.value, legacy);
   const reopened = open(db).store;
   const list = randomUUID();
   assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', expense: legacy.expense, list: '', fund });
-  await reopened.savePreferredDefaults({ list, listFund: '' }, legacy);
-  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list, listFund: '' });
+  await db.write(async (tx) => { tx.put('settings', { id: 'preferredDefaults', ...legacy, listFund: randomUUID() }); });
+  await reopened.savePreferredDefaults({ list }, legacy);
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list });
   const newFund = randomUUID();
   await reopened.savePreferredDefaults({ fund: newFund }, legacy);
-  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list, fund: newFund, listFund: '' });
+  assert.deepEqual(await db.read((tx) => tx.get('settings', 'preferredDefaults')), { id: 'preferredDefaults', ...legacy, list, fund: newFund });
   await assert.rejects(reopened.savePreferredDefaults({ fund: 'invalid' }, legacy));
-  await assert.rejects(reopened.savePreferredDefaults({ listFund: 'invalid' }, legacy));
-  const reset = { expense: '', list: '', fund: '', listFund: '' };
+  const reset = { expense: '', list: '', fund: '' };
   await store.savePreferredDefaults(reset, legacy);
   await store.savePreferredDefaults({}, legacy);
   assert.deepEqual(observed.state.value, reset);

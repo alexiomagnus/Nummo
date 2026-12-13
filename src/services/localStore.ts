@@ -1,4 +1,4 @@
-import { encodePreferredDefaults, parsePreferredDefaults } from '../domain/preferredDefaults.ts';
+import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // «Standard» mode: the archive lives in IndexedDB on this device (localDatabase.ts). Same contract, validation and
 // messages as the Firestore store, without an account or a network: every mutation is one atomic local transaction on
 // the revision seen by the editor, and listeners are told after it committed (also in the other tabs of this browser).
@@ -180,7 +180,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         const current = await tx.get('settings', 'preferredDefaults');
         if (current && Object.keys(patch).length === 0) return;
         const defaults = parsePreferredDefaults({ ...(current ? parsePreferredDefaults(current) : legacy), ...patch });
-        tx.put('settings', { id: 'preferredDefaults', ...encodePreferredDefaults(defaults) });
+        tx.put('settings', { id: 'preferredDefaults', ...defaults });
       });
     },
     watchBudget: (next, error) => subscribe('settings', (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),

@@ -45,7 +45,7 @@ either mode.
   frequency changes.
 - **Categories** with 39 icons in three styles; **Analysis** with totals and donut, bar and block charts.
 - Optional **funds and budgets**: groups of expenses with a monthly top-up and budget.
-- **Shopping lists**: tick products, enter the total, record one expense.
+- **Shopping lists**: tick products and record one expense. Quick lists use a manual total. Detailed lists add up item prices.
 - Optional **purchase scanning**: **Scan purchase** accepts photos and screenshots of receipts or purchase
   confirmations. After consent, the selected AI provider (Claude, OpenAI or Gemini) proposes the fields. Your API key
   stays in memory unless you choose to remember it in this browser. Saving the expense keeps the extracted data.
@@ -266,7 +266,8 @@ key**, then hands it to Android's installer. To publish a release the app will s
 | `scripts/` | Build, environment checks, measurements and test-data generators |
 | `docs/` | Topic guides (Italian), fictitious test backups, logo studies |
 | `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` | Instructions and status for development assistants |
-| `recap.md`, `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Historical archive, not needed to use or modify the app |
+| `recap.md` | Original v0.4 specification. Read before functional changes. Later decisions take precedence. |
+| `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Historical archive, not needed to use or modify the app |
 
 Status: personal project; Hosting releases are recorded in [HANDOFF.md](HANDOFF.md). Automated and emulated-browser
 checks are distinct from tests on real devices, which are not complete yet.

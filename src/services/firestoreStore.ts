@@ -1,4 +1,4 @@
-import { encodePreferredDefaults, parsePreferredDefaults } from '../domain/preferredDefaults.ts';
+import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
 import { trialTimingError } from '../domain/trial.ts';
@@ -307,7 +307,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         const current = await tx.get(preferredDefaultsRef);
         if (current.exists() && Object.keys(patch).length === 0) return;
         const defaults = parsePreferredDefaults({ ...(current.exists() ? parsePreferredDefaults(current.data()) : legacy), ...patch });
-        tx.set(preferredDefaultsRef, encodePreferredDefaults(defaults));
+        tx.set(preferredDefaultsRef, defaults);
       });
     },
     // General monthly budget (issue #7): a single document, absent until the first budget is set.
