@@ -9,7 +9,7 @@
 
 ## Funzioni da ricollaudare
 
-- Fondo comune verificato in Chromium IT/EN a 390 e 1280 px. Check (670 test) e Firestore (35) passati. In emulazione `d71e446` rifiuta `listFund` e accetta il fondo comune. Resta la prova con l’account proprietario.
+- Preferenze: Chromium IT/EN a 390 e 1280 px con e senza categorie e fondi. Check (670) passato. Fondo comune provato con Firestore (35 test) e Rules `d71e446`. Resta la prova con il proprietario.
 
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto con OK in fondo, pannello chiaro tenue, navigazione da 244 dp e grafici di Analisi più grandi. Uscite e Analisi provati in Chromium IT/EN. Restano Windows 11 e collaudo UI del dettaglio transazioni di `bf39ccb`.
 

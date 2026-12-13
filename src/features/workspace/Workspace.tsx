@@ -527,8 +527,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <>
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
-        {fundState.funds.some((fund) => !fund.archived) && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
-          value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />}
+        <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
+          value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />
       </>, () => changePreferred(emptyPreferredDefaults))}
     {section === 'notifications' && !starting && <NotificationsPage notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
