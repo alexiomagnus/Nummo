@@ -2,7 +2,7 @@
 
 ## Stato al 13 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `8474383` verificato (HTML e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune.
+- **Produzione** (`nummo-6b6e2`): Hosting `f5e1287` verificato (HTML, offline e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
@@ -15,7 +15,7 @@
 
 - Lista scansioni con ricerca, barra rapida mobile e filtri orizzontali su desktop. Card di scansione e calendario desktop compatto provati in Chromium IT/EN a 390 e 1280 px, con touch simulato e AI fittizia. Restano la prova su telefono e quella con un provider reale. Dettagli scansione e spesa e separatore `|` verificati in Chromium IT/EN a 390 px.
 - Liste: rapida e dettagliata, backup v13. Prima dei ritocchi UI, build cloud e 35 test Firestore. Categoria obbligatoria, fondo facoltativo e prezzo in riga. Su desktop, «Aggiungi» a destra dei campi. Collaudo Chromium IT/EN a 320 e 1280 px. Resta la prova su telefono.
-- Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario. Lingua iniziale EN/IT da browser e fuso, da pubblicare.
+- Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario. Lingua e formato ora verificati in Chromium IT/EN.
 
 ## Attività aperte
 
