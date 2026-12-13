@@ -106,7 +106,9 @@ function RenameDialog({ merchant, merchants, backend, notify, close }: { merchan
         {other && <Text variant="bodyMedium" accessibilityLiveRegion="polite">
           {t("Esiste già l’esercente {p0}: i due diventeranno uno solo, con il nome che hai scritto, e le loro spese useranno quello.", { p0: other.name })}
         </Text>}
-        <ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>
+        <View {...{ dataSet: { formActions: 'true' } }}>
+          <ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>
+        </View>
       </View>
     </ScreenLayer>
   </Portal>;

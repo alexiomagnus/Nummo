@@ -32,9 +32,8 @@ export function androidKeyboardInset(windowDp: number, height: number, scale?: n
 // viewport, iOS only the visual one; both are covered). A rotation or window resize changes the width and resets the
 // reference; browser bars and pinch zoom stay below the threshold or are ignored.
 export const keyboardHeightRatio = 0.8;
-// Longest time the navigation stays hidden for a keyboard that is closing. Recovering 95 % of the tallest height ends it
-// sooner; without a limit, a viewport that never got that tall again (the browser's address bar shown again after it
-// had been hidden while the reference was measured, an Android task switch) kept the bar hidden for good.
+// Longest time the navigation and form actions stay hidden while the keyboard closes. Wait for the full height
+// within pixel rounding, with a fallback if browser chrome or an Android task switch changed the reference height.
 export const keyboardClosingLimit = 1000;
 // Longest time between the touch leaving a field (pointerup) and the focus it gives, for that focus to count as a touch.
 export const touchFocusWindow = 500;
@@ -87,6 +86,7 @@ export function initialFocusAllowed(element: FocusTarget, touchFirst: boolean, t
 export function observeVirtualKeyboard(target: Window, update: (open: boolean) => void, onConfirmedChange?: (confirmed: boolean) => void): () => void {
   const visual = target.visualViewport;
   const doc = target.document;
+  const touchCapable = target.matchMedia?.('(any-pointer: coarse)');
   let reference: KeyboardReference | null = null;
   let height: number | null = null;
   let open = false;
@@ -111,11 +111,12 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
       publish(confirmed);
       return;
     }
-    const detected = height !== null && keyboardOpen(reference, height, isTextEntry(doc.activeElement as FocusTarget));
+    // Resizing a desktop window with a focused field does not imply a virtual keyboard.
+    const detected = touchCapable?.matches !== false && height !== null && keyboardOpen(reference, height, isTextEntry(doc.activeElement as FocusTarget));
     if (detected) { confirmed = true; opening = false; clearTimeout(openingTimer); clearTimeout(closingTimer); closingTimer = undefined; }
-    // Blur often precedes the keyboard's closing animation. Keep navigation out
-    // of the shrinking viewport until it has almost recovered its full height, for keyboardClosingLimit at most.
-    const closing = !detected && confirmed && height !== null && reference !== null && height < reference.tallest * 0.95;
+    // Blur often precedes the keyboard's closing animation. Returning fixed actions a few frames early
+    // floats them above the keyboard for the remainder of its travel.
+    const closing = !detected && confirmed && height !== null && reference !== null && reference.tallest - height > 1;
     if (closing && closingTimer === undefined) {
       // Still short when the limit expires: that height is the page's own now, the new reference.
       closingTimer = setTimeout(() => {
@@ -134,7 +135,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   // really entered a field, never on pointerdown: a touch on a field that turns into a scroll (and on Nuova spesa almost
   // every scroll starts on a field) hid the bar on pointerdown and showed it again on pointercancel, a flash at every
   // scroll (user's report, 22 November). A tap focuses the field after the finger lifts and before the keyboard opens:
-  // so on pointerup, the touched field is remembered and the focus it receives anticipates the keyboard; a tap on the
+  // so remember the touch on pointerup and anticipate once an editable field receives focus. A tap on the
   // field that already has focus (keyboard closed with Back) anticipates on pointerup itself. A tap that stops a fling
   // focuses nothing and hides nothing.
   const anticipate = () => {
@@ -145,21 +146,23 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
     // A hardware keyboard or a prevented focus may leave the viewport unchanged.
     openingTimer = setTimeout(() => { opening = false; evaluate(); }, 800);
   };
-  let touchedField: unknown = null;
+  let touchPending = false;
   let touchedAt = 0;
   const touchEnd = (event: PointerEvent) => {
     if (currentAndroidWindowHeight() > 0) return;
-    touchedField = null;
-    if (event.pointerType !== 'touch' || !isTextEntry(event.target as FocusTarget)) return;
-    if (event.target === doc.activeElement) { anticipate(); return; }
-    touchedField = event.target;
+    touchPending = false;
+    if (event.pointerType !== 'touch') return;
+    if (event.target === doc.activeElement && isTextEntry(doc.activeElement as FocusTarget)) { anticipate(); return; }
+    // The tap may also open an editor that focuses its first field.
+    touchPending = true;
     touchedAt = Date.now();
   };
   const touchFocus = () => {
     const active = doc.activeElement;
-    const touched = active !== null && active === touchedField && Date.now() - touchedAt < touchFocusWindow;
-    touchedField = null;
-    if (touched && isTextEntry(active as FocusTarget)) anticipate();
+    if (!isTextEntry(active as FocusTarget)) return;
+    const touched = touchPending && Date.now() - touchedAt < touchFocusWindow;
+    touchPending = false;
+    if (touched) anticipate();
   };
   const resize = () => {
     // Background windows may report transient dimensions during Android task transitions: they must not become the

@@ -115,7 +115,8 @@ test('tastiera virtuale: apertura, passaggio tra campi, chiusura, zoom e rimozio
   const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
   const doc = Object.assign(new EventTarget(), { activeElement: { tagName: 'BODY' } as object });
   const visual = Object.assign(new EventTarget(), { height: 915, width: 412, scale: 1 });
-  const target = Object.assign(new EventTarget(), { innerHeight: 915, innerWidth: 412, visualViewport: visual, document: doc });
+  const touch = { matches: true };
+  const target = Object.assign(new EventTarget(), { innerHeight: 915, innerWidth: 412, visualViewport: visual, document: doc, matchMedia: () => touch });
   const states: boolean[] = [];
   const confirmed: boolean[] = [];
   const stop = observeVirtualKeyboard(target as unknown as Window, (open) => states.push(open), (value) => confirmed.push(value));
@@ -135,10 +136,14 @@ test('tastiera virtuale: apertura, passaggio tra campi, chiusura, zoom e rimozio
   visual.height = 503; visual.dispatchEvent(new Event('resize'));
   doc.activeElement = { tagName: 'BODY' }; doc.dispatchEvent(new Event('focusout')); await tick();
   assert.deepEqual(states, [true, false, true], 'blur: la tastiera sta ancora chiudendosi');
-  visual.height = 800; visual.dispatchEvent(new Event('resize'));
+  visual.height = 900; visual.dispatchEvent(new Event('resize'));
   assert.deepEqual(states, [true, false, true], 'la barra resta nascosta durante la chiusura');
   visual.height = 915; visual.dispatchEvent(new Event('resize'));
   assert.deepEqual(states, [true, false, true, false], 'la navigazione torna a viewport ripristinato');
+  touch.matches = false;
+  doc.activeElement = input; doc.dispatchEvent(new Event('focusin')); await tick();
+  visual.height = 503; visual.dispatchEvent(new Event('resize'));
+  assert.deepEqual(states, [true, false, true, false], 'un ridimensionamento del desktop lascia visibili le azioni');
   stop();
   doc.activeElement = input; doc.dispatchEvent(new Event('focusin')); visual.dispatchEvent(new Event('resize')); await tick();
   assert.deepEqual(states, [true, false, true, false]);
@@ -192,7 +197,10 @@ test('tastiera virtuale: il tocco che entra in un campo anticipa l’apertura, n
   pointer('pointerup', 'touch', input); context.mock.timers.tick(600); focus(input);
   assert.deepEqual(states, [true, false, true, false], 'focus lontano dal tocco: nessun anticipo');
   focus(body); context.mock.timers.tick(10);
-  tap(input);
+  const openEditor = { tagName: 'BUTTON' };
+  tap(openEditor);
+  focus(input);
+  assert.deepEqual(states, [true, false, true, false, true], 'il tocco apre un editor che mette a fuoco il primo campo');
   stop();
   context.mock.timers.tick(1000);
   assert.deepEqual(states, [true, false, true, false, true], 'cleanup annulla anche l’anticipo pendente');

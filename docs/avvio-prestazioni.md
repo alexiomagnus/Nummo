@@ -162,6 +162,8 @@ nessun ricaricamento, nessun logo centrale disegnato dalla pagina. Emulazione, n
 
 ## Tastiera e ridisegni dello sfondo
 
+Per verificare le azioni dei moduli eseguire `node scripts/check-keyboard.mjs dist-demo --field dialog --steps 12 --cycles 2` dopo la build demo. Lo script controlla la visibilità del campo attivo, l’assenza delle azioni durante il ridimensionamento e il ritorno del footer in fondo. Usare `--field fund` per Nuovo fondo e `--field low --switch` per Nuova spesa. Le opzioni `--lang en`, `--webview`, `--ios` e `--hardware` provano l’inglese, il ponte Android simulato, il visual viewport di Safari simulato e il ridimensionamento desktop con tastiera fisica simulata. Il collaudo Chromium in IT/EN copre layout da 320 a 1280 px. Su APK verificare autofocus, passaggio numerico/testuale e chiusura con Indietro usando la tastiera reale.
+
 Nel checkout della 0.3.23 gli schermi compatti seguono il viewport via CSS. Il canvas conserva le posizioni durante il resize e rinvia il ridimensionamento del bitmap a viewport stabile. La shell sospende il proprio canvas dietro schermi opachi senza posizioni intermedie, dopo l'ingresso. I canvas si fermano a pagina nascosta e durante il cambio tema. Il cursore degli interruttori si muove via CSS, con percorso per movimento ridotto.
 
 Dati dal registro del 28 novembre 2026. In Chromium a 390×844 sono stati provati Importo, Nuova lista e Uscite → Modifica spesa → Categoria. In Modifica spesa con tastiera simulata in sei passi la radice ha seguito il viewport e i campi sono rimasti in vista. Rilevati sei task da 51–54 ms.

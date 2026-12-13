@@ -218,7 +218,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
       )}
       {/* Save follows all fields in the scroll flow, including expanded recurrence and price options. */}
-      <View style={styles.footer}>
+      <View {...{ dataSet: submission.status === 'uncertain' ? undefined : { formActions: 'true' } }} style={styles.footer}>
         {submission.status === 'uncertain' ? (
           <>
             <Text accessibilityRole="alert">

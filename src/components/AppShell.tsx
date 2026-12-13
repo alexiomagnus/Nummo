@@ -135,6 +135,12 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const reduceMotion = useReducedMotion();
   const { open: keyboard, confirmed: keyboardConfirmed } = useVirtualKeyboard();
   useLayoutEffect(() => {
+    if (!keyboard || keyboardConfirmed || typeof document === 'undefined') return undefined;
+    const root = document.documentElement;
+    root.setAttribute('data-keyboard-opening', '');
+    return () => { root.removeAttribute('data-keyboard-opening'); };
+  }, [keyboard, keyboardConfirmed]);
+  useLayoutEffect(() => {
     if (!keyboardConfirmed || typeof document === 'undefined') return undefined;
     const root = document.documentElement;
     root.setAttribute('data-virtual-keyboard', '');

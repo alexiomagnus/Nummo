@@ -61,7 +61,9 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
           <RowBody>
             {full ? <Text variant="bodyMedium" style={muted}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text> : <>
               <TemplateFields form={form} disabled={!remote.ready || !enabled} />
-              <Button mode="contained" disabled={!remote.ready || !enabled} onPress={() => { haptic(); form.submit(); }} contentStyle={styles.createContent} labelStyle={styles.createLabel} style={styles.create}>{t("Crea")}</Button>
+              <View {...{ dataSet: { formActions: 'true' } }}>
+                <Button mode="contained" disabled={!remote.ready || !enabled} onPress={() => { haptic(); form.submit(); }} contentStyle={styles.createContent} labelStyle={styles.createLabel} style={styles.create}>{t("Crea")}</Button>
+              </View>
             </>}
             {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
           </RowBody>

@@ -35,12 +35,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
       [data-screen-part='root'] { overflow: hidden; overflow: clip; }
       [data-screen-form] { overflow-y: auto; overscroll-behavior-y: contain; }
-      [data-virtual-keyboard] [data-screen-editor] { overflow-y: auto; overscroll-behavior-y: contain; }
-      [data-virtual-keyboard] [data-screen-editor] > [data-screen-actions] { margin-top: 0; }
-      [data-virtual-keyboard] [data-screen-editor] > :is([data-screen-form], [data-screen-scroll-area]),
-      [data-virtual-keyboard] [data-screen-editor] > [data-screen-scroll-area] > :first-child {
-        flex: 0 0 auto; overflow: visible;
-      }
+      /* Conceal footer actions before a touch changes the viewport. Keep their space until the keyboard is confirmed,
+         then give it to the existing field scroller. The actions never join the scrolling content of an editor. */
+      [data-keyboard-opening] [data-form-actions] { visibility: hidden; }
+      [data-virtual-keyboard] [data-form-actions] { display: none; }
       /* Desktop panel (AppShell): the track stops a corner radius short of both ends, so the bar runs only along the
          straight edge of the rounded panel. Track margins exist only for WebKit scrollbars, which Chromium ignores while
          scrollbar-width/color are set: reset them here. Firefox keeps the thin standard bar, clipped by the corners. */

@@ -216,7 +216,7 @@ function PinDialog({ visible, onDismiss, onConfirm }: { visible: boolean; onDism
               {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error, { p0: pinLength })}</HelperText>}
             </ScrollView>
           </Dialog.ScrollArea>
-          <View style={[styles.dialogActions, compact && styles.dialogActionsCompact, dialogActionsRow]}>
+          <View {...{ dataSet: { formActions: 'true' } }} style={[styles.dialogActions, compact && styles.dialogActionsCompact, dialogActionsRow]}>
             <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
             <ConfirmButton disabled={busy} loading={busy} onPress={() => void confirm()}>{t("Imposta")}</ConfirmButton>
           </View>

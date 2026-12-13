@@ -10,10 +10,10 @@
 // keyboard. Each frame then also reports the pan (`top`), the top of #root (`rootTop`) and whether #root covers exactly
 // the visible area (`fit`): a top bar out of view or an empty strip above the keyboard shows as fit=false.
 //
-// npm run build:demo && node scripts/check-keyboard.mjs dist-demo [--field top|low|dialog] [--keyboard 330]
-//   [--vp 390x844] [--cpu 4] [--steps 1] [--switch] [--cycles 1] [--ios] [--out DIR]
-// --field: first field of Nuova spesa, the lowest visible one, or the name of the Nuova lista dialog.
-// --steps N: the keyboard opens in N viewport steps. --switch: with the keyboard open, move to the first and then to the lowest field. --cpu: CPU throttling rate.
+// npm run build:demo && node scripts/check-keyboard.mjs dist-demo [--field top|low|dialog|fund] [--keyboard 330]
+//   [--vp 390x844] [--cpu 4] [--steps 1] [--switch] [--cycles 1] [--ios|--webview|--hardware] [--lang it|en] [--out DIR]
+// --field: first or lowest visible field of Nuova spesa, or the name in Nuova lista (dialog) or Nuovo fondo (fund).
+// --steps N: open and close in N viewport steps. --switch: change fields and simulate a change in keyboard height.
 import assert from 'node:assert/strict';
 import { existsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -23,17 +23,26 @@ const opt = (name, fallback) => { const index = process.argv.indexOf('--' + name
 const dist = process.argv[2];
 assert.ok(dist && existsSync(join(dist, 'index.html')), 'Pass a demo web export (npm run build:demo → dist-demo)');
 const field = opt('field', 'low');
-assert.ok(['top', 'low', 'dialog'].includes(field), '--field top|low|dialog');
+assert.ok(['top', 'low', 'dialog', 'fund'].includes(field), '--field top|low|dialog|fund');
+const editor = field === 'dialog' || field === 'fund';
 const [width, height] = opt('vp', '390x844').split('x').map(Number);
 const keyboard = Number(opt('keyboard', '330'));
 const cpu = Number(opt('cpu', '1'));
 const cycles = Number(opt('cycles', '1'));
 const switching = process.argv.includes('--switch');
 const ios = process.argv.includes('--ios');
+const webview = process.argv.includes('--webview');
+const hardware = process.argv.includes('--hardware');
+const language = opt('lang', 'it');
+assert.ok(['it', 'en'].includes(language) && [ios, webview, hardware].filter(Boolean).length <= 1);
+const labels = language === 'it'
+  ? { save: 'Salva spesa', section: field === 'fund' ? 'Fondi' : 'Liste', create: field === 'fund' ? 'Nuovo fondo' : 'Nuova lista' }
+  : { save: 'Save expense', section: field === 'fund' ? 'Funds' : 'Lists', create: field === 'fund' ? 'New fund' : 'New list' };
 const steps = Number(opt('steps', '1'));
 const out = opt('out', null);
-assert.ok(width > 0 && height > keyboard && keyboard >= 0 && cpu >= 1 && cycles >= 1 && Number.isInteger(steps) && steps >= 1);
+assert.ok(width > 0 && height > keyboard && keyboard > 0 && cpu >= 1 && cycles >= 1 && Number.isInteger(steps) && steps >= 1);
 const mobile = width < 600;
+assert.ok(!hardware || !mobile, '--hardware needs a tablet or desktop viewport');
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const { origin, close: closeServer } = await serveBuild(dist);
@@ -53,7 +62,14 @@ try {
   };
   const viewport = (h) => send('Emulation.setDeviceMetricsOverride', { width, height: h, deviceScaleFactor: mobile ? 3 : 1, mobile });
   const touch = (type, x, y) => send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1, radiusX: 2, radiusY: 2, force: 1 }] });
-  const tap = async ({ x, y }) => { await touch('touchStart', x, y); await sleep(60); await touch('touchEnd', x, y); };
+  const tap = async ({ x, y }) => {
+    if (hardware) {
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x, y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x, y, button: 'left', clickCount: 1 });
+      return;
+    }
+    await touch('touchStart', x, y); await sleep(60); await touch('touchEnd', x, y);
+  };
   const mark = (label) => evaluate(`window.__frames.push({ mark: ${JSON.stringify(label)} }); true`);
 
   await send('Page.enable'); await send('Runtime.enable'); await send('Network.enable');
@@ -73,18 +89,33 @@ try {
   })()` });
   await send('Network.setBlockedURLs', { urls: ['https://*'] });
   await viewport(height);
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  if (!hardware) await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
   if (cpu > 1) await send('Emulation.setCPUThrottlingRate', { rate: cpu });
   await send('Page.navigate', { url: origin + '/manifest.webmanifest' }); await sleep(400);
-  await evaluate(`localStorage.setItem('nummo.storageMode.v1', 'standard'); localStorage.setItem('nummo.preferences.v1', JSON.stringify({ theme: 'dark', language: 'it' })); true`);
+  await evaluate(`localStorage.setItem('nummo.storageMode.v1', 'standard'); localStorage.setItem('nummo.preferences.v1', JSON.stringify({ theme: 'dark', language: ${JSON.stringify(language)} })); true`);
   await send('Page.navigate', { url: origin });
-  for (let i = 0; i < 80 && !(await evaluate(`!![...document.querySelectorAll('[role=button]')].find((n) => n.textContent === 'Salva')`)); i++) await sleep(250);
+  const ready = `[...document.querySelectorAll('[role=button]')].some((n) => n.textContent === ${JSON.stringify(labels.save)})`;
+  for (let i = 0; i < 80 && !(await evaluate(ready)); i++) await sleep(250);
+  assert.ok(await evaluate(ready), 'Expense form did not open');
+  if (webview) await evaluate(`window.nummoAndroidInsets(24, 24, ${height}, 24); true`);
   await sleep(1500);
-  if (field === 'dialog') {
-    assert.ok(mobile, '--field dialog needs the phone navigation');
-    await evaluate(`[...document.querySelectorAll('[role=navigation] [role=button]')].find((n) => n.textContent === 'Liste').click(); true`); await sleep(800);
-    await evaluate(`[...document.querySelectorAll('[role=button]')].find((n) => n.getAttribute('aria-label') === 'Nuova lista').click(); true`); await sleep(800);
-    // On touch the dialog focuses its name itself: blur it, so that the measured touch is what opens the keyboard.
+  if (editor) {
+    await evaluate(`[...document.querySelectorAll('[role=navigation] [role=button]')].find((n) =>
+      n.textContent === ${JSON.stringify(labels.section)} || n.getAttribute('aria-label') === ${JSON.stringify(labels.section)}).click(); true`); await sleep(800);
+    const create = `[...document.querySelectorAll('[role=button]')].find((n) =>
+      n.textContent === ${JSON.stringify(labels.create)} || n.getAttribute('aria-label') === ${JSON.stringify(labels.create)})`;
+    const trigger = await evaluate(`(() => {
+      const { x, y, width, height } = (${create}).getBoundingClientRect();
+      return { x: x + width / 2, y: y + height / 2 };
+    })()`);
+    await tap(trigger);
+    if (field === 'dialog' && mobile && !webview) {
+      await sleep(200);
+      assert.equal(await evaluate(`getComputedStyle(document.activeElement.closest('[role=dialog]')
+        .querySelector('[data-form-actions]')).visibility`), 'hidden', 'Autofocus after touch should hide actions before the first resize');
+    }
+    // Let the simulated touch anticipation expire before starting the keyboard trace.
+    await sleep(850);
     await evaluate(`document.activeElement?.blur?.(); true`); await sleep(200);
   }
   await evaluate(`window.__long = []; new PerformanceObserver((list) => window.__long.push(...list.getEntries().map((e) => Math.round(e.duration)))).observe({ type: 'longtask' }); true`);
@@ -101,20 +132,28 @@ try {
       const style = mobile && bar ? getComputedStyle(bar) : null;
       const active = document.activeElement !== document.body ? document.activeElement?.getBoundingClientRect() : null;
       const box = document.querySelector('#root').getBoundingClientRect();
+      const scope = ${editor} ? [...document.querySelectorAll('[role=dialog]')].at(-1) : scroller;
+      const actions = scope?.querySelector('[data-form-actions]');
+      const actionStyle = actions ? getComputedStyle(actions) : null;
+      const actionTop = actionStyle && actionStyle.visibility !== 'hidden' && actionStyle.display !== 'none'
+        ? Math.round(actions.getBoundingClientRect().top) : null;
       const pan = ${ios} ? { top: Math.round(visualViewport.offsetTop), rootTop: Math.round(box.top),
         fit: Math.abs(box.top - visualViewport.offsetTop) < 1 && Math.abs(box.height - visualViewport.height) < 1 } : {};
       window.__frames.push({ t: Math.round(now - start), viewport: Math.round(visualViewport.height), root: Math.round(box.height), ...pan,
         scroller: scroller?.clientHeight, scrollTop: Math.round(scroller?.scrollTop ?? 0),
         bar: style ? style.display + '/' + style.opacity + '/' + Math.round(bar.getBoundingClientRect().height) : '-',
-        field: active ? Math.round(active.top) + '..' + Math.round(active.bottom) : '-' });
+        field: active ? Math.round(active.top) + '..' + Math.round(active.bottom) : '-', actionTop });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   })()`);
-  const fieldAt = (which) => evaluate(`(() => {
-    const scope = ${JSON.stringify(which)} === 'dialog' ? [...document.querySelectorAll('[role=dialog]')].pop() : document;
+  const fieldAt = (which, bottomMargin = 100) => evaluate(`(() => {
+    const scope = ${editor} ? [...document.querySelectorAll('[role=dialog]')].at(-1) : document;
     const fields = [...scope.querySelectorAll('input, textarea')].filter((e) => !e.readOnly && e.offsetParent && e !== document.activeElement)
-      .filter((e) => { const r = e.getBoundingClientRect(); return r.top > 60 && r.bottom < innerHeight - 100; });
+      .filter((e) => {
+        const r = e.getBoundingClientRect();
+        return r.top > 60 && r.bottom < document.querySelector('#root').getBoundingClientRect().bottom - ${bottomMargin};
+      });
     const element = ${JSON.stringify(which)} === 'low' ? fields.sort((a, b) => b.getBoundingClientRect().top - a.getBoundingClientRect().top)[0] : fields[0];
     if (!element) return null;
     const r = element.getBoundingClientRect();
@@ -139,17 +178,49 @@ try {
       }
     } else for (let step = 1; step <= steps; step++) { await viewport(height - Math.round(keyboard * step / steps)); if (step < steps) await sleep(17); }
     await sleep(700);
-    if (switching) for (const which of ['top', 'low']) {
-      const next = await fieldAt(field === 'dialog' ? 'dialog' : which);
-      if (!next) { await mark(`no other field (${which})`); continue; }
-      await mark(`switch to the ${which} field`); await tap(next); await sleep(500);
+    assert.ok(await evaluate(`(() => {
+      const field = document.activeElement?.getBoundingClientRect();
+      const viewport = document.querySelector('#root').getBoundingClientRect();
+      return field && field.height > 0 && field.top >= viewport.top && field.bottom <= viewport.bottom;
+    })()`), 'The focused field should fit in the reduced viewport');
+    if (switching) {
+      for (const which of ['top', 'low']) {
+        const next = await fieldAt(which, 12);
+        if (!next) continue;
+        await mark(`switch to the ${which} field`); await tap(next); await sleep(300);
+      }
+      const current = height - keyboard;
+      const shorter = current - Math.min(32, Math.floor(current / 10));
+      await mark('keyboard height changes while typing');
+      if (ios) await evaluate(`window.__vv.set(${shorter}, visualViewport.offsetTop); true`); else await viewport(shorter);
+      await sleep(200);
+      if (ios) await evaluate(`window.__vv.set(${current}, visualViewport.offsetTop); true`); else await viewport(current);
+      await sleep(200);
     }
-    await mark('blur'); await evaluate('document.activeElement?.blur?.(); true'); await sleep(120);
+    if (cycle % 2 === 0) {
+      await mark('blur'); await evaluate('document.activeElement?.blur?.(); true'); await sleep(120);
+    }
     await mark(`keyboard closes (viewport ${height})`);
-    if (ios) await evaluate(`window.__vv.set(${height}, 0); true`); else await viewport(height);
+    for (let step = steps - 1; step >= 0; step--) {
+      const recoveredHeight = height - Math.round(keyboard * step / steps);
+      if (ios) await evaluate(`window.__vv.set(${recoveredHeight}, 0); true`); else await viewport(recoveredHeight);
+      if (step > 0) await sleep(17);
+    }
     await sleep(700);
+    await evaluate('document.activeElement?.blur?.(); true');
   }
   const frames = await evaluate('window.__frames');
+  const layouts = frames.filter((frame) => !frame.mark);
+  assert.equal(errors.length, 0, JSON.stringify(errors));
+  assert.ok(layouts[0]?.actionTop > 0, 'Expected visible form actions before opening');
+  assert.ok(layouts.some((frame) => frame.root < height && frame.field !== '-'), 'Expected a focused field in the reduced viewport');
+  for (const frame of layouts) {
+    if (frame.root >= height - 1) continue;
+    if (hardware) assert.ok(frame.actionTop > 0, 'Resizing with a hardware keyboard should leave form actions visible');
+    else assert.equal(frame.actionTop, null, `Form actions should be hidden at viewport height ${frame.root}`);
+  }
+  assert.ok(layouts.at(-1)?.actionTop > 0, 'Expected actions to return after closing');
+  if (editor) assert.equal(layouts.at(-1).actionTop, layouts[0].actionTop, 'Footer did not return to its original position');
   // Identical consecutive frames are printed once: every printed line is a change on screen.
   let previous = '';
   for (const frame of frames) {

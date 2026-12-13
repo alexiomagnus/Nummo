@@ -417,8 +417,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         {checkout ? <Text variant="titleMedium" aria-live="polite">
           {t(checkout.missing > 0 ? "Totale spesa parziale: {p0}" : "Totale spesa: {p0}", { p0: formatAmount(checkout.total) })}
         </Text> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
-        <Button mode="contained" style={screenActionStyles.button} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
-          loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
+        <View {...{ dataSet: { formActions: 'true' } }}>
+          <Button mode="contained" style={screenActionStyles.button} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
+            loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
+        </View>
       </View>}
 
       {!editable && remaining > 0 && <View style={styles.start}>

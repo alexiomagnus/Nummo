@@ -42,7 +42,7 @@ export type ScreenLayerProps = {
   onEscape: () => boolean | void;
   // Wrap the content in a scroll view (details); editors bring their own scroll area and actions.
   scroll?: boolean;
-  // With `scroll`: actions pinned under the scroll area, always in view (the fund's Modifica and Archivia; user's request, 29 November).
+  // With `scroll`: actions pinned under the scroll area while the virtual keyboard is closed.
   footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista, Modifica esercente).
   textEntry?: boolean | 'touch';
@@ -479,7 +479,10 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
           </ScrollView>
           <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side} /></ThemeProvider>
-          {footer ? <View style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}><ThemeProvider theme={toned}>{footer}</ThemeProvider></View> : null}
+          {footer ? <View {...{ dataSet: { formActions: 'true' } }}
+            style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}>
+            <ThemeProvider theme={toned}>{footer}</ThemeProvider>
+          </View> : null}
           </> : <View style={[sheet ? styles.sheetBody : styles.grow, { paddingLeft: side, paddingRight: side, paddingBottom: bottomInsetSpace(insets.bottom) }]}><ThemeProvider theme={toned}>{children}</ThemeProvider></View>}
         </View>
       </View>
