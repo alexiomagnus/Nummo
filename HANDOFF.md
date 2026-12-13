@@ -2,7 +2,7 @@
 
 ## Stato al 13 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `1a18692` verificato (HTML e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune.
+- **Produzione** (`nummo-6b6e2`): Hosting `1e71b87` verificato (HTML e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
