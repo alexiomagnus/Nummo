@@ -15,7 +15,7 @@
 
 - Lista scansioni con ricerca, barra rapida mobile e filtri orizzontali su desktop. Card di scansione e calendario desktop compatto provati in Chromium IT/EN a 390 e 1280 px, con touch simulato e AI fittizia. Restano la prova su telefono e quella con un provider reale. Dettagli scansione e spesa e separatore `|` verificati in Chromium IT/EN a 390 px.
 - Liste: rapida e dettagliata, backup v13. Prima dei ritocchi UI, build cloud e 35 test Firestore. Categoria obbligatoria, fondo facoltativo e prezzo in riga. Su desktop, «Aggiungi» a destra dei campi. Collaudo Chromium IT/EN a 320 e 1280 px. Resta la prova su telefono.
-- Termini e Informativa IT/EN verificati in Chromium a 320 e 1280 px. Il sito live apre la pagina OAuth di Google. Resta da completare l’accesso con il proprietario.
+- Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario. Lingua iniziale EN/IT da browser e fuso, da pubblicare.
 
 ## Attività aperte
 

@@ -1,8 +1,16 @@
 import { useCallback, useState } from 'react';
-import { defaultPreferences, parsePreferences, preferencesKey, type Preferences } from './preferences';
+import { parsePreferences, preferencesKey, type Preferences } from './preferences';
+
+function initialLanguage(): Preferences['language'] {
+  // Keep the first-launch rule in public/offline.html in sync.
+  const italianLocale = /^it(?:-|$)/i.test(globalThis.navigator?.language ?? '');
+  return italianLocale || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Rome' ? 'it' : 'en';
+}
 
 function load(): Preferences {
-  try { return parsePreferences(localStorage.getItem(preferencesKey)); } catch { return defaultPreferences; }
+  let saved: string | null = null;
+  try { saved = localStorage.getItem(preferencesKey); } catch { /* session-only */ }
+  return parsePreferences(saved, initialLanguage());
 }
 
 // Preferences persisted in this browser only (not synced). Storage may be denied: the choice
@@ -13,6 +21,6 @@ export function usePreferences(): [Preferences, (change: Partial<Preferences>) =
   const update = useCallback((change: Partial<Preferences>) => {
     setPreferences((current) => { const next = { ...current, ...change }; save(next); return next; });
   }, []);
-  const reset = useCallback(() => { setPreferences(defaultPreferences); save(defaultPreferences); }, []);
+  const reset = useCallback(() => { const next = parsePreferences(null, initialLanguage()); setPreferences(next); save(next); }, []);
   return [preferences, update, reset];
 }

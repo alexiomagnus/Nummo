@@ -117,7 +117,7 @@ test('metriche iniziali: legge i margini di sicurezza dal CSS e ripiega su zero 
 
 // public/offline.html (shown by the service worker without a connection): colours of the chosen theme, language, font.
 const offlineScript = /<script id="nummo-offline">([\s\S]*?)<\/script>/.exec(readFileSync('public/offline.html', 'utf8'))?.[1] ?? '';
-function offline(items: Record<string, string>, { systemDark = false } = {}) {
+function offline(items: Record<string, string>, { systemDark = false, language = 'en-US', timeZone = 'UTC' } = {}) {
   const vars: Record<string, string> = {}; const classes: string[] = []; const texts: Record<string, string> = {};
   const listeners: Record<string, () => void> = {};
   const tags = [{ attrs: { content: '#F5FBF5', media: 'light' } as Record<string, string>, removed: false }, { attrs: { content: '#0F1511', media: 'dark' } as Record<string, string>, removed: false }]
@@ -127,6 +127,7 @@ function offline(items: Record<string, string>, { systemDark = false } = {}) {
   let reloads = 0;
   runInNewContext(offlineScript, {
     document: { documentElement: root, head: { querySelectorAll: () => tags }, getElementById: element },
+    navigator: { language }, Intl: { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone }) }) },
     localStorage: { getItem: (key: string) => items[key] ?? null }, matchMedia: () => ({ matches: systemDark }),
     location: { reload: () => { reloads++; } }, window: { addEventListener: (type: string, listener: () => void) => { listeners[`window:${type}`] = listener; } },
   });
@@ -156,12 +157,12 @@ test('pagina offline: tema e lingua scelti, carattere di sistema, riprova e rica
   page.listeners['retry:click']!(); page.listeners['window:online']!();
   assert.equal(page.reloads(), 2);
   // Light theme picked by the system; Italian stays the page's own text.
-  const light = offline({ [bootThemeKey]: JSON.stringify(makeBootTheme({ theme: 'system', accent: 'amber', colorMode: 'mono' })) }, { systemDark: false });
+  const light = offline({ [bootThemeKey]: JSON.stringify(makeBootTheme({ theme: 'system', accent: 'amber', colorMode: 'mono' })) }, { systemDark: false, language: 'it-IT' });
   assert.equal(light.vars['--t-bg'], amber.light);
   assert.deepEqual(light.texts, {});
 });
 
-test('pagina offline: valori assenti, vecchi o non validi lasciano colori statici e italiano', () => {
+test('pagina offline: valori assenti, vecchi o non validi lasciano colori statici e inglese', () => {
   const old = JSON.stringify({ v: 1, mode: 'dark', dark: '#000000', light: '#ffffff' });
   const bad = JSON.stringify({ ...makeBootTheme({ theme: 'dark', accent: 'mint', colorMode: 'mono' }), ink: { dark: { primary: 'red; x: url(//e)', onPrimary: '#000000', onSurface: '#000000', onSurfaceVariant: '#000000' } } });
   for (const items of [{} as Record<string, string>, { [bootThemeKey]: old }, { [bootThemeKey]: bad }, { [bootThemeKey]: '{x', 'nummo.preferences.v1': '{x' }]) {
@@ -169,10 +170,17 @@ test('pagina offline: valori assenti, vecchi o non validi lasciano colori static
     assert.deepEqual(page.vars, {});
     assert.deepEqual(page.classes, []);
     assert.equal(page.tags[0]!.attrs.content, '#F5FBF5');
-    assert.deepEqual(page.texts, {});
+    assert.equal(page.root.lang, 'en');
+    assert.equal(page.texts.retry, 'Try again');
     // The buttons work even when storage is unreadable.
     assert.ok(page.listeners['retry:click'] && page.listeners['window:online']);
   }
+});
+
+test('pagina offline: il fuso italiano seleziona la lingua prima di una scelta esplicita', () => {
+  assert.equal(offline({}, { timeZone: 'Europe/Rome' }).root.lang, 'it');
+  assert.equal(offline({ 'nummo.preferences.v1': '{"language":"en"}' }, { timeZone: 'Europe/Rome' }).root.lang, 'en');
+  assert.equal(offline({ 'nummo.preferences.v1': '{"language":"it"}' }).root.lang, 'it');
 });
 
 test('avvio Standard: un vecchio indizio cloud non apre preconnessioni Firebase', () => {

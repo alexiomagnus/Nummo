@@ -13,11 +13,11 @@ test('preferenze: campi validi mantenuti, invalidi sostituiti uno per uno', () =
   assert.deepEqual(parsed, { ...defaultPreferences, theme: 'dark', colorMode: 'palette', font: 'system' });
 });
 
-test('lingua: inglese persistito, vecchie preferenze e valori invalidi restano italiani', () => {
-  assert.equal(parsePreferences('{"language":"en"}').language, 'en');
-  assert.equal(parsePreferences('{"language":"it"}').language, 'it');
-  assert.equal(parsePreferences('{"language":"fr","theme":"dark"}').language, 'it');
-  assert.equal(parsePreferences('{"theme":"dark"}').language, 'it');
+test('lingua: fallback inglese o locale e precedenza della scelta salvata', () => {
+  assert.equal(parsePreferences('{"language":"en"}', 'it').language, 'en');
+  assert.equal(parsePreferences('{"language":"it"}', 'en').language, 'it');
+  assert.equal(parsePreferences('{"language":"fr","theme":"dark"}').language, 'en');
+  assert.equal(parsePreferences('{"theme":"dark"}', 'it').language, 'it');
 });
 
 test('dashboard: vecchie preferenze usano ciambella e mese corrente', () => {

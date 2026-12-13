@@ -75,7 +75,7 @@ const fontOptions: { value: FontChoice; label: string }[] = [
   { value: 'google', label: 'Google Sans' }, { value: 'system', label: 'Sistema' },
 ];
 const timeFormatOptions: { value: TimeFormat; label: string }[] = [
-  { value: '24h', label: '24 ore' }, { value: '12h', label: '12 ore (AM/PM)' },
+  { value: '12h', label: '12 ore (AM/PM)' }, { value: '24h', label: '24 ore' },
 ];
 // Sample of four categories, drawn in each style whatever the chosen one is.
 const iconPreview: CategoryIcon[] = ['cart', 'popcorn', 'shirt', 'train'];
@@ -118,7 +118,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
         <OptionRow icon={iconShapes.globe} title={t("Lingua")}>
-          <ChoiceChips label={t("Lingua")} options={[{ value: 'it', label: 'Italiano' }, { value: 'en', label: 'English' }]}
+          <ChoiceChips label={t("Lingua")} options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}
             value={preferences.language} onChange={(language) => language && onChange({ language })} />
         </OptionRow>
         <RowDivider />

@@ -43,13 +43,13 @@ export const preferencesKey = 'nummo.preferences.v1';
 // `background`: the animation behind the glass, particles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
 // `colorMode`: «Material You» by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as «Palette» with «Grigio»);
 // «Palette» by default from 22 November (before «Monocolore»). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'it', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, listJumpEnabled: true, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, listJumpEnabled: true, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
 
 // Untrusted input (localStorage can be edited or corrupted): every field falls back on its own.
-export function parsePreferences(raw: string | null): Preferences {
+export function parsePreferences(raw: string | null, initialLanguage: Language = defaultPreferences.language): Preferences {
   let data: unknown;
   try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
   const o = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
@@ -62,7 +62,7 @@ export function parsePreferences(raw: string | null): Preferences {
     uiScale: parseUiScale(o.uiScale),
     amoled: typeof o.amoled === 'boolean' ? o.amoled : defaultPreferences.amoled,
     font: oneOf(['google', 'system'], o.font, defaultPreferences.font),
-    language: oneOf(['it', 'en'], o.language, defaultPreferences.language),
+    language: oneOf(['it', 'en'], o.language, initialLanguage),
     iconStyle: oneOf(iconStyles, o.iconStyle, defaultPreferences.iconStyle),
     dashboardChart: oneOf(chartTypes, o.dashboardChart === 'ranking' ? 'bars' : o.dashboardChart, defaultPreferences.dashboardChart),
     // Periods withdrawn from the picker (4 December): «Mese scorso» and «Ultimi 3 mesi» read as the month, «Ultimi 12 mesi» as the year.

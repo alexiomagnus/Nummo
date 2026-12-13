@@ -58,8 +58,8 @@
           en: { title: "You're offline", text: 'Nummo needs a connection to open. It opens again by itself once you are back online.', retry: 'Try again' },
         };
         var hex = /^#[0-9a-fA-F]{6}$/;
+        var root = document.documentElement;
         try {
-          var root = document.documentElement;
           var theme = JSON.parse(localStorage.getItem('nummo.boot-theme.v1') || 'null');
           if (theme && theme.v === 1) {
             var dark = theme.mode === 'dark' || (theme.mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
@@ -81,16 +81,22 @@
               }
             }
           }
-          var preferences = JSON.parse(localStorage.getItem('nummo.preferences.v1') || 'null');
-          if (preferences && preferences.font === 'system') root.classList.add('system-font');
-          var t = preferences && preferences.language === 'en' ? texts.en : null;
-          if (t) {
-            root.lang = 'en';
-            document.getElementById('title').textContent = t.title;
-            document.getElementById('text').textContent = t.text;
-            document.getElementById('retry').textContent = t.retry;
-          }
-        } catch (error) { /* storage negato o valori non validi: restano colori statici e italiano */ }
+        } catch (error) { /* Keep the static theme if storage is unavailable or invalid. */ }
+        var preferences;
+        try { preferences = JSON.parse(localStorage.getItem('nummo.preferences.v1') || 'null'); } catch (error) { /* Use device defaults. */ }
+        if (preferences && preferences.font === 'system') root.classList.add('system-font');
+        var language = preferences && preferences.language;
+        if (language !== 'it' && language !== 'en') {
+          // Keep the first-launch rule in usePreferences.ts in sync.
+          var italianLocale = /^it(?:-|$)/i.test(navigator.language);
+          language = italianLocale || Intl.DateTimeFormat().resolvedOptions().timeZone === 'Europe/Rome' ? 'it' : 'en';
+        }
+        if (language === 'en') {
+          root.lang = 'en';
+          document.getElementById('title').textContent = texts.en.title;
+          document.getElementById('text').textContent = texts.en.text;
+          document.getElementById('retry').textContent = texts.en.retry;
+        }
         // The page stands at the address that failed: reloading asks for Nummo again.
         document.getElementById('retry').addEventListener('click', function () { location.reload(); });
         window.addEventListener('online', function () { location.reload(); });
