@@ -62,8 +62,9 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   Activity (app Android TWA verificata con `/.well-known/assetlinks.json`). L'app di `android/` **non** è una TWA
   (WebView con notifiche locali proprie, già senza suffisso). Il modello con i segnaposto aggiunto il 24 novembre è stato
   tolto lo stesso giorno, su richiesta: per una TWA servirebbe il file vero (pacchetto e impronta SHA-256 del certificato
-  di firma) in `public/.well-known/`, che l'export di Expo copia e la CLI di Firebase carica (`**/.*` esclude solo i nomi
-  che iniziano col punto); esistendo in `dist/`, il rewrite della SPA non lo intercetta.
+  di firma) in una cartella `public/.well-known/`, oggi assente: l'export di Expo la copierebbe e la CLI di Firebase la
+  caricherebbe (`**/.*` esclude solo i nomi che iniziano col punto); esistendo in `dist/`, il rewrite della SPA non la
+  intercetterebbe.
 
 I pulsanti di prova restano nascosti dietro `pushTests` e servono al debug. Una notifica mostrata localmente verifica la resa. Per verificare la consegna ad app chiusa usare una prova push ritardata.
 

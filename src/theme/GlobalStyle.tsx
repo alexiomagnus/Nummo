@@ -5,7 +5,7 @@ import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius } from './tokens';
-import { androidTextEntryInset, androidViewportHeight, isTextEntry, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, scrollingAttribute, stickyBottomProperty, visibleViewportHeight } from './viewport';
+import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
 import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
@@ -169,7 +169,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         opacity: clamp(0, calc(1 - var(--nummo-ime-offset, 0) / ${layout.floatingBar}), 1);
       }
       [data-orb] { animation: nummo-orb-drift 17s ease-in-out infinite; will-change: transform; }
-      [${themeRevealAttribute}] [data-orb] { animation-play-state: paused; }
+      [${themeRevealAttribute}] [data-orb], [${viewportMovingAttribute}] [data-orb] { animation-play-state: paused; }
       [data-orb='1'] { --orb-dx: -28px; --orb-dy: 36px; animation-duration: 21s; }
       [data-orb='2'] { --orb-dx: 32px; --orb-dy: 20px; animation-duration: 24s; animation-delay: -6s; }
       [data-orb='3'] { --orb-dx: -20px; --orb-dy: -28px; animation-duration: 19s; animation-delay: -9s; }
@@ -223,7 +223,11 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       const backdrop = `${backdropHeight}px`;
       if (root.style.getPropertyValue('--nummo-backdrop-height') !== backdrop) root.style.setProperty('--nummo-backdrop-height', backdrop);
     };
+    // The first report is the starting height, not a change.
+    const moving = markViewportMoving(root);
+    let measuredOnce = false;
     const stopHeight = observeViewportHeight(window, (height) => {
+      if (measuredOnce) moving.mark(); else measuredOnce = true;
       root.style.setProperty('--nummo-viewport-height', `${height}px`);
       updateIme(height);
     });
@@ -243,7 +247,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     document.addEventListener('focusout', refreshAfterFocus, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
-      stopHeight(); stopTop(); stopInsets();
+      stopHeight(); stopTop(); stopInsets(); moving.cancel();
       clearTimeout(focusTimer);
       document.removeEventListener('focusin', refreshAfterFocus, true);
       document.removeEventListener('focusout', refreshAfterFocus, true);

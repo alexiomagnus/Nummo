@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
   const input = { tagName: 'INPUT' };
@@ -439,4 +439,23 @@ test('Moduli a schermo: la tastiera non sposta le azioni finali', () => {
   assert.deepEqual(nextFormFloor(closing, 411, 780, false), open, 'recuperata l’altezza, si misura di nuovo');
   assert.deepEqual(nextFormFloor(typing, 780, 300, true), { width: 780, height: 300, held: false }, 'rotazione: nuova misura');
   assert.deepEqual(nextFormFloor(open, 411, 600, false), { width: 411, height: 600, held: false }, 'senza campo attivo la finestra si accorcia davvero');
+});
+
+test('viewport in movimento: un attributo per transizione, tolto dopo la quiete, qualunque sia il numero di fotogrammi', () => {
+  const changes: string[] = [];
+  const host = { setAttribute: (name: string) => changes.push(`+${name}`), removeAttribute: (name: string) => changes.push(`-${name}`) };
+  let pending: (() => void) | null = null;
+  let cleared = 0;
+  const timers = { set: (run: () => void) => { pending = run; return run; }, clear: () => { cleared++; pending = null; } };
+  const moving = markViewportMoving(host, 200, timers);
+  for (let frame = 0; frame < 30; frame++) moving.mark(); // 30 fotogrammi dell'animazione della tastiera
+  assert.deepEqual(changes, [`+${viewportMovingAttribute}`], 'messo una volta sola');
+  assert.equal(cleared, 29, 'ogni fotogramma rinvia la fine');
+  (pending as (() => void) | null)?.();
+  assert.deepEqual(changes, [`+${viewportMovingAttribute}`, `-${viewportMovingAttribute}`]);
+  moving.cancel();
+  assert.equal(changes.length, 2, 'annullare a riposo non tocca il documento');
+  moving.mark();
+  moving.cancel();
+  assert.deepEqual(changes.slice(2), [`+${viewportMovingAttribute}`, `-${viewportMovingAttribute}`], 'lo smontaggio toglie l’attributo');
 });

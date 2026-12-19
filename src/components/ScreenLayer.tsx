@@ -136,7 +136,11 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   useEffect(() => {
     // The clipping frame follows #root in CSS. Only compact detents need the current numerical height.
     if (!compact || !stops) return;
-    const update = () => setFrame(measureFrame(sizeClassOf(window.innerWidth)));
+    // The window and the visual viewport report the same change: an unchanged frame keeps its object and renders nothing.
+    const update = () => {
+      const next = measureFrame(sizeClassOf(window.innerWidth));
+      setFrame((now) => (sameFrame(now, next) ? now : next));
+    };
     window.addEventListener('resize', update);
     globalThis.visualViewport?.addEventListener('resize', update);
     return () => { window.removeEventListener('resize', update); globalThis.visualViewport?.removeEventListener('resize', update); };
@@ -806,6 +810,9 @@ function rootBox(): DOMRect | null {
 }
 
 // Phones: the whole app. From medium up: the content panel (AppShell marks it `data-app-panel`).
+const sameFrame = (a: Box & { bottom: number }, b: Box & { bottom: number }): boolean =>
+  a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.bottom === b.bottom;
+
 function measureFrame(size: SizeClass): Box & { bottom: number } {
   const root = rootBox();
   if (!root) return { left: 0, top: 0, width: 0, height: 0, bottom: 0 };

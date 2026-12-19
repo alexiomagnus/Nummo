@@ -359,6 +359,32 @@ export function observeViewportTop(target: Window, update: (top: number) => void
   };
 }
 
+// While the visible viewport is changing (the keyboard's animation resizes it at every frame, as do a rotation and a window
+// being dragged), the document carries this attribute: the moving backgrounds pause (Orbs, `data-orb` in GlobalStyle) so the
+// frames go to layout instead of repainting what lies behind the page. Set at the first change, removed `quiet` ms after the
+// last one: two attribute changes per transition, whatever the number of frames.
+export const viewportMovingAttribute = 'data-viewport-moving';
+export const viewportQuietMs = 200;
+type AttributeHost = { setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
+export function markViewportMoving(host: AttributeHost, quiet = viewportQuietMs,
+  timers: { set: (run: () => void, ms: number) => unknown; clear: (timer: unknown) => void } = {
+    set: (run, ms) => setTimeout(run, ms), clear: (timer) => clearTimeout(timer as ReturnType<typeof setTimeout>) }) {
+  let timer: unknown;
+  let moving = false;
+  return {
+    mark: () => {
+      if (moving) timers.clear(timer); else { moving = true; host.setAttribute(viewportMovingAttribute, ''); }
+      timer = timers.set(() => { moving = false; host.removeAttribute(viewportMovingAttribute); }, quiet);
+    },
+    cancel: () => {
+      if (!moving) return;
+      timers.clear(timer);
+      moving = false;
+      host.removeAttribute(viewportMovingAttribute);
+    },
+  };
+}
+
 export function observeViewportHeight(target: Window, update: (height: number) => void): () => void {
   const visual = target.visualViewport;
   const doc = target.document;

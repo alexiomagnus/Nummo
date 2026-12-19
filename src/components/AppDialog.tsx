@@ -109,6 +109,7 @@ function useFormFloor(enabled: boolean) {
   const measured = useRef<number | null>(null);
   const floor = useRef<FormFloor | null>(null);
   const [minHeight, setMinHeight] = useState<number>();
+  const committed = useRef<number | undefined>(undefined);
   useEffect(() => {
     if (!enabled || typeof window === 'undefined') return undefined;
     const visual = window.visualViewport;
@@ -123,6 +124,10 @@ function useFormFloor(enabled: boolean) {
       floor.current = nextFormFloor(floor.current, width, height, editing);
       if (initial) return;
       const value = floor.current.held && measured.current !== null ? measured.current : undefined;
+      // The window and the visual viewport report the same change, and the Android keyboard resizes at every frame of
+      // its animation: render synchronously only when the floor itself changes, never twice or once per frame for nothing.
+      if (value === committed.current) return;
+      committed.current = value;
       flushSync(() => setMinHeight(value));
     };
     resize(true);

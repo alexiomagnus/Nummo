@@ -1,4 +1,5 @@
 import { themeRevealAttribute } from '../theme/themeTransition';
+import { viewportMovingAttribute } from '../theme/viewport';
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../theme/useSizeClass';
@@ -153,7 +154,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     };
     const root = document.documentElement;
     const covered = () => page && root.hasAttribute(coveredAttribute);
-    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !covered();
+    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !root.hasAttribute(viewportMovingAttribute) && !covered();
     let painted = false;
     const tick = (now: number) => {
       frame = null;
@@ -183,7 +184,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
       frame = requestAnimationFrame(tick);
     };
     const revealObserver = new MutationObserver(syncAnimation);
-    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, coveredAttribute] : [themeRevealAttribute] });
+    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, viewportMovingAttribute, coveredAttribute] : [themeRevealAttribute, viewportMovingAttribute] });
     const onVisibility = () => {
       if (reduce && !document.hidden) resize();
       syncAnimation();
