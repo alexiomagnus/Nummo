@@ -2,7 +2,7 @@
 
 ## Stato al 19 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `f5e1287` verificato (HTML, offline e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune. Locale: compatibilità `listFund`.
+- **Produzione** (`nummo-6b6e2`): Hosting `05fdf48` verificato (HTML, offline, SW e 2 bundle). Rules `d71e446` ammettono prezzi e fondo comune. Locale: compatibilità `listFund`.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Bundle web 0.1.0.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche 0.3.33**: check (668 test), emulatore Firestore (35), build cloud, build firmata e lint release. Chromium IT/EN per Uscite, frequenza, storico, Lista scansioni e dettaglio mensile degli abbonamenti. [Collaudo](docs/avvio-prestazioni.md).
@@ -29,7 +29,7 @@
 - nota «Abbonamenti esclusi» in Uscite; abbonamenti senza pausa (`paused` letto come annullato), «Riattiva» con scelta del giorno e «Da questo giorno»/«Come prima», sezione «Annullati (n)» nascondibile da Impostazioni → Nascondi; «Prodotti acquistati» come schermo con Indietro; nessuno sfondo animato dietro schermi e pannelli. Rules ammettono ancora `paused` (pulizia opzionale).
 - Fondi senza barra del mese, frecce dei mesi nella scheda del fondo; «Aggiungi» e «Trasferisci» su una riga; azioni fisse nei dettagli dei fondi, preparazione della foto, impostazioni.
 - Indietro su Android: chiude lo strato in cima (`window.nummoBack`). Se la pagina non gestisce l’azione, torna nella cronologia della WebView quando disponibile, altrimenti va in secondo piano. Provare tra pagine, overlay, Impostazioni e pagina iniziale.
-- Hybrid avviato e arrestato con export confermato. Locali: tastiera, editor prodotto, Filtri Uscite, note release e BYOF Android. Check 671, Chromium IT/EN, build debug e cloud. Da provare su APK e progetto personale.
+- Hybrid avviato e arrestato con export confermato. Hosting: tastiera, editor prodotto, Filtri Uscite e note release. Ponte BYOF Android da pubblicare. Check 671, Chromium IT/EN, build debug e cloud. Restano prova fisica e progetto personale.
 - Da misurare: fluidità a 90/120 Hz, memoria nativa, batteria. Fixture di collaudo: [Backup di collaudo](docs/testing/README.md) (`gui` in Git; `volume` resta fuori da Git per scelta).
 
 [Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)
