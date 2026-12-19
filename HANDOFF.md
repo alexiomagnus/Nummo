@@ -2,7 +2,7 @@
 
 ## Stato al 19 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `05fdf48` verificato (HTML, offline, SW e 2 bundle). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono. `public/firestore.rules` arriva con il prossimo Hosting.
+- **Produzione** (`nummo-6b6e2`): Hosting `e383440` verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Il ponte BYOF di `05fdf48` non è nell’APK.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche correnti:** typecheck, 672 test Node, emulatore Firestore 36/36. Release 0.3.33: check 668, emulatore 35, build cloud, build firmata, lint release e Chromium IT/EN. [Collaudo](docs/avvio-prestazioni.md).
