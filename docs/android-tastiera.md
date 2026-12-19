@@ -30,7 +30,7 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
 ## Fasi
 
 - **Fase 0, misura di riferimento.** Pixel 8 con la 0.3.35: trace Perfetto e Performance da `chrome://inspect`, 10 cicli in Nuova spesa, Nuova lista e un foglio. Metriche: frame persi, p95 dei frame, long task, layout per animazione, tempo alla stabilità. Richiede `adb` e il telefono. Da fare.
-- **Fase 1, solo web.** Fatta in locale, non pubblicata:
+- **Fase 1, solo web.** Pubblicata su Hosting il 20 dicembre (`4136951`), da provare sul telefono:
   - `markViewportMoving` (`src/theme/viewport.ts`) mette `data-viewport-moving` sul documento dal primo cambio di altezza fino a 200 ms dopo l'ultimo. Canvas (`Orbs.tsx`) e orb CSS si fermano nel frattempo.
   - `useFormFloor` (`AppDialog.tsx`) esegue `flushSync` solo quando il pavimento cambia, invece che a ogni evento.
   - `ScreenLayer` non rende i fogli con aggancio quando la cornice misurata non cambia.
