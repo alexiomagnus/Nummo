@@ -31,12 +31,12 @@ fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\
 
 android {
     namespace = "app.nummo.android"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.nummo.android"
         minSdk = 30
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 37
         versionName = "0.3.34"
         // Releases with the APKs (Updater.kt; the same repository as src/domain/appUpdate.ts): tags `android-vX.Y.Z`, asset `nummo-X.Y.Z.apk` (+ `.apk.sha256`).
