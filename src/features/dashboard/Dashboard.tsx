@@ -58,6 +58,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // Desktop windows (≥ 1024 dp, 29 November, on request): period bar beside the total, and the legend beside the chart, so the
   // categories are on the first screen instead of below a half-visible donut.
   const wide = size === 'expanded';
+  // The period bar joins the total only when the row also holds a readable month and the total on one line; at 1024 dp with the
+  // navigation open it took «Di…» (19 December, on request), and it stays on its own row as on tablets.
+  const [metricWidth, setMetricWidth] = useState<number | null>(null);
+  const inlineStepper = wide && (metricWidth === null || metricWidth >= inlineStepperFrom);
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
   // The «Fondo» filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
@@ -149,17 +153,17 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         </View>}
         </View>
 
-        {steppable && !wide && stepper}
+        {steppable && !inlineStepper && stepper}
 
         {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
             The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
-        <View style={styles.metricRow}>
+        <View style={styles.metricRow} onLayout={(event) => setMetricWidth(event.nativeEvent.layout.width)}>
           <View style={styles.metric}>
             <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
             <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
             <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
           </View>
-          {steppable && wide && <View style={styles.wideStepper}>{stepper}</View>}
+          {steppable && inlineStepper && <View style={styles.wideStepper}>{stepper}</View>}
           <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
             {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
               aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
@@ -222,10 +226,13 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     colors={colors} active={active} onActive={setActive} onOpen={onOpen} chart={chartContent} wide={wide} />;
 });
 
+// Narrowest total row that holds the period bar too: the total on one line (~200), the phone-sized bar with a long month (380,
+// StepBar), the three chart icons and the gaps.
+const inlineStepperFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
 // Leave vertical room for the filters, summary and action above the bottom edge of the desktop panel.
-const wideDonutMaxSize = 'clamp(240px, calc(100dvh - 480px), 430px)' as DimensionValue;
+const wideDonutMaxSize = 'clamp(240px, calc(100dvh - 480px), 520px)' as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },
@@ -236,9 +243,11 @@ const styles = StyleSheet.create({
   filters: { gap: spacing.md },
   summary: { flex: 1, minWidth: 0, gap: 2 },
   total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  chartColWide: { flex: 1.25, minWidth: 0, maxWidth: 660 },
+  // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).
+  chartColWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
   blocksColWide: { alignSelf: 'stretch' },
-  wideStepper: { flex: 1.4, minWidth: 0 },
+  // At least the phone-sized bar with a long month (StepBar), see inlineStepperFrom.
+  wideStepper: { flex: 1.4, minWidth: 380 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
   donutHintBelow: { textAlign: 'center' },
   donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },

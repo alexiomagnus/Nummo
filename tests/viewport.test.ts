@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
   const input = { tagName: 'INPUT' };
@@ -426,4 +426,17 @@ test('Android IME displacement follows the viewport at the interface scale', () 
   assert.equal(androidKeyboardInset(900, 700, 1.25), 20);
   assert.equal(androidKeyboardInset(900, 720, 1.25), 0);
   assert.equal(androidKeyboardInset(0, 500, 1), 0);
+});
+
+test('Moduli a schermo: la tastiera non sposta le azioni finali', () => {
+  const open = nextFormFloor(null, 411, 780, false);
+  assert.deepEqual(open, { width: 411, height: 780, held: false });
+  assert.deepEqual(nextFormFloor(open, 411, 780, true), open, 'il focus da solo non cambia nulla');
+  const typing = nextFormFloor(open, 411, 470, true);
+  assert.deepEqual(typing, { width: 411, height: 780, held: true }, 'la tastiera aperta conserva l’altezza di prima');
+  const closing = nextFormFloor(typing, 411, 620, false);
+  assert.equal(closing.held, true, 'dopo il blur la tastiera si chiude ancora');
+  assert.deepEqual(nextFormFloor(closing, 411, 780, false), open, 'recuperata l’altezza, si misura di nuovo');
+  assert.deepEqual(nextFormFloor(typing, 780, 300, true), { width: 780, height: 300, held: false }, 'rotazione: nuova misura');
+  assert.deepEqual(nextFormFloor(open, 411, 600, false), { width: 411, height: 600, held: false }, 'senza campo attivo la finestra si accorcia davvero');
 });

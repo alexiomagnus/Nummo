@@ -32,7 +32,7 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   una spesa singola (abbonamenti esclusi), mai per periodi conclusi prima dell'attivazione. Promemoria backup
   quando è passato l'intervallo dall'ultimo backup (o dall'attivazione) e i dati sono cambiati, ripetuto a
   ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull’orologio del fuso configurato, predefinito 9:00; fuso e formato 24/12 ore in Impostazioni, orario in Notifiche. Il fuso automatico usa quello del dispositivo con ripiego Europe/Rome e le date civili dei periodi restano di Roma); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. «Ricordamelo tra 3 giorni» c'è sia sulla
-  notifica (dove il sistema mostra le azioni: Chrome desktop/Android) sia nella pagina Notifiche. Il backup conta al
+  notifica (dove il sistema mostra le azioni: Chrome desktop/Android) sia nella pagina Notifiche. Lì il promemoria con le azioni è una riserva: compare solo se le notifiche di sistema non sono attive, se il servizio push non risponde o dopo il tocco sulla notifica del backup. Il backup conta al
   download del backup completo, senza conferma (dal 15 novembre).
   - Rinnovo (entrambe le modalità, dal 15 novembre): «Rinnovo in arrivo — Un abbonamento si rinnova il 18 novembre. Tocca per
     vedere i rinnovi.» Il tocco apre Uscite → Abbonamenti. Orario: l'ora scelta del giorno prima del primo rinnovo di un abbonamento

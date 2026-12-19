@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { Children, cloneElement, isValidElement, useMemo, useRef, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
+import { ScrollView, StyleSheet, View, type DimensionValue, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
@@ -11,6 +11,8 @@ import { ScreenLayer, type ScreenTone } from './ScreenLayer';
 import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
 import { CancelButton, dialogActionPair } from './Button';
 import { ScreenActionsContext } from './screenActions';
+import { flushSync } from 'react-dom';
+import { isTextEntry, nextFormFloor, visibleViewportHeight, type FormFloor } from '../theme/viewport';
 
 type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dismissable' | 'testID'> & {
   style?: StyleProp<ViewStyle>;
@@ -84,16 +86,55 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
   // Forms use one scroll surface for fields and actions. Dedicated list/read-only scroll areas keep their own layout.
   const formScroll = !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
   const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
+  const floor = useFormFloor(formScroll && !sheet);
   return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
     onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
-      {formScroll ? <ScrollView keyboardShouldPersistTaps="handled" style={screenStyles.form}
-        {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={screenStyles.formContent}>
+      {formScroll ? <ScrollView keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
+        {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={[screenStyles.formContent, floor.minHeight !== undefined && { minHeight: floor.minHeight }]}>
         {blocks}
         {footers}
       </ScrollView> : <>{blocks}{footers}</>}
     </View>
   </ScreenLayer>;
+}
+
+// While the virtual keyboard shortens a full-screen form, its content keeps the height it had before (nextFormFloor): the
+// actions anchored at the bottom stay where they were, under the keyboard and reachable by scrolling, instead of rising
+// half visible above it. The viewport's resize event decides, committed before the paint (as AppShell's keyboard state):
+// RN Web reports the scroller's new layout a frame later, and the actions showed above the keyboard for that frame.
+// The layout only measures the height to keep. Touch devices only: on desktop a shorter window with a focused field is a
+// real resize. Not for sheets, which are as tall as their content and rise with the keyboard as a whole.
+function useFormFloor(enabled: boolean) {
+  const measured = useRef<number | null>(null);
+  const floor = useRef<FormFloor | null>(null);
+  const [minHeight, setMinHeight] = useState<number>();
+  useEffect(() => {
+    if (!enabled || typeof window === 'undefined') return undefined;
+    const visual = window.visualViewport;
+    const touch = window.matchMedia?.('(any-pointer: coarse)');
+    // `initial`: the first measure only sets the reference (flushSync is not allowed inside an effect, nothing is held yet).
+    const resize = (initial = false) => {
+      if (document.visibilityState === 'hidden') return;
+      const height = visibleViewportHeight(window.innerHeight, visual);
+      if (height === null) return; // pinch zoom
+      const width = Math.round(visual?.width ?? window.innerWidth);
+      const editing = touch?.matches === true && isTextEntry(document.activeElement as HTMLElement | null);
+      floor.current = nextFormFloor(floor.current, width, height, editing);
+      if (initial) return;
+      const value = floor.current.held && measured.current !== null ? measured.current : undefined;
+      flushSync(() => setMinHeight(value));
+    };
+    resize(true);
+    const onResize = () => resize();
+    window.addEventListener('resize', onResize);
+    visual?.addEventListener('resize', onResize);
+    return () => { window.removeEventListener('resize', onResize); visual?.removeEventListener('resize', onResize); };
+  }, [enabled]);
+  const onLayout = (event: LayoutChangeEvent) => {
+    if (!floor.current?.held) measured.current = event.nativeEvent.layout.height;
+  };
+  return { onLayout: enabled ? onLayout : undefined, minHeight };
 }
 
 // On a screen or sheet the actions are a column of full-width pills (user's requests, 23 November): Elimina above, the

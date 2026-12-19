@@ -112,7 +112,9 @@ const styles = StyleSheet.create({
   legend: { gap: spacing.lg, minWidth: 0 },
   overview: { gap: spacing.lg },
   overviewWide: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xl },
-  seriesWide: { flex: 1, minWidth: 0 },
+  // Beside the chart: from a readable name (narrow windows) to a long one with swatch, icon, amount and share (wide ones);
+  // the rest of the row goes to the chart.
+  seriesWide: { flex: 1, minWidth: 320, maxWidth: 480 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: categoryLegendRowHeight,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: rowCorner },
   table: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.xxl },

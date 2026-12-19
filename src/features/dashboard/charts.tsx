@@ -1,12 +1,19 @@
 import { seriesLabel } from './seriesLabel';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useState } from 'react';
-import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import { useId, useState } from 'react';
+import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { Text } from 'react-native-paper';
 import type { Breakdown, Series } from '../../domain/history';
 import { spacing } from '../../theme/tokens';
 import { donutMetrics } from './donutLayout';
 import { useHaptics } from '../../components/Haptics';
+import { entranceEasing, useChartEntrance } from './chartEntrance';
+
+// Entrance (chartEntrance): the ring opens clockwise from 12 o'clock under a mask while the chart grows from 96%. The sweep
+// eases in and out (on the decelerating entrance curve half the ring opened in the first 150 ms, then crawled).
+const donutSweep = 1000;
+const sweepEasing = 'cubic-bezier(0.4, 0, 0.2, 1)';
+const donutScale = 0.96;
 
 export type ChartColors = {
   series: readonly string[]; // 12 validated categorical slots, fixed order
@@ -46,6 +53,12 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
   const caption = focus ? seriesLabel(focus, t) : '';
   const percent = `${share > 0 && share < 1 ? '<1' : Math.round(share)}%`;
   const { size, outer, inner, centerSide, amountFontSize } = donutMetrics(width, amount);
+  const { entered, settled } = useChartEntrance(size > 0, donutSweep);
+  // An id usable in `url(#…)` (React's ids contain colons).
+  const maskId = `donut-sweep-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
+  // The mask is a stroke along the middle of the ring, wide enough to cover it, drawn from 0 to the whole circumference.
+  const middle = (outer + inner) / 2;
+  const circumference = 2 * Math.PI * middle;
   const segments: { d: string; color: string; full: boolean }[] = [];
   let angle = -Math.PI / 2;
   const point = (r: number, a: number) => `${outer + r * Math.cos(a)} ${outer + r * Math.sin(a)}`;
@@ -72,9 +85,18 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
     // Square from the first layout pass: a remount (new period) used to measure a width of 0 and collapse the chart for a frame.
     <View onLayout={onLayout} style={styles.center}>
       {size > 0 && (
-        <View style={{ position: 'relative', width: size, height: size }}>
+        <View style={[{ position: 'relative', width: size, height: size }, !settled && {
+          opacity: entered ? 1 : 0, transform: [{ scale: entered ? 1 : donutScale }],
+          transitionProperty: 'opacity, transform', transitionDuration: `300ms, ${donutSweep}ms`, transitionTimingFunction: entranceEasing,
+        } as ViewStyle]}>
         <svg width={size} height={size} role="group" aria-label={t("Grafico ad anello delle spese per categoria: {p0}, {p1}", { p0: focus ? amount : formatAmount(data.total), p1: focus ? caption + ' · ' + percent : t('totale') })}
           onPointerLeave={() => setHovered(null)}>
+          {!settled && <defs><mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
+            <circle cx={outer} cy={outer} r={middle} fill="none" stroke="#fff" strokeWidth={outer - inner + 8}
+              strokeDasharray={circumference} strokeDashoffset={entered ? 0 : circumference} transform={`rotate(-90 ${outer} ${outer})`}
+              style={{ transition: `stroke-dashoffset ${donutSweep}ms ${sweepEasing}` }} />
+          </mask></defs>}
+          <g mask={settled ? undefined : `url(#${maskId})`}>
           {segments.map((segment, index) => (
             <path key={index} role="button" tabIndex={0} aria-pressed={active === index}
               aria-label={seriesLabel(data.series[index]!, t) + ': ' + formatAmount(data.series[index]!.total)}
@@ -85,6 +107,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
               onPointerLeave={() => setHovered(null)}
               onClick={() => { haptic(); setHovered(null); onActive(active === index ? null : index); }} />
           ))}
+          </g>
         </svg>
         {focus && centerSide >= 64 && <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.caption, {
           width: centerSide, height: centerSide, left: outer - centerSide / 2, top: outer - centerSide / 2,

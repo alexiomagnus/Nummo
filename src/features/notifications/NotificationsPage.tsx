@@ -159,6 +159,11 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
   const { colors } = useTheme();
   const { preferences: p, changePreferences: change, backupReminders, lastBackupAt, backupDue } = notifications;
   const muted = { color: colors.onSurfaceVariant };
+  // The reminder with its actions is a fallback (19 December, on request: the reminder belongs to the notifications, not to the
+  // page): shown when system notifications are not active here, when Nummo's push service did not answer (the reminder may not
+  // have arrived), or when the backup notification was tapped (where the system shows no actions, the tap leads here).
+  const { status: pushStatus, failure: pushFailure } = notifications.push;
+  const showBackupDue = backupDue && (pushStatus !== 'active' || pushFailure === 'service' || opened?.kind === 'backup');
   // Narrow page (phones, narrow windows, any zoom): short labels so the three choices fit one line under the label; the
   // accessible name stays the full one. Decided on the page's measured width, not the window class.
   const [pageWidth, setPageWidth] = useState(0);
@@ -192,7 +197,7 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
           <Text variant="bodyMedium" style={muted}>{lastBackupAt
             ? t("Ultimo backup: {p0}", { p0: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(lastBackupAt)) })
             : t("Nessun backup finora.")}</Text>
-          {backupDue && <View style={styles.block}>
+          {showBackupDue && <View style={styles.block}>
             <Text variant="bodyMedium">{t("I dati sono cambiati dall’ultimo backup: è il momento di esportarne una copia.")}</Text>
             <View style={styles.actions}>
               <Button mode="contained-tonal" icon={icon(iconShapes.download)} loading={exporting} disabled={exporting} onPress={onExport}>{t("Esporta backup")}</Button>

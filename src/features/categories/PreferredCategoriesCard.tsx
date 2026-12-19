@@ -11,6 +11,7 @@ const none = 'none';
 
 // Settings section, shown only with an archive open (its categories): the category «Nuova spesa» starts with and the
 // one proposed for a new list. «Nessuna» (dashed icon, as «Nessun fondo»): the forms start from «Nessuna categoria».
+// The fields open also without categories, with «Nessuna» alone (19 December, on request: a greyed field read as broken).
 export function PreferredCategoriesCard({ categories, value, onChange }: {
   categories: readonly Category[]; value: PreferredCategories; onChange: (value: Partial<PreferredCategories>) => void;
 }) {
@@ -23,8 +24,8 @@ export function PreferredCategoriesCard({ categories, value, onChange }: {
   return (
     <ListGroup icon={iconShapes.star} label={t("Categorie preferite")}>
       <RowBody>
-        <SelectField panel whole label={t("Nuova spesa")} options={options} disabled={categories.length === 0} value={existingCategory(value.expense, categories) || none} onChange={pick('expense')} />
-        <SelectField panel whole label={t("Nuove liste")} options={options} disabled={categories.length === 0} value={existingCategory(value.list, categories) || none} onChange={pick('list')} />
+        <SelectField panel whole label={t("Nuova spesa")} options={options} value={existingCategory(value.expense, categories) || none} onChange={pick('expense')} />
+        <SelectField panel whole label={t("Nuove liste")} options={options} value={existingCategory(value.list, categories) || none} onChange={pick('list')} />
       </RowBody>
     </ListGroup>
   );

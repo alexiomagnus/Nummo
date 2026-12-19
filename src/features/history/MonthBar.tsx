@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -21,9 +22,12 @@ export function StepBar({ title, status, forecast = false, canPrevious, canNext,
   const { t } = useI18n();
   const { colors } = useTheme();
   // From medium up the bar is larger: a wider bar, 56 dp arrows with a 32 dp icon, a headline title (30 November, on request).
-  const wide = useSizeClass() !== 'compact';
+  // Only where the bar itself has room for it: beside the total of Analisi at 1024 dp the large arrows and slots left the
+  // title a few letters («Di…», 19 December, on request), so a narrower bar keeps the phone sizes.
+  const [width, setWidth] = useState<number | null>(null);
+  const wide = useSizeClass() !== 'compact' && (width === null || width >= wideStepBarFrom);
   return (
-    <View style={styles.root}>
+    <View style={styles.root} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
       <View style={[styles.bar, wide && styles.barWide]}>
         <View style={[styles.slot, wide && styles.slotWide]} />
         <IconButton size={wide ? 32 : 24} style={[styles.arrow, wide && styles.arrowWide]} disabled={!canPrevious} accessibilityLabel={previousLabel} onPress={onPrevious}
@@ -56,6 +60,9 @@ export function MonthBar({ month, onMonth, first, last, today }: Props) {
     canPrevious={month > first} canNext={month < last} onPrevious={() => onMonth(addMonths(month, -1))} onNext={() => onMonth(addMonths(month, 1))}
     previousLabel={t("Mese precedente")} nextLabel={t("Mese successivo")} onToday={month !== monthOf(today) ? () => onMonth(monthOf(today)) : undefined} />;
 }
+
+// Narrowest bar that keeps the large sizes: 2 × 64 slots and 2 × 64 arrows, plus a long month («Settembre 2026») as a headline.
+const wideStepBarFrom = 500;
 
 const styles = StyleSheet.create({
   root: { gap: spacing.xs },

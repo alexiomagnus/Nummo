@@ -210,6 +210,51 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     </View>
   ) : null;
 
+  // A screenshot pasted (Ctrl+V / ⌘V) or an image dropped on the page while the dialog waits for one is the same as choosing it
+  // (19 December, on request: on a computer the purchase is almost always a screenshot). Text pastes are left alone; during the
+  // dragging the «Scegli un’immagine» card shows where to drop.
+  const acceptsFile = stage === 'pick' || stage === 'ready';
+  const [dragging, setDragging] = useState(false);
+  useEffect(() => {
+    if (!acceptsFile || preparing || typeof document === 'undefined') return undefined;
+    const imageOf = (files: FileList | undefined) => (files ? [...files].find((file) => file.type.startsWith('image/')) : undefined);
+    const withFiles = (event: DragEvent) => Boolean(event.dataTransfer?.types.includes('Files'));
+    let depth = 0;
+    const paste = (event: ClipboardEvent) => {
+      const file = imageOf(event.clipboardData?.files);
+      if (!file) return;
+      event.preventDefault();
+      void choose(file);
+    };
+    const enter = (event: DragEvent) => { if (withFiles(event)) { depth += 1; setDragging(true); } };
+    const over = (event: DragEvent) => { if (!withFiles(event)) return; event.preventDefault(); if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'; };
+    const leave = (event: DragEvent) => { if (withFiles(event) && --depth <= 0) { depth = 0; setDragging(false); } };
+    const drop = (event: DragEvent) => {
+      if (!withFiles(event)) return;
+      event.preventDefault();
+      depth = 0; setDragging(false);
+      // Any dropped file: one that is not an image gets the usual «Formato non supportato».
+      void choose(imageOf(event.dataTransfer?.files) ?? event.dataTransfer?.files[0]);
+    };
+    document.addEventListener('paste', paste);
+    document.addEventListener('dragenter', enter);
+    document.addEventListener('dragover', over);
+    document.addEventListener('dragleave', leave);
+    document.addEventListener('drop', drop);
+    return () => {
+      document.removeEventListener('paste', paste);
+      document.removeEventListener('dragenter', enter);
+      document.removeEventListener('dragover', over);
+      document.removeEventListener('dragleave', leave);
+      document.removeEventListener('drop', drop);
+      setDragging(false);
+    };
+  // `choose` only uses state setters and refs: a new one at every render is the same function.
+  }, [acceptsFile, preparing]);
+  // Drag and paste hints only where they work: not on a touch-first screen (phones, tablets without a mouse).
+  const pointerFine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches !== true;
+  const pasteKeys = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
+
   const inputs = <>
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ''; }} />
     {/* Also opened from the live camera: a picture chosen there closes the camera first. */}
@@ -236,22 +281,26 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   // The live camera is a layer of its own over everything (CameraViewfinder); under it the dialog keeps the step it
   // came from, so closing the camera shows it unchanged.
   const shown: Stage = stage === 'camera' ? (image ? 'ready' : 'pick') : stage;
+  const iconSize = wide ? 48 : 32;
   if (shown === 'pick') {
     body = <>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-        {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto. Nummo propone i dati della spesa.")}</Text>
+        {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto.")}</Text>
       {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
       <View style={[styles.sourceCards, desktop && styles.sourceCardsDesktop]}>
         {[
-          { label: t("Scatta una foto"), icon: iconShapes.camera, onPress: () => void openCamera() },
-          { label: t("Scegli un’immagine"), icon: iconShapes.image, onPress: () => gallery.current?.click(), loading: preparing },
-        ].map(({ label, icon, onPress, loading }) => (
-          <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} aria-busy={loading}
+          { label: t("Scatta una foto"), hint: t("Usa la fotocamera del dispositivo."), icon: iconShapes.camera, onPress: () => void openCamera(), target: false },
+          { label: t("Scegli un’immagine"), icon: iconShapes.image, onPress: () => gallery.current?.click(), loading: preparing, target: true,
+            hint: pointerFine ? t("JPEG, PNG o WebP. Puoi anche trascinarla qui o incollarla con {p0}.", { p0: pasteKeys }) : t("JPEG, PNG o WebP.") },
+        ].map(({ label, hint, icon, onPress, loading, target }) => (
+          <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} aria-busy={loading}
             disabled={preparing} onPress={onPress} layerColor={colors.onSecondaryContainer} radius={radius.card}
-            style={[styles.sourceCard, desktop && styles.sourceCardDesktop, { backgroundColor: colors.secondaryContainer }]}>
-            {loading ? <ActivityIndicator size={24} color={colors.onSecondaryContainer} />
-              : <SvgIcon shape={icon} size={24} color={colors.onSecondaryContainer} />}
-            <Text variant="labelLarge" style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>{label}</Text>
+            style={[styles.sourceCard, desktop && styles.sourceCardDesktop, { backgroundColor: colors.secondaryContainer, borderColor: target && dragging ? colors.primary : 'transparent' }]}>
+            {loading ? <ActivityIndicator size={iconSize} color={colors.onSecondaryContainer} />
+              : <SvgIcon shape={icon} size={iconSize} color={colors.onSecondaryContainer} />}
+            <Text variant={wide ? "titleMedium" : "labelLarge"} style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>
+              {target && dragging ? t("Rilascia l’immagine qui") : label}</Text>
+            <Text variant="bodySmall" style={[styles.sourceLabel, { color: colors.onSecondaryContainer, opacity: 0.8 }]}>{hint}</Text>
           </StateLayerPressable>
         ))}
       </View>
@@ -369,10 +418,12 @@ const styles = StyleSheet.create({
   source: { flex: 1, minWidth: 0 },
   pickContent: { flexGrow: 1, paddingBottom: spacing.sm + 2 * spacing.xl },
   sourceCards: { flexGrow: 1, gap: spacing.md },
-  sourceCardsDesktop: { flexDirection: 'row', minHeight: 128, maxHeight: 320 },
-  sourceCard: { flexGrow: 1, flexBasis: 128, minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: spacing.sm, gap: spacing.sm },
+  sourceCardsDesktop: { flexDirection: 'row', minHeight: 128, maxHeight: 360 },
+  // The outline is transparent until a file is dragged over the page (the drop target, «Scegli un’immagine»).
+  sourceCard: { flexGrow: 1, flexBasis: 128, minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.sm,
+    borderWidth: 2, borderStyle: 'dashed' },
   sourceCardDesktop: { flexBasis: 0, minWidth: 0 },
-  sourceLabel: { textAlign: 'center' },
+  sourceLabel: { textAlign: 'center', maxWidth: 360 },
   picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },
   pictureFill: { flex: 1, minHeight: 240 },

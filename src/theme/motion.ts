@@ -39,5 +39,3 @@ export const shapeMorph = transitions([['border-radius', motion.medium], ['opaci
 // Quicker fade for state layers so press feedback feels immediate (hover and release still ease out).
 export const layerTransition = transition(['opacity'], 100);
 
-// Bar fills scale with transform (compositor only) instead of animating their width.
-export const barTransition = transition(['transform', 'background-color'], 400);

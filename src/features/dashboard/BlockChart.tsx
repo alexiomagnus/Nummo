@@ -14,6 +14,7 @@ import { seriesColor, type ChartColors } from './charts';
 import { useHaptics } from '../../components/Haptics';
 import { blockHeight, blockLayout, blockRadius, blockTileBounds, compactBlockHeight } from './categoryPresentation';
 import { blockLabelColors } from './blockLabels';
+import { entranceDelay, entranceStagger, entranceStaggerLimit, entranceTransition, useChartEntrance } from './chartEntrance';
 
 type Props = {
   data: Breakdown;
@@ -32,6 +33,11 @@ type Props = {
 
 // Geometry and selection changes ease; the global reduced-motion rule (GlobalStyle) shortens them to ~0.
 const tileTransition = transition(['left', 'top', 'width', 'height', 'opacity', 'background-color', 'border-color'], motion.long);
+// Entrance (chartEntrance): the tiles appear from the largest to the smallest, each fading in while growing from 85%.
+const tileFade = 350;
+const tileGrow = 600;
+const tileStart = 0.85;
+const entranceLength = tileGrow + entranceStagger * entranceStaggerLimit;
 
 // Squarified treemap of the spending by category (proportional areas, see treemap.ts). Hover previews a tile, a click or
 // tap selects it (second press clears); the panel below always shows the previewed or selected category, so the page does
@@ -62,6 +68,7 @@ export function BlockChart({ data, counts, colors, active, onActive, percent, on
   const { height, tiles } = blockLayout(data.series, width, compact ? compactBlockHeight(width) : maxHeight,
     stretchDetails ? desktopPlotHeight : undefined);
   const surface = glassSurface(theme.colors);
+  const { entered, settled } = useChartEntrance(width > 0, entranceLength);
   return (
     <View style={[styles.chart, stretchDetails && styles.stretch]}>
       <View onLayout={onLayout} style={{ height }} role="group" accessibilityLabel={t("Blocchi delle spese per categoria")}
@@ -86,10 +93,10 @@ export function BlockChart({ data, counts, colors, active, onActive, percent, on
               onFocus={(event) => { if (isKeyboardFocus(event.currentTarget)) setHovered(index); }} onBlur={() => setHovered((current) => (current === index ? null : current))}
               accessibilityLabel={`${name}: ${amount}, ${share}`}
               tabIndex={0}
-              style={[styles.tile, tileTransition, {
+              style={[styles.tile, settled ? tileTransition : entranceTransition([['opacity', tileFade], ['transform', tileGrow]], entranceDelay(index)), {
                 left: bounds.x, top: bounds.y, width: bounds.w, height: bounds.h,
-                backgroundColor: seriesColor(series, colors), opacity: dimmed ? 0.55 : 1,
-              }]}>
+                backgroundColor: seriesColor(series, colors), opacity: entered ? (dimmed ? 0.55 : 1) : 0,
+              }, !settled && { transform: [{ scale: entered ? 1 : tileStart }] }]}>
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, tileTransition, {
                 borderWidth: 2, borderColor: selected ? ink : 'transparent', borderRadius: corner,
               }]} />

@@ -232,6 +232,18 @@ export function batchKeyboardReports(commit: (state: KeyboardState) => void, que
   };
 }
 
+// Whether a full-screen form keeps the height it had before the virtual keyboard opened. The final actions sit at the bottom
+// of the form when it is short (AppDialog): without a floor they followed the shrinking viewport and ended half visible above
+// the keyboard (19 December, on request: «non si deve spostare il tasto crea»). A visible viewport shrinking at the same width
+// while a text field has touch focus holds the previous height; it is held until the height comes back (the keyboard can close
+// after blur) or the width changes (rotation, window resize). Any other change measures afresh.
+export type FormFloor = Readonly<{ width: number; height: number; held: boolean }>;
+export function nextFormFloor(previous: FormFloor | null, width: number, height: number, editing: boolean): FormFloor {
+  const shorter = previous !== null && Math.abs(previous.width - width) <= 1 && height < previous.height - 1;
+  if (shorter && (editing || previous.held)) return { width, height: previous.height, held: true };
+  return { width, height, held: false };
+}
+
 // Reveal inside the actual scrolling container. scrollIntoView also scrolls overflow:hidden ancestors and can
 // shift a clipping frame or the document while an editor is translated.
 export function revealFocusedField(doc: Document, margin: number, within?: Element | null): void {

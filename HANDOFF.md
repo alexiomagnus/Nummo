@@ -5,7 +5,8 @@
 - **Produzione** (`nummo-6b6e2`): Hosting `e383440` verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono.
 - **Android**: Latest `android-v0.3.34` (versionCode 37), tag su `e4675cb`, con il ponte BYOF (`googleClientId`), inset della tastiera e sfondo della WebView. Certificato `00b1c85c…0fcf` e SHA-256 APK `31c39576…a2e3` verificati dopo download. Locale, non pubblicato: target e compile SDK 37, Gradle 9.9.4 e manifest senza avvisi Lint.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Verifiche correnti:** typecheck, 672 test Node, emulatore Firestore 36/36. Release 0.3.33: check 668, emulatore 35, build cloud, build firmata, lint release e Chromium IT/EN. [Collaudo](docs/avvio-prestazioni.md).
+- **Locale, non pubblicato:** azioni dei moduli ferme sotto la tastiera, Analisi desktop (legenda 320–480 dp, barra del periodo), entrata dei tre grafici, calendario desktop, scansione con trascina/incolla, preferiti senza scelte, promemoria backup in pagina solo di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
+- **Verifiche correnti:** typecheck, 673 test Node, emulatore Firestore 36/36. Release 0.3.33: check 668, emulatore 35, build cloud, build firmata, lint release e Chromium IT/EN. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
@@ -27,6 +28,6 @@
 - Abbonamenti: nota «Abbonamenti esclusi», `paused` letto come annullato (le Rules lo ammettono ancora), «Riattiva» con scelta del giorno, «Annullati (n)» nascondibile, «Prodotti acquistati» con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, «Aggiungi» e «Trasferisci» su una riga, azioni fisse nei dettagli, foto, impostazioni.
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
-- Tastiera, editor prodotto, Filtri Uscite e note release. Da misurare: fluidità a 90/120 Hz, memoria nativa, batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
+- Tastiera con «Crea» fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: fluidità a 90/120 Hz, memoria nativa, batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
 [Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)
