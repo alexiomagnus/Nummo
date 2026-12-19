@@ -29,7 +29,7 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
 
 ## Fasi
 
-- **Fase 0, misura di riferimento.** Pixel 8 con la 0.3.35: trace Perfetto e Performance da `chrome://inspect`, 10 cicli in Nuova spesa, Nuova lista e un foglio. Metriche: frame persi, p95 dei frame, long task, layout per animazione, tempo alla stabilità. Richiede `adb` e il telefono. Da fare.
+- **Fase 0, misura di riferimento.** Fatta il 20 dicembre su Pixel 8 (Android 17, 120 Hz, Gboard, WebView 159), insieme alla verifica della Fase 2 (sezione «Misure su Pixel 8»).
 - **Fase 1, solo web.** Pubblicata su Hosting il 20 dicembre (`4136951`), da provare sul telefono:
   - `markViewportMoving` (`src/theme/viewport.ts`) mette `data-viewport-moving` sul documento dal primo cambio di altezza fino a 200 ms dopo l'ultimo. Canvas (`Orbs.tsx`) e orb CSS si fermano nel frattempo.
   - `useFormFloor` (`AppDialog.tsx`) esegue `flushSync` solo quando il pavimento cambia, invece che a ogni evento.
@@ -45,6 +45,24 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
   - Misure in Chromium headless (`scripts/check-ime-transitions.mjs`, CPU 4×, 390×844, tastiera 330 px, un'apertura e una chiusura con Nuova lista aperta): layout da 38 a 11, script da circa 480 a 245 ms, layout da 33 a 13–16 ms, intervalli oltre 33 ms da 11–12 a 5–6. Risultati simili in inglese e a 360×640. Le misure con rendering software confrontano i due modi; la fluidità reale va misurata sul telefono.
 - **Fase 3, ponte asincrono.** `WebView.createWebMessageChannel` e `postWebMessage` (API di piattaforma, senza AndroidX), con controllo dell'origine e ripiego su `prompt()`. Vibrazione senza risposta, file in blocchi.
 - **Fase 4, verifica e rilascio.** Confronto con la Fase 0; obiettivo indicativo sotto il 5 % di frame persi a 120 Hz e nessun layout per frame.
+
+## Misure su Pixel 8
+
+Procedura: build di debug 1.0.0 (pacchetto separato, dati propri) su `http://localhost:8095` con `adb reverse`, che serve a turno il bundle di `484fc3c` (senza adesione, ridimensionamento per frame) e quello di `24a5e87` (transizioni). In Nuova spesa, 10 cicli per serie: tocco sul campo (`adb shell input tap`), un secondo, Indietro, un secondo. `dumpsys gfxinfo` per i frame dell'app, `Performance.getMetrics` via CDP sul renderer della WebView (debug remoto della build di debug). Due ripetizioni per Descrizione (tastiera testuale) e Importo (numerica): i valori sono gli intervalli.
+
+| 10 cicli, 20 s | Ridimensionamento per frame | Transizioni 1.0.0 |
+| --- | ---: | ---: |
+| Frame dell'app | 1.921–2.011 | 2.426–2.458 |
+| Jank (gfxinfo) | 1,6–2,6 % | 0,7–1,0 % |
+| Durata dei frame p95 / p99 | 26–32 / 42–44 ms | 15–17 / 20–26 ms |
+| Layout del renderer | 1.440–1.466 | 112–131 |
+| Tempo di layout / stile | 259–291 / 976–1.109 ms | 33–61 / 334–407 ms |
+| Script / task del renderer | 3.162–3.774 / 14.912–16.239 ms | 2.642–3.124 / 8.384–9.092 ms |
+
+- A riposo, 20 s senza tastiera: nessun layout, circa 2.200 ms di script e 6.900 ms di task per lo sfondo animato. Al netto di questo, il lavoro del renderer dovuto alla tastiera scende da circa 8,7 s a 1,7 s per 10 cicli.
+- La 0.3.35 di release con il sito pubblicato, sul campo di ricerca di Uscite: jank 1,7–2,1 %, p95 34 ms, p99 42 ms, in linea con il ridimensionamento per frame.
+- Un ciclo con la tastiera vera, geometria letta a ogni frame: con il ridimensionamento per frame l'altezza visibile cambia in 8 passi in apertura e 6 in chiusura, con salti fino a 129 px e intervalli rAF p95 34 ms, massimo 84. Con le transizioni cambia due volte (fine apertura, inizio chiusura), campo attivo e «Salva spesa» non si muovono, intervalli rAF p95 9 ms, massimo 42.
+- Restano da provare a vista sul telefono i fogli (`ScreenLayer` sheet) e l'aggiornamento della release sopra la 0.3.35.
 
 ## Versione 1.0.0
 

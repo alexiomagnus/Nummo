@@ -18,8 +18,8 @@
 
 ## Attività aperte
 
-- [Piano tastiera Android](docs/android-tastiera.md): Fase 1 pubblicata (`4136951`). Fase 2 locale: APK `1.0.0` firmato (`Nummo-1.0.0.apk`, SHA-256 `1cc39165…73d3`), non pubblicato. Prima della release: Hosting col bundle che accetta `Nummo-*.apk`, Fase 0 e prova su Pixel 8.
-- Pixel 8 con la 0.3.35 (target 37, mai provata su dispositivo): aggiornamento dall’app, accesso Google con progetto personale, tastiera, tre pulsanti, Indietro.
+- [Piano tastiera Android](docs/android-tastiera.md): Fase 1 pubblicata (`4136951`). Fase 2 locale: APK `1.0.0` firmato (`Nummo-1.0.0.apk`, SHA-256 `1cc39165…73d3`), non pubblicato. Misurata su Pixel 8: jank da 1,6–2,6 a 0,7–1,0 %, layout −92 %. Prima della release: Hosting col bundle che accetta `Nummo-*.apk`.
+- Pixel 8 con la 0.3.35 (target 37, in uso; tastiera misurata): aggiornamento dall’app, accesso Google con progetto personale, tre pulsanti, Indietro.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
@@ -29,6 +29,6 @@
 - Abbonamenti: nota «Abbonamenti esclusi», `paused` letto come annullato (le Rules lo ammettono ancora), «Riattiva» con scelta del giorno, «Annullati (n)» nascondibile, «Prodotti acquistati» con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, «Aggiungi» e «Trasferisci» su una riga, azioni fisse nei dettagli, foto, impostazioni.
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
-- Tastiera con «Crea» fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: fluidità a 90/120 Hz, memoria nativa, batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
+- Tastiera con «Crea» fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: memoria nativa, batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
 [Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)
