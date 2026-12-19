@@ -17,6 +17,7 @@ import android.view.ViewTreeObserver
 import android.view.WindowInsets
 import android.view.WindowInsetsAnimation
 import android.view.WindowInsetsController
+import android.view.animation.Interpolator
 import android.webkit.PermissionRequest
 import android.webkit.JsPromptResult
 import android.webkit.RenderProcessGoneDetail
@@ -30,6 +31,7 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
+import java.util.Locale
 import java.util.concurrent.Executors
 
 // Nummo's Android app: the published site in a WebView, with a small native bridge (NummoBridge) for what a page cannot
@@ -68,9 +70,20 @@ class MainActivity : Activity() {
     @Volatile var navigationInsetDp = 0f
         private set
 
+    // Keyboard transitions (1.0.0, docs/android-tastiera.md), turned on by the page (NummoBridge.imeTransitions) and off at every
+    // page load: the WebView no longer changes size at every frame of the keyboard's animation. It grows once when the keyboard
+    // starts closing (after the page has been told, so it can keep its sheets over the keyboard) and shrinks once when the
+    // keyboard has finished opening (the part it leaves out is under the keyboard by then); the page animates the travel.
+    @Volatile var imeTransitions = false
+    // Where the keyboard is heading (from the insets) and where it is now (from the animation), in pixels.
+    private var imeTargetPx = 0
+    private var imeCurrentPx = 0
+    var imeTargetDp = 0f
+        private set
+
     fun sendTopInset() {
         if (::webView.isInitialized) webView.evaluateJavascript(
-            "window.nummoAndroidInsets&&window.nummoAndroidInsets($topInsetDp,$bottomInsetDp,$viewportHeightDp,$navigationInsetDp)", null
+            "window.nummoAndroidInsets&&window.nummoAndroidInsets($topInsetDp,$bottomInsetDp,$viewportHeightDp,$navigationInsetDp,$imeTargetDp)", null
         )
     }
 
@@ -110,6 +123,9 @@ class MainActivity : Activity() {
             // Android hands the final keyboard height at once when the animation starts: while it runs, onProgress below sets the
             // bottom padding frame by frame (0.3.18, 28 November, from a recording: the page jumped above the keyboard, which then
             // caught up a few frames later).
+            // With imeTransitions the padding changes during an animation only in startImeTransition (growing) and at its end.
+            imeTargetPx = keyboard.bottom
+            if (keyboardAnimations.isEmpty()) imeCurrentPx = keyboard.bottom
             val padding = if (keyboardAnimations.isEmpty()) keyboard.bottom else view.paddingBottom
             if (view.paddingLeft != bars.left || view.paddingRight != bars.right || view.paddingBottom != padding) {
                 view.setPadding(bars.left, 0, bars.right, padding)
@@ -122,10 +138,13 @@ class MainActivity : Activity() {
             // The web layer uses the animated viewport to derive the remaining navigation inset.
             // Publish the stable fallback with the final layout, avoiding an early inset jump.
             val bottom = if (keyboardAnimations.isNotEmpty()) bottomInsetDp else if (keyboard.bottom > 0) 0f else bars.bottom / density
-            if (top != topInsetDp || bottom != bottomInsetDp || navigation != navigationInsetDp) {
+            // The keyboard's target goes to the page as soon as Android announces it: the page's keyboard state starts with it.
+            val ime = keyboard.bottom / density
+            if (top != topInsetDp || bottom != bottomInsetDp || navigation != navigationInsetDp || ime != imeTargetDp) {
                 topInsetDp = top
                 bottomInsetDp = bottom
                 navigationInsetDp = navigation
+                imeTargetDp = ime
                 sendTopInset()
             }
             WindowInsets.CONSUMED
@@ -135,16 +154,25 @@ class MainActivity : Activity() {
             override fun onPrepare(animation: WindowInsetsAnimation) {
                 if (isKeyboard(animation)) keyboardAnimations.add(animation)
             }
+            override fun onStart(animation: WindowInsetsAnimation, bounds: WindowInsetsAnimation.Bounds): WindowInsetsAnimation.Bounds {
+                if (imeTransitions && isKeyboard(animation)) startImeTransition(animation)
+                return bounds
+            }
             override fun onProgress(insets: WindowInsets, runningAnimations: List<WindowInsetsAnimation>): WindowInsets {
                 if (runningAnimations.any(::isKeyboard)) {
                     val keyboard = insets.getInsets(WindowInsets.Type.ime()).bottom
-                    if (keyboard != root.paddingBottom) root.setPadding(root.paddingLeft, 0, root.paddingRight, keyboard)
+                    imeCurrentPx = keyboard
+                    // Pages without imeTransitions (older bundles): the padding follows the animation frame by frame (0.3.18).
+                    if (!imeTransitions && keyboard != root.paddingBottom) root.setPadding(root.paddingLeft, 0, root.paddingRight, keyboard)
                 }
                 return insets
             }
             override fun onEnd(animation: WindowInsetsAnimation) {
                 // A reversal can prepare a new IME animation before the previous one ends.
-                if (keyboardAnimations.remove(animation) && keyboardAnimations.isEmpty()) root.requestApplyInsets()
+                if (keyboardAnimations.remove(animation) && keyboardAnimations.isEmpty()) {
+                    root.requestApplyInsets()
+                    if (imeTransitions) sendBridgeEvent("window.nummoAndroidImeEnd&&window.nummoAndroidImeEnd()")
+                }
             }
         })
         val saved = getSharedPreferences(barsPreferences, MODE_PRIVATE)
@@ -157,6 +185,27 @@ class MainActivity : Activity() {
         if (savedInstanceState == null) Thread { runCatching { Updater.cleanStale(applicationContext) } }.start()
         configure(webView)
         if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) webView.loadUrl(startUrl(intent))
+    }
+
+    // The page learns where the keyboard is, where it goes, how much of it the WebView already leaves out, and the animation's
+    // duration and curve (its interpolator sampled into a CSS linear() easing). Only once the page has its starting point may the
+    // WebView grow (keyboard closing); it never shrinks during the animation (onEnd: requestApplyInsets does it).
+    private fun startImeTransition(animation: WindowInsetsAnimation) {
+        val density = resources.displayMetrics.density
+        val grow = {
+            if (keyboardAnimations.isNotEmpty() && imeTargetPx < root.paddingBottom) root.setPadding(root.paddingLeft, 0, root.paddingRight, imeTargetPx)
+        }
+        if (isDestroyed || !hasTrustedPage()) { grow(); return }
+        val script = "window.nummoAndroidIme&&window.nummoAndroidIme(${imeCurrentPx / density},${imeTargetPx / density}," +
+            "${root.paddingBottom / density},${animation.durationMillis},${JSONObject.quote(easing(animation.interpolator))})"
+        webView.evaluateJavascript(script) { grow() }
+    }
+
+    private fun easing(interpolator: Interpolator?): String {
+        if (interpolator == null) return "linear"
+        return (0..imeEasingSteps).joinToString(",", "linear(", ")") { step ->
+            String.format(Locale.ROOT, "%.4f", interpolator.getInterpolation(step / imeEasingSteps.toFloat()).coerceIn(-1f, 2f))
+        }
     }
 
     // The system splash leaves at the activity's first frame, which used to be an empty (black) WebView while the page was
@@ -193,6 +242,11 @@ class MainActivity : Activity() {
                 if (isOurs(request.url)) return false
                 if (request.isForMainFrame) openOutside(request.url)
                 return true
+            }
+
+            // A new page (load, reload) asks for the keyboard transitions again: an older bundle never does.
+            override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                imeTransitions = false
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) {
@@ -514,5 +568,6 @@ class MainActivity : Activity() {
         const val barsPreferences = "systemBars"
         const val splashLimitMs = 1500L
         const val bridgePrefix = "nummo-bridge-v1:"
+        const val imeEasingSteps = 24
     }
 }

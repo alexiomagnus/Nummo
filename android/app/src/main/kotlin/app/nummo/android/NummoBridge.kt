@@ -35,6 +35,7 @@ class NummoBridge(private val activity: MainActivity) {
             "bottomInset" -> bottomInset()
             "viewportHeight" -> viewportHeight()
             "navigationInset" -> navigationInset()
+            "imeTransitions" -> imeTransitions()
             "systemColors" -> systemColors()
             "appIcon" -> appIcon()
             "setAppIcon" -> setAppIcon(text(1))
@@ -119,6 +120,12 @@ class NummoBridge(private val activity: MainActivity) {
     fun viewportHeight(): Float = activity.viewportHeightDp
 
     fun navigationInset(): Float = activity.navigationInsetDp
+
+    // The page animates the keyboard's travel itself (1.0.0, MainActivity.startImeTransition): from now until the next page load.
+    fun imeTransitions(): Boolean {
+        activity.imeTransitions = true
+        return true
+    }
 
     // Material You (0.3.11, 27 November, on request): the system's tonal palettes (Android 12+, taken from the wallpaper) as JSON
     // `{"a1":{"0":"#FFFFFF",…,"1000":"#000000"},"a2":…,"a3":…,"n1":…,"n2":…}`; "" before Android 12. The page validates it.

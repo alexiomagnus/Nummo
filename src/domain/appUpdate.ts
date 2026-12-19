@@ -6,7 +6,8 @@
 export const updateRepository = 'alexiomagnus/Nummo';
 export const releasesApiUrl = `https://api.github.com/repos/${updateRepository}/releases?per_page=20`;
 export const releasesPageUrl = `https://github.com/${updateRepository}/releases`;
-// Tags of the app's releases: `android-v0.3.6`. Its APK: `nummo-0.3.6.apk`, with `nummo-0.3.6.apk.sha256` beside it.
+// Tags of the app's releases: `android-v0.3.6`. Its APK: `Nummo-1.0.0.apk` from 1.0.0 (`nummo-0.3.6.apk` before), with
+// `.apk.sha256` beside it. Either name is read: the page is remote, so every installed app finds the release it can install.
 export const releaseTagPrefix = 'android-v';
 const downloadPrefix = `https://github.com/${updateRepository}/releases/download/`;
 // At least a day between two automatic checks (GitHub allows 60 unauthenticated requests an hour per address).
@@ -54,12 +55,13 @@ export function readRelease(value: unknown): AppRelease | null {
   const version = tag.slice(releaseTagPrefix.length);
   if (!parseVersion(version)) return null;
   const assets = Array.isArray(value.assets) ? value.assets.filter(isRecord) : [];
-  const apkName = `nummo-${version}.apk`;
+  const apkNames = [`Nummo-${version}.apk`, `nummo-${version}.apk`];
   const assetUrl = (asset: Record<string, unknown> | undefined): string | null => {
     const url = text(asset?.browser_download_url);
     return url !== null && url === `${downloadPrefix}${tag}/${String(asset?.name)}` ? url : null;
   };
-  const apk = assets.find((asset) => asset.name === apkName);
+  const apk = apkNames.map((name) => assets.find((asset) => asset.name === name)).find(Boolean);
+  const apkName = String(apk?.name ?? '');
   const apkUrl = assetUrl(apk);
   const size = apk?.size;
   if (!apk || !apkUrl || typeof size !== 'number' || !Number.isSafeInteger(size) || size <= 0 || size > maxApkBytes) return null;

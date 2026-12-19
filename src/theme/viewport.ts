@@ -246,7 +246,7 @@ export function nextFormFloor(previous: FormFloor | null, width: number, height:
 
 // Reveal inside the actual scrolling container. scrollIntoView also scrolls overflow:hidden ancestors and can
 // shift a clipping frame or the document while an editor is translated.
-export function revealFocusedField(doc: Document, margin: number, within?: Element | null): void {
+export function revealFocusedField(doc: Document, margin: number, within?: Element | null, behavior: 'auto' | 'smooth' = 'auto'): void {
   const active = doc.activeElement;
   if (!(active instanceof HTMLElement) || !isTextEntry(active) || (within && !within.contains(active))) return;
   const field = active.getBoundingClientRect();
@@ -258,7 +258,11 @@ export function revealFocusedField(doc: Document, margin: number, within?: Eleme
     const top = bounds.top + node.clientTop + (parseFloat(style.scrollPaddingTop) || 0);
     const bottom = bounds.top + node.clientTop + node.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0) - margin;
     const delta = field.top < top ? field.top - top : Math.max(0, field.bottom - bottom);
-    if (Math.abs(delta) > 1) node.scrollTop += delta;
+    if (Math.abs(delta) > 1) {
+      // Smooth: the Android keyboard announces its height before it rises (imeTransition.ts), the field moves up with it.
+      if (behavior === 'smooth') node.scrollTo({ top: node.scrollTop + delta, behavior });
+      else node.scrollTop += delta;
+    }
     return;
   }
 }

@@ -195,3 +195,19 @@ test('the short «Novità» skips an introductory paragraph and stops at the sec
   assert.deepEqual(releaseSummary(releaseNoteBlocks('- x\n- y')).map((block) => block.spans[0]?.text), ['x', 'y']);
   assert.deepEqual(releaseSummary(releaseNoteBlocks('Only text.')), []);
 });
+
+test('aggiornamenti: dalla 1.0.0 l’APK si chiama Nummo-X.Y.Z.apk, e il vecchio nome resta valido', () => {
+  const tag = 'android-v1.0.0';
+  const capital = apiRelease('1.0.0', {
+    assets: [
+      { name: 'Nummo-1.0.0.apk', size: 9_300_000, browser_download_url: `${base}/${tag}/Nummo-1.0.0.apk` },
+      { name: 'Nummo-1.0.0.apk.sha256', size: 82, browser_download_url: `${base}/${tag}/Nummo-1.0.0.apk.sha256` },
+    ],
+  });
+  const release = readRelease(capital);
+  assert.equal(release?.apk.url, `${base}/${tag}/Nummo-1.0.0.apk`);
+  assert.equal(release?.apk.sha256Url, `${base}/${tag}/Nummo-1.0.0.apk.sha256`, 'il .sha256 segue il nome dell’APK');
+  assert.equal(readRelease(apiRelease('0.3.35'))?.apk.url, `${base}/android-v0.3.35/nummo-0.3.35.apk`);
+  const foreign = apiRelease('1.0.0', { assets: [{ name: 'Nummo-1.0.0.apk', size: 10, browser_download_url: 'https://example.com/Nummo-1.0.0.apk' }] });
+  assert.equal(readRelease(foreign), null, 'solo i download del repository, con qualunque dei due nomi');
+});

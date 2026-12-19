@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -335,12 +335,14 @@ export function androidBottomInset(scope: unknown = globalThis): number {
   try { return parseTopInset((bridge.bottomInset as () => unknown)()); } catch { return 0; }
 }
 
-type InsetScope = { nummoAndroidInsets?: (top: unknown, bottom?: unknown, height?: unknown, navigation?: unknown) => void };
+type InsetScope = { nummoAndroidInsets?: (top: unknown, bottom?: unknown, height?: unknown, navigation?: unknown, ime?: unknown) => void };
 const insetListeners = new Set<() => void>();
 let topInsetValue: number | undefined;
 let bottomInsetValue: number | undefined;
 let windowHeightValue: number | undefined;
 let navigationInsetValue: number | undefined;
+// Height the keyboard is heading to, in dp (app 1.0.0): sent with the insets as soon as Android announces it, before its animation.
+let imeTargetValue = 0;
 
 function windowHeight(value: unknown): number {
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0;
@@ -371,20 +373,77 @@ export function currentBottomInset(): number {
 
 export function subscribeTopInset(listener: () => void, scope: unknown = globalThis): () => void {
   const target = scope as InsetScope;
-  target.nummoAndroidInsets ??= (top, bottom, height, navigation) => {
+  target.nummoAndroidInsets ??= (top, bottom, height, navigation, ime) => {
     const next = parseTopInset(top);
     const nextBottom = bottom === undefined ? bottomInsetValue ?? 0 : parseTopInset(bottom);
     const nextHeight = height === undefined ? windowHeightValue : windowHeight(height);
     const nextNavigation = navigation === undefined ? navigationInsetValue : parseTopInset(navigation);
-    if (next === topInsetValue && nextBottom === bottomInsetValue && nextHeight === windowHeightValue && nextNavigation === navigationInsetValue) return;
+    const nextIme = ime === undefined ? imeTargetValue : parseImeHeight(ime);
+    if (next === topInsetValue && nextBottom === bottomInsetValue && nextHeight === windowHeightValue && nextNavigation === navigationInsetValue
+      && nextIme === imeTargetValue) return;
     topInsetValue = next;
     bottomInsetValue = nextBottom;
     windowHeightValue = nextHeight;
     navigationInsetValue = nextNavigation;
+    imeTargetValue = nextIme;
     insetListeners.forEach((notify) => notify());
   };
   insetListeners.add(listener);
   return () => { insetListeners.delete(listener); };
+}
+
+export function currentImeTarget(): number {
+  return imeTargetValue;
+}
+
+function parseImeHeight(value: unknown): number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 4000 ? value : 0;
+}
+
+// Keyboard transitions (app 1.0.0, docs/android-tastiera.md). The page opts in: the app then stops resizing the WebView at every
+// frame of the keyboard's animation. It grows the WebView once when the keyboard starts closing, after telling the page, and
+// shrinks it once when the keyboard has finished opening; in between the page moves what is anchored to its bottom with a CSS
+// transition on the keyboard's own duration and curve. Older apps lack the method (the bridge call throws): false, and the
+// keyboard keeps resizing the page frame by frame as before.
+export function enableAndroidImeTransitions(scope: unknown = globalThis): boolean {
+  const bridge = androidBridge(scope) as unknown as { imeTransitions?: () => unknown } | undefined;
+  if (!bridge || typeof bridge.imeTransitions !== 'function') return false;
+  try { return bridge.imeTransitions() === true; } catch { return false; }
+}
+
+// One keyboard animation, in dp and ms as the app sends it: where the keyboard is, where it is heading, the WebView's bottom
+// padding (the part of the keyboard the WebView already leaves out) and the animation's duration and easing.
+export type AndroidImeStart = { current: number; target: number; padding: number; duration: number; easing: string };
+type ImeScope = { nummoAndroidIme?: (...values: unknown[]) => void; nummoAndroidImeEnd?: () => void };
+const imeListeners = new Set<{ start: (move: AndroidImeStart) => void; end: () => void }>();
+
+// `linear(…)` sampled from the animation's own interpolator; anything else from the app is refused for `linear`.
+export function parseImeEasing(value: unknown): string {
+  if (typeof value !== 'string' || value.length > 600) return 'linear';
+  const match = /^linear\(([-0-9., ]+)\)$/.exec(value);
+  if (!match) return 'linear';
+  const stops = match[1]!.split(',').map((stop) => Number(stop.trim()));
+  return stops.length >= 2 && stops.length <= 64 && stops.every((stop) => Number.isFinite(stop) && stop >= -1 && stop <= 2)
+    ? `linear(${stops.join(', ')})` : 'linear';
+}
+
+export function parseImeStart(current: unknown, target: unknown, padding: unknown, duration: unknown, easing: unknown): AndroidImeStart | null {
+  const heights = [current, target, padding].map(parseImeHeight);
+  if (![current, target, padding].every((value) => typeof value === 'number' && Number.isFinite(value))) return null;
+  if (typeof duration !== 'number' || !Number.isFinite(duration) || duration < 0 || duration > 2000) return null;
+  return { current: heights[0]!, target: heights[1]!, padding: heights[2]!, duration, easing: parseImeEasing(easing) };
+}
+
+export function subscribeAndroidIme(start: (move: AndroidImeStart) => void, end: () => void, scope: unknown = globalThis): () => void {
+  const target = scope as ImeScope;
+  target.nummoAndroidIme ??= (current, heading, padding, duration, easing) => {
+    const move = parseImeStart(current, heading, padding, duration, easing);
+    if (move) imeListeners.forEach((listener) => listener.start(move));
+  };
+  target.nummoAndroidImeEnd ??= () => imeListeners.forEach((listener) => listener.end());
+  const listener = { start, end };
+  imeListeners.add(listener);
+  return () => { imeListeners.delete(listener); };
 }
 
 // Optional too (version 0.3.14, 27 November, on request): the launcher icon, one activity-alias per icon (NummoBridge.appIcon /

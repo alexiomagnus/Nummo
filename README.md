@@ -223,10 +223,10 @@ cd android
 release notes; updating is optional. It downloads the APK, verifies SHA-256, package, higher version and **same signing
 key**, then hands it to Android's installer. To publish a release the app will see:
 
-1. raise `versionCode` and `versionName` (numeric, e.g. `0.3.20`) in `android/app/build.gradle.kts`;
-2. build with the same key and rename the APK `nummo-<version>.apk`;
-3. `sha256sum nummo-<version>.apk > nummo-<version>.apk.sha256`;
-4. `gh release create android-v<version> nummo-<version>.apk nummo-<version>.apk.sha256 --verify-tag --title "Nummo Android <version>" --notes-file notes.md`
+1. raise `versionCode` and `versionName` (numeric, e.g. `1.0.1`) in `android/app/build.gradle.kts`, and `version` in `package.json` and `app.json`;
+2. build with the same key and rename the APK `Nummo-<version>.apk` (releases before 1.0.0 used `nummo-<version>.apk`; the app reads both);
+3. `sha256sum Nummo-<version>.apk > Nummo-<version>.apk.sha256`;
+4. `gh release create android-v<version> Nummo-<version>.apk Nummo-<version>.apk.sha256 --verify-tag --title "Nummo Android <version>" --notes-file notes.md`
    (published, marked Latest, tag already pushed). The release body is shown as «What's new».
 
 ## Security

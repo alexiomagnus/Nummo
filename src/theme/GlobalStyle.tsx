@@ -4,9 +4,10 @@ import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from 
 import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { glassOf } from './theme';
-import { breakpoints, groupGap, layout, radius } from './tokens';
-import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
-import { currentAndroidWindowHeight, currentNavigationInset, subscribeTopInset } from '../services/androidApp';
+import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
+import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
+import { currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
+import { createImeLift, imeEasing, imeLiftingAttribute, imeTravelAttribute, planImeLift } from './imeTransition';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
 // is available from the first render), visible keyboard focus, dynamic
@@ -164,6 +165,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         50% { transform: translate(var(--orb-dx, 24px), var(--orb-dy, -32px)) scale(1.08); }
         100% { transform: translate(0, 0) scale(1); }
       }
+      /* Android app 1.0.0 (imeTransition.ts): layers anchored to the bottom ride on the keyboard, composited. */
+      [${imeLiftingAttribute}] [data-ime-lift] { transform: translate3d(0, calc(-1 * var(--nummo-ime-lift, 0px)), 0); }
+      [${imeTravelAttribute}] [data-ime-lift] { transition: transform var(--nummo-ime-duration, 0ms) var(--nummo-ime-easing, linear); }
       [data-ime-navigation='true'] {
         transform: translateY(calc(var(--nummo-ime-offset, 0) * 1px));
         opacity: clamp(0, calc(1 - var(--nummo-ime-offset, 0) / ${layout.floatingBar}), 1);
@@ -192,14 +196,19 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     let backdropHeight = 0;
     let clipped = false;
     let imeOffset = 0;
+    // App 1.0.0: the app says where the keyboard is going and the page animates it (imeTransition.ts); the app is then the only
+    // source of the keyboard's state. Older apps and browsers keep inferring it from the viewport.
+    const transitions = enableAndroidImeTransitions();
+    const lift = transitions ? createImeLift(root, () => { void root.offsetHeight; }) : null;
     const updateIme = (height: number) => {
       const windowDp = currentAndroidWindowHeight();
       const offset = androidTextEntryInset(windowDp, height, window.visualViewport?.scale, document.activeElement as HTMLInputElement | null, imeOffset > 0);
       if (offset !== imeOffset) {
         imeOffset = offset;
         root.style.setProperty('--nummo-ime-offset', String(offset));
-        publishAndroidIme(offset);
+        if (!transitions) publishAndroidIme(offset);
       }
+      if (transitions) publishAndroidIme(currentImeTarget() > 0 ? 1 : 0);
       if (windowDp > 0) {
         // Ignore the pixel rounding tolerance used for keyboard detection when sizing the bitmap.
         const scale = window.visualViewport?.scale ?? 1;
@@ -229,6 +238,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     const stopHeight = observeViewportHeight(window, (height) => {
       if (measuredOnce) moving.mark(); else measuredOnce = true;
       root.style.setProperty('--nummo-viewport-height', `${height}px`);
+      lift?.resized(height);
       updateIme(height);
     });
     const refreshIme = () => {
@@ -237,6 +247,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       if (height !== null) updateIme(height);
     };
     const stopInsets = subscribeTopInset(refreshIme);
+    const supports = (value: string) => CSS.supports('transition-timing-function', value);
+    const stopIme = lift ? subscribeAndroidIme((move) => {
+      const plan = planImeLift(move.current, move.target, move.padding, window.visualViewport?.scale ?? 1);
+      lift.start(plan, move.duration, imeEasing(move.easing, supports));
+      // Opening: the field goes above where the keyboard will end, while it rises (the page keeps its size until then).
+      if (plan.to > plan.from) revealFocusedField(document, spacing.xl + plan.to, null, 'smooth');
+    }, () => lift.end()) : () => {};
     let focusTimer: ReturnType<typeof setTimeout>;
     const refreshAfterFocus = () => {
       if (currentAndroidWindowHeight() <= 0) return;
@@ -247,7 +264,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     document.addEventListener('focusout', refreshAfterFocus, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
-      stopHeight(); stopTop(); stopInsets(); moving.cancel();
+      stopHeight(); stopTop(); stopInsets(); stopIme(); moving.cancel(); lift?.cancel();
       clearTimeout(focusTimer);
       document.removeEventListener('focusin', refreshAfterFocus, true);
       document.removeEventListener('focusout', refreshAfterFocus, true);

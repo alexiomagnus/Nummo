@@ -3,7 +3,7 @@
 ## Stato al 20 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `4136951` pubblicato il 20 dicembre e verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono.
-- **Android**: Latest `android-v0.3.35` (versionCode 38) del 20 dicembre, tag su `4b6d067`: target e compile SDK 37 (Android 17), Gradle 9.9.4, Lint release senza avvisi. Certificato `00b1c85c…0fcf` e SHA-256 APK `1e91e0be…de7c` verificati dopo download; l’API pubblica delle release la indica come Latest.
+- **Android**: Latest `android-v0.3.35` (versionCode 38) del 20 dicembre, tag su `4b6d067`: target e compile SDK 37 (Android 17), Gradle 9.9.4, Lint release senza avvisi. Certificato `00b1c85c…0fcf` e SHA-256 APK `1e91e0be…de7c` verificati dopo download, Latest nell’API delle release.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Pubblicato in `7cc97f9`:** azioni dei moduli ferme sotto la tastiera, Analisi desktop (legenda 320–480 dp, barra del periodo), entrata dei tre grafici, calendario desktop, scansione con trascina/incolla, preferiti senza scelte, promemoria backup in pagina solo di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
 - **Verifiche correnti:** typecheck e 673 test Node (ripetuti il 20 dicembre), emulatore Firestore 36/36. Release 0.3.35: build firmata e Lint release (vedi Android); prova su dispositivo aperta. [Collaudo](docs/avvio-prestazioni.md).
@@ -18,7 +18,7 @@
 
 ## Attività aperte
 
-- [Piano tastiera Android](docs/android-tastiera.md), opzione A approvata: Fase 1 web pubblicata (`4136951`), da provare sul telefono. Poi Fase 0 su Pixel 8 e Fase 2 (APK `1.0.0`, `Nummo-1.0.0.apk`).
+- [Piano tastiera Android](docs/android-tastiera.md): Fase 1 pubblicata (`4136951`). Fase 2 locale: APK `1.0.0` firmato (`Nummo-1.0.0.apk`, SHA-256 `1cc39165…73d3`), non pubblicato. Prima della release: Hosting col bundle che accetta `Nummo-*.apk`, Fase 0 e prova su Pixel 8.
 - Pixel 8 con la 0.3.35 (target 37, mai provata su dispositivo): aggiornamento dall’app, accesso Google con progetto personale, tastiera, tre pulsanti, Indietro.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
