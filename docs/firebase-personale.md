@@ -8,7 +8,7 @@ chiavi di servizio, client secret o credenziali Admin in `.env` del frontend.
 
 Dal sito pubblicato, in modalità Avanzata: «Usa il tuo progetto Firebase» sotto «Accedi con Google», oppure «Collega il tuo
 Firebase» nella schermata «Questo Nummo è privato». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
-valori. L’APK Android ufficiale usa il progetto Firebase associato all’app. Da Android, apri il sito in Chrome per collegare un progetto personale. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
+valori. Nell’APK con supporto al collegamento personale si segue la stessa procedura. Le versioni precedenti richiedono un aggiornamento o l’uso in Chrome. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
 
 **Prima di iniziare.** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da
@@ -27,6 +27,7 @@ Archiviazione e backup → «Dal dispositivo a Firebase».
    autorizzi (di base `localhost` e i domini `firebaseapp.com`/`web.app` del tuo progetto). Senza, l'accesso si ferma con
    «Questo indirizzo non è tra i domini autorizzati del progetto Firebase» (`auth/unauthorized-domain`). Autorizzarlo vuol
    dire fidarsi della versione di Nummo pubblicata a quell'indirizzo.
+   Nell’app Android aggiornata il passaggio 4 mostra l’ID client OAuth web pubblico dell’APK. In Authentication → Metodo di accesso → Google apri «Safelist client IDs from external projects», aggiungi l’ID mostrato da Nummo e salva. Il login nativo usa il token Google sul dispositivo per autenticarsi direttamente nel progetto collegato. Per usare anche il browser autorizza il dominio del sito come sopra. [Guida Firebase](https://support.google.com/firebase/answer/6401008).
 5. **Crea il database.** Firestore Database → «Crea database» (Create database), località in Europa (non si cambia dopo),
    **modalità di produzione** (production mode), non di prova.
 6. **Pubblica le regole di Nummo.** Scheda «Regole» (Rules): cancella tutto, incolla le regole («Copia le regole» nella pagina)
@@ -38,8 +39,7 @@ raccolta» (Start collection) crea la raccolta `config`, il documento con ID **s
 e un campo `uid` di tipo **string** con l'UID mostrato dalla pagina (tutti i valori hanno «Copia»), poi «Salva» e, nell'app,
 «Controlla di nuovo». Errori frequenti: ID documento automatico, tipo del campo diverso da string, spazi nel valore.
 
-Il collegamento vale **solo per quel browser**: su un altro dispositivo o browser va ripetuto (passaggi 1–6 già fatti: basta
-incollare la configurazione e accedere). In «Archiviazione e backup» il progetto appare come «Progetto collegato da te», con
+Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In «Archiviazione e backup» il progetto appare come «Progetto collegato da te», con
 «Scollega progetto» (esce e torna al progetto del sito; i dati restano nel tuo progetto).
 
 ### Dettagli tecnici del collegamento

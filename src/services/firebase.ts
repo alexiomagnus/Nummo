@@ -7,15 +7,14 @@ import {
   clearIndexedDbPersistence, connectFirestoreEmulator, initializeFirestore, memoryLocalCache, persistentLocalCache,
   persistentMultipleTabManager, terminate, waitForPendingWrites, type Firestore,
 } from 'firebase/firestore';
-import { androidGoogleSignIn, googleSignInOnDevice, type AndroidOutcome } from './androidApp';
-import { activeFirebaseConfig, authEmulator, firestoreEmulator, persistentCache } from './backendConfig';
+import { androidGoogleSignIn, googleSignInOnDevice, inAndroidApp, type AndroidOutcome } from './androidApp';
+import { activeFirebaseConfig, authEmulator, backendMode, customFirebaseConfig, firestoreEmulator, persistentCache } from './backendConfig';
 import { writeCacheCleanupNotice } from './cacheCleanupNotice';
 import { readSessionHint } from './sessionHint';
 import { profilePhotoURL } from './sessionProfile';
 
-// Nummo's Android app signs in with Google natively (a WebView cannot show Google's sign-in page), only for the project
-// it is registered with; everywhere else the popup, as always.
-const appSignIn = () => androidGoogleSignIn(activeFirebaseConfig.projectId);
+// Android uses its native Google credential. A connected cloud project must authorize the app's OAuth client.
+const appSignIn = () => androidGoogleSignIn(activeFirebaseConfig.projectId, globalThis, backendMode === 'cloud' && customFirebaseConfig !== null);
 
 let services: { auth: Auth; db: Firestore; persistent: boolean } | undefined;
 function getServices() {
@@ -25,7 +24,7 @@ function getServices() {
   // saved session is restored only afterwards. Restoring needs none of it, so when the last visit ended signed in the
   // resolver is only supplied at sign-in (below), where the SDK initialises it on demand.
   // The app never uses the popup: no resolver (and none of its Google scripts and frames) there.
-  const auth = initializeAuth(app, readSessionHint() === null && !appSignIn()
+  const auth = initializeAuth(app, readSessionHint() === null && !inAndroidApp()
     ? { persistence: browserLocalPersistence, popupRedirectResolver: browserPopupRedirectResolver }
     : { persistence: browserLocalPersistence });
   const persistent = persistentCache && typeof indexedDB !== 'undefined';
@@ -61,9 +60,16 @@ export async function signInWithGoogle(): Promise<void> {
   if (app) {
     const result = await googleSignInOnDevice(app);
     if (result.outcome !== 'ok') throw Object.assign(new Error('Accesso dall\'app non riuscito.'), { code: appSignInCodes[result.outcome] });
-    await signInWithCredential(getServices().auth, GoogleAuthProvider.credential(result.idToken));
+    try { await signInWithCredential(getServices().auth, GoogleAuthProvider.credential(result.idToken)); }
+    catch (reason) {
+      if (backendMode === 'cloud' && customFirebaseConfig && (reason as { code?: string } | null)?.code === 'auth/invalid-credential') {
+        throw Object.assign(new Error('Google OAuth client not accepted by connected project'), { code: 'auth/app-client-not-authorized' });
+      }
+      throw reason;
+    }
     return;
   }
+  if (inAndroidApp()) throw Object.assign(new Error('Android Google sign-in unavailable'), { code: 'auth/app-sign-in-unavailable' });
   await signInWithPopup(getServices().auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
 }
 // Signs out after the pending writes. With the on-disk cache (EXPO_PUBLIC_FIRESTORE_CACHE=persistent) it then stops

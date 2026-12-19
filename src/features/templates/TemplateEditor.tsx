@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow, dialogActionPair } from '../../components/Button';
@@ -24,10 +24,10 @@ export function TemplateEditor({ template, categories, fundChoices, merchants, e
   return <Portal>
     <Dialog visible onDismiss={() => { if (!deleting) close(); }}>
       <Dialog.Title>{t("Modifica template")}</Dialog.Title>
-      <Dialog.ScrollArea style={styles.area}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+      <View style={[styles.area, styles.content]}>
         <TemplateFields form={form} dense editor />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      </ScrollView></Dialog.ScrollArea>
+      </View>
       {/* Buttons as direct children of Dialog.Actions (it clones each one): never a Fragment. */}
       <Dialog.Actions style={dialogActionsRow}>
         <View style={styles.remove}><DeleteAction labeled="wide" name={template.description} onOpenChange={setDeleting}

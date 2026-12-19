@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, HelperText, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
@@ -345,10 +345,10 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
     <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
-    <Dialog.ScrollArea style={styles.area}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, shown === 'pick' && styles.pickContent]}>
+    <View style={[styles.area, styles.content, shown === 'pick' && styles.pickContent]}>
       {inputs}
       {body}
-    </ScrollView></Dialog.ScrollArea>
+    </View>
     {/* `actions` is a button or an array of keyed buttons (or a keyed View holding a pair), never a Fragment: Dialog.Actions clones each child to add
         `compact` and its margin, and a Fragment cannot take them («Invalid prop `compact` supplied to React.Fragment»). */}
     {actions && <Dialog.Actions style={dialogActionsRow}>{actions}</Dialog.Actions>}

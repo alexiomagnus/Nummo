@@ -3,8 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { useI18n } from '../../i18n/I18nProvider';
-import { androidGoogleSignIn, inAndroidApp } from '../../services/androidApp';
-import { activeFirebaseConfig } from '../../services/backendConfig';
+import { androidGoogleClientId, androidGoogleSignIn, inAndroidApp } from '../../services/androidApp';
+import { activeFirebaseConfig, backendMode, customFirebaseConfig } from '../../services/backendConfig';
 import type { StorageMode } from '../../services/storageMode';
 import { radius, spacing } from '../../theme/tokens';
 import { PublicPageView, usePublicPage } from '../session/SignIn';
@@ -18,7 +18,8 @@ const options: readonly Option[] = [
 ];
 
 // An Android app without Google sign-in for this project (version 0.1.0): Advanced stays in the browser.
-export const appWithoutAdvanced = (): boolean => inAndroidApp() && !androidGoogleSignIn(activeFirebaseConfig.projectId);
+export const appWithoutAdvanced = (): boolean => inAndroidApp() && !androidGoogleSignIn(activeFirebaseConfig.projectId, globalThis, backendMode === 'cloud' && customFirebaseConfig !== null)
+  && !(backendMode === 'cloud' && androidGoogleClientId());
 export const appOnlyStandard = "Questa versione dell'app Android offre solo la modalità Standard: aggiornala o usa Nummo nel browser.";
 
 // First screen, before any sign-in: where the data will live. Standard opens the app at once, with no account;

@@ -119,7 +119,9 @@ class MainActivity : Activity() {
             val navigation = insets.getInsetsIgnoringVisibility(
                 WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout()
             ).bottom / density
-            val bottom = if (keyboard.bottom > 0) 0f else bars.bottom / density
+            // The web layer uses the animated viewport to derive the remaining navigation inset.
+            // Publish the stable fallback with the final layout, avoiding an early inset jump.
+            val bottom = if (keyboardAnimations.isNotEmpty()) bottomInsetDp else if (keyboard.bottom > 0) 0f else bars.bottom / density
             if (top != topInsetDp || bottom != bottomInsetDp || navigation != navigationInsetDp) {
                 topInsetDp = top
                 bottomInsetDp = bottom
@@ -148,8 +150,6 @@ class MainActivity : Activity() {
         val saved = getSharedPreferences(barsPreferences, MODE_PRIVATE)
         val startColor = saved.getInt("color", getColor(R.color.start_background))
         applyBars(startColor, saved.getBoolean("dark", true))
-        // Before the page paints, the WebView shows the last background of the app instead of its own black.
-        webView.setBackgroundColor(startColor)
         holdSplash()
         bridge = NummoBridge(this)
         Updater.attach(this)
@@ -366,6 +366,7 @@ class MainActivity : Activity() {
     // Status and navigation bars: the page's background behind them, icons dark on a light colour and light on a dark one.
     fun applyBars(color: Int, dark: Boolean) {
         root.setBackgroundColor(color)
+        webView.setBackgroundColor(color)
         val light = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
         window.insetsController?.setSystemBarsAppearance(if (dark) 0 else light, light)
     }

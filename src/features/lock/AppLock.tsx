@@ -141,37 +141,39 @@ function LockView() {
   }, []);
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]} role="dialog" aria-modal aria-label={t("Nummo è bloccato")}>
-      <View style={styles.content}>
-        <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]} aria-hidden>
-          <SvgIcon shape={iconShapes.lock} size={36} color={colors.onPrimaryContainer} />
-        </View>
-        <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{t("Nummo è bloccato")}</Text>
-        <Text variant="bodyMedium" style={[styles.center, { color: colors.onSurfaceVariant }]}>
-          {t("Sblocca con impronta, viso o il PIN del dispositivo.")}</Text>
-        <ConfirmButton onPress={() => void unlock(false)} loading={busy} disabled={busy} style={styles.unlock}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.lock} size={size} color={color} />}>{t("Sblocca")}</ConfirmButton>
-        {error && <HelperText type="error" accessibilityRole="alert" style={styles.center}>{t(error)}</HelperText>}
-        {!leaving ? <Button mode="text" onPress={() => setLeaving(true)}>{t("Non riesco a sbloccare")}</Button> : (
-          <View style={[styles.leave, { borderColor: colors.outlineVariant }]}>
-            <Text variant="bodyMedium">{recovery
-              ? t("Esci dall’account: per rivedere i dati dovrai accedere di nuovo con Google. Il blocco si disattiva.")
-              : savedPin ? t("Inserisci il PIN di Nummo: il blocco si disattiva e Nummo si apre. Potrai riattivarlo dalle Impostazioni.")
-              : t("Il blocco si disattiva e Nummo si apre. Potrai riattivarlo dalle Impostazioni.")}</Text>
-            {savedPin && <View>
-              <PinInput label={t("PIN")} value={pin} error={pinError !== null}
-                onChange={(next) => { setPin(next); setPinError(null); }} onSubmit={() => void disableWithPin()} />
-              {pinError && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(pinError, { p0: pinLength })}</HelperText>}
-            </View>}
-            <View style={[styles.actions, dialogActionsRow]}>
-              <CancelButton onPress={stopLeaving}>{t("Annulla")}</CancelButton>
-              {recovery
-                ? <ConfirmButton onPress={recovery}>{t("Esci")}</ConfirmButton>
-                : <ConfirmButton buttonColor={colors.error} textColor={colors.onError} loading={checking} disabled={checking || (savedPin !== null && pin.length === 0)}
-                  onPress={() => { if (savedPin) void disableWithPin(); else disableAppLock(); }}>{t("Disattiva il blocco")}</ConfirmButton>}
-            </View>
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.screenScroll} contentContainerStyle={styles.screenScrollContent}>
+        <View style={styles.content}>
+          <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]} aria-hidden>
+            <SvgIcon shape={iconShapes.lock} size={36} color={colors.onPrimaryContainer} />
           </View>
-        )}
-      </View>
+          <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{t("Nummo è bloccato")}</Text>
+          <Text variant="bodyMedium" style={[styles.center, { color: colors.onSurfaceVariant }]}>
+            {t("Sblocca con impronta, viso o il PIN del dispositivo.")}</Text>
+          <ConfirmButton onPress={() => void unlock(false)} loading={busy} disabled={busy} style={styles.unlock}
+            icon={({ size, color }) => <SvgIcon shape={iconShapes.lock} size={size} color={color} />}>{t("Sblocca")}</ConfirmButton>
+          {error && <HelperText type="error" accessibilityRole="alert" style={styles.center}>{t(error)}</HelperText>}
+          {!leaving ? <Button mode="text" onPress={() => setLeaving(true)}>{t("Non riesco a sbloccare")}</Button> : (
+            <View style={[styles.leave, { borderColor: colors.outlineVariant }]}>
+              <Text variant="bodyMedium">{recovery
+                ? t("Esci dall’account: per rivedere i dati dovrai accedere di nuovo con Google. Il blocco si disattiva.")
+                : savedPin ? t("Inserisci il PIN di Nummo: il blocco si disattiva e Nummo si apre. Potrai riattivarlo dalle Impostazioni.")
+                : t("Il blocco si disattiva e Nummo si apre. Potrai riattivarlo dalle Impostazioni.")}</Text>
+              {savedPin && <View>
+                <PinInput label={t("PIN")} value={pin} error={pinError !== null}
+                  onChange={(next) => { setPin(next); setPinError(null); }} onSubmit={() => void disableWithPin()} />
+                {pinError && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(pinError, { p0: pinLength })}</HelperText>}
+              </View>}
+              <View style={[styles.actions, dialogActionsRow]}>
+                <CancelButton onPress={stopLeaving}>{t("Annulla")}</CancelButton>
+                {recovery
+                  ? <ConfirmButton onPress={recovery}>{t("Esci")}</ConfirmButton>
+                  : <ConfirmButton buttonColor={colors.error} textColor={colors.onError} loading={checking} disabled={checking || (savedPin !== null && pin.length === 0)}
+                    onPress={() => { if (savedPin) void disableWithPin(); else disableAppLock(); }}>{t("Disattiva il blocco")}</ConfirmButton>}
+              </View>
+            </View>
+          )}
+        </View>
+      </ScrollView>
     </View>
   );
 }
@@ -214,12 +216,12 @@ function PinDialog({ visible, onDismiss, onConfirm }: { visible: boolean; onDism
               <PinInput label={t("PIN ({p0} cifre)", { p0: pinLength })} value={first} error={error !== null} onChange={(next) => { setFirst(next); setError(null); }} />
               <PinInput label={t("Ripeti il PIN")} value={second} error={error !== null} onChange={(next) => { setSecond(next); setError(null); }} onSubmit={() => void confirm()} />
               {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error, { p0: pinLength })}</HelperText>}
+              <View style={[styles.dialogActions, compact && styles.dialogActionsCompact, dialogActionsRow]}>
+                <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
+                <ConfirmButton disabled={busy} loading={busy} onPress={() => void confirm()}>{t("Imposta")}</ConfirmButton>
+              </View>
             </ScrollView>
           </Dialog.ScrollArea>
-          <View {...{ dataSet: { formActions: 'true' } }} style={[styles.dialogActions, compact && styles.dialogActionsCompact, dialogActionsRow]}>
-            <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-            <ConfirmButton disabled={busy} loading={busy} onPress={() => void confirm()}>{t("Imposta")}</ConfirmButton>
-          </View>
         </View>
       </Dialog>
     </Portal>
@@ -311,8 +313,10 @@ const styles = StyleSheet.create({
   // The visible part of the page, as #root (index.html): with the iOS keyboard open for the PIN, the centred content
   // stays above the keyboard instead of in the middle of the taller layout viewport.
   screen: { position: 'fixed' as 'absolute', top: 'var(--nummo-viewport-top, 0px)' as unknown as number, left: 0, right: 0,
-    height: 'var(--nummo-viewport-height, 100%)' as unknown as number, zIndex: 2147483000, alignItems: 'center', justifyContent: 'center', padding: spacing.xxl },
-  content: { width: '100%', maxWidth: 400, alignItems: 'center', gap: spacing.lg },
+    height: 'var(--nummo-viewport-height, 100%)' as unknown as number, zIndex: 2147483000 },
+  screenScroll: { flex: 1, minHeight: 0 },
+  screenScrollContent: { flexGrow: 1, alignItems: 'center', padding: spacing.xxl },
+  content: { width: '100%', maxWidth: 400, alignItems: 'center', gap: spacing.lg, marginVertical: 'auto' },
   badge: { width: 72, height: 72, borderRadius: 36, alignItems: 'center', justifyContent: 'center' },
   center: { textAlign: 'center' },
   unlock: { minWidth: 200, minHeight: layout.minTouch },
@@ -325,6 +329,6 @@ const styles = StyleSheet.create({
   dialog: { flexShrink: 1, minHeight: 0 },
   dialogArea: { minHeight: 0, paddingHorizontal: 0, marginBottom: 0 },
   dialogBody: { paddingHorizontal: spacing.xl, gap: spacing.md },
-  dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
+  dialogActions: { flexDirection: 'row', justifyContent: 'flex-end', paddingVertical: spacing.lg },
   dialogActionsCompact: { flexDirection: 'column', alignItems: 'stretch' },
 });

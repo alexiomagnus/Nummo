@@ -4,6 +4,8 @@ const messages: Readonly<Record<string, string>> = {
   'auth/operation-not-allowed': 'L’accesso con Google non è abilitato nel progetto Firebase.',
   'auth/network-request-failed': 'Connessione assente: accesso non riuscito.',
   'auth/invalid-api-key': 'Configurazione Firebase non valida (apiKey).',
+  'auth/app-client-not-authorized': 'Accesso Google non riuscito: verifica che il client OAuth di Nummo sia autorizzato nel tuo progetto Firebase, poi riprova.',
+  'auth/app-sign-in-unavailable': 'Aggiorna l’app Android per accedere al progetto Firebase collegato.',
   'auth/app-no-google-account': 'Nessun account Google su questo telefono: aggiungine uno nelle impostazioni di Android e riprova.',
 };
 

@@ -112,7 +112,7 @@ try {
     if (field === 'dialog' && mobile && !webview) {
       await sleep(200);
       assert.equal(await evaluate(`getComputedStyle(document.activeElement.closest('[role=dialog]')
-        .querySelector('[data-form-actions]')).visibility`), 'hidden', 'Autofocus after touch should hide actions before the first resize');
+        .querySelector('[data-form-actions]')).visibility`), 'visible', 'Autofocus should keep actions available before the first resize');
     }
     // Let the simulated touch anticipation expire before starting the keyboard trace.
     await sleep(850);
@@ -183,6 +183,20 @@ try {
       const viewport = document.querySelector('#root').getBoundingClientRect();
       return field && field.height > 0 && field.top >= viewport.top && field.bottom <= viewport.bottom;
     })()`), 'The focused field should fit in the reduced viewport');
+    assert.ok(await evaluate(`(() => {
+      const scope = ${editor} ? [...document.querySelectorAll('[role=dialog]')].at(-1) : document.querySelector('[data-page-scroll]');
+      const actions = scope?.querySelector('[data-form-actions]');
+      if (!actions || getComputedStyle(actions).visibility !== 'visible' || getComputedStyle(actions).display === 'none') return false;
+      const scroll = actions.closest('[data-screen-scroll], [data-page-scroll]');
+      if (!scroll) return false;
+      const previous = scroll.scrollTop;
+      scroll.scrollTop = scroll.scrollHeight;
+      const rect = actions.getBoundingClientRect();
+      const bounds = scroll.getBoundingClientRect();
+      const reachable = rect.top >= bounds.top - 1 && rect.bottom <= bounds.bottom + 1;
+      scroll.scrollTop = previous;
+      return reachable;
+    })()`), 'All form actions should be reachable by scrolling with the keyboard open');
     if (switching) {
       for (const which of ['top', 'low']) {
         const next = await fieldAt(which, 12);
@@ -214,13 +228,8 @@ try {
   assert.equal(errors.length, 0, JSON.stringify(errors));
   assert.ok(layouts[0]?.actionTop > 0, 'Expected visible form actions before opening');
   assert.ok(layouts.some((frame) => frame.root < height && frame.field !== '-'), 'Expected a focused field in the reduced viewport');
-  for (const frame of layouts) {
-    if (frame.root >= height - 1) continue;
-    if (hardware) assert.ok(frame.actionTop > 0, 'Resizing with a hardware keyboard should leave form actions visible');
-    else assert.equal(frame.actionTop, null, `Form actions should be hidden at viewport height ${frame.root}`);
-  }
-  assert.ok(layouts.at(-1)?.actionTop > 0, 'Expected actions to return after closing');
-  if (editor) assert.equal(layouts.at(-1).actionTop, layouts[0].actionTop, 'Footer did not return to its original position');
+  assert.ok(layouts.every((frame) => frame.actionTop !== null), 'Form actions must remain rendered throughout the keyboard transition');
+  assert.ok(layouts.at(-1)?.actionTop > 0, 'Expected actions after closing');
   // Identical consecutive frames are printed once: every printed line is a change on screen.
   let previous = '';
   for (const frame of frames) {

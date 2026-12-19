@@ -1,6 +1,6 @@
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
-import { AppDialog } from '../../components/AppDialog';
+import { ScreenLayer } from '../../components/ScreenLayer';
 import { Button } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';
 import { Spinner } from '../../components/Spinner';
@@ -20,12 +20,12 @@ export function ReleaseNotesDialog({ visible, releases, failed, installed, onRet
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const date = (iso: string) => dateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Rome' }).format(new Date(iso));
+  if (!visible) return null;
+  const title = t("Note di rilascio");
   return (
     <Portal>
-    <AppDialog visible={visible} onDismiss={onClose}>
-      <AppDialog.Title>{t("Note di rilascio")}</AppDialog.Title>
-      <AppDialog.ScrollArea style={styles.area}>
-        <ScrollView contentContainerStyle={styles.content}>
+    <ScreenLayer label={title} title={title} backLabel={t("Indietro")} onBack={onClose} onEscape={onClose}>
+      <View style={styles.content}>
           {releases === null && !failed && <View style={styles.center}><Spinner size={32} label={t("Caricamento delle note di rilascio")} /></View>}
           {failed && releases === null && (
             <View style={styles.center}>
@@ -51,9 +51,8 @@ export function ReleaseNotesDialog({ visible, releases, failed, installed, onRet
               </View>
             );
           })}
-        </ScrollView>
-      </AppDialog.ScrollArea>
-    </AppDialog>
+      </View>
+    </ScreenLayer>
     </Portal>
   );
 }
@@ -63,8 +62,7 @@ function Tag({ text, fill, ink }: { text: string; fill: string; ink: string }) {
 }
 
 const styles = StyleSheet.create({
-  area: { paddingHorizontal: 0 },
-  content: { gap: spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
+  content: { gap: spacing.lg, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   center: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xxxl },
   centerText: { textAlign: 'center' },
   card: { borderRadius: radius.dialog, padding: spacing.xl, gap: spacing.sm },

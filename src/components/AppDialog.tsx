@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useMemo, useRef, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
@@ -19,7 +19,7 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   focusTextEntry?: boolean | 'touch';
   // `screen` (default since 23 November, on request): a full screen of the app on the shared screen layer (ScreenLayer),
   // with the container transform from the element that opened it. `alert`: the small centred dialog, kept only for short
-  // confirmations and warnings (delete, change of mode, the lock's PIN).
+  // confirmations and compact editors (delete, change of mode, PIN, product).
   // `sheet`: the same, as a bottom sheet as tall as its content with a drag handle (short forms; ScreenLayer `sheet`).
   variant?: 'screen' | 'sheet' | 'alert';
   // Accessible name of a screen without Title (the date picker, whose headline is the date).
@@ -51,7 +51,7 @@ function AppDialogRoot(props: Props) {
 }
 
 // Editors and content panels as screens: Title goes into the top bar beside Back, the other blocks (Content, ScrollArea)
-// fill the screen. Actions sit at its bottom above the safe area and are hidden while the virtual keyboard is open.
+// fill the screen. Form actions follow the fields in the same scroller, filling the screen when content is short.
 // Back, Escape and the system Back dismiss it, unless `dismissable` is false (an operation running).
 function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, children }: Props) {
   const { t } = useI18n();
@@ -75,20 +75,23 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
       const actions = screenActions(child.props.children, dismissable, inRow);
       if (actions.length === 0) return;
       footers.push(cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode; dataSet?: Record<string, string> }>,
-        { dataSet: { formActions: 'true' }, style: [child.props.style, screenStyles.actions, inRow && actions.length > 1 && screenStyles.actionsRow],
+        { dataSet: { formActions: 'true' }, style: [child.props.style, screenStyles.actions, fitPeek && { marginTop: 0 }, inRow && actions.length > 1 && screenStyles.actionsRow],
           children: <ScreenActionsContext.Provider value>{actions}</ScreenActionsContext.Provider> }));
       return;
     }
     blocks.push(child);
   });
-  // Keep the footer outside the field scroller at every viewport height.
-  const formScroll = footers.length > 0 && !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
+  // Forms use one scroll surface for fields and actions. Dedicated list/read-only scroll areas keep their own layout.
+  const formScroll = !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
   const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
   return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
     onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
-      {formScroll ? <View {...{ dataSet: { screenScroll: 'true', screenForm: 'true' } }} style={screenStyles.form}>{blocks}</View> : blocks}
-      {footers}
+      {formScroll ? <ScrollView keyboardShouldPersistTaps="handled" style={screenStyles.form}
+        {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={screenStyles.formContent}>
+        {blocks}
+        {footers}
+      </ScrollView> : <>{blocks}{footers}</>}
     </View>
   </ScreenLayer>;
 }
@@ -115,7 +118,7 @@ function screenActions(children: ReactNode, dropCancel: boolean, inRow = false):
   return items.map((item, index) => cloneElement(item, { key: item.key ?? index, style: [item.props.style, place] }));
 }
 
-function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, style, focusTextEntry = false, children }: Props) {
+function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, style, focusTextEntry = false, label, children }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
   const width = useWindowWidth();
@@ -138,7 +141,7 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
       ? cloneElement(child as ReactElement<{ style?: StyleProp<ViewStyle> }>, { style: [{ marginTop: 24 }, child.props.style] })
       : child);
   return <ThemeProvider theme={modalTheme}>
-    <View role="dialog" aria-modal accessibilityLiveRegion="polite" pointerEvents={visible ? 'auto' : 'none'} style={StyleSheet.absoluteFill} testID={testID}>
+    <View role="dialog" aria-label={label} aria-modal accessibilityLiveRegion="polite" pointerEvents={visible ? 'auto' : 'none'} style={StyleSheet.absoluteFill} testID={testID}>
       <Scrim visible={visible} shown={shown} color={theme.colors.backdrop} label={t('Chiudi')} onPress={dismissable ? onDismiss : undefined} />
       <View ref={container} pointerEvents="box-none" style={[styles.wrapper, { marginTop: insets.top, marginBottom: bottomInsetSpace(insets.bottom) }]}>
         <Surface style={[{
@@ -168,8 +171,8 @@ const screenStyles = StyleSheet.create({
   body: { flex: 1, minHeight: 0, paddingTop: spacing.sm },
   sheetBody: { flexShrink: 1, minHeight: 0, paddingTop: spacing.sm },
   form: { flexShrink: 1, minHeight: 0 },
-  // Always at the bottom of the screen, whatever the height of the content above (Paper's Actions grow by default, which
-  // would take the free space before the auto margin and leave the buttons under the fields).
+  formContent: { flexGrow: 1, gap: spacing.md },
+  // Auto margin fills spare room when the content is short. Longer forms scroll through their final actions.
   // A column: each action as wide as the screen, Elimina above the confirmation.
   actions: { marginTop: 'auto', flexGrow: 0, flexWrap: 'nowrap', flexDirection: 'column', alignItems: 'stretch', gap: spacing.md },
   // Natural height whatever the dialog passed for its row layout: a `flex: 1` (equal halves in a row) in this column would mean

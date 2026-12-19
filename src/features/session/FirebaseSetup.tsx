@@ -11,6 +11,7 @@ import type { FirebaseWebConfig } from '../../services/backendConfig';
 import { parseFirebaseConfig, sameFirebaseProject, type CustomFirebaseTarget } from '../../services/customFirebase';
 import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { openExternal } from '../../services/browserLinks';
+import { androidGoogleClientId } from '../../services/androidApp';
 import { copyText, firebaseConsoleUrl, rulesUrl, switchFirebase } from './firebaseConnection';
 
 const copyIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />;
@@ -120,6 +121,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
   const [error, setError] = useState<{ message: string; fields?: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const host = window.location.hostname;
+  const [nativeClient] = useState(() => target === 'cloud' ? androidGoogleClientId() : null);
   const run = (config: FirebaseWebConfig | null) => {
     setBusy(true); setError(null);
     void switchFirebase(config, signedIn).then((failure) => { if (failure) { setError({ message: failure }); setBusy(false); } });
@@ -141,7 +143,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
       </View>
       {connected && (
         <Card title={t("Progetto collegato")}>
-          <Text variant="bodyMedium">{t("Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
+          <Text variant="bodyMedium">{t(nativeClient ? "Questa app usa il tuo progetto {p0}." : "Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
           {site && <View style={styles.start}>
             <Button mode="outlined" disabled={busy} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
           </View>}
@@ -152,7 +154,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           <Bullet>{t("Ti servono un account Google e circa 10 minuti.")}</Bullet>
           <Bullet>{t("Basta il piano gratuito di Firebase («Spark»): non serve una carta di credito.")}</Bullet>
           <Bullet>{t("Le spese della modalità Standard restano su questo dispositivo: dopo il collegamento le porti nel tuo Firebase da Archiviazione e backup.")}</Bullet>
-          <Bullet>{t("Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
+          <Bullet>{t(nativeClient ? "Apri la Console Firebase nel browser e torna a Nummo per incollare la configurazione." : "Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
         </View>
         <View style={styles.start}>
           <Button mode="contained-tonal" onPress={() => openExternal(firebaseConsoleUrl)}>{t("Apri la Console Firebase")}</Button>
@@ -177,9 +179,13 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           <Step index={3} title={t("Attiva l'accesso con Google")} why={t("entri in Nummo con il tuo account Google.")}>
             <Line>{t("Menu a sinistra → Authentication → «Inizia» (Get started). Nella scheda «Metodo di accesso» (Sign-in method) scegli Google, attivalo, scegli la tua email come email di assistenza e premi «Salva».")}</Line>
           </Step>
-          <Step index={4} title={t("Autorizza questo indirizzo")}
-            why={t("stai usando Nummo da questo indirizzo, ma i dati vanno nel tuo progetto, che accetta l'accesso con Google solo dagli indirizzi che autorizzi tu. Senza questo passaggio l'accesso si ferma con «Questo indirizzo non è tra i domini autorizzati del progetto Firebase». Autorizzarlo vuol dire fidarsi della versione di Nummo pubblicata qui.")}>
-            <Line>{t("Sempre in Authentication apri la scheda «Impostazioni» (Settings), poi «Domini autorizzati» (Authorized domains) → «Aggiungi dominio» (Add domain) e incolla:")}</Line>
+          <Step index={4} title={t(nativeClient ? "Autorizza Nummo per l’accesso Android" : "Autorizza questo indirizzo")}
+            why={nativeClient ? t("il tuo progetto deve accettare il client OAuth pubblico dell’app Android.") : t("stai usando Nummo da questo indirizzo, ma i dati vanno nel tuo progetto, che accetta l'accesso con Google solo dagli indirizzi che autorizzi tu. Senza questo passaggio l'accesso si ferma con «Questo indirizzo non è tra i domini autorizzati del progetto Firebase». Autorizzarlo vuol dire fidarsi della versione di Nummo pubblicata qui.")}>
+            {nativeClient ? <>
+              <Line>{t("In Authentication → Metodo di accesso → Google, apri «Safelist client IDs from external projects», aggiungi l’ID client qui sotto e salva.")}</Line>
+              <CopyValue label={t("ID client OAuth")} value={nativeClient} />
+              <Line muted>{t("Per usare anche il sito dal browser, aggiungi il dominio seguente in Authentication → Impostazioni → Domini autorizzati.")}</Line>
+            </> : <Line>{t("Sempre in Authentication apri la scheda «Impostazioni» (Settings), poi «Domini autorizzati» (Authorized domains) → «Aggiungi dominio» (Add domain) e incolla:")}</Line>}
             <CopyValue label={t("indirizzo")} value={host} />
           </Step>
           <Step index={5} title={t("Crea il database")} why={t("è dove si salvano le tue spese.")}>
@@ -193,7 +199,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
       </Card>
       <Card title={t("Collega")}>
         <Text variant="bodyMedium" style={muted}>
-          {t("La configurazione resta salvata in questo browser. Dopo il collegamento accedi con Google: manca solo un ultimo passaggio, te lo indica Nummo.")}</Text>
+          {t(nativeClient ? "La configurazione resta salvata in questa app. Dopo il collegamento accedi con Google: manca solo un ultimo passaggio, te lo indica Nummo." : "La configurazione resta salvata in questo browser. Dopo il collegamento accedi con Google: manca solo un ultimo passaggio, te lo indica Nummo.")}</Text>
         {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error.message, { p0: error.fields ?? '' })}</HelperText>}
         <View style={styles.actions}>
           <Button mode="contained" disabled={busy || text.trim() === ''} loading={busy} onPress={connect} contentStyle={styles.button}>{t("Collega")}</Button>

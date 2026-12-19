@@ -19,8 +19,9 @@ export type AndroidBridge = {
 
 // Optional methods of later versions of the app: an older app without them stays recognised by the core above.
 type AndroidGoogleSignIn = {
-  // The Firebase project whose OAuth clients the app is registered with: sign-in works only for that project.
+  // The Firebase project whose OAuth clients the app is registered with.
   googleProject(): string;
+  googleClientId?(): string;
   googleSignIn(id: string): void;
   googleSignOut(): void;
 };
@@ -52,7 +53,7 @@ type Scope = {
 };
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
-  'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
+  'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
   'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
@@ -87,15 +88,29 @@ export function inAndroidApp(scope: unknown = globalThis): boolean {
   return androidBridge(scope) !== undefined;
 }
 
-// Google sign-in of the app, only for the Firebase project it is registered with (`projectId` of the page's config): a
-// project connected from «Collega il tuo Firebase» has no OAuth client for the app.
-export function androidGoogleSignIn(projectId: string, scope: unknown = globalThis): (AndroidBridge & AndroidGoogleSignIn) | undefined {
+// A personal Firebase project can explicitly authorize the app's OAuth web client. Older APKs only support their own project.
+export function androidGoogleSignIn(projectId: string, scope: unknown = globalThis, externalProject = false): (AndroidBridge & AndroidGoogleSignIn) | undefined {
   const bridge = androidBridge(scope);
   if (!bridge) return undefined;
   const record = bridge as unknown as Record<string, unknown>;
   if (!signInMethods.every((name) => typeof record[name] === 'function')) return undefined;
   const full = bridge as AndroidBridge & AndroidGoogleSignIn;
-  try { return projectId !== '' && full.googleProject() === projectId ? full : undefined; } catch { return undefined; }
+  try {
+    const registered = full.googleProject();
+    if (!registered || !projectId) return undefined;
+    if (registered === projectId) return full;
+    return externalProject && !projectId.startsWith('demo-') && androidGoogleClientId(scope) ? full : undefined;
+  } catch { return undefined; }
+}
+
+// Only the public client ID is exposed, never a secret or a user token. Missing methods on old APKs are expected.
+export function androidGoogleClientId(scope: unknown = globalThis): string | null {
+  const bridge = androidBridge(scope) as (AndroidBridge & Partial<AndroidGoogleSignIn>) | undefined;
+  if (!bridge || !signInMethods.every((method) => typeof bridge[method] === 'function')) return null;
+  try {
+    const value = bridge.googleProject?.() ? bridge.googleClientId?.() : null;
+    return typeof value === 'string' && /^\d+-[a-z0-9-]+\.apps\.googleusercontent\.com$/.test(value) ? value : null;
+  } catch { return null; }
 }
 
 export function androidNotifications(scope: unknown = globalThis): (AndroidBridge & AndroidNotifications) | undefined {

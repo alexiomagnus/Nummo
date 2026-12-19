@@ -16,7 +16,6 @@ import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { inputOutline, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthBar } from './MonthBar';
@@ -72,8 +71,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const months = useMemo(() => monthFormat(locale), [locale]);
   const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
   const theme = useTheme();
-  const size = useSizeClass();
-  const compact = size === 'compact';
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SortOption>('date-desc');
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
@@ -104,18 +101,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 
   const search = (
     <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
-      onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={compact ? styles.searchGrow : styles.search}
+      onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={styles.searchGrow}
       left={leadingIcon(iconShapes.search)}
       right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}
         icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
-  );
-  const sortSelect = (
-    <MenuSelect panel iconOnPhones label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
-      onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} style={styles.select} />
-  );
-  const categorySelect = (
-    <MenuSelect panel whole iconOnPhones label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
-      onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} style={styles.select} />
   );
   // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (
@@ -126,17 +115,16 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
       row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
   );
-  // Phones (28 November, on request): the search and a «Filtri» button share a row; Fondo, Categoria and Ordina open under it. The button says how many filters are on, so a hidden one is never forgotten.
+  // Search and the filters button share a row even when no fund exists. The panel contains the available choices.
   const activeFilters = (filter !== ALL ? 1 : 0) + (fundSummary !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
-  const phoneFilters = fundFilter !== undefined;
   const selectedCategory = filter === ALL ? undefined : categoryById.get(filter);
   const filterSummary = <FilterSummary entries={[
     [t("Fondo"), fundSummary?.label, fundSummary?.icon ?? iconShapes.wallet],
     [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
     [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), sortIcons[sort]],
   ]} />;
-  const filters = phoneFilters ? (
-    <View style={[styles.toolbar, styles.toolbarCompact]}>
+  const filters = (
+    <View style={styles.filterGroup}>
       <SearchCard><View style={styles.searchRow}>
         {search}
         <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
@@ -145,15 +133,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         <ResetFiltersButton active={activeFilters} onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }} />
       </Reveal>}
     </View>
-  ) : (
-    <SearchCard><View style={[styles.toolbar, compact && styles.toolbarCompact]}>
-      {search}
-      {/* Secondary filters: they sit side by side under the search on phones, in the same line on wider pages. */}
-      <View style={compact ? styles.selectsCompact : styles.selects}>
-        {sortSelect}
-        {categorySelect}
-      </View>
-    </View>{filterSummary}</SearchCard>
   );
 
   // Month headings are their own measured rows, so expense cards stay direct siblings.
@@ -259,16 +238,9 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
 });
 
 const styles = StyleSheet.create({
-  // Search grows twice as much as each selector; everything wraps naturally when space runs out.
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },
-  toolbarCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
-  search: { flexGrow: 2, flexBasis: 240, minWidth: 0 },
+  filterGroup: { gap: spacing.md },
   searchGrow: { flex: 1, minWidth: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
-  // Ordina and Categoria stay one group: equal halves of the row, or of what the search leaves.
-  selects: { flexGrow: 3, flexBasis: 480, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
-  selectsCompact: { flexDirection: 'row', gap: spacing.md },
-  select: { flex: 1, minWidth: 0 },
   root: { gap: spacing.lg },
   // The first month already sits below the root gap (lg) plus lg of padding; later months get the same total (xxl = 2 × lg) from the previous row.
   month: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl, paddingBottom: spacing.md },

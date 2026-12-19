@@ -32,7 +32,7 @@ export function androidKeyboardInset(windowDp: number, height: number, scale?: n
 // viewport, iOS only the visual one; both are covered). A rotation or window resize changes the width and resets the
 // reference; browser bars and pinch zoom stay below the threshold or are ignored.
 export const keyboardHeightRatio = 0.8;
-// Longest time the navigation and form actions stay hidden while the keyboard closes. Wait for the full height
+// Longest time the navigation stays hidden while the keyboard closes. Wait for the full height
 // within pixel rounding, with a fallback if browser chrome or an Android task switch changed the reference height.
 export const keyboardClosingLimit = 1000;
 // Longest time between the touch leaving a field (pointerup) and the focus it gives, for that focus to count as a touch.
@@ -114,7 +114,7 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
     // Resizing a desktop window with a focused field does not imply a virtual keyboard.
     const detected = touchCapable?.matches !== false && height !== null && keyboardOpen(reference, height, isTextEntry(doc.activeElement as FocusTarget));
     if (detected) { confirmed = true; opening = false; clearTimeout(openingTimer); clearTimeout(closingTimer); closingTimer = undefined; }
-    // Blur often precedes the keyboard's closing animation. Returning fixed actions a few frames early
+    // Blur often precedes the keyboard's closing animation. Returning navigation a few frames early
     // floats them above the keyboard for the remainder of its travel.
     const closing = !detected && confirmed && height !== null && reference !== null && reference.tallest - height > 1;
     if (closing && closingTimer === undefined) {

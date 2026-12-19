@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidAppVersion, androidBridge, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge } from '../src/services/androidApp.ts';
+import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -152,6 +152,32 @@ test('app Android: accesso Google solo con un\'app che lo offre e per il suo pro
   assert.equal(androidGoogleSignIn('', { NummoAndroid: { ...full, googleProject: () => '' } }), undefined);
   assert.equal(androidGoogleSignIn('nummo-6b6e2', { NummoAndroid: { ...full, googleProject: () => { throw new Error('x'); } } }), undefined);
   assert.equal(androidGoogleSignIn('nummo-6b6e2', {}), undefined);
+  const capable = { ...full, googleClientId: () => '123456-nummo.apps.googleusercontent.com' };
+  const scope = { NummoAndroid: capable };
+  assert.equal(androidGoogleClientId(scope), capable.googleClientId());
+  assert.equal(androidGoogleSignIn('altro-progetto', scope), undefined);
+  assert.equal(androidGoogleSignIn('altro-progetto', scope, true), capable);
+  assert.equal(androidGoogleSignIn('demo-other', scope, true), undefined);
+  assert.equal(androidGoogleSignIn('altro-progetto', { NummoAndroid: full }, true), undefined);
+  assert.equal(androidGoogleClientId({ NummoAndroid: { ...capable, googleClientId: () => 'invalid' } }), null);
+  assert.equal(androidGoogleClientId({ NummoAndroid: { ...capable, googleProject: () => '' } }), null);
+  const page = {
+    top: {} as unknown, navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1' },
+    prompt(message: string) {
+      const [method] = JSON.parse(message.slice('nummo-bridge-v1:'.length));
+      if (method === 'googleProject') return JSON.stringify({ value: full.googleProject() });
+      if (method === 'googleClientId') return JSON.stringify({ value: capable.googleClientId() });
+      return null;
+    },
+  };
+  page.top = page;
+  assert.equal(androidGoogleClientId(page), capable.googleClientId());
+  assert.ok(androidGoogleSignIn('altro-progetto', page, true));
+  const oldPage = { ...page, prompt: (message: string) => message.includes('googleClientId') ? null : page.prompt(message) };
+  oldPage.top = oldPage;
+  assert.equal(androidGoogleClientId(oldPage), null);
+  assert.equal(androidGoogleSignIn('altro-progetto', oldPage, true), undefined);
+  assert.ok(androidGoogleSignIn(full.googleProject(), oldPage));
 });
 
 test('app Android: token Google solo se ha la forma di un JWT, esiti tradotti in codici di accesso', async () => {

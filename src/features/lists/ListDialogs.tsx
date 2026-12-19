@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, TextInput } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, dialogActionsRow, dialogActionPair } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
@@ -94,32 +94,27 @@ export function ItemEditor({ item, items, onSave, onDelete, close }: {
     setError(problem);
     if (!problem && onSave(name)) close();
   };
-  return <Portal><Dialog visible onDismiss={close}>
-    <Dialog.Title>{t("Modifica prodotto")}</Dialog.Title>
-    <Dialog.Content style={styles.content}>
-      <View>
+  return <Portal><Dialog variant="alert" label={t("Modifica prodotto")} visible onDismiss={close}>
+    <ScrollView keyboardShouldPersistTaps="handled" style={styles.productScroll}>
+      <Dialog.Title style={{ marginTop: 0 }}>{t("Modifica prodotto")}</Dialog.Title>
+      <Dialog.Content style={styles.content}>
         <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Prodotto")} value={name} error={Boolean(error)}
           onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setError(null); }} onSubmitEditing={save} accessibilityLabel={t("Nome del prodotto, obbligatorio")} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      </View>
-    </Dialog.Content>
-    <Dialog.Actions style={dialogActionsRow}>
-      <View style={styles.grow}>
-        <DeleteAction labeled="wide" confirm={false} name={item.name} title={t("Eliminare {p0} dalla lista?", { p0: item.name })} description=""
+      </Dialog.Content>
+      <View style={styles.productActions}>
+        <DeleteAction labeled confirm={false} name={item.name} title={t("Eliminare {p0} dalla lista?", { p0: item.name })} description=""
           onDelete={() => { const done = onDelete(); if (done) close(); return done; }} />
+        <CancelButton onPress={close}>{t("Annulla")}</CancelButton>
+        <ConfirmButton onPress={save}>{t("Salva")}</ConfirmButton>
       </View>
-      {/* Kept together so that, when the row wraps on narrow phones, the pair moves under Delete as one unit. */}
-      <View style={dialogActionPair}>
-        <CancelButton narrowOnPhone onPress={close}>{t("Annulla")}</CancelButton>
-        <ConfirmButton narrowOnPhone onPress={save}>{t("Salva")}</ConfirmButton>
-      </View>
-    </Dialog.Actions>
+    </ScrollView>
   </Dialog></Portal>;
 }
 
 const styles = StyleSheet.create({
   content: { gap: spacing.md },
   unchecked: { gap: spacing.sm },
-  // Natural width (not flexBasis 0), so a crowded row wraps instead of squeezing Delete under the pair.
-  grow: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
+  productScroll: { flexShrink: 1, minHeight: 0 },
+  productActions: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
 });

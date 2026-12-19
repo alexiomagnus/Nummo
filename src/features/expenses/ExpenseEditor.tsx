@@ -2,7 +2,7 @@ import { paymentStart } from '../../domain/trial';
 import { TrialField } from './TrialField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useMemo, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow, dialogActionPair } from '../../components/Button';
@@ -85,7 +85,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
   };
   return <Portal><Dialog visible onDismiss={() => { if (!busy && !deleting) close(); }}>
     <Dialog.Title>{record.recurrence ? t("Modifica serie") : t("Modifica spesa")}</Dialog.Title>
-    <Dialog.ScrollArea style={{ minHeight: 0, paddingHorizontal: spacing.xl }}><ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
+    <View style={[{ paddingHorizontal: spacing.xl }, styles.content]}>
       {/* The denser fields of the editors (as TemplateEditor): a two-line description. A description grown to fill the screen was
           tried on 24 November and withdrawn the same evening, on request («la sezione descrizione è troppo grande»). */}
       <ExpenseFields dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy}
@@ -115,7 +115,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
         {t("Spesa registrata da una lista: i prodotti acquistati restano invariati.")}</Text>}
       {priceError && <HelperText type="error" accessibilityRole="alert">{t(priceError)}</HelperText>}
       {store.error && <HelperText type="error">{t(store.error)}</HelperText>}
-    </ScrollView></Dialog.ScrollArea>
+    </View>
     <Dialog.Actions style={dialogActionsRow}>
       {/* Natural width (not flexBasis 0): if the row still has to wrap, Elimina goes above instead of overlapping «Annulla».
           On phones Elimina is the trash icon only, so it shares the row with the pair. `marginRight: 0` drops the 8 dp that

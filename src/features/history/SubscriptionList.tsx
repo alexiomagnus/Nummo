@@ -82,15 +82,6 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const subscriptions = useMemo(() => found.filter((item) => item.status === 'active'), [found]);
   const cancelled = useMemo(() => found.filter((item) => item.status !== 'active'), [found]);
   const sortIcons: Record<SubscriptionSort, string> = { renewal: iconShapes.sortNewest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow, name: iconShapes.sort };
-  const sortSelect = (
-    <MenuSelect panel iconOnPhones label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={setSort} style={styles.select}
-      options={subscriptionSortOptions.map((value) => ({ value, label: t(subscriptionSortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))} />
-  );
-  const categorySelect = (
-    <MenuSelect panel whole iconOnPhones label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} style={styles.select}
-      options={[{ value: allCategories, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
-        ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))]} />
-  );
   // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request).
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }}
@@ -104,10 +95,9 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const monthSection = (
     <><MonthBar month={month} onMonth={onMonth} first={monthLimits.first} last={monthLimits.last} today={today} />{monthCard}</>
   );
-  const panel = fundFilter !== undefined;
   const searchField = (
     <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
-        onChangeText={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} style={panel ? styles.grow : undefined} left={leadingIcon(iconShapes.search)}
+        onChangeText={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} style={styles.grow} left={leadingIcon(iconShapes.search)}
         right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setQuery('')}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
   );
@@ -119,7 +109,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
     [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), sortIcons[sort]],
   ]} />;
-  const filtersBar = panel ? <>
+  const filtersBar = <>
     <SearchCard><View style={filtersStyles.row}>
       {searchField}
       <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
@@ -127,7 +117,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
       <ResetFiltersButton active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }} />
     </Reveal>}
-  </> : <SearchCard><View style={styles.toolbar}><View style={styles.searchBox}>{searchField}</View><View style={styles.selects}>{sortSelect}{categorySelect}</View></View>{filterSummary}</SearchCard>;
+  </>;
   return (
     <View style={styles.root}>
       {monthSection}
@@ -181,11 +171,6 @@ const styles = StyleSheet.create({
   // As the archived lists: the rows right under the toggle, three points apart.
   cancelled: { gap: groupGap },
   grow: { flex: 1, minWidth: 0 },
-  // As the toolbar of Spese: the search and the selectors in one row, wrapping when space runs out.
-  toolbar: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.md },
-  searchBox: { flexGrow: 2, flexBasis: 240, minWidth: 0 },
-  selects: { flexGrow: 3, flexBasis: 480, flexDirection: 'row', gap: spacing.md, minWidth: 0 },
-  select: { flex: 1, minWidth: 0 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, paddingVertical: 2 },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', borderRadius: radius.pill,
     paddingHorizontal: spacing.sm, paddingVertical: 2 },

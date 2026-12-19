@@ -134,18 +134,6 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const size = useSizeClass();
   const reduceMotion = useReducedMotion();
   const { open: keyboard, confirmed: keyboardConfirmed } = useVirtualKeyboard();
-  useLayoutEffect(() => {
-    if (!keyboard || keyboardConfirmed || typeof document === 'undefined') return undefined;
-    const root = document.documentElement;
-    root.setAttribute('data-keyboard-opening', '');
-    return () => { root.removeAttribute('data-keyboard-opening'); };
-  }, [keyboard, keyboardConfirmed]);
-  useLayoutEffect(() => {
-    if (!keyboardConfirmed || typeof document === 'undefined') return undefined;
-    const root = document.documentElement;
-    root.setAttribute('data-virtual-keyboard', '');
-    return () => { root.removeAttribute('data-virtual-keyboard'); };
-  }, [keyboardConfirmed]);
   // Once the keyboard changes the layout, bring the focused field back into view. The confirmation is committed with
   // flushSync inside the viewport's resize event (see useVirtualKeyboard), so the layout is final here: scrolling now
   // lands in the same frame as the new height (a frame later the field would show cut by the keyboard for a frame).

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ScrollView, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, TextInput } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
@@ -41,18 +41,16 @@ export function CategoryEditor({ record, categories, ready, error, onSave, close
   return <Portal>
     <Dialog visible detents fitPeek onDismiss={() => { if (!busy) close(); }}>
       <Dialog.Title>{record ? t('Modifica categoria') : t('Nuova categoria')}</Dialog.Title>
-      <Dialog.ScrollArea style={styles.area}>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content}>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t('Nome')} value={name}
-            accessibilityLabel={record ? t('Nuovo nome per {p0}', { p0: record.label }) : t('Nome della nuova categoria, obbligatorio')}
-            readOnly={blocked} aria-disabled={blocked} error={Boolean(validationError)}
-            onChangeText={(next) => { setName(clipToLength(next, maxCategoryNameLength)); setValidationError(null); }} onSubmitEditing={() => void save()} />
-          {validationError && <HelperText type="error" accessibilityRole="alert">{t(validationError)}</HelperText>}
-          <Text variant="labelLarge">{t('Icona')}</Text>
-          <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
-          {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-        </ScrollView>
-      </Dialog.ScrollArea>
+      <View style={[styles.area, styles.content]}>
+        <TextInput outlineStyle={inputOutline} mode="outlined" label={t('Nome')} value={name}
+          accessibilityLabel={record ? t('Nuovo nome per {p0}', { p0: record.label }) : t('Nome della nuova categoria, obbligatorio')}
+          readOnly={blocked} aria-disabled={blocked} error={Boolean(validationError)}
+          onChangeText={(next) => { setName(clipToLength(next, maxCategoryNameLength)); setValidationError(null); }} onSubmitEditing={() => void save()} />
+        {validationError && <HelperText type="error" accessibilityRole="alert">{t(validationError)}</HelperText>}
+        <Text variant="labelLarge">{t('Icona')}</Text>
+        <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
+        {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+      </View>
       <Dialog.Actions style={dialogActionsRow}>
         <CancelButton disabled={busy} onPress={close}>{t('Annulla')}</CancelButton>
         <ConfirmButton disabled={blocked} loading={busy} onPress={() => void save()}>{t('Salva')}</ConfirmButton>

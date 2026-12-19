@@ -8,7 +8,7 @@ import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Spinner } from '../../components/Spinner';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inAndroidApp } from '../../services/androidApp';
+import { androidGoogleClientId, inAndroidApp } from '../../services/androidApp';
 import {
   activeFirebaseConfig, backendMode, customFirebaseConfig, customFirebaseTarget, firebaseConfigProblems, firebaseWebConfig,
   firestoreEmulator, missingFirebaseConfig, persistentCache,
@@ -53,8 +53,8 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const [settingsOpen, setSettingsOpen] = useState(false);
   // «Collega il tuo Firebase» replaces the sign-in screen (or the private-Nummo screen) until «Annulla».
   const [connectOpen, setConnectOpen] = useState(false);
-  // Nummo's Android app signs in only to the project it is registered with: no «Collega il tuo Firebase» there.
-  const connectTarget = inAndroidApp() ? null : customFirebaseTarget;
+  const [nativeClient] = useState(androidGoogleClientId);
+  const connectTarget = !inAndroidApp() || (customFirebaseTarget === 'cloud' && nativeClient) ? customFirebaseTarget : null;
   // Back closes them as «Fatto» and «Annulla» do (Settings first when both are open: it was opened last).
   useBackLayer(settingsOpen, backLevels.page, () => setSettingsOpen(false));
   useBackLayer(connectOpen, backLevels.page, () => setConnectOpen(false));
@@ -173,7 +173,8 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
             site={siteFirebase} signedIn={false} onCancel={() => setConnectOpen(false)} />}
           {!settingsOpen && !connectOpen && session.status === 'loading' && <View style={styles.center}><Spinner label={t("Caricamento della sessione")} /></View>}
           {!settingsOpen && !connectOpen && session.status === 'signed-out' && <SignIn error={session.error} onSignIn={session.signIn} onChangeMode={() => onChangeMode(null)}
-            firebase={connectTarget ? { connected: customFirebaseConfig?.projectId ?? null, onOpen: () => setConnectOpen(true) } : undefined} />}
+            firebase={connectTarget ? { connected: customFirebaseConfig?.projectId ?? null, onOpen: () => setConnectOpen(true) } : undefined}
+            firebaseNeedsUpdate={inAndroidApp() && customFirebaseTarget === 'cloud' && !nativeClient} />}
         </AppShell>
       ) : null}
     </>

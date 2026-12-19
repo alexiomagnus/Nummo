@@ -39,6 +39,7 @@ class NummoBridge(private val activity: MainActivity) {
             "appIcon" -> appIcon()
             "setAppIcon" -> setAppIcon(text(1))
             "googleProject" -> googleProject()
+            "googleClientId" -> googleClientId()
             "googleSignIn" -> googleSignIn(text(1))
             "googleSignOut" -> googleSignOut()
             "notificationStatus" -> notificationStatus()
@@ -164,6 +165,9 @@ class NummoBridge(private val activity: MainActivity) {
     // Google sign-in (GoogleSignIn.kt): the project the app is registered with ("" without a client ID: Standard only),
     // the token through `window.nummoAndroidResult(id, outcome, idToken)`, and the account forgotten after «Esci».
     fun googleProject(): String = google.project
+
+    // Public OAuth web client ID: owners may authorize this app in their Firebase Google provider.
+    fun googleClientId(): String = if (google.project.isEmpty()) "" else BuildConfig.GOOGLE_CLIENT_ID
 
     fun googleSignIn(id: String) {
         activity.runOnUiThread { google.signIn(id) }

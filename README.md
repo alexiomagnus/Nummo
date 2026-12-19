@@ -193,7 +193,7 @@ To update your site: `git pull`, `npm ci`, `npm run check`, `npm run deploy:host
 ## Android app
 
 `android/` is an Android app that shows the published site in a WebView, adding native vibration, coloured system
-bars, Google sign-in for its configured Firebase project and locally scheduled notifications. Interface changes arrive
+bars, native Google sign-in and locally scheduled notifications. A compatible APK can connect to a personal Firebase project after the owner authorizes its public OAuth client in Authentication → Sign-in method → Google → Safelist client IDs from external projects. Interface changes arrive
 with each Hosting deploy, without reinstalling. Standard data in the app is separate from the browser's: move it with a
 backup.
 
