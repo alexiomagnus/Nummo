@@ -2,15 +2,14 @@
 
 ## Stato al 19 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `05fdf48` verificato (HTML, offline, SW e 2 bundle). Rules `d71e446`, che negano l’annullamento degli abbonamenti v1 con categoria, fondo ed esercente perché superano le 1000 espressioni.
-- **Da pubblicare (autorizzazione Rules):** le Rules del repository superano «budget Rules» e ammettono `listFund`. Con `d71e446` falliscono questo test e «preferenze». Dopo il deploy, annullare ChatGPT Plus dal telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `05fdf48` verificato (HTML, offline, SW e 2 bundle). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Resta da annullare ChatGPT Plus dal telefono. `public/firestore.rules` arriva con il prossimo Hosting.
 - **Android**: Latest `android-v0.3.33` (versionCode 36), tag su `473269e`. Certificato `00b1c85c…0fcf` e SHA-256 APK `06b22833…26e1` verificati dopo download. Il ponte BYOF di `05fdf48` non è nell’APK.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Verifiche correnti:** typecheck, 672 test Node, emulatore Firestore 36/36. Release 0.3.33: check 668, emulatore 35, build cloud, build firmata, lint release e Chromium IT/EN. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
-- Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules del repository. Resta la prova con il proprietario.
+- Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
 - Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Restano telefono e provider reale.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga, provate in Chromium IT/EN a 320 e 1280 px. Resta il telefono.
@@ -18,7 +17,7 @@
 
 ## Attività aperte
 
-- Pubblicare le Rules (vedi sopra), poi una release Android con il ponte BYOF.
+- Release Android con il ponte BYOF.
 - Tre avvisi Lint e prova su Pixel 8 con APK firmato: tastiera numerica/testuale e tre pulsanti.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
