@@ -3,7 +3,7 @@
 ## Stato al 19 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `7cc97f9` pubblicato il 19 dicembre e verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono.
-- **Android**: Latest `android-v0.3.34` (versionCode 37), tag su `e4675cb`, con il ponte BYOF (`googleClientId`), inset della tastiera e sfondo della WebView. Certificato `00b1c85c…0fcf` e SHA-256 APK `31c39576…a2e3` verificati dopo download. Locale, non pubblicato: target e compile SDK 37, Gradle 9.9.4 e manifest senza avvisi Lint.
+- **Android**: Latest `android-v0.3.35` (versionCode 38) del 20 dicembre, tag su `4b6d067`: target e compile SDK 37 (Android 17), Gradle 9.9.4, Lint release senza avvisi. Certificato `00b1c85c…0fcf` e SHA-256 APK `1e91e0be…de7c` verificati dopo download; l’API pubblica delle release la indica come Latest.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Pubblicato in `7cc97f9`:** azioni dei moduli ferme sotto la tastiera, Analisi desktop (legenda 320–480 dp, barra del periodo), entrata dei tre grafici, calendario desktop, scansione con trascina/incolla, preferiti senza scelte, promemoria backup in pagina solo di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
 - **Verifiche correnti:** typecheck, 673 test Node, emulatore Firestore 36/36. Release 0.3.33: check 668, emulatore 35, build cloud, build firmata, lint release e Chromium IT/EN. [Collaudo](docs/avvio-prestazioni.md).
@@ -18,7 +18,7 @@
 
 ## Attività aperte
 
-- Prova su Pixel 8 della 0.3.34: accesso Google con un progetto personale, tastiera numerica/testuale e tre pulsanti. Provare anche la build con target 37 prima della prossima release.
+- Prova su Pixel 8 della 0.3.35 (target 37, non provata su dispositivo prima del rilascio): aggiornamento dall’app, accesso Google con un progetto personale, tastiera numerica/testuale, tre pulsanti e Indietro.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
