@@ -152,6 +152,7 @@ Se il processo è terminato e l’emulatore non è più attivo, confronta `expor
 della sessione con `emulator-data/`. Se manca un export più recente e l’archivio corrente
 è valido, conserva `emulator-data/` e sposta il lock nella cartella della sessione.
 Le modifiche rimaste solo in memoria non sono recuperabili da questi file.
+La configurazione temporanea `.nummo-hybrid-<PID>.json` viene rimossa all’arresto. Se la sessione termina senza pulizia (terminale chiuso, `kill -9`), il successivo avvio gestito rimuove i file con PID non più attivo.
 Un archivio non vuoto ma invalido non viene reinizializzato.
 
 L'override `EXPO_PUBLIC_FIRESTORE_EMULATOR` deve essere `localhost:porta` o

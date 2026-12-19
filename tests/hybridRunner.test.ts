@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { hybridEnvironment, lockConflictMessage, promoteArchive, validateArchive } from '../scripts/hybridRunner.ts';
+import { hybridEnvironment, lockConflictMessage, promoteArchive, removeStaleConfigs, validateArchive } from '../scripts/hybridRunner.ts';
 
 const publicEnv: NodeJS.ProcessEnv = { NODE_ENV: 'development', EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'demo-hybrid-unit', EXPO_PUBLIC_FIREBASE_API_KEY: 'demo-key',
   EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: 'demo-hybrid-unit.firebaseapp.com', EXPO_PUBLIC_FIREBASE_APP_ID: 'demo-app' };
@@ -79,4 +79,14 @@ test('hybrid: il lock dice se la sessione è viva e quale cartella controllare',
   // Locks from before the session folder was recorded, and unreadable ones.
   assert.match(lockConflictMessage('/l', JSON.stringify({ pid: 10069, project: 'p' }), () => false), /PID 10069\).*cartella non registrata/);
   assert.match(lockConflictMessage('/l', 'not json', () => true), /PID sconosciuto/);
+});
+
+test('hybrid: rimuove solo le configurazioni di sessioni terminate', () => {
+  const root = mkdtempSync(join(tmpdir(), 'nummo-stale-test-'));
+  try {
+    for (const name of ['.nummo-hybrid-111.json', '.nummo-hybrid-222.json', '.nummo-hybrid-x.json', 'firebase.json']) writeFileSync(join(root, name), '{}');
+    assert.deepEqual(removeStaleConfigs(root, (pid) => pid === 222), ['.nummo-hybrid-111.json']);
+    assert.equal(existsSync(join(root, '.nummo-hybrid-111.json')), false);
+    for (const name of ['.nummo-hybrid-222.json', '.nummo-hybrid-x.json', 'firebase.json']) assert.equal(existsSync(join(root, name)), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

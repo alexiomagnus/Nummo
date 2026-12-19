@@ -138,6 +138,19 @@ const processAlive = (pid: number): boolean => {
   try { process.kill(pid, 0); return true; } catch (error) { return (error as NodeJS.ErrnoException).code === 'EPERM'; }
 };
 
+// Emulator configurations `.nummo-hybrid-<pid>.json` left by sessions that ended without their cleanup (terminal closed,
+// SIGKILL, crash). Only files whose process is gone are removed: a live session keeps its own.
+export function removeStaleConfigs(root: string, alive: (pid: number) => boolean = processAlive): string[] {
+  const removed: string[] = [];
+  for (const name of readdirSync(root)) {
+    const match = /^\.nummo-hybrid-(\d+)\.json$/.exec(name);
+    if (!match || alive(Number(match[1]))) continue;
+    rmSync(join(root, name), { force: true });
+    removed.push(name);
+  }
+  return removed;
+}
+
 // Why a new start is refused, from the lock found on disk: a live holder means another session is running; a dead one means a
 // session stopped without confirming its export (or was killed), and says which folder to inspect before removing the lock.
 export function lockConflictMessage(lockPath: string, text: string, alive: (pid: number) => boolean = processAlive): string {
@@ -187,6 +200,7 @@ export async function runHybrid(options: Options): Promise<void> {
         try { text = readFileSync(lockPath, 'utf8'); } catch { /* Removed meanwhile: the message stays generic. */ }
         throw new Error(lockConflictMessage(lockPath, text));
       }
+      removeStaleConfigs(root);
       session = mkdtempSync(join(root, '.firebase', 'hybrid-'));
       writeFileSync(lockPath, JSON.stringify({ ...held, session, started: new Date().toISOString() } satisfies HybridLock));
       const firebase = json(join(root, 'firebase.json'));

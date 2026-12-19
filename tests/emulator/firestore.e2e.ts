@@ -158,6 +158,50 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.deepEqual(updated.price_changes, next.price_changes);
       await owner.store.removeExpense(updated);
     });
+    await t.test('budget Rules: annullamento e nuove variazioni su abbonamenti con categoria, fondo ed esercente', async () => {
+      // Regression of December 2026: v1 series with category, fund and merchant could not be cancelled (expression limit).
+      const prices = (count: number) => Array.from({ length: count }, (_, i) => ({ index: i + 1, amount_minor: 2000 + i, once: false }));
+      const full = { amount_minor: 2300, currency: 'EUR', description: 'TEST abbonamento completo', category_id: randomUUID(), expense_date: '2025-01-28',
+        recurrence: 'monthly', fund_id: randomUUID(), merchant_id: 'm-test esercente', status_changes: '2025-01-28:active;2025-06-01:cancelled;2025-07-01:active',
+        skipped_payments: '2,5,9', source: 'web_app', schema_version: 1, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
+      const rewrite = async (id: string, patch: Record<string, unknown>) => {
+        const current = (await getDocFromServer(ref(id))).data()!;
+        return setDoc(ref(id), { ...current, ...patch, updated_at: serverTimestamp(), revision: current.revision + 1 });
+      };
+      const cancel = async (id: string) => {
+        const current = (await getDocFromServer(ref(id))).data()!;
+        return rewrite(id, { status_changes: `${current.status_changes};${todayInRome()}:cancelled` });
+      };
+      const created: string[] = [];
+      try {
+        for (const count of [0, 1, 4, 8]) {
+          const id = randomUUID();
+          created.push(id);
+          await setDoc(ref(id), { ...full, price_changes: prices(count) });
+          await cancel(id);
+          assert.match((await getDocFromServer(ref(id))).data()!.status_changes, /:cancelled$/);
+        }
+        const id = randomUUID();
+        created.push(id);
+        await setDoc(ref(id), { ...full, price_changes: prices(7) });
+        await rewrite(id, { price_changes: prices(8) });
+        assert.equal((await getDocFromServer(ref(id))).data()!.price_changes.length, 8);
+        // Checks skipped for unchanged groups still run for every key that changes or disappears.
+        for (const patch of [{ price_changes: [{ index: 0, amount_minor: 1, once: false }] }, { price_changes: [...prices(8), { index: 9, amount_minor: 1, once: false }] },
+          { description: ' TEST' }, { category_id: 'x' }, { fund_id: 'x' }, { merchant_id: 'x' }, { expense_date: '2025-02-30' }, { status_changes: 'x' },
+          { skipped_payments: 'x' }, { recurrence: null }, { schema_version: 2 }, { calendar_changes: '3:2025-04-01:m' }, { first_payment_date: '2025-02-28' }]) {
+          await denied(rewrite(id, patch));
+        }
+        for (const key of ['description', 'amount_minor', 'currency', 'expense_date', 'recurrence', 'price_changes', 'schema_version', 'source']) {
+          const current = (await getDocFromServer(ref(id))).data()!;
+          const { [key]: _, ...withoutKey } = current;
+          await denied(setDoc(ref(id), { ...withoutKey, updated_at: serverTimestamp(), revision: current.revision + 1 }));
+        }
+        await cancel(id);
+      } finally {
+        for (const id of created) await deleteDoc(ref(id));
+      }
+    });
     await t.test('prova gratuita: CRUD, versione, date future, storico protetto e budget Rules', async () => {
       const { expense_id, ...base } = expense();
       const data = { ...base, recurrence: 'monthly' as const, first_payment_date: '2099-12-09', schema_version: 2 as const };
