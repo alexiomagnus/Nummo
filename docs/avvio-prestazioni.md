@@ -176,6 +176,19 @@ Nel confronto fra bundle sulla WebView di debug di Android emulato, alla compars
 
 Le registrazioni e i contatori dei frame provengono da un emulatore con rendering software. Le prove fisiche e la misura delle prestazioni a 90/120 Hz sono ancora aperte. Vedi [HANDOFF](../HANDOFF.md).
 
+## Cambio pagina
+
+Misure del 20 dicembre 2026 su Pixel 8 (Android 17, 120 Hz, WebView 159). APK di debug 1.0.0 con la build demo su `adb reverse tcp:8095`, modalità Standard con un archivio sintetico di 879 spese (265 nel mese corrente) ricavato dalla fixture volume v12. Ciclo Analisi → Fondi → Liste → Uscite, un tocco ogni 1,2 s via `adb shell input tap`. Frame dell'app con `dumpsys gfxinfo` (la composizione della WebView, `DrawFn_DrawVk`, gira sul RenderThread dell'app). Ritardo tocco → animazione d'ingresso e frame lunghi misurati nella pagina (`long-animation-frame`, rAF) via CDP, senza tracing né profiler: entrambi gonfiano i tempi di 2–4 volte.
+
+| | Frame oltre 8,3 ms (gfxinfo legacy) | p50 / p90 | Tocco → ingresso (mediana, max) | Frame lungo su Uscite |
+| --- | --- | --- | --- | --- |
+| Prima (barre sfocate, sfondo sempre animato) | 28–33 % | 9–10 / 13–17 ms | 74, 111 ms | 98–103 ms |
+| Barre opache e sfondo in pausa all'ingresso | 13 % | 7 / 11 ms | 60–69, 85 ms | 0–64 ms |
+
+- Cause misurate: `backdrop-filter: blur(22px)` della barra superiore e della pillola (solo nella WebView Android) sopra lo sfondo animato, ricalcolato a ogni frame. Senza sfocatura i frame oltre il budget durante i cambi scendevano da 31 a 6 % nella prova a variabili isolate; senza sfondo animato al 25 %. La release 1.0.0 sull'archivio Avanzata del proprietario dava 34 % e p90 13 ms.
+- A riposo il canvas Particelle fa disegnare circa 120 frame al secondo (0 con lo sfondo fermo): costo continuo di batteria, non toccato da questa correzione.
+- Restano: ogni cambio pagina ricalcola anche le pagine nascoste in `Activity` (circa 190 ms di React per cambio, con una settantina di attributi DOM modificati); su Uscite la transizione affama il rendering fino a circa 100 ms e ferma l'indicatore della pillola, animato in JS (`Animated.spring`). Gli `onLayout` di react-native-web misurano ogni nodo in un `setTimeout` con layout forzati.
+
 ## Volumi di dati
 
 Audit del 29 novembre 2026 con dati sintetici (100–50.000 spese, [fixture](testing/README.md)). Misure in emulazione: build di produzione demo, modalità Standard, Chromium headless 412×915 (DPR 2,625), CPU 4×, rendering software, import dall'interfaccia. Numeri in ms dal tocco allo stato visibile per due fotogrammi. Non sono misure su Pixel 8.

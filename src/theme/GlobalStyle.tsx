@@ -3,6 +3,7 @@ import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
 import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
+import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
 import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
@@ -148,8 +149,6 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       input[data-scale-slider]::-moz-range-progress { height: 20px; border-radius: 10px; background: var(--on); }
       input[data-scale-slider]::-moz-range-thumb { width: 4px; height: 36px; border-radius: 2px; border: 0; background: var(--on); }
       input[data-scale-slider]:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 4px var(--off); }
-      /* Bars over the content (top bar and navigation pill on phones, screen bars): what scrolls under them is blurred. */
-      [data-glass-bar] { -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
       @media (prefers-reduced-motion: no-preference) {
         [data-info-document] {
           animation: nummo-info-document 280ms cubic-bezier(0.2, 0, 0, 1);
@@ -173,7 +172,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         opacity: clamp(0, calc(1 - var(--nummo-ime-offset, 0) / ${layout.floatingBar}), 1);
       }
       [data-orb] { animation: nummo-orb-drift 17s ease-in-out infinite; will-change: transform; }
-      [${themeRevealAttribute}] [data-orb], [${viewportMovingAttribute}] [data-orb] { animation-play-state: paused; }
+      [${themeRevealAttribute}] [data-orb], [${viewportMovingAttribute}] [data-orb], [${backgroundPausedAttribute}] [data-orb] { animation-play-state: paused; }
       [data-orb='1'] { --orb-dx: -28px; --orb-dy: 36px; animation-duration: 21s; }
       [data-orb='2'] { --orb-dx: 32px; --orb-dy: 20px; animation-duration: 24s; animation-delay: -6s; }
       [data-orb='3'] { --orb-dx: -20px; --orb-dy: -28px; animation-duration: 19s; animation-delay: -9s; }

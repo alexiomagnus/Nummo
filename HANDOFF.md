@@ -2,11 +2,11 @@
 
 ## Stato al 20 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `2307dc6` pubblicato il 20 dicembre e verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre (compilazione OK, «Deploy complete!»): annullamento degli abbonamenti v1 con categoria, fondo ed esercente entro le 1000 espressioni, e `listFund` ammesso. Annullamento di ChatGPT Plus provato dal proprietario sul telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `f54a626` pubblicato il 20 dicembre e verificato (HTML, offline, SW, bundle e `firestore.rules` pubblico identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.0` (versionCode 39) del 20 dicembre, tag su `ffc6a86`: transizioni della tastiera, asset `Nummo-1.0.0.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `1cc39165…73d3` verificati dopo download; `readRelease` riconosce la release dall’API pubblica.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Pubblicato in `7cc97f9`:** azioni dei moduli ferme sotto la tastiera, Analisi desktop (legenda 320–480 dp, barra del periodo), entrata dei tre grafici, calendario desktop, scansione con trascina/incolla, preferiti senza scelte, promemoria backup in pagina solo di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
-- **Verifiche correnti:** typecheck e 673 test Node (ripetuti il 20 dicembre), emulatore Firestore 36/36. Release 0.3.35: build firmata e Lint release (vedi Android); prova su dispositivo aperta. [Collaudo](docs/avvio-prestazioni.md).
+- **Pubblicato in `7cc97f9`:** azioni dei moduli sotto la tastiera, Analisi desktop, entrata dei grafici, calendario desktop, scansione con trascina/incolla, preferiti senza scelte, promemoria backup solo di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
+- **Verifiche correnti:** `npm run check` con 681 test (20 dicembre), emulatore Firestore 36/36. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 
@@ -18,7 +18,8 @@
 
 ## Attività aperte
 
-- [Piano tastiera Android](docs/android-tastiera.md): Fasi 1 e 2 pubblicate (Hosting `2307dc6`, APK 1.0.0). Su Pixel 8 jank da 1,6–2,6 a 0,7–1,0 %, layout −92 %. Correzione `ffc6a86` (commento visibile sopra i fogli) da pubblicare su Hosting.
+- [Piano tastiera Android](docs/android-tastiera.md): Fasi 1 e 2 pubblicate (Hosting `2307dc6`, APK 1.0.0). Su Pixel 8 jank da 1,6–2,6 a 0,7–1,0 %, layout −92 %. Correzione `ffc6a86` (commento visibile sopra i fogli) pubblicata.
+- [Cambio pagina](docs/avvio-prestazioni.md#cambio-pagina), locale e non pubblicato: barre e menu opachi anche nella WebView Android, sfondo in pausa all'ingresso di una pagina. Pixel 8: frame oltre budget da 28–33 a 13 %. Restano pagine in `Activity`, indicatore JS, `onLayout`.
 - Pixel 8 con la 1.0.0 (installata via adb sopra la 0.3.35, dati intatti): prova a vista di tastiera e fogli, accesso Google, tre pulsanti, Indietro.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).

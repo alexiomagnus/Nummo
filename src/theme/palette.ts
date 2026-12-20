@@ -253,9 +253,8 @@ export const withAlpha = (color: string, alpha: number): string =>
 // The «glass» language of the whole app (26 November, on request, after Morphe on Android): translucent surfaces with a visible
 // hairline over a background of large soft circles. `glass` is the fill of cards and grouped rows (the circles show through a
 // little), `glassSolid` the same fill as an opaque colour over the plain background (the background Paper gives to outlined fields
-// inside a card: their label notch and inner fill then match the card), `glassBorder` their outline, `glassBar` the fill of the
-// blurred bars (top bar, navigation pill), `orb` the colour of the circles behind everything.
-export type GlassColors = { glass: string; glassSolid: string; glassBorder: string; glassBar: string; orb: string };
+// inside a card: their label notch and inner fill then match the card), `glassBorder` their outline, `orb` the colour of the circles behind everything.
+export type GlassColors = { glass: string; glassSolid: string; glassBorder: string; orb: string };
 export function glassColors(scheme: Scheme, dark: boolean): GlassColors {
   // Light, like Morphe's (28 November, on request, from two screenshots): tinted cards (the container tone, not white), nearly
   // opaque, with a visible warm outline; before: white at 72 %, an outline barely darker than the page.
@@ -267,7 +266,6 @@ export function glassColors(scheme: Scheme, dark: boolean): GlassColors {
     glass: withAlpha(card, alpha),
     glassSolid: mixColors(card, scheme.background, alpha),
     glassBorder: dark ? mixColors(scheme.outline, scheme.background, 0.42) : mixColors(scheme.outline, scheme.background, 0.5),
-    glassBar: withAlpha(scheme.surfaceContainer, dark ? 0.72 : 0.7),
     orb: mixColors(scheme.primaryContainer, scheme.background, dark ? 0.2 : 0.3),
   };
 }

@@ -97,7 +97,6 @@ test('vetro: testi leggibili sulle schede e sui cerchi, contorno visibile, color
     const glass = glassColors(s, dark);
     for (const key of ['glassSolid', 'glassBorder', 'orb'] as const) assert.match(glass[key], hex, `${accent}/${mode}/${dark}: ${key}`);
     assert.match(glass.glass, /^#[0-9A-F]{8}$/);
-    assert.match(glass.glassBar, /^#[0-9A-F]{8}$/);
     // Text on a card (its opaque equivalent) and on a circle of the background.
     for (const ground of [glass.glassSolid, glass.orb, s.background]) {
       assert.ok(contrastRatio(s.onSurface, ground) >= 4.5, `${accent}/${mode}/${dark}: onSurface su ${ground}`);

@@ -20,3 +20,20 @@ export function parseBackgroundIntensity(value: unknown): number {
   if (typeof value !== 'number' || !Number.isFinite(value) || value < min || value > max) return fallback;
   return Math.round(value / step) * step;
 }
+
+// While a page enters (AppShell) the animated background holds still: its frames would compete with the new page's first paint
+// and its entry animation (Pixel 8, 20 December: docs/avvio-prestazioni.md, «Cambio pagina»). Canvas (Orbs) and circles
+// (`data-orb` in GlobalStyle) pause while the document carries the attribute. Each caller releases its own pause, once; the
+// attribute goes when the last one is released, so overlapping entries never resume the background early.
+export const backgroundPausedAttribute = 'data-background-paused';
+type AttributeHost = { setAttribute(name: string, value: string): void; removeAttribute(name: string): void };
+let backgroundPauses = 0;
+export function pauseBackground(host: AttributeHost = document.documentElement): () => void {
+  if (++backgroundPauses === 1) host.setAttribute(backgroundPausedAttribute, '');
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--backgroundPauses === 0) host.removeAttribute(backgroundPausedAttribute);
+  };
+}

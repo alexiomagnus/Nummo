@@ -150,6 +150,22 @@ test('animazione dello sfondo: sei scelte, «Particelle» di base, il vecchio in
   assert.equal(parseBackground('rain', undefined), 'particles');
 });
 
+test('pausa dello sfondo: l’attributo resta finché l’ultima pausa non è rilasciata, una volta sola', async () => {
+  const { pauseBackground, backgroundPausedAttribute } = await import('../src/theme/background.ts');
+  const log: string[] = [];
+  const host = { setAttribute: (name: string) => log.push(`+${name}`), removeAttribute: (name: string) => log.push(`-${name}`) };
+  const first = pauseBackground(host);
+  const second = pauseBackground(host);
+  assert.deepEqual(log, [`+${backgroundPausedAttribute}`]);
+  first();
+  first(); // a second release of the same pause must not end another one
+  assert.deepEqual(log, [`+${backgroundPausedAttribute}`]);
+  second();
+  assert.deepEqual(log, [`+${backgroundPausedAttribute}`, `-${backgroundPausedAttribute}`]);
+  pauseBackground(host)();
+  assert.deepEqual(log.slice(2), [`+${backgroundPausedAttribute}`, `-${backgroundPausedAttribute}`]);
+});
+
 test('intensità dello sfondo: valore predefinito, zero persistito e input invalidi', () => {
   assert.equal(parsePreferences(null).backgroundIntensity, 40);
   assert.equal(parsePreferences('{"background":"snow","backgroundIntensity":0}').backgroundIntensity, 0);

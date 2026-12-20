@@ -8,10 +8,10 @@ import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { layerTransition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
+import { pauseBackground } from '../theme/background';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
 import { glassOf, panelColor } from '../theme/theme';
-import { withAlpha } from '../theme/palette';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { batchKeyboardReports, observeViewportShrink, revealFocusedField, observeVirtualKeyboard, type KeyboardState } from '../theme/viewport';
 import { readDrawerFolded, writeDrawerFolded } from '../services/drawerState';
@@ -24,7 +24,7 @@ import { scrollToRendered } from './scrollToRendered';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
-import { currentAndroidWindowHeight, inAndroidApp, subscribeTopInset } from '../services/androidApp';
+import { currentAndroidWindowHeight, subscribeTopInset } from '../services/androidApp';
 
 export type Destination<T extends string = string> = { value: T; label: string; icon: string };
 
@@ -167,12 +167,15 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     // the screens' spring, its opacity a little quicker.
     const spring = springEasing(detailSpring);
     const easing = typeof CSS !== 'undefined' && CSS.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : `cubic-bezier(${motion.enter.join(',')})`;
+    // The animated background holds still until the page is in place (theme/background.ts, pauseBackground).
+    const resume = pauseBackground();
     const moves = [
       node.animate([{ transform: `translateY(${spacing.xl}px) scale(0.97)` }, { transform: 'translateY(0) scale(1)' }], { duration: spring.duration, easing, fill: 'both' }),
       node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.long, easing: 'linear', fill: 'both' }),
     ];
-    void Promise.all(moves.map((animation) => animation.finished)).then(() => moves.forEach((animation) => animation.cancel()), () => undefined);
-    return () => moves.forEach((animation) => animation.cancel());
+    void Promise.all(moves.map((animation) => animation.finished)).then(() => moves.forEach((animation) => animation.cancel()), () => undefined)
+      .finally(resume);
+    return () => { moves.forEach((animation) => animation.cancel()); resume(); };
   }, [selected, reduceMotion, theme.animation.scale]);
   const insets = useInsets();
   const scroller = useRef<ScrollViewInstance>(null);
@@ -201,13 +204,12 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const barHeight = layout.floatingBar + spacing.md + barBottom;
   const nativeBarBottom = `calc(${spacing.md}px + var(--nummo-navigation-inset, 0px))` as unknown as number;
   const showFab = fab && selected !== fab.target;
-  // Phones: the top bar and the navigation float over the page, which scrolls under them (blurred glass, as in Morphe: 26 November,
-  // on request); the page keeps their room as padding. The navigation keeps its room while it is visible and, as before, while the
+  // Phones: the top bar and the navigation float over the page, which scrolls under them; the page keeps their room as padding.
+  // Opaque everywhere: the blurred glass of the Android app (26 November, on request) is gone (20 December): with the animated
+  // background behind it, the blur was recomputed at every frame and took most of a 120 Hz frame on a Pixel 8
+  // (docs/avvio-prestazioni.md, «Cambio pagina»). The navigation keeps its room while it is visible and, as before, while the
   // keyboard is not yet confirmed (the target under the finger must not move between press and release).
   const overlayBars = size === 'compact';
-  // Blurred glass bars only in the Android app, where the bars of the system take the page's colour; in the browser and the
-  // installed web app the system bars keep a fixed colour and a translucent bar next to them looked wrong (28 November, on request).
-  const blurBars = inAndroidApp();
   const navRoom = navMounted && (bottomBar || (keyboard && !keyboardConfirmed));
   const animatedNavRoom = nativeIme && navMounted
     ? `max(0px, ${layout.floatingBar + 2 * spacing.md}px + var(--nummo-navigation-inset, 0px) - var(--nummo-ime-offset, 0) * 1px)` : null;
@@ -262,8 +264,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
       <SnackbarProvider bottomOffset={bottomBar ? barHeight : insets.bottom}>
       {/* `appChrome`: faded out on phones while a whole screen is open (ScreenLayer, holdChrome). On phones a blurred glass bar
           over the page; elsewhere in the flow, on the background. */}
-      <View role="banner" {...{ dataSet: overlayBars && blurBars ? { appChrome: 'true', glassBar: 'true' } : { appChrome: 'true' } }}
-        style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: blurBars ? withAlpha(colors.background, 0.62) : colors.background, left: insets.left, right: insets.right }] : null,
+      <View role="banner" {...{ dataSet: { appChrome: 'true' } }}
+        style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: colors.background, left: insets.left, right: insets.right }] : null,
           { paddingTop: insets.top, paddingHorizontal: padding, height: topRoom }]}>
         {fab && hasNav ? (
           // The brand leads to the primary screen (new expense); on it, it does nothing.
@@ -326,7 +328,6 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   const { t } = useI18n();
   const { colors, fonts } = useTheme();
   const glass = glassOf(colors);
-  const blurBars = inAndroidApp();
   const reduceMotion = useReducedMotion();
   // Phone only (this bar), in the Android app: a short vibration on every press of a destination or of the round action, and
   // the same one while a finger dragged along the pill enters another destination (see useSlidingIndicator). «Vibrazione» in Settings.
@@ -384,8 +385,8 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
         style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, !nativeIme && hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
         {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
-        <View ref={pill.ref} onLayout={pill.onLayout} role="navigation" aria-label={t("Sezioni")} {...{ dataSet: blurBars ? { glassBar: 'true' } : {} }}
-          style={[styles.pill, { backgroundColor: blurBars ? glass.glassBar : glass.glassSolid }]}>
+        <View ref={pill.ref} onLayout={pill.onLayout} role="navigation" aria-label={t("Sezioni")}
+          style={[styles.pill, { backgroundColor: glass.glassSolid }]}>
           {/* Hairline outline drawn as an overlay, so the border does not change the geometry the indicator is measured on. */}
           <View pointerEvents="none" style={[styles.pillOutline, { borderColor: glass.glassBorder }]} />
           {/* One active indicator for the whole pill: it slides between destinations (and follows a finger dragged along

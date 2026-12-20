@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../theme/useSizeClass';
 import { useTheme } from 'react-native-paper';
 import { radius } from '../theme/tokens';
-import { backgroundIntensity, defaultBackground, type Background } from '../theme/background';
+import { backgroundIntensity, backgroundPausedAttribute, defaultBackground, type Background } from '../theme/background';
 
 // The background of the app (27 November, on request, after Morphe's «Animazione dello sfondo»): `circles` = a few large soft circles
 // drifting very slowly (GlobalStyle, `data-orb`); `rings`, `space`, `snow` and `particles` are drawn on a canvas; `none` draws nothing
@@ -154,7 +154,8 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     };
     const root = document.documentElement;
     const covered = () => page && root.hasAttribute(coveredAttribute);
-    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !root.hasAttribute(viewportMovingAttribute) && !covered();
+    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !root.hasAttribute(viewportMovingAttribute)
+      && !root.hasAttribute(backgroundPausedAttribute) && !covered();
     let painted = false;
     const tick = (now: number) => {
       frame = null;
@@ -184,7 +185,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
       frame = requestAnimationFrame(tick);
     };
     const revealObserver = new MutationObserver(syncAnimation);
-    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, viewportMovingAttribute, coveredAttribute] : [themeRevealAttribute, viewportMovingAttribute] });
+    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute, coveredAttribute] : [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute] });
     const onVisibility = () => {
       if (reduce && !document.hidden) resize();
       syncAnimation();

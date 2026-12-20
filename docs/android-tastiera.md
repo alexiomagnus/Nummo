@@ -35,7 +35,7 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
   - `useFormFloor` (`AppDialog.tsx`) esegue `flushSync` solo quando il pavimento cambia, invece che a ogni evento.
   - `ScreenLayer` non rende i fogli con aggancio quando la cornice misurata non cambia.
   - Restano alla Fase 2 la variabile di altezza e l'osservatore unico. Tutta l'app sta dentro `#root`, quindi spostare la variabile non riduce il ricalcolo: lo elimina solo la fine dei ridimensionamenti per frame. I doppi eventi pesavano solo nei punti corretti sopra.
-- **Fase 2, protocollo IME nella shell** (APK `1.0.0`). Implementata in locale, APK firmato non pubblicato, da provare su Pixel 8:
+- **Fase 2, protocollo IME nella shell** (APK `1.0.0`). Pubblicata il 20 dicembre (Hosting `2307dc6`, release `android-v1.0.0`) e misurata su Pixel 8 (sezione «Misure su Pixel 8»):
   - La pagina aderisce con `imeTransitions` del ponte (`enableAndroidImeTransitions`); Kotlin lo azzera a ogni caricamento (`onPageStarted`). Senza adesione (bundle precedenti) resta il ridimensionamento per frame.
   - `MainActivity.startImeTransition`: a `onStart` Kotlin invia `nummoAndroidIme(attuale, destinazione, padding, durata, curva)`. La curva è l'interpolatore dell'animazione campionato in `linear()` (25 punti); senza supporto la pagina usa `cubic-bezier(0.2, 0, 0, 1)`. In chiusura la WebView cresce una volta sola, nel callback dopo il messaggio. In apertura si restringe una volta sola a `onEnd`, quando la parte esclusa è già sotto la tastiera. `onProgress` registra solo la posizione.
   - La destinazione della tastiera arriva anche come quinto valore di `nummoAndroidInsets`, all'annuncio di Android: con l'adesione è l'unica fonte dello stato tastiera della pagina.
@@ -68,7 +68,7 @@ Procedura: build di debug 1.0.0 (pacchetto separato, dati propri) su `http://loc
 ## Versione 1.0.0
 
 - `versionName` `1.0.0`, `versionCode` 39, tag `android-v1.0.0`, stessa chiave e `applicationId`. Allineare `package.json` e `app.json`.
-- Artefatto `Nummo-1.0.0.apk`. `src/domain/appUpdate.ts` cerca oggi `nummo-${version}.apk`: pubblicare prima su Hosting un bundle che accetti entrambi i nomi, anche per `.sha256`. La pagina è remota, quindi anche la 0.3.35 troverà il nuovo nome. Gli APK precedenti alla 0.3.6 restano senza aggiornamento dall'app.
+- Artefatto `Nummo-1.0.0.apk`. `src/domain/appUpdate.ts` accetta `Nummo-${version}.apk` e il vecchio `nummo-${version}.apk`, anche per `.sha256`. La pagina è remota, quindi anche la 0.3.35 trova il nuovo nome. Gli APK precedenti alla 0.3.6 restano senza aggiornamento dall'app.
 
 ## Verifiche
 
