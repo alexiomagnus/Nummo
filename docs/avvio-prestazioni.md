@@ -185,6 +185,8 @@ Misure del 20 dicembre 2026 su Pixel 8 (Android 17, 120 Hz, WebView 159). APK di
 | Prima (barre sfocate, sfondo sempre animato) | 28–33 % | 9–10 / 13–17 ms | 74, 111 ms | 98–103 ms |
 | Barre opache e sfondo in pausa all'ingresso | 13 % | 7 / 11 ms | 60–69, 85 ms | 0–64 ms |
 
+Release 1.0.0 sull'archivio Avanzata del proprietario, 20 cambi per prova con `gfxinfo`: 34 %, p50/p90/p99 9/13/17 ms prima; con Hosting `ab3091a` 10,3 %, 6–7/9/12 ms in due prove.
+
 - Cause misurate: `backdrop-filter: blur(22px)` della barra superiore e della pillola (solo nella WebView Android) sopra lo sfondo animato, ricalcolato a ogni frame. Senza sfocatura i frame oltre il budget durante i cambi scendevano da 31 a 6 % nella prova a variabili isolate; senza sfondo animato al 25 %. La release 1.0.0 sull'archivio Avanzata del proprietario dava 34 % e p90 13 ms.
 - A riposo il canvas Particelle fa disegnare circa 120 frame al secondo (0 con lo sfondo fermo): costo continuo di batteria, non toccato da questa correzione.
 - Restano: ogni cambio pagina ricalcola anche le pagine nascoste in `Activity` (circa 190 ms di React per cambio, con una settantina di attributi DOM modificati); su Uscite la transizione affama il rendering fino a circa 100 ms e ferma l'indicatore della pillola, animato in JS (`Animated.spring`). Gli `onLayout` di react-native-web misurano ogni nodo in un `setTimeout` con layout forzati.
