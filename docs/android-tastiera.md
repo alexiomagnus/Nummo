@@ -62,7 +62,8 @@ Procedura: build di debug 1.0.0 (pacchetto separato, dati propri) su `http://loc
 - A riposo, 20 s senza tastiera: nessun layout, circa 2.200 ms di script e 6.900 ms di task per lo sfondo animato. Al netto di questo, il lavoro del renderer dovuto alla tastiera scende da circa 8,7 s a 1,7 s per 10 cicli.
 - La 0.3.35 di release con il sito pubblicato, sul campo di ricerca di Uscite: jank 1,7–2,1 %, p95 34 ms, p99 42 ms, in linea con il ridimensionamento per frame.
 - Un ciclo con la tastiera vera, geometria letta a ogni frame: con il ridimensionamento per frame l'altezza visibile cambia in 8 passi in apertura e 6 in chiusura, con salti fino a 129 px e intervalli rAF p95 34 ms, massimo 84. Con le transizioni cambia due volte (fine apertura, inizio chiusura), campo attivo e «Salva spesa» non si muovono, intervalli rAF p95 9 ms, massimo 42.
-- Restano da provare a vista sul telefono i fogli (`ScreenLayer` sheet) e l'aggiornamento della release sopra la 0.3.35.
+- Release 1.0.0 installata con `adb install -r` sopra la 0.3.35 del proprietario: dati di Avanzata presenti e «Sincronizzato», senza nuovo accesso. Stesso campo di ricerca di Uscite: jank 0,8–0,9 %, p95 13–14 ms, p99 19–20 ms, 2.427–2.435 frame (0.3.35: 1,7–2,1 %, 34 ms, 42 ms, 1.912–1.964).
+- Restano da provare a vista sul telefono i fogli (`ScreenLayer` sheet) e l'aggiornamento dall'app tramite la release GitHub.
 
 ## Versione 1.0.0
 

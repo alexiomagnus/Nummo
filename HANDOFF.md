@@ -19,7 +19,7 @@
 ## Attività aperte
 
 - [Piano tastiera Android](docs/android-tastiera.md): Fase 1 pubblicata (`4136951`). Fase 2 su Hosting (`2307dc6`), APK `1.0.0` firmato (`Nummo-1.0.0.apk`, SHA-256 `1cc39165…73d3`), non pubblicato. Misurata su Pixel 8: jank da 1,6–2,6 a 0,7–1,0 %, layout −92 %.
-- Pixel 8 con la 0.3.35 (target 37, in uso; tastiera misurata): aggiornamento dall’app, accesso Google con progetto personale, tre pulsanti, Indietro.
+- Pixel 8 con la 1.0.0 (installata via adb sopra la 0.3.35, dati intatti): prova a vista di tastiera e fogli, accesso Google, tre pulsanti, Indietro.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
