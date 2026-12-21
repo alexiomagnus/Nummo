@@ -138,21 +138,29 @@ terminale: `npm run emulators:seed:owner -- ID_PROGETTO UID_PROPRIETARIO`.
 Il proprietario cloud non viene copiato e il runner non sceglie un UID. Con l'override
 di porta imposta anche `FIRESTORE_PORT` per il seed. `config/owner` persiste insieme ai dati.
 
-**Arresto e dati:** Ctrl+C una volta e attendere il messaggio «dati salvati».
+**Arresto e dati:** Ctrl+C una volta, oppure chiudere il terminale, e attendere il messaggio «dati salvati».
 Il runner ferma solo i propri figli, lascia intatti gli emulatori preesistenti e
 ne delega l'export al loro gestore. Per il proprio Firestore esporta in staging
 `.firebase/hybrid-*/export`, poi aggiorna `emulator-data/` solo dopo conferma di successo;
 il precedente archivio resta in `.firebase/hybrid-*/previous`. Queste cartelle sono
 ignorate da Git e contengono dati personali. Nessuna pulizia automatica dei backup.
-Se l'export fallisce, l'archivio precedente resta intatto e il lock
-`.firebase/hybrid.lock` impedisce un nuovo avvio gestito: controllare staging/log e
-recuperare il backup appropriato prima di rimuovere il lock. Lo stesso controllo serve
-dopo un arresto forzato. Il lock registra PID, cartella della sessione e ora d’avvio.
-Se il processo è terminato e l’emulatore non è più attivo, confronta `export` e `previous`
-della sessione con `emulator-data/`. Se manca un export più recente e l’archivio corrente
-è valido, conserva `emulator-data/` e sposta il lock nella cartella della sessione.
-Le modifiche rimaste solo in memoria non sono recuperabili da questi file.
-La configurazione temporanea `.nummo-hybrid-<PID>.json` viene rimossa all’arresto. Se la sessione termina senza pulizia (terminale chiuso, `kill -9`), il successivo avvio gestito rimuove i file con PID non più attivo.
+
+La chiusura del terminale (SIGHUP) segue lo stesso arresto di Ctrl+C. Spegnimento, `kill -9`
+e crash fermano anche l'emulatore senza export: per questo il runner salva ogni 2 minuti
+un'istantanea completa in `.firebase/hybrid-*/autosave`, sostituita solo da una nuova riuscita.
+Il lock `.firebase/hybrid.lock` registra PID, cartella della sessione e ora d’avvio. Se al
+successivo avvio il PID non è più attivo, il runner promuove in `emulator-data/` l'export
+finale della sessione o, in sua assenza, l'ultimo salvataggio automatico, conserva l'archivio
+sostituito in `previous` e sposta il lock nella cartella della sessione (`hybrid.lock.stale`).
+Se la sessione non ha salvato nulla, `emulator-data/` resta com'era. Le modifiche successive
+all'ultimo salvataggio non sono recuperabili.
+Restano al controllo manuale una sessione ancora attiva, un lock illeggibile o senza cartella,
+una cartella `previous` già presente e un archivio invalido: il messaggio indica cosa controllare.
+In quel caso confronta `export`, `autosave` e `previous` della sessione con `emulator-data/`,
+recupera il backup appropriato e sposta il lock nella cartella della sessione.
+Se un `npm run dev` trova ancora attivo l'emulatore di una sessione terminata, lo riutilizza e
+avvisa che nessuno ne salverà i dati: esportali a mano prima di fermarlo.
+La configurazione temporanea `.nummo-hybrid-<PID>.json` viene rimossa all’arresto. Se la sessione termina senza pulizia, il successivo avvio gestito rimuove i file con PID non più attivo.
 Un archivio non vuoto ma invalido non viene reinizializzato.
 
 L'override `EXPO_PUBLIC_FIRESTORE_EMULATOR` deve essere `localhost:porta` o

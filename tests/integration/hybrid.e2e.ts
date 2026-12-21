@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createServer as createHttpServer } from 'node:http';
 import { createHash, randomUUID } from 'node:crypto';
-import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -101,6 +101,48 @@ test('hybrid lifecycle: avvio, riuso, Ctrl+C, persistenza e guasti senza toccare
       first=session(root); await first.waitFor('TEST_EXPO_READY');
       assert.equal((await request('users/fixture-owner/categories/fixture-category')).fields.label.stringValue,'Persistente');
       assert.equal((await request('users/fixture-owner/expenses/fixture-expense')).fields.amount_minor.integerValue,'1250');
+      assert.equal(await first.stop(),0); first=undefined;
+    });
+    await t.test('terminale chiuso (SIGHUP): export salvato e nessun lock rimasto', async () => {
+      first=session(root); await first.waitFor('TEST_EXPO_READY');
+      await request('users/fixture-owner/expenses/hangup-expense', {fields:{amount_minor:{integerValue:'300'}}});
+      first.child.kill('SIGHUP');
+      assert.equal(await first.done,0); first=undefined;
+      assert.equal(existsSync(join(root,'.firebase/hybrid.lock')),false);
+      assert.equal(await inspectHybridEmulator(project,{host:'127.0.0.1',port}),false);
+      first=session(root); await first.waitFor('TEST_EXPO_READY');
+      assert.equal((await request('users/fixture-owner/expenses/hangup-expense')).fields.amount_minor.integerValue,'300');
+      assert.equal(await first.stop(),0); first=undefined;
+    });
+    await t.test('spegnimento o kill -9: il salvataggio automatico viene recuperato al riavvio', { skip: process.platform === 'win32' }, async () => {
+      first=session(root,'autosave'); await first.waitFor('TEST_EXPO_READY');
+      const folder=JSON.parse(readFileSync(join(root,'.firebase/hybrid.lock'),'utf8')).session as string;
+      await request('users/fixture-owner/expenses/autosaved-expense', {fields:{amount_minor:{integerValue:'4200'}}});
+      const written=Date.now();
+      const savedAfter = async (time: number) => {
+        const until=Date.now()+30000;
+        while (Date.now()<until) {
+          try { const mtime=statSync(join(folder,'autosave')).mtimeMs; if (mtime>time) return mtime; } catch { /* Not yet. */ }
+          await sleep(200);
+        }
+        throw new Error(`Nessun salvataggio automatico:\n${first!.output}`);
+      };
+      await savedAfter(await savedAfter(written)); // The second snapshot surely started after the write.
+      // Everything dies at once, as at power off: the runner, the CLI and Java, without any export on exit.
+      const cli=JSON.parse(readFileSync(join(tmpdir(),`hub-${project}.json`),'utf8')).pid as number;
+      // The CLI starts Java in its own process group: find it by its port.
+      const java=execFileSync('pgrep',['-f',`cloud-firestore-emulator.*--port[= ]${port}`],{encoding:'utf8'}).trim().split('\n').map(Number);
+      first.child.kill('SIGKILL'); process.kill(-cli,'SIGKILL');
+      for (const pid of java) process.kill(pid,'SIGKILL');
+      await first.done; first=undefined;
+      const until=Date.now()+15000;
+      while (await inspectHybridEmulator(project,{host:'127.0.0.1',port}).catch(()=>true) && Date.now()<until) await sleep(200);
+      assert.equal(existsSync(join(root,'.firebase/hybrid.lock')),true);
+      first=session(root); await first.waitFor('TEST_EXPO_READY');
+      assert.match(first.output,/Recuperato il salvataggio automatico/);
+      assert.equal((await request('users/fixture-owner/expenses/autosaved-expense')).fields.amount_minor.integerValue,'4200');
+      assert.ok(existsSync(join(folder,'hybrid.lock.stale')));
+      assert.ok(existsSync(join(folder,'previous/firebase-export-metadata.json')));
       assert.equal(await first.stop(),0); first=undefined;
     });
     await t.test('Expo fallisce: export salvato e causa iniziale visibile', async () => {
