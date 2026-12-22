@@ -200,7 +200,7 @@ backup.
 Publish the web bundle with support for the origin-checked bridge before distributing a new APK that uses it. The web
 bundle also supports older installed APKs.
 
-Requirements: Android SDK (platform 36, build-tools) and JDK 17+. In `android/local.properties` (ignored by Git):
+Requirements: Android SDK (platform 37, build-tools) and JDK 17+. In `android/local.properties` (ignored by Git):
 
 ```properties
 sdk.dir=/path/to/Android/Sdk

@@ -67,7 +67,7 @@ npm run dev:demo                # modalità emulator (demo)
 Seleziona il proprietario demo; l'estraneo deve ricevere accesso negato. Ogni riavvio
 senza export/import perde i dati dell'emulatore: esportali prima se servono. Il seed
 incluso contiene account dimostrativi, non dati reali. Le porte restano su loopback.
-Non avviare due suite sulle stesse porte; istruzioni alternative in AGENTS.md.
+Non avviare due suite sulle stesse porte; per porte alternative vedi [Porte occupate nei test](#porte-occupate-nei-test).
 
 ### Installazione personale
 

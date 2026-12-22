@@ -173,15 +173,6 @@ da sola alla riattivazione, sostituendo la vecchia sottoscrizione).
 
 ## Fase 2: rimozione degli avvisi in-app — eseguita il 15 novembre 2026
 
-Eseguita su richiesta dell'utente («voglio solo le notifiche del sistema operativo»), con queste differenze dal piano:
+Eseguita su richiesta dell'utente («voglio solo le notifiche del sistema operativo»), con queste scelte:
 «Hai salvato il backup?» è stato **eliminato** (non spostato): il download del backup completo conta come backup; gli
-ascoltatori `focus`/`visibilitychange` restano per aggiornare lo stato della pagina Notifiche. Piano originale:
-
-
-- eliminare `NotificationCards.tsx` e il suo montaggio in `Workspace.tsx`, il controllo ogni 15 minuti e gli ascoltatori
-  `focus`/`visibilitychange` di `useNotifications` (l'ora serve solo per calcolare gli orari, all'apertura e ai cambi);
-- spostare «Hai salvato il backup?» dopo i download fuori dalla pagina Notifiche (oggi è nelle schede in-app) in un
-  punto stabile, per esempio la pagina Archiviazione e backup;
-- conservare preferenze, frequenze, `lastBackupAt`, rinvio, `summaryShownThrough` e le regole di `domain/notifications.ts`
-  (usate da `pushSchedule.ts`); rimuovere `dueNotifications`/`summaryDue` se non più usate, con i loro test;
-- sui browser senza Push o senza configurazione la pagina dirà che le notifiche non sono disponibili: nessun ripiego.
+ascoltatori `focus`/`visibilitychange` restano per aggiornare lo stato della pagina Notifiche.
