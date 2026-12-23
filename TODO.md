@@ -15,7 +15,7 @@ ogni voce si implementa solo su richiesta, una alla volta.
 - Prima della scelta tecnica, decisioni di prodotto: si diventa responsabili dei dati altrui (privacy/GDPR,
   informativa, cancellazione account ed esportazione), quote e costi Firebase con molti utenti, abusi e limiti,
   registrazioni aperte o su invito (oggi la Guida non deve presentare l'app come aperta a registrazioni), rapporto con
-  la decisione BYOF del 2 novembre (`docs/architecture.md`) da aggiornare.
+  la scelta BYOF ([migrazione](docs/migrazione-byof.md), [architettura](docs/architecture.md)) da aggiornare.
 - Pubblicazione delle Rules sempre separata e autorizzata.
 
 ## Valutati, non pianificati

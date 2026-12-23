@@ -17,8 +17,9 @@ import { receiptFromScan, type ScannedReceiptData } from '../../domain/scannedRe
 import { aiProviderLabels, aiSetupProblem, receiptPrompt } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
-import { radius, spacing } from '../../theme/tokens';
-import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
+import { glassSurface } from '../../theme/theme';
+import { layout, radius, spacing } from '../../theme/tokens';
+import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { ExpenseFields } from '../expenses/ExpenseFields';
 import { useReceiptAi } from './aiSettings';
 import { CameraViewfinder } from './CameraViewfinder';
@@ -39,6 +40,8 @@ type Props = {
 
 // Width of the column of the fields under which the three review buttons no longer fit one row (natural widths ≈ 466 + gaps).
 const inlineRowMinimum = 500;
+// Windows lower than this get a tighter first step, so both sources stay in view without scrolling.
+const pickRoomyHeight = 700;
 // Half of a phone narrower than this cannot hold «Usa questi dati» (measured: truncated from 384 px down, whole at 390).
 const shortUseLabelBelow = 390;
 type Stage = 'pick' | 'camera' | 'ready' | 'consent' | 'working' | 'review';
@@ -57,6 +60,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const wide = size !== 'compact';
   const desktop = size === 'expanded';
   const windowWidth = useWindowWidth();
+  const short = useShortWindow(pickRoomyHeight);
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
   // said here like a missing service or model, and the scan waits for it.
@@ -212,7 +216,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   // A screenshot pasted (Ctrl+V / ⌘V) or an image dropped on the page while the dialog waits for one is the same as choosing it
   // (19 December, on request: on a computer the purchase is almost always a screenshot). Text pastes are left alone; during the
-  // dragging the «Scegli un’immagine» card shows where to drop.
+  // dragging the area of the page shows where to drop.
   const acceptsFile = stage === 'pick' || stage === 'ready';
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
@@ -281,30 +285,47 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   // The live camera is a layer of its own over everything (CameraViewfinder); under it the dialog keeps the step it
   // came from, so closing the camera shows it unchanged.
   const shown: Stage = stage === 'camera' ? (image ? 'ready' : 'pick') : stage;
-  const iconSize = wide ? 48 : 32;
   if (shown === 'pick') {
+    // One surface in the glass language of the app instead of two filled blocks (23 December, on request). With a mouse it is the
+    // drop area, pressable as a whole, with the two sources inside; on touch it introduces the page and the two sources are the
+    // full-width pills at its foot, the camera first.
+    const circle = short ? 48 : desktop ? 88 : 72;
+    const dropping = pointerFine && dragging;
+    const takePhoto = <Button key="camera" mode={pointerFine ? 'contained-tonal' : 'contained'} disabled={preparing} onPress={() => void openCamera()}
+      icon={({ size: side, color }) => <SvgIcon shape={iconShapes.camera} size={side} color={color} />}
+      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scatta una foto")}</Button>;
+    const chooseImage = <Button key="image" mode={pointerFine ? 'contained' : 'contained-tonal'} disabled={preparing} onPress={() => gallery.current?.click()}
+      icon={({ size: side, color }) => <SvgIcon shape={iconShapes.image} size={side} color={color} />}
+      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scegli un’immagine")}</Button>;
+    const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>{pointerFine ? [chooseImage, takePhoto] : [takePhoto, chooseImage]}</View>;
     body = <>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-        {t("Scatta una foto o carica uno screenshot di uno scontrino, una ricevuta o una conferma d’acquisto.")}</Text>
-      {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
-      <View style={[styles.sourceCards, desktop && styles.sourceCardsDesktop]}>
-        {[
-          { label: t("Scatta una foto"), hint: t("Usa la fotocamera del dispositivo."), icon: iconShapes.camera, onPress: () => void openCamera(), target: false },
-          { label: t("Scegli un’immagine"), icon: iconShapes.image, onPress: () => gallery.current?.click(), loading: preparing, target: true,
-            hint: pointerFine ? t("JPEG, PNG o WebP. Puoi anche trascinarla qui o incollarla con {p0}.", { p0: pasteKeys }) : t("JPEG, PNG o WebP.") },
-        ].map(({ label, hint, icon, onPress, loading, target }) => (
-          <StateLayerPressable key={label} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint} aria-busy={loading}
-            disabled={preparing} onPress={onPress} layerColor={colors.onSecondaryContainer} radius={radius.card}
-            style={[styles.sourceCard, desktop && styles.sourceCardDesktop, { backgroundColor: colors.secondaryContainer, borderColor: target && dragging ? colors.primary : 'transparent' }]}>
-            {loading ? <ActivityIndicator size={iconSize} color={colors.onSecondaryContainer} />
-              : <SvgIcon shape={icon} size={iconSize} color={colors.onSecondaryContainer} />}
-            <Text variant={wide ? "titleMedium" : "labelLarge"} style={[styles.sourceLabel, { color: colors.onSecondaryContainer }]}>
-              {target && dragging ? t("Rilascia l’immagine qui") : label}</Text>
-            <Text variant="bodySmall" style={[styles.sourceLabel, { color: colors.onSecondaryContainer, opacity: 0.8 }]}>{hint}</Text>
-          </StateLayerPressable>
-        ))}
+      {setupProblem && <View style={[styles.notice, { backgroundColor: colors.tertiaryContainer }]} role="status">
+        <SvgIcon shape={iconShapes.alert} size={20} color={colors.onTertiaryContainer} />
+        <Text variant="bodyMedium" style={[styles.noticeText, { color: colors.onTertiaryContainer }]}>{t(setupProblem)}</Text>
+      </View>}
+      <View style={[styles.pickCard, short && styles.pickCardShort, glassSurface(colors), pointerFine && [styles.dropArea, { borderColor: colors.outline }],
+        dropping && { borderColor: colors.primary, backgroundColor: `${colors.primary}1F` }]}>
+        {/* The mouse can press anywhere in the area; keyboard and screen readers use the button inside, which does the same. */}
+        {pointerFine && <StateLayerPressable aria-hidden focusable={false} tabIndex={-1} disabled={preparing} layerColor={colors.onSurface} radius={radius.group}
+          onPress={() => gallery.current?.click()} style={StyleSheet.absoluteFill} />}
+        <View pointerEvents="none" style={[styles.pickIntro, short && styles.pickIntroShort]} accessibilityLiveRegion="polite">
+          <View style={[styles.pickIcon, { width: circle, height: circle, backgroundColor: dropping ? colors.primary : colors.secondaryContainer }]}>
+            {preparing ? <ActivityIndicator size={circle / 2} color={colors.onSecondaryContainer} />
+              : <SvgIcon shape={pointerFine ? iconShapes.image : iconShapes.receipt} size={circle / 2} color={dropping ? colors.onPrimary : colors.onSecondaryContainer} />}
+          </View>
+          <View style={styles.pickLines}>
+            <Text variant={desktop ? 'headlineSmall' : 'titleLarge'} style={styles.centred}>
+              {dropping ? t("Rilascia l’immagine qui") : pointerFine ? t("Trascina qui l’immagine") : t("Fotografa lo scontrino")}</Text>
+            <Text variant={short ? 'bodyMedium' : 'bodyLarge'} style={[styles.centred, balanced, { color: colors.onSurfaceVariant }]}>
+              {pointerFine ? t("Scontrino, ricevuta o conferma d’acquisto. Puoi anche incollarla con {p0}.", { p0: pasteKeys })
+                : t("Va bene anche lo screenshot di una ricevuta o di una conferma d’acquisto.")}</Text>
+          </View>
+        </View>
+        {pointerFine && sources}
+        {pointerFine && !short && <Text pointerEvents="none" variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("JPEG, PNG o WebP.")}</Text>}
       </View>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+      {!pointerFine && sources}
     </>;
     actions = <CancelButton onPress={onClose}>{t("Annulla")}</CancelButton>;
   } else if (shown === 'ready') {
@@ -407,6 +428,9 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   </Dialog></Portal>;
 }
 
+// Lines of similar length instead of a last word alone (web property, missing from the RN types).
+const balanced = { textWrap: 'balance' } as object;
+
 const styles = StyleSheet.create({
   wideDialog: { maxWidth: 920 },
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
@@ -415,15 +439,23 @@ const styles = StyleSheet.create({
   block: { gap: spacing.md },
   // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
-  source: { flex: 1, minWidth: 0 },
-  pickContent: { flexGrow: 1, paddingBottom: spacing.sm + 2 * spacing.xl },
-  sourceCards: { flexGrow: 1, gap: spacing.md },
-  sourceCardsDesktop: { flexDirection: 'row', minHeight: 128, maxHeight: 360 },
-  // The outline is transparent until a file is dragged over the page (the drop target, «Scegli un’immagine»).
-  sourceCard: { flexGrow: 1, flexBasis: 128, minHeight: 128, alignItems: 'center', justifyContent: 'center', padding: spacing.lg, gap: spacing.sm,
-    borderWidth: 2, borderStyle: 'dashed' },
-  sourceCardDesktop: { flexBasis: 0, minWidth: 0 },
-  sourceLabel: { textAlign: 'center', maxWidth: 360 },
+  source: { flex: 1, minWidth: 0, borderRadius: radius.pill },
+  pickContent: { flexGrow: 1, paddingBottom: spacing.xl },
+  pickCard: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl, borderRadius: radius.group },
+  dropArea: { borderWidth: 2, borderStyle: 'dashed' },
+  pickIntro: { alignItems: 'center', gap: spacing.xl, maxWidth: '100%' },
+  pickCardShort: { gap: spacing.lg, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
+  pickIntroShort: { gap: spacing.md },
+  pickIcon: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  pickLines: { alignItems: 'center', gap: spacing.sm, maxWidth: 480 },
+  centred: { textAlign: 'center' },
+  // Full-width pills on phones, like «Salva spesa»; from medium side by side, in equal parts.
+  pickButtons: { alignSelf: 'stretch', gap: spacing.md },
+  pickButtonsWide: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 480 },
+  pickButton: { flexGrow: 1, flexBasis: 'auto', borderRadius: radius.pill },
+  pickButtonWide: { flexBasis: 0, minWidth: 0 },
+  pickButtonContent: { minHeight: layout.controlHeight },
+  pickButtonLabel: { fontWeight: '600' },
   picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },
   pictureFill: { flex: 1, minHeight: 240 },

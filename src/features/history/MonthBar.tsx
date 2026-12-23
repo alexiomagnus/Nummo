@@ -21,7 +21,7 @@ type StepProps = {
 export function StepBar({ title, status, forecast = false, canPrevious, canNext, onPrevious, onNext, previousLabel, nextLabel, onToday }: StepProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // From medium up the bar is larger: a wider bar, 56 dp arrows with a 32 dp icon, a headline title (30 November, on request).
+  // From medium up the bar is larger: a wider bar, 64 dp arrows with a 32 dp icon, a headline title (30 November, on request).
   // Only where the bar itself has room for it: beside the total of Analisi at 1024 dp the large arrows and slots left the
   // title a few letters («Di…», 19 December, on request), so a narrower bar keeps the phone sizes.
   const [width, setWidth] = useState<number | null>(null);

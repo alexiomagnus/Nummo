@@ -12,7 +12,7 @@
 
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
-- Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Restano telefono e provider reale.
+- Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di «Scansiona acquisto», non pubblicato. Restano telefono e provider reale.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga, provate in Chromium IT/EN a 320 e 1280 px. Resta il telefono.
 - Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario.
 
@@ -23,7 +23,7 @@
 - **Pubblicato in `3e25cf6`:** calendario e pannelli aperti a tastiera attiva non saltano più (`heightWithoutKeyboard`). In `c33b949` «Nessuna lista attiva.» senza riquadro.
 - [Fascia vuota](docs/android-tastiera.md#fascia-vuota-in-chiusura) alla chiusura della tastiera: eliminata dalla 1.0.3 (`KeyboardBackdrop`). Rientro corretto nella 1.0.4; chiusura dopo il rientro nella 1.0.5 (0 su 22 con l'archivio reale).
 - Pixel 8 con la 1.0.5: a vista splash e fogli, accesso Google, tre pulsanti.
-- Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Foto del profilo da sostituire.
+- Valutare un contatto email nell'informativa. Foto del profilo da sostituire.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
 ## Da vedere sul telefono (IT/EN)
