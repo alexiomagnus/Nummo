@@ -97,9 +97,9 @@ riempie bloccherebbe le notifiche del proprietario fino alla pulizia dopo 120 gi
 
 ## Configurazione (manuale, richiede il tuo account)
 
-Crea risorse cloud e va fatta da te. Stato al 14 novembre 2026: database D1 creato con lo schema applicato in remoto
-(`npx wrangler@4 d1 execute nummo-push --remote --file=…`, facoltativo: le tabelle si creano comunque alla prima
-richiesta), `wrangler.toml` e `.env.production.local` preparati; segreto, deploy del Worker e Hosting **non eseguiti**.
+Crea risorse cloud e va fatta da te. Il Worker `nummo-push` e il sito sono pubblicati: versione in uso in
+[HANDOFF](../HANDOFF.md). I passaggi seguenti servono per una nuova installazione. Le tabelle D1 si creano da sole alla
+prima richiesta.
 `EXPO_PUBLIC_NUMMO_PUSH_KEY` è la chiave **pubblica** VAPID: il servizio non usa altre chiavi API.
 
 1. Account Cloudflare gratuito; poi, dalla radice del repository:
@@ -169,7 +169,8 @@ da sola alla riattivazione, sostituendo la vecchia sottoscrizione).
   problema del browser, che la pagina ora distingue da un errore del servizio Nummo.
 - **Non verificato**: il clic reale sulla notifica del sistema operativo (il browser consente `openWindow` solo a un clic
   vero; coperto dal test in sandbox), Firefox, Safari, Android, iOS, app installata, Windows/macOS, modalità Avanzata nel
-  browser (stessa logica, senza promemoria backup), Cloudflare Workers/D1 reali (nessun deploy).
+  browser (stessa logica, senza promemoria backup), Cloudflare Workers/D1 reali (il Worker è stato
+  pubblicato dopo queste prove).
 
 ## Fase 2: rimozione degli avvisi in-app — eseguita il 15 novembre 2026
 

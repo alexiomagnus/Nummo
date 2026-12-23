@@ -5,7 +5,7 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
 ## Architettura
 
 - L'APK è una WebView del sito pubblicato (`MainActivity.kt` carica `BuildConfig.NUMMO_URL`). Il bundle RN Web gira nel Chromium della WebView. Le correzioni web arrivano a tutti gli APK senza nuovo rilascio.
-- Kotlin (circa 1.400 righe, senza AndroidX) gestisce finestra edge-to-edge, inset e IME, colore delle barre, splash, il ponte `prompt()` con controllo dell'origine (`NummoBridge.kt`), vibrazione, biometria, file, fotocamera, icone, accesso Google (`GoogleSignIn.kt`), promemoria (`Reminders.kt`), aggiornamenti (`Updater.kt`) e Indietro.
+- Kotlin (circa 1.500 righe; di AndroidX solo `androidx.credentials`, per l'accesso Google) gestisce finestra edge-to-edge, inset e IME, colore delle barre, splash, il ponte `prompt()` con controllo dell'origine (`NummoBridge.kt`), vibrazione, biometria, file, fotocamera, icone, accesso Google (`GoogleSignIn.kt`), promemoria (`Reminders.kt`), aggiornamenti (`Updater.kt`) e Indietro.
 - Archivio Standard e cache Firestore vivono nell'origine della WebView: lo stesso `applicationId` e lo stesso URL li conservano tra le versioni.
 
 ## Cause dei problemi della tastiera

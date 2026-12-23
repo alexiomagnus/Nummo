@@ -1,7 +1,8 @@
 # Avvio dell'app: diagnosi, misure e procedura
 
-Stato al **8 novembre 2026**. Le misure sono **emulate** (Chromium headless con profilo Pixel, CPU e rete rallentate,
-Auth e Firestore degli emulatori): **non** sono state eseguite su un Pixel 8 reale. Decisioni di architettura: `architecture.md`.
+Stato al **8 novembre 2026**. Le misure di avvio sono **emulate** (Chromium headless con profilo Pixel, CPU e rete rallentate,
+Auth e Firestore degli emulatori): **non** sono state eseguite su un Pixel 8 reale.
+Sul telefono sono stati misurati il [cambio pagina](#cambio-pagina) e la [tastiera](android-tastiera.md#misure-su-pixel-8). Decisioni di architettura: `architecture.md`.
 
 ## Sequenza osservata (prima delle correzioni)
 
@@ -25,7 +26,7 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
 | Font richiesto solo dopo il mount di React (`@font-face` iniettato da un effetto): prima il testo usa il font di ripiego | **Confermata** (richiesta a 421 ms prima, a ≈ 10 ms ora) | Sì |
 | Attesa dei primi snapshot Firestore (connessione + token) | Confermata, inevitabile | No, solo mascherabile |
 | Bundle unico da 2,2 MB (437 KB con Brotli) | Pesa solo all'avvio a freddo dopo un deploy; da riapertura la cache HTTP lo serve in ≈ 10 ms | **Non ottimizzato**: nessuna evidenza che sia il collo di bottiglia in riapertura |
-| Splash Android: colore e icona statici del manifest | Confermata | No: il manifest non segue tema/accento; dal 9 novembre 2026 sfondo `#0F1511` (prima `#121212`); la barra di navigazione dell’app installata usa invece `theme_color` `#121212` (vedi architecture.md) |
+| Splash Android: colore e icona statici del manifest | Confermata | No: il manifest non segue tema/accento; dal 26 novembre 2026 sfondo `#0F1115` (prima `#0F1511`); la barra di navigazione dell’app installata usa invece `theme_color` `#121212` |
 | Ripresa dell'app già in memoria da «Recenti» | Gestita da Android/Chrome | No: nessun avvio da rifare |
 
 ## Correzioni
@@ -48,7 +49,7 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
   (primo accesso, sessione assente) il comportamento è quello precedente. Compromesso: dopo un logout o con sessione scaduta il
   primo accesso inizializza il resolver al clic; su Chrome Android il popup è consentito (attivazione utente ≈ 5 s) e, se il browser
   lo bloccasse, compare il messaggio `auth/popup-blocked` e il secondo tentativo trova il resolver già pronto.
-- **Avvio dei servizi all'import** (`warmUpServices` in `App.tsx`): il ripristino della sessione parte durante il primo render
+- **Avvio dei servizi all'import** (`warmUpServices` in `AdvancedRoot.tsx`): il ripristino della sessione parte durante il primo render
   invece che dopo.
 - **Margini di sicurezza iniziali** (`initialSafeAreaMetrics`): i figli di `SafeAreaProvider` si renderizzano nel primo commit.
 - **Font:** `@font-face` nell'HTML e `preload` del sottoinsieme latino (stesso file, nessun dato in più per chi usa il font di sistema
@@ -99,7 +100,7 @@ Letture oneste dei numeri:
    Per un confronto, costruire e misurare anche la versione precedente (`git stash` o un worktree) con gli stessi parametri.
 4. Arrestare gli emulatori (Ctrl+C) e rimuovere la config temporanea. Non usare 8180/9099 se l'utente ha `npm run dev` attivo.
 
-## Procedura sul Pixel 8 (da eseguire: nessun dato reale finora)
+## Procedura sul Pixel 8 (da eseguire: nessuna misura reale dell'avvio finora)
 
 Build `cloud` pubblicata solo con autorizzazione (`deploy:hosting -- --channel anteprima` per non toccare il sito live).
 
@@ -118,8 +119,8 @@ Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conse
 
 ## Limiti rimasti
 
-- Nessuna misura su dispositivo reale né su rete mobile reale; effetto di `preconnect` e della rimozione di gapi non quantificato.
-- Splash Android: sfondo `#0F1511` (prima `#121212`) e icona statici (WebAPK aggiornato dal manifest solo periodicamente o dopo reinstallazione).
+- Nessuna misura dell'avvio su dispositivo reale né su rete mobile reale; effetto di `preconnect` e della rimozione di gapi non quantificato.
+- Splash Android: sfondo `#0F1115` (prima `#0F1511`) e icona statici (WebAPK aggiornato dal manifest solo periodicamente o dopo reinstallazione).
   Con tema chiaro la transizione splash scura → pagina chiara resta visibile.
 - Indizio presente ma sessione scaduta o revocata: il segnaposto compare e poi lascia il posto alla schermata di accesso (verificato
   in emulazione, 1 cambio di schermata). Primo accesso o logout: nessun segnaposto.
@@ -140,11 +141,11 @@ indicatore (≈ 620 ms) → stessa pagina con intestazione completa (≈ 1040 ms
 nessun ricaricamento, nessun logo centrale disegnato dalla pagina. Emulazione, non Pixel 8.
 
 **Cosa resta di piattaforma (non correggibile dalla pagina).**
-- La splash con il logo è di Android/Chrome (manifest: `background_color` `#0F1511` + icona). Su Android 12+ può comparire prima la
+- La splash con il logo è di Android/Chrome (manifest: `background_color` `#0F1115` + icona). Su Android 12+ può comparire prima la
   splash di sistema (icona del launcher) e poi quella della WebAPK; Chrome la dissolve sopra la pagina già dipinta: è il «logo
   sovrapposto». Con tema chiaro il passaggio splash scura → pagina chiara resta visibile.
 - #4: la barra di navigazione dell'app installata usa solo il `theme_color` del manifest salvato nella WebAPK (`#121212`, scuro in
-  entrambi i temi; vedi `architecture.md`). Un tema chiaro con barra chiara **non è ottenibile** dalla pagina; nessun workaround
+  entrambi i temi). Un tema chiaro con barra chiara **non è ottenibile** dalla pagina; nessun workaround
   introdotto. Il criterio «tema chiaro: sfondo chiaro» della issue va dichiarato non realizzabile.
 
 **Prove necessarie sul Pixel 8 (prima della chiusura, con autorizzazione al deploy).**
