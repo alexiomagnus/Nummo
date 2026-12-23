@@ -12,6 +12,14 @@ test('ciambella: raggi validi anche con superfici più strette dello spessore or
   }
 });
 
+test('ciambella: su desktop cresce oltre 400 con lo spessore in proporzione', () => {
+  assert.equal(donutMetrics(400, '').outer - donutMetrics(400, '').inner, 40);
+  const large = donutMetrics(500, '');
+  assert.equal(large.size, 500);
+  assert.equal(large.outer - large.inner, 50);
+  assert.equal(donutMetrics(2000, '').size, donutMaxSize);
+});
+
 test('ciambella: il totale lungo riduce il font senza allargare il riquadro nel foro', () => {
   const short = donutMetrics(340, '20,00 €');
   const long = donutMetrics(340, '999.999.999,99 €');

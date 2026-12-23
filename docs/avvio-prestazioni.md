@@ -1,6 +1,6 @@
 # Avvio dell'app: diagnosi, misure e procedura
 
-Stato al **8 novembre 2026**. Le misure di avvio sono **emulate** (Chromium headless con profilo Pixel, CPU e rete rallentate,
+Diagnosi dell'8 novembre 2026, con aggiornamenti datati nelle sezioni. Le misure di avvio sono **emulate** (Chromium headless con profilo Pixel, CPU e rete rallentate,
 Auth e Firestore degli emulatori): **non** sono state eseguite su un Pixel 8 reale.
 Sul telefono sono stati misurati il [cambio pagina](#cambio-pagina) e la [tastiera](android-tastiera.md#misure-su-pixel-8). Decisioni di architettura: `architecture.md`.
 
@@ -25,7 +25,7 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
 | Su browser mobili l'SDK Auth inizializza subito il resolver del popup (script gapi + iframe) e **solo dopo** ripristina la sessione | **Confermata** nel codice (`_shouldInitProactively`) e nelle richieste di rete emulate; il ritardo su rete reale non è misurato | Sì, con cautela (vedi sotto) |
 | Font richiesto solo dopo il mount di React (`@font-face` iniettato da un effetto): prima il testo usa il font di ripiego | **Confermata** (richiesta a 421 ms prima, a ≈ 10 ms ora) | Sì |
 | Attesa dei primi snapshot Firestore (connessione + token) | Confermata, inevitabile | No, solo mascherabile |
-| Bundle unico da 2,2 MB (437 KB con Brotli) | Pesa solo all'avvio a freddo dopo un deploy; da riapertura la cache HTTP lo serve in ≈ 10 ms | **Non ottimizzato**: nessuna evidenza che sia il collo di bottiglia in riapertura |
+| Bundle unico da 2,2 MB (437 KB con Brotli) | Pesava solo all'avvio a freddo dopo un deploy; da riapertura la cache HTTP lo serviva in ≈ 10 ms | Corretto in seguito: [Avanzata in un file separato](#caricamento-separato-di-avanzata) |
 | Splash Android: colore e icona statici del manifest | Confermata | No: il manifest non segue tema/accento; dal 26 novembre 2026 sfondo `#0F1115` (prima `#0F1511`); la barra di navigazione dell’app installata usa invece `theme_color` `#121212` |
 | Ripresa dell'app già in memoria da «Recenti» | Gestita da Android/Chrome | No: nessun avvio da rifare |
 
@@ -126,7 +126,7 @@ Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conse
   in emulazione, 1 cambio di schermata). Primo accesso o logout: nessun segnaposto.
 - FCP e primo paint di testo più tardi di 100–300 ms (emulazione) per il primo commit più pesante.
 - Il segnaposto non contiene più un secondo modulo (dal 9 novembre: guscio, titolo e indicatore di caricamento).
-- Bundle non ridotto; da valutare (divisione dei blocchi, import dinamici) solo se un test reale mostrerà l'avvio a freddo come problema.
+- Avanzata e SDK Firebase stanno in un [file separato](#caricamento-separato-di-avanzata). Ulteriori divisioni solo se un test reale mostrerà l'avvio a freddo come problema.
 
 ## Issue #4 e #5 — verifica del 10 novembre 2026 (emulazione)
 
@@ -175,7 +175,7 @@ Nel confronto per Android 0.3.24, Pixel 8 virtuale con Android 15 e Gboard, la W
 
 Nel confronto fra bundle sulla WebView di debug di Android emulato, alla comparsa della tastiera l’azione di Nuova lista si spostava di 24 px CSS mentre il viewport era ancora a 914 px. In uscita la copia restava a 578 px con il viewport già a 805 px e la pillola tornava visibile appena il campo perdeva il focus. Con la correzione la copia segue il viewport, le azioni prendono il margine di sistema residuo e la pillola torna in base allo spostamento ancora misurato. Con viewport simulato di 320 px, il bordo inferiore dell’azione passa da 396 a 296 px. Queste misure descrivono geometria e ordine degli eventi. L’AVD ha mostrato ritardi di rendering e resta da verificare il ritmo dei frame su telefono.
 
-Le registrazioni e i contatori dei frame provengono da un emulatore con rendering software. Le prove fisiche e la misura delle prestazioni a 90/120 Hz sono ancora aperte. Vedi [HANDOFF](../HANDOFF.md).
+Le registrazioni e i contatori dei frame di questa sezione provengono da un emulatore con rendering software. Le misure a 120 Hz sul telefono sono in [App Android e tastiera](android-tastiera.md#misure-su-pixel-8).
 
 ## Cambio pagina
 
@@ -240,7 +240,7 @@ Limiti rimasti:
 - In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
 - Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
 - L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
-- Fluidità reale a 90/120 Hz, memoria nativa e prove su Pixel 8 restano da misurare (procedura sopra, con `chrome://inspect`).
+- Con questi volumi restano da misurare sul Pixel 8 fluidità, memoria nativa e batteria (procedura sopra, con `chrome://inspect`). Il [cambio pagina](#cambio-pagina) è misurato con meno di 900 spese.
 
 
 ### Uscite con righe a finestra

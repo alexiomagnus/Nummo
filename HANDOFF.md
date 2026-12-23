@@ -5,8 +5,9 @@
 - **Produzione** (`nummo-6b6e2`): Hosting `9a12641` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`, CSP invariata). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.0` (versionCode 39) del 20 dicembre, tag su `ffc6a86`: transizioni della tastiera, asset `Nummo-1.0.0.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `1cc39165…73d3` verificati dopo download; `readRelease` riconosce la release dall’API pubblica.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Pubblicato in `7cc97f9`:** azioni dei moduli sotto la tastiera, Analisi e calendario desktop, entrata dei grafici, scansione con trascina/incolla, preferiti senza scelte, promemoria backup di riserva. Provati in Chromium IT/EN (`check-keyboard`, 390–1920 px).
-- **Verifiche correnti:** `npm run check` con 683 test e `test:hybrid` 11/11 (23 dicembre), emulatore Firestore 36/36. [Collaudo](docs/avvio-prestazioni.md).
+- **Pubblicato in `7cc97f9`:** azioni dei moduli sotto la tastiera, Analisi e calendario desktop, entrata dei grafici, scansione con trascina/incolla, preferiti senza scelte, promemoria backup di riserva.
+- **Da pubblicare (locale):** ciambella desktop alta quanto la legenda, «Filtri» animati, cestino nella riga del prodotto. Provati in Chromium IT/EN, 320–1600 px.
+- **Verifiche correnti:** `npm run check` con 684 test; `test:hybrid` 11/11 ed emulatore 36/36 prima di queste modifiche UI. [Collaudo](docs/avvio-prestazioni.md).
 
 ## Funzioni da ricollaudare
 

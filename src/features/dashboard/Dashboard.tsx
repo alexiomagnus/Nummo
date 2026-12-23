@@ -17,11 +17,9 @@ import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { GlassCardTheme } from '../../components/GlassCardTheme';
-import { FiltersButton, ResetFiltersButton } from '../history/FiltersButton';
+import { FiltersButton, FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
-import { Reveal } from '../../components/Reveal';
-import { ListGroup } from '../../components/ActionList';
 import { todayInRome } from '../../domain/policy';
 import { BarChart } from './BarChart';
 import { dashboardInsights } from './insights';
@@ -31,6 +29,7 @@ import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, type ChartColors } from './charts';
+import { donutMaxSize } from './donutLayout';
 import { categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
 import { chartPalette } from '../../theme/chartPalette';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
@@ -129,7 +128,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
     <View style={styles.layout}>
       <View style={styles.layout}>
         {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
-        <View style={styles.filters}>
+        <View>
         <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
           {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
           <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
@@ -145,12 +144,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
           </View>
           <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
         </View></GlassCardTheme>
-        {filtersOpen && <View style={styles.filters}>
-          <Reveal><ListGroup>{fundSelect}{periodSelect}</ListGroup></Reveal>
-          <Reveal>
-            <ResetFiltersButton flush active={activeFilters} onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }} />
-          </Reveal>
-        </View>}
+        <FiltersPanel open={filtersOpen} active={activeFilters}
+          onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}>
+          {fundSelect}{periodSelect}
+        </FiltersPanel>
         </View>
 
         {steppable && !inlineStepper && stepper}
@@ -212,7 +209,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
   ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide]}>
-      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center' }}>
+      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize(data.series.length) : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
@@ -231,8 +228,12 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
 const inlineStepperFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
-// Leave vertical room for the filters, summary and action above the bottom edge of the desktop panel.
-const wideDonutMaxSize = 'clamp(240px, calc(100dvh - 480px), 520px)' as DimensionValue;
+// The hint or «Mostra transazioni» under the donut, with the gaps around it.
+const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
+// On desktop the donut and its caption are as tall as the legend beside them (23 December, on request: sized on the window alone, it left
+// half of that height empty). With few categories the legend is short: the size then follows the window, as before.
+const wideDonutMaxSize = (rows: number) =>
+  `max(clamp(240px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, rows * categoryLegendRowHeight - wideDonutAction)}px)` as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },
@@ -240,7 +241,6 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.md },
   headerTile: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   headerTitle: { fontWeight: '600' },
-  filters: { gap: spacing.md },
   summary: { flex: 1, minWidth: 0, gap: 2 },
   total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).

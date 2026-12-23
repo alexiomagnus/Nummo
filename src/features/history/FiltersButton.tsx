@@ -5,7 +5,9 @@ import { GlassCardTheme } from '../../components/GlassCardTheme';
 import { glassSurface } from '../../theme/theme';
 import { ListGroup, StatusRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
+import { Disclosure } from '../../components/Disclosure';
 import { useHaptics } from '../../components/Haptics';
+import { Reveal } from '../../components/Reveal';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
@@ -53,13 +55,26 @@ export function EmptyHistoryResults({ message }: { message: string }) {
 }
 
 // «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.
-// `flush`: the parent already spaces its children (Analisi), so the button adds no margin of its own.
-export function ResetFiltersButton({ active, onReset, flush = false }: { active: number; onReset: () => void; flush?: boolean }) {
+function ResetFiltersButton({ active, onReset }: { active: number; onReset: () => void }) {
   const { t } = useI18n();
   if (active === 0) return null;
   return (
-    <Button mode="contained-tonal" style={flush ? styles.resetFlush : styles.reset} onPress={onReset}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}>{t("Azzera filtri")}</Button>
+    <Reveal><Button mode="contained-tonal" style={styles.reset} onPress={onReset}
+      icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}>{t("Azzera filtri")}</Button></Reveal>
+  );
+}
+
+// The rows opened by «Filtri» in Spese, Abbonamenti and Analisi: the height opens and closes with a fade, so what is below slides
+// instead of jumping (23 December, on request). The space above the rows is inside, so it opens and closes with them: the parent
+// must not add a gap between the card and the panel.
+export function FiltersPanel({ open, active, onReset, children }: { open: boolean; active: number; onReset: () => void; children: ReactNode }) {
+  return (
+    <Disclosure grow gentle open={open}>
+      <View style={styles.panel}>
+        <ListGroup>{children}</ListGroup>
+        <ResetFiltersButton active={active} onReset={onReset} />
+      </View>
+    </Disclosure>
   );
 }
 
@@ -87,7 +102,7 @@ const styles = StyleSheet.create({
   searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
   // Oval, like the other pills of the app (4 December, on request).
   reset: { alignSelf: 'stretch', marginTop: spacing.md, borderRadius: radius.pill },
-  resetFlush: { alignSelf: 'stretch', borderRadius: radius.pill },
+  panel: { paddingTop: spacing.md },
   button: { height: layout.fieldBoxHeight, borderRadius: radius.input },
   content: { height: layout.fieldBoxHeight - 2, minHeight: 0, paddingHorizontal: spacing.xs },
 });

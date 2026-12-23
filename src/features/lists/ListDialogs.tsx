@@ -4,7 +4,6 @@ import { HelperText, Portal, Text, TextInput } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
-import { DeleteAction } from '../../components/DeleteAction';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SelectField } from '../../components/SelectField';
 import type { Category } from '../../domain/category';
@@ -82,9 +81,9 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
   </Dialog></Portal>;
 }
 
-// Rename or delete one product. Ticking happens in the row itself.
-export function ItemEditor({ item, items, onSave, onDelete, close }: {
-  item: SyncedListItem; items: readonly SyncedListItem[]; onSave: (name: string) => boolean; onDelete: () => boolean; close: () => void;
+// Rename one product. Ticking and deleting happen in the row itself.
+export function ItemEditor({ item, items, onSave, close }: {
+  item: SyncedListItem; items: readonly SyncedListItem[]; onSave: (name: string) => boolean; close: () => void;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
@@ -103,8 +102,6 @@ export function ItemEditor({ item, items, onSave, onDelete, close }: {
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </Dialog.Content>
       <View style={styles.productActions}>
-        <DeleteAction labeled confirm={false} name={item.name} title={t("Eliminare {p0} dalla lista?", { p0: item.name })} description=""
-          onDelete={() => { const done = onDelete(); if (done) close(); return done; }} />
         <CancelButton onPress={close}>{t("Annulla")}</CancelButton>
         <ConfirmButton onPress={save}>{t("Salva")}</ConfirmButton>
       </View>

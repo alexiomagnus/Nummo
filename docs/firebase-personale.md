@@ -71,8 +71,7 @@ Non avviare due suite sulle stesse porte; per porte alternative vedi [Porte occu
 
 ### Installazione personale
 
-Questi sono passaggi manuali: nessuna risorsa reale, fatturazione o regola cloud è
-stata modificata durante questa migrazione.
+Questi sono passaggi manuali, da eseguire nel proprio progetto.
 
 1. Scegli/crea il tuo progetto nella Console Firebase. Registra un'app **Web** e
    abilita **Authentication → Google**, con email di supporto e impostazioni OAuth
@@ -112,9 +111,9 @@ Il repository non contiene `.firebaserc`: nessun progetto Firebase è preimposta
 richiede sempre `--project ID_PROGETTO` esplicito (`deploy:hosting` lo ricava dalle variabili
 della build). Un `.firebaserc` locale è ignorato da Git.
 
-Un wizard interno che chiedesse solo `firebaseConfig` non completerebbe i passaggi
-2, 4, 5 e 6. Per questo la prima versione BYOF usa configurazione a build e questa
-guida; nessuna credenziale amministrativa è richiesta dal client.
+Questa configurazione a build definisce il progetto predefinito del sito. Chi usa il sito può
+collegare il proprio progetto dall'app (Parte 1), senza una nuova build. Database, regole e
+`config/owner` restano passaggi manuali nella Console: il client non richiede credenziali amministrative.
 
 ### Mantenere il login reale con Firestore locale
 

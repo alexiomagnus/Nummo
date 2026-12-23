@@ -266,6 +266,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const updateItem = useRef(remote.updateItem);
   updateItem.current = remote.updateItem;
   const toggleItem = useCallback((item: SyncedListItem, checked: boolean) => updateItem.current(item, { checked }), []);
+  const removeItem = useRef(remote.removeItem);
+  removeItem.current = remote.removeItem;
+  const deleteItem = useCallback((item: SyncedListItem) => { removeItem.current(item); }, []);
   const saveItemPrice = useCallback((item: SyncedListItem, price: number | null, invalid: boolean) => {
     if (invalid) {
       invalidPrices.current.add(item.id);
@@ -408,7 +411,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
         : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
+            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} onDelete={deleteItem} />
           ))}
         </View></View>}
 
@@ -434,8 +437,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         onSave={(name, category_id, fund_id, unchecked, total_mode) =>
           copy(copyWithoutCategory, { name, category_id, fund_id, unchecked, total_mode })} />}
       {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
-        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })}
-        onDelete={() => remote.removeItem(editingItem)} />}
+        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })} />}
 
     </View>
   );
@@ -446,9 +448,9 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit }: {
+const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit, onDelete }: {
   item: SyncedListItem; editable: boolean; automatic: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
-  onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
+  onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean; onDelete: (item: SyncedListItem) => void;
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -460,23 +462,29 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
   const checked = pending ?? item.checked;
   const toggle = () => { const next = !checked; setPending(next); if (!onToggle(item, next)) setPending(null); };
   return (
-    <View role="listitem" style={styles.itemRow}>
+    <View role="listitem" style={[styles.itemRow, automatic && styles.itemRowPriced]}>
       <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole="checkbox" aria-checked={checked}
-        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.check} onPress={toggle}>
+        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={[styles.check, automatic && styles.checkPriced]} onPress={toggle}>
         <View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
           {checked && <SvgIcon shape={iconShapes.check} size={16} color={colors.onPrimary} />}
         </View>
         <Text variant="bodyLarge" style={[styles.grow, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
-      {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
-      {editable && <IconButton style={styles.itemEdit} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)}
-        icon={pencilIcon} />}
+      <View style={styles.itemEnd}>
+        {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
+        {/* Deletes at once, without a confirmation, as «Elimina» did in the product's dialog (23 December, on request: trash beside the pencil). */}
+        {editable && <View style={styles.itemActions}>
+          <IconButton style={styles.itemAction} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)} icon={pencilIcon} />
+          <IconButton style={styles.itemAction} accessibilityLabel={t("Elimina {p0}", { p0: item.name })} onPress={() => onDelete(item)} icon={trashIcon} />
+        </View>}
+      </View>
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onSavePrice === b.onSavePrice
+}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onDelete === b.onDelete && a.onSavePrice === b.onSavePrice
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;
+const trashIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />;
 
 function InlineItemPrice({ item, onSave }: {
   item: SyncedListItem; onSave: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
@@ -564,8 +572,14 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.6 },
   iconButton: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: 8 },
-  // The pencil of a product row, like its check on the left: flush with the card on the right, top and bottom, square, so the card's
+  // The pencil and the trash of a product row, like its check on the left: flush with the card on the right, top and bottom, square, so the card's
   // own corners clip the mouse's hover layer and it follows the outline (27 November, on request; it was a rounded square inside).
-  itemEdit: { margin: 0, width: layout.minTouch, height: 'auto', alignSelf: 'stretch', borderRadius: 0 },
+  // Price and actions stay together. In a detailed list on a narrow phone they go under the name, which would otherwise break
+  // letter by letter (from 390 dp everything fits on one line).
+  itemEnd: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs, marginLeft: 'auto' },
+  itemRowPriced: { flexWrap: 'wrap' },
+  checkPriced: { minWidth: 140 },
+  itemActions: { flexDirection: 'row', alignSelf: 'stretch', flexShrink: 0 },
+  itemAction: { margin: 0, width: layout.minTouch, height: 'auto', alignSelf: 'stretch', borderRadius: 0 },
   checkout: { gap: spacing.sm },
 });

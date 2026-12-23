@@ -3,8 +3,8 @@ import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
-import { ListGroup, QuietToggle } from '../../components/ActionList';
-import { EmptyHistoryResults, FilterSummary, FiltersButton, ResetFiltersButton, SearchCard, filtersStyles } from './FiltersButton';
+import { QuietToggle } from '../../components/ActionList';
+import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { leadingIcon } from '../../components/FieldIcon';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -109,15 +109,15 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
     [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), sortIcons[sort]],
   ]} />;
-  const filtersBar = <>
+  const filtersBar = <View>
     <SearchCard><View style={filtersStyles.row}>
       {searchField}
       <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
     </View>{filterSummary}</SearchCard>
-    {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
-      <ResetFiltersButton active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }} />
-    </Reveal>}
-  </>;
+    <FiltersPanel open={filtersOpen} active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
+      {fundFilter}{categoryRow}{sortRow}
+    </FiltersPanel>
+  </View>;
   return (
     <View style={styles.root}>
       {monthSection}

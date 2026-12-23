@@ -9,9 +9,7 @@ import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOptio
 import { leadingIcon } from '../../components/FieldIcon';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { Reveal } from '../../components/Reveal';
-import { ListGroup } from '../../components/ActionList';
-import { EmptyHistoryResults, FilterSummary, FiltersButton, ResetFiltersButton, SearchCard } from './FiltersButton';
+import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -124,14 +122,15 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), sortIcons[sort]],
   ]} />;
   const filters = (
-    <View style={styles.filterGroup}>
+    <View>
       <SearchCard><View style={styles.searchRow}>
         {search}
         <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
       </View>{filterSummary}</SearchCard>
-      {filtersOpen && <Reveal><ListGroup>{fundFilter}{categoryRow}{sortRow}</ListGroup>
-        <ResetFiltersButton active={activeFilters} onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }} />
-      </Reveal>}
+      <FiltersPanel open={filtersOpen} active={activeFilters}
+        onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
+        {fundFilter}{categoryRow}{sortRow}
+      </FiltersPanel>
     </View>
   );
 
@@ -238,7 +237,6 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
 });
 
 const styles = StyleSheet.create({
-  filterGroup: { gap: spacing.md },
   searchGrow: { flex: 1, minWidth: 0 },
   searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   root: { gap: spacing.lg },
