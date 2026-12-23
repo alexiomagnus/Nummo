@@ -11,10 +11,13 @@ export type Point = Readonly<{ x: number; y: number }>;
 type Rect = Readonly<{ left: number; top: number; width: number; height: number }>;
 
 // Softer than the expressive slow spatial spring (ratio 0.8, stiffness 200), first used and found hurried (23 November, on
-// request): there the circle reached 90 % of its radius in 215 ms, so the visible part was over almost at once. Ratio 0.95
-// and stiffness 80: no visible bounce, 90 % at about 410 ms, settled in under 0.9 s. Same RN-style parameters as
+// request): there the circle reached 90 % of its radius in 215 ms, so the visible part was over almost at once. Stiffness 80
+// (410 ms) was still a little brisk (24 December, on request). Ratio 0.95 and stiffness 50: no visible bounce, 90 % at about
+// 520 ms, settled in under 1 s. Same RN-style parameters as
 // `spatialSpring` in tokens.ts.
-export const themeRevealSpring: Spring = { stiffness: 80, damping: 0.95 * 2 * Math.sqrt(80), mass: 1 };
+export const themeRevealSpring: Spring = { stiffness: 50, damping: 0.95 * 2 * Math.sqrt(50), mass: 1 };
+// The new theme also fades in while the circle is small, so that it does not start as a hard disc. Opacity only: no repaint.
+export const themeRevealFade = 260;
 
 // Step response of a damped spring from 0 to 1 at time `t` (seconds). Under-damped only (ratio < 1), as every M3 spring.
 export function springValue(spring: Spring, t: number): number {
@@ -35,6 +38,9 @@ export function springEasing(spring: Spring, precision = 0.002, steps = 40): { e
   const points = Array.from({ length: steps + 1 }, (_, i) => i === steps ? 1 : springValue(spring, (seconds * i) / steps));
   return { easing: `linear(${points.map((value) => Number(value.toFixed(4))).join(', ')})`, duration: Math.round(seconds * 1000) };
 }
+
+// Clicks wait for the end of the reveal: its last, invisible part is cut a little earlier than in the other springs.
+export const themeRevealTiming = () => springEasing(themeRevealSpring, 0.005);
 
 // Radius that covers the whole viewport from `origin`: the distance to the farthest corner.
 export function revealRadius(origin: Point, width: number, height: number): number {
@@ -106,7 +112,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     apply();
     return;
   }
-  const spring = springEasing(themeRevealSpring);
+  const spring = themeRevealTiming();
   const easing = view.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : 'cubic-bezier(0.05, 0.7, 0.1, 1)';
   const at = `${origin.x}px ${origin.y}px`;
   const chromeAt = springTimeAt(themeRevealSpring, topEdgeCover(origin, width, radius), spring.duration);
@@ -114,6 +120,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     root.removeAttribute(themeSwitchAttribute);
     root.animate({ clipPath: [`circle(0px at ${at})`, `circle(${radius}px at ${at})`] },
       { duration: spring.duration, easing, pseudoElement: '::view-transition-new(root)' });
+    root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', pseudoElement: '::view-transition-new(root)' });
     setTimeout(releaseChrome, chromeAt);
   }, () => { root.removeAttribute(themeSwitchAttribute); releaseChrome(); });
   const endReveal = () => root.removeAttribute(themeRevealAttribute);

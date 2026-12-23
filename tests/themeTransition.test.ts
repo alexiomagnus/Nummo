@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { revealOrigin, revealRadius, themeRevealSpring, springEasing, springTimeAt, springValue, switchTheme, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
+import { revealOrigin, revealRadius, themeRevealFade, themeRevealSpring, themeRevealTiming, springTimeAt, springValue, switchTheme, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
 import { applyDocumentTheme, holdDocumentChrome } from '../src/theme/bootTheme.ts';
 
 test('cambio tema: molla morbida, parte da 0, senza rimbalzo visibile, si ferma a 1', () => {
@@ -9,13 +9,13 @@ test('cambio tema: molla morbida, parte da 0, senza rimbalzo visibile, si ferma 
   const peak = Math.max(...samples);
   assert.ok(peak < 1.001, `nessun rimbalzo visibile, non ${peak}`);
   const at = (value: number) => samples.findIndex((sample) => sample >= value) * 5;
-  assert.ok(at(0.9) >= 380 && at(0.9) <= 450, `90 % del raggio verso 410 ms (215 con la molla precedente), non ${at(0.9)}`);
-  const { easing, duration } = springEasing(themeRevealSpring);
-  assert.ok(duration >= 800 && duration <= 950, `durata entro 0,95 s, non ${duration} ms`);
+  assert.ok(at(0.9) >= 480 && at(0.9) <= 560, `90 % del raggio verso 520 ms (410 con la molla precedente), non ${at(0.9)}`);
+  const { easing, duration } = themeRevealTiming();
+  assert.ok(duration >= 900 && duration <= 1000, `durata entro 1 s, non ${duration} ms`);
   assert.match(easing, /^linear\(0, [\d., ]+, 1\)$/);
   const points = easing.slice('linear('.length, -1).split(', ').map(Number);
   assert.equal(points.length, 41);
-  assert.ok(Math.abs(springValue(themeRevealSpring, duration / 1000) - 1) < 0.003, 'alla fine della durata la molla è ferma');
+  assert.ok(Math.abs(springValue(themeRevealSpring, duration / 1000) - 1) < 0.005, 'alla fine della durata la molla è ferma');
 });
 
 test('cambio tema: il cerchio copre tutta la finestra dal punto di partenza', () => {
@@ -82,12 +82,16 @@ test('cambio tema: transizioni CSS spente durante l’istantanea, poi cerchio da
   fake.ready();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(fake.attributes.has(themeSwitchAttribute), false);
-  assert.equal(fake.animations.length, 1);
+  assert.equal(fake.animations.length, 2);
   const [keyframes, timing] = fake.animations[0] as [{ clipPath: string[] }, { pseudoElement: string; duration: number }];
   const radius = revealRadius({ x: 364, y: 32 }, 412, 915);
   assert.deepEqual(keyframes.clipPath, ['circle(0px at 364px 32px)', `circle(${radius}px at 364px 32px)`]);
   assert.equal(timing.pseudoElement, '::view-transition-new(root)');
-  assert.equal(timing.duration, springEasing(themeRevealSpring).duration);
+  assert.equal(timing.duration, themeRevealTiming().duration);
+  const [fade, fadeTiming] = fake.animations[1] as [{ opacity: number[] }, { pseudoElement: string; duration: number }];
+  assert.deepEqual(fade.opacity, [0, 1]);
+  assert.equal(fadeTiming.pseudoElement, '::view-transition-new(root)');
+  assert.equal(fadeTiming.duration, themeRevealFade);
 });
 
 // Document for applyDocumentTheme: records the theme-color written to the meta tag.
@@ -128,7 +132,7 @@ test('cambio tema: il bordo in alto è coperto presto dal pulsante in alto, alla
   const centreRadius = revealRadius(fromCentre, width, 915);
   assert.ok(Math.abs(topEdgeCover(fromButton, width, buttonRadius) - Math.hypot(364, 32) / buttonRadius) < 1e-9);
   assert.equal(topEdgeCover({ x: 0, y: 0 }, 100, 0), 0);
-  const { duration } = springEasing(themeRevealSpring);
+  const { duration } = themeRevealTiming();
   const early = springTimeAt(themeRevealSpring, topEdgeCover(fromButton, width, buttonRadius), duration);
   const middle = springTimeAt(themeRevealSpring, topEdgeCover(fromCentre, width, centreRadius), duration);
   assert.ok(early > 0 && early < 200, `dal pulsante in alto: presto, non ${early} ms`);
