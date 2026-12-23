@@ -53,7 +53,7 @@ test('configurazione incollata: errori comprensibili, mai valori grezzi', () => 
   }
 });
 
-test('configurazione salvata: solo le quattro chiavi valide, altrimenti si usa il progetto del sito', () => {
+test('configurazione salvata: solo le quattro chiavi valide, altrimenti nessun progetto collegato', () => {
   const storage = memory();
   assert.equal(readCustomFirebase('cloud', storage), null);
   assert.equal(writeCustomFirebase(config, storage), true);

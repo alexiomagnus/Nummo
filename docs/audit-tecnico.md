@@ -143,13 +143,11 @@ npm outdated --all
 
 La suite emulator richiede porte loopback libere 29199, 28180, 24400 e 24500. Usa e rimuove solo la propria cartella temporanea. Se una di queste porte è già in uso, mantenere in esecuzione il servizio dell'utente e spostare le porte della suite. Chromium crea un profilo nuovo per iterazione, usa un server effimero e blocca la risoluzione dei domini esterni.
 
-Per controllare quali moduli raggiungono il bundle cloud con configurazione fittizia:
+Per controllare quali moduli raggiungono il bundle cloud:
 
 ```sh
 audit_dist="$(mktemp -d)"
 EXPO_NO_DOTENV=1 EXPO_PUBLIC_NUMMO_BACKEND=cloud \
-  EXPO_PUBLIC_FIREBASE_API_KEY=audit-placeholder EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN=nummo-audit.invalid \
-  EXPO_PUBLIC_FIREBASE_PROJECT_ID=nummo-audit EXPO_PUBLIC_FIREBASE_APP_ID=audit-app \
   ./node_modules/.bin/expo export --platform web --output-dir "$audit_dist" --source-maps
 node --input-type=module - "$audit_dist" <<'JS'
 import { readdirSync, readFileSync } from 'node:fs';

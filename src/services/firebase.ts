@@ -14,11 +14,12 @@ import { readSessionHint } from './sessionHint';
 import { profilePhotoURL } from './sessionProfile';
 
 // Android uses its native Google credential. A connected cloud project must authorize the app's OAuth client.
-const appSignIn = () => androidGoogleSignIn(activeFirebaseConfig.projectId, globalThis, backendMode === 'cloud' && customFirebaseConfig !== null);
+const appSignIn = () => androidGoogleSignIn(activeFirebaseConfig?.projectId ?? '', globalThis, backendMode === 'cloud' && customFirebaseConfig !== null);
 
 let services: { auth: Auth; db: Firestore; persistent: boolean } | undefined;
 function getServices() {
   if (services) return services;
+  if (!activeFirebaseConfig) throw new Error('No Firebase project connected');
   const app = initializeApp(activeFirebaseConfig);
   // On mobile browsers a popup resolver given here is initialised eagerly (Google's gapi script and an iframe) and the
   // saved session is restored only afterwards. Restoring needs none of it, so when the last visit ended signed in the

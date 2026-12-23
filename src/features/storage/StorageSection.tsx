@@ -59,7 +59,7 @@ export function StandardStorage({ protection, onChangeMode }: Common & { protect
 
 // Storage tile of the «Archiviazione e backup» page, Advanced mode: the Firebase project this build is connected to, the way
 // back to the Standard mode and «Esci» (27 November, on request: it left the account menu and is here).
-// `connected`: the project was connected from this browser (not the site's); `onDisconnect` goes back to the site's one.
+// `connected`: the project was connected from this browser ; `onDisconnect` forgets it.
 // `onSignOut` is absent when there is no account.
 export function AdvancedStorage({ project, cache, onChangeMode, connected = false, onDisconnect, onSignOut, signingOut = false }: Common & {
   project: string; cache: string; connected?: boolean; onDisconnect?: () => Promise<string | null>; onSignOut?: () => void; signingOut?: boolean;
@@ -79,7 +79,7 @@ export function AdvancedStorage({ project, cache, onChangeMode, connected = fals
         <StatusRow icon={iconShapes.cloudOff} tone="secondary" title={t("Cache offline")} value={t(cache)} />
         {connected && onDisconnect && <>
           <RowDivider />
-          <ActionRow icon={iconShapes.close} tone="secondary" title={t("Scollega progetto")} subtitle={t("Torna al progetto Firebase del sito.")}
+          <ActionRow icon={iconShapes.close} tone="secondary" title={t("Scollega progetto")} subtitle={t("Esci e dimentica la configurazione salvata qui.")}
             onPress={() => setDisconnecting(true)} />
         </>}
         <RowDivider />
@@ -116,7 +116,7 @@ function DialogFrame({ visible, title, label, onDismiss, children, actions }: { 
   );
 }
 
-// Back to the site's project: signs out and reloads; the data stay in the user's project, to be connected again later.
+// Forgets the connected project: signs out and reloads (a cloud build then asks for a project); the data stay in the user's project, to be connected again later.
 function DisconnectDialog({ visible, project, onDismiss, onConfirm }: { visible: boolean; project: string; onDismiss: () => void; onConfirm: () => Promise<string | null> }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -131,7 +131,7 @@ function DisconnectDialog({ visible, project, onDismiss, onConfirm }: { visible:
         void onConfirm().then((failure) => { if (failure) { setError(failure); setBusy(false); } });
       }}>{t("Scollega")}</ConfirmButton>
     </>}>
-      <Text variant="bodyMedium">{t("Esci e questo browser torna al progetto Firebase del sito. I dati restano nel tuo progetto {p0}: puoi ricollegarlo quando vuoi.", { p0: project })}</Text>
+      <Text variant="bodyMedium">{t("Esci e Nummo dimentica la configurazione salvata qui. I dati restano nel tuo progetto {p0}: puoi ricollegarlo quando vuoi.", { p0: project })}</Text>
       {error && <Text variant="bodySmall" accessibilityRole="alert" style={{ color: colors.error }}>{t(error)}</Text>}
     </DialogFrame>
   );

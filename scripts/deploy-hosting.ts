@@ -1,6 +1,6 @@
 // Publishes `dist/` to Firebase Hosting ONLY (never Firestore rules/indexes, never functions).
-// It always rebuilds with build:cloud first, takes the target project from the same public variables the
-// bundle is built with (so bundle and target cannot diverge) and passes `--only hosting` explicitly.
+// It always rebuilds with build:cloud first, takes the target project from NUMMO_HOSTING_PROJECT
+// (a deploy setting: the bundle contains no Firebase project) and passes `--only hosting` explicitly.
 //   npm run deploy:hosting                  -> live site
 //   npm run deploy:hosting -- --channel nome -> temporary preview channel (7 days), live site untouched
 //   npm run deploy:hosting -- --dry-run      -> build + checks, prints the command, deploys nothing
@@ -8,6 +8,7 @@ import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
+import { hostingProject } from './envPolicy.ts';
 
 const args = process.argv.slice(2);
 const dryRun = args.includes('--dry-run');
@@ -20,8 +21,8 @@ if (unknown.length > 0) fail(`argomenti non riconosciuti: ${unknown.join(' ')}`)
 
 const file = '.env.production.local';
 const fromFile = existsSync(file) ? parseEnv(readFileSync(file, 'utf8')) : {};
-const project = (process.env.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? fromFile.EXPO_PUBLIC_FIREBASE_PROJECT_ID ?? '').trim();
-if (!project) fail(`EXPO_PUBLIC_FIREBASE_PROJECT_ID mancante in ${file} o nella shell.`);
+const project = hostingProject(fromFile, process.env);
+if (!project) fail(`NUMMO_HOSTING_PROJECT mancante in ${file} o nella shell.`);
 if (project.startsWith('demo-')) fail('il progetto è un progetto demo: non si pubblica.');
 
 const build = spawnSync(process.execPath, ['scripts/build-cloud.ts'], { stdio: 'inherit' });

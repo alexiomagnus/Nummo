@@ -3,7 +3,7 @@ import { writeCustomFirebase } from '../../services/customFirebase';
 import { signOutUser } from '../../services/firebase';
 import { writeSessionHint } from '../../services/sessionHint';
 
-// Connects this browser to another Firebase project (`null`: back to the site's one). The SDK starts once per page, so
+// Connects this browser to another Firebase project (`null`: disconnects it). The SDK starts once per page, so
 // the page reloads with the new configuration. A signed-in account is signed out first (after its pending writes): the
 // session belongs to the previous project. Returns an error message (source language) when nothing changed.
 export async function switchFirebase(config: FirebaseWebConfig | null, signedIn: boolean): Promise<string | null> {

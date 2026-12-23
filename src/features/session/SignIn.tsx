@@ -9,7 +9,7 @@ import { Guide } from './Guide';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
 // `onChangeMode`: back to the choice between the device archive and Firebase.
-// `firebase`: the project connected from this browser (null: the site's one) and the way to change it.
+// `firebase`: the project connected from this browser (null: the demo's built-in one) and the way to change it.
 type Props = { error: string | null; onSignIn: () => void; onChangeMode?: () => void;
   firebase?: { connected: string | null; onOpen: () => void }; firebaseNeedsUpdate?: boolean };
 

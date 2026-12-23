@@ -1,4 +1,5 @@
 import { SectionLabel } from '../../components/ActionList';
+import { EmptyNote } from '../../components/EmptyNote';
 import { ActivityRow, ActivitySummary } from './ActivityDetail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
@@ -82,7 +83,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
     <ActivitySummary icon={iconShapes.calendar} title={title} amount={formatAmount(total)}>
       {count}{'\u2002|\u2002'}{label}
     </ActivitySummary>
-    {renewals.length === 0 && <Text variant="bodyMedium" style={muted}>{empty}</Text>}
+    {renewals.length === 0 && <EmptyNote icon={iconShapes.receipt} title={empty} />}
     {groups.filter(({ items }) => items.length > 0).map(({ title: groupTitle, icon, items }) => (
       <View key={groupTitle} style={styles.group}>
         <SectionLabel label={groupTitle} icon={icon} />

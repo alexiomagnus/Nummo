@@ -18,7 +18,7 @@ const options: readonly Option[] = [
 ];
 
 // An Android app without Google sign-in for this project (version 0.1.0): Advanced stays in the browser.
-export const appWithoutAdvanced = (): boolean => inAndroidApp() && !androidGoogleSignIn(activeFirebaseConfig.projectId, globalThis, backendMode === 'cloud' && customFirebaseConfig !== null)
+export const appWithoutAdvanced = (): boolean => inAndroidApp() && !androidGoogleSignIn(activeFirebaseConfig?.projectId ?? '', globalThis, backendMode === 'cloud' && customFirebaseConfig !== null)
   && !(backendMode === 'cloud' && androidGoogleClientId());
 export const appOnlyStandard = "Questa versione dell'app Android offre solo la modalità Standard: aggiornala o usa Nummo nel browser.";
 

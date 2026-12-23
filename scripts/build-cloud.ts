@@ -1,4 +1,4 @@
-// Production build: real Auth + real Firestore only. Expo's own `.env*` loading is disabled
+// Production build: real Auth + real Firestore only, with no Firebase project inside (each user connects their own). Expo's own `.env*` loading is disabled
 // (EXPO_NO_DOTENV) so `.env.local` (development) can never leak in; the public variables come from
 // `.env.production.local` (git-ignored) and/or the shell (CI), are validated, then passed explicitly.
 // Output goes to `dist/`; the bundle is scanned afterwards. Never prints values, only names/counts.
@@ -7,7 +7,7 @@ import { createRequire } from 'node:module';
 import { existsSync, readdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
-import { BUNDLE_FORBIDDEN, cloudEnvProblems, conflictProblems } from './envPolicy.ts';
+import { BUNDLE_FORBIDDEN, FIREBASE_KEYS, cloudEnvProblems, conflictProblems } from './envPolicy.ts';
 
 const FILE = '.env.production.local';
 const outDir = 'dist';
@@ -21,6 +21,13 @@ const fromShell = Object.fromEntries(Object.entries(process.env).filter(([key, v
 // The mode is imposed here: it may be repeated as "cloud" in the file/shell, but any other value is a contradiction.
 const declared = [fromFile.EXPO_PUBLIC_NUMMO_BACKEND, fromShell.EXPO_PUBLIC_NUMMO_BACKEND].filter((value) => value !== undefined && value !== 'cloud');
 const publicEnv: Record<string, string | undefined> = { ...fromFile, ...fromShell, EXPO_PUBLIC_NUMMO_BACKEND: 'cloud' };
+// Files written for earlier versions still hold a project: it stays out of the build, and the bundle is checked for its values.
+const excluded = FIREBASE_KEYS.flatMap((key) => {
+  const values = [fromFile[key], fromShell[key]].map((value) => value?.trim()).filter((value): value is string => !!value);
+  delete publicEnv[key];
+  return values.map((value) => ({ key, value }));
+});
+if (excluded.length > 0) console.log('Variabili EXPO_PUBLIC_FIREBASE_* ignorate: il sito non contiene un progetto Firebase.');
 const problems = [
   ...(declared.length > 0 ? ['EXPO_PUBLIC_NUMMO_BACKEND diverso da "cloud" nel file o nella shell: rimuovilo (build:cloud lo imposta)'] : []),
   ...conflictProblems(fromFile, fromShell), ...cloudEnvProblems(publicEnv),
@@ -38,8 +45,7 @@ const jsFiles = (dir: string): string[] => readdirSync(dir, { withFileTypes: tru
   .flatMap((entry) => entry.isDirectory() ? jsFiles(join(dir, entry.name)) : entry.name.endsWith('.js') ? [join(dir, entry.name)] : []);
 const bundle = jsFiles(outDir).map((file) => readFileSync(file, 'utf8')).join('\n');
 const found = BUNDLE_FORBIDDEN.map(({ label, pattern }) => ({ label, count: bundle.match(pattern)?.length ?? 0 })).filter((item) => item.count > 0);
-const projectId = publicEnv.EXPO_PUBLIC_FIREBASE_PROJECT_ID!.trim();
 const lines = found.map((item) => `${item.label}: ${item.count} occorrenze nel bundle`);
-if (!bundle.includes(projectId)) lines.push('il bundle non contiene l\'ID progetto configurato');
+for (const { key, value } of excluded) if (bundle.includes(value)) lines.push(`il bundle contiene il valore di ${key}`);
 if (lines.length > 0) { rmSync(outDir, { recursive: true, force: true }); fail(lines); }
-console.log(`Build cloud verificata: ${outDir}/ (backend cloud, nessun endpoint emulatore nel bundle).`);
+console.log(`Build cloud verificata: ${outDir}/ (backend cloud, nessun progetto Firebase né endpoint emulatore nel bundle).`);

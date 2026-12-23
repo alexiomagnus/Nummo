@@ -5,14 +5,14 @@
 - **Produzione** (`nummo-6b6e2`): Hosting `2e521f0` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.6` (versionCode 45) del 24 dicembre, tag su `b43e480`, asset `Nummo-1.0.6.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `0870aa72…28a1` verificati dopo download. Blocco confermato dal proprietario.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Pubblicato in `5b34685`:** «Salva spesa» visibile nelle finestre desktop basse (da circa 700 px), «Nessun esercente» con icona, «Filtri» più morbidi. In `9fd351a` legenda di Analisi più larga. In `93675e1` calendario desktop e «Nessun fondo attivo». Provati: Chromium.
-- **Verifiche correnti:** typecheck, 689 test e build demo; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
+- **Non pubblicato:** «Nessun rinnovo in questo mese.» con icona (`EmptyNote`). Sito senza progetto Firebase: Avanzata parte da «Collega il tuo Firebase». Dopo la pubblicazione il proprietario incolla la configurazione su ogni dispositivo.
+- **Verifiche correnti:** typecheck, 689 test, build demo, `test:hybrid` 11/11 ed emulatore 36/36 il 24 dicembre.
 
 ## Funzioni da ricollaudare
 
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
-- Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di «Scansiona acquisto», non pubblicato. Restano telefono e provider reale.
+- Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di «Scansiona acquisto» pubblicato in `2e521f0`. Restano telefono e provider reale.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga, provate in Chromium IT/EN a 320 e 1280 px. Resta il telefono.
 - Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario.
 

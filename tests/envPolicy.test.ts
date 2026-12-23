@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { BUNDLE_FORBIDDEN, cloudEnvProblems, conflictProblems, devFileProblems } from '../scripts/envPolicy.ts';
+import { BUNDLE_FORBIDDEN, cloudEnvProblems, conflictProblems, devFileProblems, hostingProject } from '../scripts/envPolicy.ts';
 
-const cloud = {
-  EXPO_PUBLIC_NUMMO_BACKEND: 'cloud', EXPO_PUBLIC_FIREBASE_API_KEY: 'k', EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: 'p.firebaseapp.com',
-  EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'p', EXPO_PUBLIC_FIREBASE_APP_ID: 'a',
-};
+const cloud = { EXPO_PUBLIC_NUMMO_BACKEND: 'cloud' };
 
 test('build cloud: configurazione valida, e ogni miscela è respinta', () => {
   assert.deepEqual(cloudEnvProblems(cloud), []);
@@ -16,12 +13,10 @@ test('build cloud: configurazione valida, e ogni miscela è respinta', () => {
     'backend assente': { EXPO_PUBLIC_NUMMO_BACKEND: undefined },
     'backend hybrid': { EXPO_PUBLIC_NUMMO_BACKEND: 'hybrid' },
     'backend emulator': { EXPO_PUBLIC_NUMMO_BACKEND: 'emulator' },
-    'chiave mancante': { EXPO_PUBLIC_FIREBASE_API_KEY: ' ' },
     'emulatore Firestore': { EXPO_PUBLIC_FIRESTORE_EMULATOR: '127.0.0.1:8180' },
     'emulatore Auth': { EXPO_PUBLIC_AUTH_EMULATOR: '127.0.0.1:9099' },
     'functions': { EXPO_PUBLIC_FUNCTIONS_EMULATOR: 'x:1' },
-    'progetto demo': { EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'demo-nummo' },
-    'dominio locale': { EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: 'localhost' },
+    'progetto Firebase preimpostato': { EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'my-project' },
     'cache non valida': { EXPO_PUBLIC_FIRESTORE_CACHE: 'memory' },
     // Il backup su Google Drive è stato rimosso: la variabile del vecchio client OAuth non è più ammessa.
     'push senza chiave': { EXPO_PUBLIC_NUMMO_PUSH_URL: 'https://nummo-push.example.workers.dev' },
@@ -45,6 +40,7 @@ test('scansione del bundle: riconosce endpoint locali e chiavi demo', () => {
   const hit = (text: string) => BUNDLE_FORBIDDEN.some(({ pattern }) => new RegExp(pattern.source).test(text));
   assert.ok(hit('connect("127.0.0.1:8180")'));
   assert.ok(hit('http://localhost:9099'));
+  assert.ok(hit(`{apiKey:"AIza${'x'.repeat(35)}"}`));
   assert.ok(!hit('https://p.firebaseapp.com'));
 });
 
@@ -53,4 +49,12 @@ test('build cloud: file di produzione e shell non possono contraddirsi', () => {
   const problems = conflictProblems({ EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'secret-a' }, { EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'secret-b' });
   assert.equal(problems.length, 1);
   assert.ok(!problems[0]!.includes('secret'));
+});
+
+test('pubblicazione: progetto Hosting dalla variabile dedicata, o dal nome usato dai file precedenti', () => {
+  assert.equal(hostingProject({ NUMMO_HOSTING_PROJECT: ' site ' }, {}), 'site');
+  assert.equal(hostingProject({ NUMMO_HOSTING_PROJECT: 'site', EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'old' }, {}), 'site');
+  assert.equal(hostingProject({ NUMMO_HOSTING_PROJECT: 'site' }, { NUMMO_HOSTING_PROJECT: 'shell' }), 'shell');
+  assert.equal(hostingProject({ EXPO_PUBLIC_FIREBASE_PROJECT_ID: 'old' }, {}), 'old');
+  assert.equal(hostingProject({}, {}), '');
 });

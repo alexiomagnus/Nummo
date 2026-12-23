@@ -129,11 +129,12 @@ In the [Firebase Console](https://console.firebase.google.com):
 ### 3. Configure the variables
 
 ```sh
-cp .env.example .env.local              # development (npm run dev)
-cp .env.example .env.production.local   # production (build:cloud)
+cp .env.example .env.local                                      # development (npm run dev)
+echo "NUMMO_HOSTING_PROJECT=PROJECT_ID" > .env.production.local  # where deploy:hosting publishes
 ```
 
-Fill in the four `EXPO_PUBLIC_FIREBASE_*` variables in both. Do not add `EXPO_PUBLIC_NUMMO_BACKEND` or `*_EMULATOR`
+Fill in the four `EXPO_PUBLIC_FIREBASE_*` variables in `.env.local` only: the published site contains no Firebase project, and
+each user connects their own from the app. Do not add `EXPO_PUBLIC_NUMMO_BACKEND` or `*_EMULATOR`
 variables: the npm scripts choose the environment and stop if they find them. `.env*` files are ignored by Git.
 
 ### 4. Publish the Firestore rules
@@ -148,7 +149,7 @@ The repository has no default project: always pass `--project`.
 ### 5. First sign-in and owner
 
 1. Run the production build locally: `npm run build:cloud && npm run preview:cloud`.
-2. Sign in with Google. Data access is denied: expected, the owner is not set yet.
+2. Choose **Advanced**, paste the `firebaseConfig` of step 2 and press **Connect**, then sign in with Google. Data access is denied: expected, the owner is not set yet.
 3. Console → Authentication → Users: copy your **UID** (not your email).
 4. Console → Firestore → collection `config`, document `owner`, one string field `uid` set to that UID.
 5. Reload: you can now add an expense. Check that a second Google account is refused.
@@ -163,7 +164,7 @@ npm run deploy:hosting -- --channel preview    # temporary URL (7 days)
 npm run deploy:hosting                         # live site: https://PROJECT_ID.web.app
 ```
 
-The script reads the project from `EXPO_PUBLIC_FIREBASE_PROJECT_ID`, rebuilds with `build:cloud` and publishes
+The script reads the project from `NUMMO_HOSTING_PROJECT` (or, in older files, `EXPO_PUBLIC_FIREBASE_PROJECT_ID`), rebuilds with `build:cloud` and publishes
 **Hosting only**: after an update that changes `firestore.rules`, publish the rules again by hand (step 4). Never run
 `firebase deploy` without `--only`. Add preview URLs and custom domains to Authentication → Settings → Authorised
 domains.
@@ -178,7 +179,7 @@ real devices.
 | --- | --- | --- |
 | `npm run dev:demo` | emulator | Fully local, simulated accounts (needs `emulators` and `emulators:seed`) |
 | `npm run dev` | hybrid | Local Firestore plus real Google sign-in from `.env.local` |
-| `npm run build:cloud` / `preview:cloud` | cloud | Production build in `dist/` / local preview against the real project |
+| `npm run build:cloud` / `preview:cloud` | cloud | Production build in `dist/` / local preview against the project you connect |
 | `npm run check` | – | Typecheck, tests and demo build (`dist-demo/`, never to be published) |
 | `npm run test:emulator` | emulator | SDK and Security Rules tests |
 | `npm run test:hybrid` | emulator | Tests of the hybrid runner |
@@ -248,7 +249,7 @@ key**, then hands it to Android's installer. To publish a release the app will s
 | Denied with the right account | The `uid` in `config/owner` must be the UID from Authentication → Users, as a string |
 | `auth/unauthorized-domain` | Add the domain in Authentication → Settings → Authorised domains |
 | Sign-in popup blocked | Allow popups for the site and try again |
-| Configuration error, or `build:cloud` stops | Missing `EXPO_PUBLIC_FIREBASE_*`, conflicting file and shell values, or `EXPO_PUBLIC_NUMMO_BACKEND`/`*_EMULATOR` in a `.env*` file |
+| Configuration error, or `build:cloud` stops | Missing `EXPO_PUBLIC_FIREBASE_*` in `.env.local` (`npm run dev`), conflicting file and shell values, or `EXPO_PUBLIC_NUMMO_BACKEND`/`*_EMULATOR` in a `.env*` file |
 | `.env.local` changes ignored | Restart Expo (`npx expo start --web --clear`); rebuild for production |
 | Emulator port in use (9099, 8180, 4000) | Use dedicated ports: [docs/firebase-personale.md](docs/firebase-personale.md#porte-occupate-nei-test) |
 | «EXPO_PUBLIC_GOOGLE_CLIENT_ID non è ammessa in una build cloud» | Google Drive backup was removed: drop the variable |
@@ -267,7 +268,8 @@ key**, then hands it to Android's installer. To publish a release the app will s
 | `docs/` | Topic guides (Italian), fictitious test backups, logo studies |
 | `AGENTS.md`, `CLAUDE.md`, `HANDOFF.md` | Instructions and status for development assistants |
 | `recap.md` | Original v0.4 specification. Read before functional changes. Later decisions take precedence. |
-| `IMPLEMENTATION_PLAN.md`, `TODO.md`, `docs/handoff-archive.md`, `docs/progress.md` | Historical archive, not needed to use or modify the app |
+| `TODO.md` | Agreed ideas not implemented yet (Italian) |
+| `IMPLEMENTATION_PLAN.md`, `docs/handoff-archive.md`, `docs/progress.md` | Historical archive, not needed to use or modify the app |
 
 Status: personal project; Hosting releases are recorded in [HANDOFF.md](HANDOFF.md). Automated and emulated-browser
 checks are distinct from tests on real devices, which are not complete yet.

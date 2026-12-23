@@ -6,8 +6,8 @@ chiavi di servizio, client secret o credenziali Admin in `.env` del frontend.
 
 ## Parte 1 — Per chi usa l'app: collegare il tuo Firebase
 
-Dal sito pubblicato, in modalità Avanzata: «Usa il tuo progetto Firebase» sotto «Accedi con Google», oppure «Collega il tuo
-Firebase» nella schermata «Questo Nummo è privato». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
+Il sito pubblicato non contiene un progetto Firebase. Scegliendo Avanzata si apre «Collega il tuo Firebase»; dopo il
+collegamento compare «Accedi con Google», con «Cambia progetto Firebase». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
 valori. Nell’APK con supporto al collegamento personale si segue la stessa procedura. Le versioni precedenti richiedono un aggiornamento o l’uso in Chrome. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
 
 **Prima di iniziare.** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
@@ -40,7 +40,7 @@ e un campo `uid` di tipo **string** con l'UID mostrato dalla pagina (tutti i val
 «Controlla di nuovo». Errori frequenti: ID documento automatico, tipo del campo diverso da string, spazi nel valore.
 
 Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In «Archiviazione e backup» il progetto appare come «Progetto collegato da te», con
-«Scollega progetto» (esce e torna al progetto del sito; i dati restano nel tuo progetto).
+«Scollega progetto» (esce, dimentica la configurazione e torna a «Collega il tuo Firebase»; i dati restano nel tuo progetto).
 
 ### Dettagli tecnici del collegamento
 
@@ -85,13 +85,14 @@ Questi sono passaggi manuali, da eseguire nel proprio progetto.
 3. Variabili (da `.env.example`, **solo se i file non esistono già**): le quattro
    `EXPO_PUBLIC_FIREBASE_API_KEY`, `AUTH_DOMAIN`, `PROJECT_ID`, `APP_ID`.
    - Sviluppo: in `.env.local`. Usate solo da `dev`.
-   - Produzione: in `.env.production.local` (ignorato da Git) oppure variabili di shell/CI. `build:cloud`
-     **non legge** `.env.local`, imposta da sé la modalità `cloud` e si ferma se la stessa variabile ha valori
+   - Produzione: non servono. `build:cloud` le ignora, anche se presenti in `.env.production.local` o nella shell, e si
+     ferma se ne trova i valori nel bundle. In `.env.production.local` (ignorato da Git) imposta `NUMMO_HOSTING_PROJECT`,
+     il progetto su cui pubblicare. `build:cloud` **non legge** `.env.local`, imposta da sé la modalità `cloud` e si ferma se la stessa variabile ha valori
      diversi nel file e nella shell. Expo in sviluppo non carica mai `.env.production.local`.
    - Nessun file deve contenere `EXPO_PUBLIC_NUMMO_BACKEND` o endpoint `*_EMULATOR`: scelgono l'ambiente
      i comandi npm, e `npm run dev*` si ferma se li trova.
    Dopo ogni cambio di progetto va rieseguita la build/riavviato Expo.
-4. Accedi con Google per creare l'utente Authentication. Anche con regole deny-all il
+4. Collega il progetto dall'app (Parte 1, passaggio 2) e accedi con Google per creare l'utente Authentication. Anche con regole deny-all il
    login può riuscire: i dati resteranno negati. Copia l'UID esatto da Authentication
    → Utenti (non email, non Google subject ID).
 5. Nella Console Firestore crea `config/owner`, unico campo stringa `uid` con quell'UID.
@@ -100,19 +101,19 @@ Questi sono passaggi manuali, da eseguire nel proprio progetto.
 6. Revisiona e pubblica manualmente **solo** `firestore.rules` nel tuo progetto.
    Le regole incluse
    negano estranei, accessi incrociati e autopromozione e validano i dati.
-7. Costruisci con `npm run build:cloud` (si interrompe con configurazione mista, mancante o
-   endpoint emulatore nel bundle), prova in locale con `npm run preview:cloud` (usa il progetto
+7. Costruisci con `npm run build:cloud` (si interrompe con configurazione mista, progetto
+   Firebase o endpoint emulatore nel bundle), prova in locale con `npm run preview:cloud` (usa il progetto
    reale, `localhost` deve essere tra i domini autorizzati). Mai pubblicare `dist-demo/` (build demo di `check`).
    Hosting: vedi «Pubblicazione su Firebase Hosting» sotto.
    Verifica nel tuo ambiente login/logout, secondo account rifiutato, una spesa
    confermata, reload e lettura su una seconda sessione prima di migrare lo storico.
 
 Il repository non contiene `.firebaserc`: nessun progetto Firebase è preimpostato e la CLI
-richiede sempre `--project ID_PROGETTO` esplicito (`deploy:hosting` lo ricava dalle variabili
-della build). Un `.firebaserc` locale è ignorato da Git.
+richiede sempre `--project ID_PROGETTO` esplicito (`deploy:hosting` lo ricava da
+`NUMMO_HOSTING_PROJECT` o, nei file precedenti, da `EXPO_PUBLIC_FIREBASE_PROJECT_ID`). Un `.firebaserc` locale è ignorato da Git.
 
-Questa configurazione a build definisce il progetto predefinito del sito. Chi usa il sito può
-collegare il proprio progetto dall'app (Parte 1), senza una nuova build. Database, regole e
+Il sito non ha un progetto predefinito: anche chi lo pubblica collega il proprio dall'app (Parte 1), una volta per
+ogni browser o app. Database, regole e
 `config/owner` restano passaggi manuali nella Console: il client non richiede credenziali amministrative.
 
 ### Mantenere il login reale con Firestore locale
@@ -224,14 +225,14 @@ blocca l’importazione. Un importo invalido esclude la sua riga e indica dove c
 ### Pubblicazione su Firebase Hosting
 
 `firebase.json` contiene la sezione `hosting` (cartella `dist/`); `npm run deploy:hosting` ricostruisce con
-`build:cloud` e pubblica **solo Hosting** sul progetto delle variabili `EXPO_PUBLIC_FIREBASE_PROJECT_ID`.
+`build:cloud` e pubblica **solo Hosting** sul progetto indicato da `NUMMO_HOSTING_PROJECT`.
 Rules e Firestore si pubblicano a parte e solo a mano (`firebase deploy --only firestore:rules --project ID`).
 Non usare `firebase deploy` senza `--only`: includerebbe anche le Rules.
 
 Prima pubblicazione (manuale, richiede autorizzazione):
 
-1. Prerequisiti già descritti sopra: Google attivo, `config/owner` creato, Rules pubblicate, `.env.production.local` con le
-   4 variabili. Console → Hosting → «Inizia» se il sito non esiste (nessuna fatturazione richiesta dal piano base).
+1. Prerequisiti già descritti sopra: Google attivo, `config/owner` creato, Rules pubblicate, `.env.production.local` con
+   `NUMMO_HOSTING_PROJECT`. Console → Hosting → «Inizia» se il sito non esiste (nessuna fatturazione richiesta dal piano base).
 2. `npx firebase login` (una volta, su questa macchina).
 3. `npm run deploy:hosting -- --dry-run`: build e verifiche, stampa progetto e comando, non pubblica. Controlla che il
    progetto sia quello atteso.

@@ -45,7 +45,7 @@ export function checkFirebaseConfig(config: FirebaseWebConfig, target: CustomFir
   return { config: { apiKey: config.apiKey, authDomain: config.authDomain, projectId: config.projectId, appId: config.appId } };
 }
 
-// A saved value that is not exactly a valid configuration for this build is ignored (the site's project is used).
+// A saved value that is not exactly a valid configuration for this build is ignored, as if no project were connected.
 export function readCustomFirebase(target: CustomFirebaseTarget, storage: Storage = localStorage): FirebaseWebConfig | null {
   try {
     const raw = storage.getItem(customFirebaseKey);

@@ -11,7 +11,7 @@ export const SCRIPT_OWNED_KEYS = [
 ] as const;
 // Optional system notifications: address of the push service and its public VAPID key (never the private one).
 export const PUSH_KEYS = ['EXPO_PUBLIC_NUMMO_PUSH_URL', 'EXPO_PUBLIC_NUMMO_PUSH_KEY'] as const;
-const CLOUD_ALLOWED = new Set<string>([...FIREBASE_KEYS, ...PUSH_KEYS, 'EXPO_PUBLIC_NUMMO_BACKEND', 'EXPO_PUBLIC_FIRESTORE_CACHE']);
+const CLOUD_ALLOWED = new Set<string>([...PUSH_KEYS, 'EXPO_PUBLIC_NUMMO_BACKEND', 'EXPO_PUBLIC_FIRESTORE_CACHE']);
 const filled = (value: string | undefined): value is string => typeof value === 'string' && value.trim() !== '';
 
 /** Development env files (`.env`, `.env.local`, …) may carry only the Firebase web config. */
@@ -26,18 +26,22 @@ export function conflictProblems(fromFile: Env, fromShell: Env): string[] {
     .map((key) => `${key} definita con valori diversi in .env.production.local e nella shell`);
 }
 
-/** Effective environment of a production build: everything must point to the real project. */
+/** The Hosting project a deploy publishes to. It never enters the bundle. The older name still works, for existing files. */
+export function hostingProject(fromFile: Env, fromShell: Env): string {
+  for (const key of ['NUMMO_HOSTING_PROJECT', 'EXPO_PUBLIC_FIREBASE_PROJECT_ID']) {
+    const value = fromShell[key] ?? fromFile[key];
+    if (filled(value)) return value.trim();
+  }
+  return '';
+}
+
+/** Effective environment of a production build: real services, and no Firebase project (each user connects their own). */
 export function cloudEnvProblems(env: Env): string[] {
   const problems: string[] = [];
   if (env.EXPO_PUBLIC_NUMMO_BACKEND !== 'cloud') problems.push('EXPO_PUBLIC_NUMMO_BACKEND deve essere "cloud"');
-  for (const key of FIREBASE_KEYS) if (!filled(env[key])) problems.push(`${key} mancante`);
   for (const key of Object.keys(env)) {
     if (key.startsWith('EXPO_PUBLIC_') && !CLOUD_ALLOWED.has(key)) problems.push(`${key} non è ammessa in una build cloud`);
   }
-  const project = env.EXPO_PUBLIC_FIREBASE_PROJECT_ID?.trim() ?? '';
-  if (project && (project.startsWith('demo-') || /\s/.test(project))) problems.push('EXPO_PUBLIC_FIREBASE_PROJECT_ID non valido per il cloud (demo-* o spazi)');
-  const domain = env.EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN?.trim() ?? '';
-  if (domain && /^(https?:|localhost|127\.|\[::1\])/.test(domain)) problems.push('EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN deve essere un dominio, senza schema né localhost');
   const pushUrl = env.EXPO_PUBLIC_NUMMO_PUSH_URL?.trim() ?? '';
   const pushKey = env.EXPO_PUBLIC_NUMMO_PUSH_KEY?.trim() ?? '';
   if (Boolean(pushUrl) !== Boolean(pushKey)) problems.push('EXPO_PUBLIC_NUMMO_PUSH_URL e EXPO_PUBLIC_NUMMO_PUSH_KEY vanno impostate insieme (o nessuna delle due)');
@@ -52,4 +56,5 @@ export function cloudEnvProblems(env: Env): string[] {
 export const BUNDLE_FORBIDDEN: ReadonlyArray<{ label: string; pattern: RegExp }> = [
   { label: 'endpoint emulatore (host:porta locale)', pattern: /(?:127\.0\.0\.1|localhost|\[::1\]):\d{4,5}/g },
   { label: 'progetto demo-nummo con chiave demo', pattern: /demo-key.{0,80}demo-nummo\.firebaseapp\.com/g },
+  { label: 'chiave API Firebase preimpostata', pattern: /AIza[\w-]{35}/g },
 ];

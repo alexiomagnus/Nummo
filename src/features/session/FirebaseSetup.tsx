@@ -103,7 +103,7 @@ function Bullet({ children }: { children: ReactNode }) {
 
 type ConnectProps = {
   target: CustomFirebaseTarget;
-  // The project connected from this browser, if any, and the one built into the site (null when missing).
+  // The project connected from this browser, if any, and the one built into the demo (null in a cloud build).
   connected: FirebaseWebConfig | null;
   site: FirebaseWebConfig | null;
   signedIn: boolean;
@@ -130,7 +130,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
     const parsed = parseFirebaseConfig(text, target);
     if ('error' in parsed) { setError({ message: parsed.error, fields: parsed.fields }); return; }
     if (connected && sameFirebaseProject(parsed.config, connected)) { setError({ message: 'Questo progetto è già collegato.' }); return; }
-    // The site's own project needs no saved configuration.
+    // The built-in project needs no saved configuration.
     run(site && sameFirebaseProject(parsed.config, site) ? null : parsed.config);
   };
   return (
