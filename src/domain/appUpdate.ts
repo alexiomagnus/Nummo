@@ -6,6 +6,7 @@
 export const updateRepository = 'alexiomagnus/Nummo';
 export const releasesApiUrl = `https://api.github.com/repos/${updateRepository}/releases?per_page=20`;
 export const releasesPageUrl = `https://github.com/${updateRepository}/releases`;
+export const latestReleaseUrl = `${releasesPageUrl}/latest`;
 // Tags of the app's releases: `android-v0.3.6`. Its APK: `Nummo-1.0.0.apk` from 1.0.0 (`nummo-0.3.6.apk` before), with
 // `.apk.sha256` beside it. Either name is read: the page is remote, so every installed app finds the release it can install.
 export const releaseTagPrefix = 'android-v';

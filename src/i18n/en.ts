@@ -227,6 +227,8 @@ export const english: Readonly<Record<string, string>> = {
   "Fallo in maniera pragmatica.": "Keep it practical.",
   "Accedi con Google": "Sign in with Google",
   "accesso": "sign-in",
+  "Scarica l’ultima versione (APK) dalla pagina GitHub di Nummo.": "Download the latest version (APK) from Nummo’s GitHub page.",
+  "Scarica da GitHub": "Download from GitHub",
   "Cos'è Nummo e come funziona?": "What is Nummo and how does it work?",
   "Cos'è Nummo e come funziona": "What Nummo is and how it works",
   "Cos'è Nummo": "What is Nummo",
