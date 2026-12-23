@@ -73,7 +73,7 @@ export function AdvancedStorage({ project, cache, onChangeMode, connected = fals
         <StatusRow icon={iconShapes.database} title={t("Archiviazione")} value="Firebase" />
         {project !== '' && <>
           <RowDivider />
-          <StatusRow icon={iconShapes.cloud} title={connected ? t("Progetto collegato da te") : t("Nome progetto")} value={project} />
+          <StatusRow icon={iconShapes.cloud} title={connected ? t("Progetto collegato") : t("Nome progetto")} value={project} />
         </>}
         <RowDivider />
         <StatusRow icon={iconShapes.cloudOff} tone="secondary" title={t("Cache offline")} value={t(cache)} />

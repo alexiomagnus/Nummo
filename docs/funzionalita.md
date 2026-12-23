@@ -10,6 +10,19 @@
 - Nuova spesa mostra tre schede distinte: Abbonamento con frequenza, Prova gratuita e Prezzo promozionale. Le ultime due sono visibili solo per un abbonamento. Il link `#nuova` precompila solo i campi presenti quando i dati sono pronti, risolve categoria e fondo per nome e viene consumato una volta. Il salvataggio resta esplicito.
 - I template richiedono l'importo e precompilano il modulo senza creare spese. L'esercente del template resta un nome. La funzione è disattivabile senza eliminare i dati. Il salvataggio confronta il modulo con la copia aperta e aggiorna soltanto i valori diversi. Due modifiche a campi distinti si conservano, anche dopo il ritorno online in Avanzata. Sullo stesso campo prevale l’ultima scrittura. La data interna si aggiorna al giorno del salvataggio e il modulo Nuova spesa continua a usare la propria data.
 
+### Link per precompilare Nuova spesa
+
+`https://SITO/#nuova?importo=4,20&descrizione=Colazione&esercente=Bar%20Sport&categoria=Alimentari` apre Nuova spesa con i campi compilati, per esempio da un'automazione del telefono. Funziona nel browser, non nell'app Android. I valori non validi vengono esclusi con un avviso.
+
+| Parametro | Esempio | Note |
+| --- | --- | --- |
+| `importo` | `12,50`, `12.50`, `€ 1.234,56` | Simboli di valuta e spazi ignorati |
+| `descrizione` | `Bar` | Fino a 100 caratteri |
+| `esercente` | `Bar Sport` | Fino a 30 caratteri |
+| `data` | `2026-11-24`, `24/11/2026` | Vuota = oggi |
+| `categoria` | `Alimentari` | Una categoria esistente, senza distinguere le maiuscole |
+| `fondo` | `Casa`, `Nessuno` | Un fondo attivo, oppure `Nessuno` |
+
 ## Categorie, esercenti e icone
 
 - Categorie con ID stabili e nomi unici (`categoryNames` in Firestore). Creazione nella pagina Categorie. «Nessuna categoria» è l'opzione iniziale senza preferenza. La spesa richiede una categoria al salvataggio, le liste possono restare senza.

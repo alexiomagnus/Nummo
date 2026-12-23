@@ -39,7 +39,7 @@ raccolta» (Start collection) crea la raccolta `config`, il documento con ID **s
 e un campo `uid` di tipo **string** con l'UID mostrato dalla pagina (tutti i valori hanno «Copia»), poi «Salva» e, nell'app,
 «Controlla di nuovo». Errori frequenti: ID documento automatico, tipo del campo diverso da string, spazi nel valore.
 
-Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In «Archiviazione e backup» il progetto appare come «Progetto collegato da te», con
+Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In «Archiviazione e backup» il progetto appare come «Progetto collegato», con
 «Scollega progetto» (esce, dimentica la configurazione e torna a «Collega il tuo Firebase»; i dati restano nel tuo progetto).
 
 ### Dettagli tecnici del collegamento

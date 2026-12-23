@@ -2,7 +2,7 @@
 
 - [Istruzioni condivise](../AGENTS.md) e [stato operativo](../HANDOFF.md).
 - [Architettura](architecture.md), [regole funzionali](funzionalita.md) e [interfaccia](interfaccia.md). Aprire la guida e la sezione pertinenti al lavoro.
-- [Uso, sviluppo e app Android](../README.md), [Firebase personale](firebase-personale.md), [notifiche](notifiche-push.md), [icone](icone-installazione.md), [avvio e prestazioni](avvio-prestazioni.md), [app Android e tastiera](android-tastiera.md), [fixture](testing/README.md).
+- [Presentazione e avvio](../README.md), [Firebase personale](firebase-personale.md), [notifiche](notifiche-push.md), [icone](icone-installazione.md), [avvio e prestazioni](avvio-prestazioni.md), [app Android e tastiera](android-tastiera.md), [rilascio Android](android-rilascio.md), [fixture](testing/README.md).
 
 - [Audit di sicurezza, affidabilità e prestazioni](audit-tecnico.md) con comandi e risultati riproducibili.
 

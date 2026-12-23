@@ -1020,7 +1020,6 @@ export const english: Readonly<Record<string, string>> = {
   "Hai un progetto Firebase tuo? Collegalo per usare la modalità Avanzata con i tuoi dati, sincronizzati tra i tuoi dispositivi.": "Do you have a Firebase project of your own? Connect it to use Advanced mode with your data, synced across your devices.",
   "Progetto Firebase collegato: {p0}": "Connected Firebase project: {p0}",
   "Usa il tuo progetto Firebase": "Use your own Firebase project",
-  "Progetto collegato da te": "Project you connected",
   "Scollega progetto": "Disconnect project",
   "Scollegare il progetto?": "Disconnect the project?",
   "Reimposta": "Reset",
