@@ -115,7 +115,7 @@ class MainActivity : Activity() {
         grownEarly = false
         if (keyboardAnimations.isEmpty()) {
             backdrop.hide()
-            root.requestApplyInsets()
+            shrink()
         }
     }
 
@@ -125,6 +125,22 @@ class MainActivity : Activity() {
     private var returnReady = false
     private var returnUnlocked = false
     private var returns = 0
+    // The WebView shrinks only through captureThenShrink (or back to a height whose picture is still there).
+    private var capturing = false
+    private var shrinkAllowed = false
+
+    private fun shrink() {
+        shrinkAllowed = true
+        root.requestApplyInsets()
+    }
+
+    private fun captureThenShrink() {
+        capturing = true
+        backdrop.capture(imeTargetPx) {
+            capturing = false
+            shrink()
+        }
+    }
 
     private fun leaveWithKeyboard() {
         backdrop.clear()
@@ -164,8 +180,7 @@ class MainActivity : Activity() {
     private fun finishReturn() {
         if (!returning || !returnReady || keyboardAnimations.isNotEmpty()) return
         returning = false
-        if (imeTargetPx > 0 && returnUnlocked) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
-        else root.requestApplyInsets()
+        if (imeTargetPx == 0) root.requestApplyInsets() else if (returnUnlocked) captureThenShrink() else shrink()
     }
 
     fun sendTopInset() {
@@ -214,7 +229,16 @@ class MainActivity : Activity() {
             // With imeTransitions the padding changes during an animation only in startImeTransition (growing) and at its end.
             imeTargetPx = keyboard.bottom
             if (keyboardAnimations.isEmpty()) imeCurrentPx = keyboard.bottom
-            val padding = if (keyboardAnimations.isEmpty() && !grownEarly && !returning) keyboard.bottom else view.paddingBottom
+            // Open without an animation (on return Android may report it open, closed and open again): the picture comes first.
+            if (imeTransitions && keyboard.bottom > 0 && view.paddingBottom == 0 && keyboardAnimations.isEmpty() &&
+                !grownEarly && !returning && !capturing && !shrinkAllowed) {
+                returning = true
+                returnReady = false
+                settleReturn()
+            }
+            val settled = keyboardAnimations.isEmpty() && !grownEarly && !returning && !capturing
+            val padding = if (settled) keyboard.bottom else view.paddingBottom
+            if (settled) shrinkAllowed = false
             // Closed without an animation.
             if (imeTransitions && keyboardAnimations.isEmpty() && keyboard.bottom == 0) {
                 if (padding == 0 && view.paddingBottom > 0) backdrop.show(view.paddingBottom)
@@ -271,7 +295,7 @@ class MainActivity : Activity() {
                     if (imeTargetPx == 0) backdrop.release()
                     // Opened: the WebView is still whole, the picture is taken before it shrinks.
                     if (returning) finishReturn()
-                    else if (imeTransitions && imeTargetPx > 0 && root.paddingBottom == 0) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
+                    else if (imeTransitions && imeTargetPx > 0 && root.paddingBottom == 0) captureThenShrink()
                     else root.requestApplyInsets()
                     if (imeTransitions) sendBridgeEvent("window.nummoAndroidImeEnd&&window.nummoAndroidImeEnd()")
                 }
@@ -716,7 +740,8 @@ class MainActivity : Activity() {
         const val barsPreferences = "systemBars"
         const val earlyGrowthLimitMs = 1000L
         const val returnSettleMs = 150L
-        const val returnLimitMs = 600L
+        // Meanwhile the WebView is whole under the keyboard. Too short, and a busy page has no picture (23 December: 600 ms).
+        const val returnLimitMs = 2500L
         const val splashLimitMs = 1500L
         const val splashFadeMs = 180L
         const val bridgePrefix = "nummo-bridge-v1:"

@@ -114,7 +114,7 @@ class KeyboardBackdrop(private val window: Window, private val root: ViewGroup, 
 
     private companion object {
         const val extraDp = 64
-        const val copyLimitMs = 80L
+        const val copyLimitMs = 200L
         // Longer than earlyGrowthLimitMs: with a busy page Android closes the keyboard late, and the strip must still be there.
         const val showLimitMs = 1500L
     }
