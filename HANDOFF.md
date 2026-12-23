@@ -1,12 +1,12 @@
 # HANDOFF — Nummo
 
-## Stato al 23 dicembre 2026
+## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `9fd351a` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
-- **Android**: Latest `android-v1.0.5` (versionCode 44) del 23 dicembre, tag su `8ce0645`, asset `Nummo-1.0.5.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `817a6944…b60e` verificati dopo download. Installata via adb sul Pixel 8, dati intatti.
+- **Produzione** (`nummo-6b6e2`): Hosting `b43e480` pubblicato il 24 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
+- **Android**: Latest `android-v1.0.6` (versionCode 45) del 24 dicembre, tag su `b43e480`, asset `Nummo-1.0.6.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `0870aa72…28a1` verificati dopo download. Sul Pixel 8 c'è la 1.0.5.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Pubblicato in `5b34685`:** «Salva spesa» visibile nelle finestre desktop basse (da circa 700 px), «Nessun esercente» con icona, «Filtri» più morbidi. In `9fd351a` legenda di Analisi più larga. Provati in Chromium.
-- **Verifiche correnti:** typecheck, 688 test e build demo; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
+- **Verifiche correnti:** typecheck, 689 test e build demo; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
 
 ## Funzioni da ricollaudare
 
@@ -21,7 +21,7 @@
 - [Piano tastiera Android](docs/android-tastiera.md): Fasi 1 e 2 pubblicate (Hosting `2307dc6`, APK 1.0.0), misure Pixel 8 nella guida.
 - [Cambio pagina](docs/avvio-prestazioni.md#cambio-pagina) pubblicato (`ab3091a`): barre e menu opachi, sfondo in pausa all'ingresso. Pagine nascoste e icone `<img>` pubblicate (`9a12641`), misurate sul Pixel 8.
 - **Pubblicato in `3e25cf6`:** calendario e pannelli aperti a tastiera attiva non saltano più (`heightWithoutKeyboard`). In `c33b949` «Nessuna lista attiva.» senza riquadro.
-- [Fascia vuota](docs/android-tastiera.md#fascia-vuota-in-chiusura) alla chiusura della tastiera: eliminata dalla 1.0.3 (`KeyboardBackdrop`). Rientro corretto nella 1.0.4; chiusura dopo il rientro nella 1.0.5 (0 su 22). Anteprima prima del blocco: **da pubblicare, 1.0.6**.
+- [Fascia vuota](docs/android-tastiera.md#fascia-vuota-in-chiusura) alla chiusura della tastiera: eliminata dalla 1.0.3 (`KeyboardBackdrop`). Rientro corretto nella 1.0.4; chiusura dopo il rientro nella 1.0.5 (0 su 22). Anteprima prima del blocco tolta nella 1.0.6.
 - Pixel 8 con la 1.0.5: a vista splash e fogli, accesso Google, tre pulsanti.
 - Valutare un contatto email nell'informativa. Foto del profilo da sostituire.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
