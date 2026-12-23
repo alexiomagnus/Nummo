@@ -64,22 +64,22 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
           );
         })}
       </View>
+      {/* The guide, then the terms and the privacy notice on the line below; also reachable from Info once inside. */}
       <View style={styles.links}>
-        <Button mode="text" compact onPress={() => openPage('guide')} style={styles.guideLink}>{t("Cos'è Nummo e come funziona?")}</Button>
-        {/* Terms and privacy notice, also reachable from Info once inside. */}
+        <Button mode="text" compact onPress={() => openPage('guide')}>{t("Scopri come funziona Nummo")}</Button>
         <View style={styles.legal}>
-          <Button mode="text" compact onPress={() => openPage('terms')} style={styles.guideLink}>{t("Termini di utilizzo")}</Button>
+          <Button mode="text" compact onPress={() => openPage('terms')}>{t("Termini di utilizzo")}</Button>
           <Button mode="text" compact onPress={() => openPage('privacy')}>{t("Privacy")}</Button>
         </View>
       </View>
       {/* The latest APK on GitHub: only in a browser, the app updates itself. Last on the page, in a card (24 December, on request). */}
-      {!inAndroidApp() && <View role="group" aria-label={t("App Android")} style={[styles.app, { backgroundColor: colors.secondaryContainer }]}>
-        <View style={[styles.appIcon, { backgroundColor: colors.primary }]}><SvgIcon shape={iconShapes.smartphone} size={28} color={colors.onPrimary} /></View>
+      {!inAndroidApp() && <View role="group" aria-label={t("App Android")} style={[styles.app, { borderColor: colors.outlineVariant }]}>
+        <View style={[styles.appIcon, { backgroundColor: colors.secondaryContainer }]}><SvgIcon shape={iconShapes.smartphone} size={24} color={colors.onSecondaryContainer} /></View>
         <View style={styles.appText}>
-          <Text variant="titleLarge" accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.onSecondaryContainer }]}>{t("App Android")}</Text>
-          <Text variant="bodyLarge" style={{ color: colors.onSecondaryContainer }}>{t("Scarica l’ultima versione (APK) dalla pagina GitHub di Nummo.")}</Text>
+          <Text variant="titleMedium" accessibilityRole="header" aria-level={2}>{t("App Android")}</Text>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scarica l’ultima versione (APK) dalla pagina GitHub di Nummo.")}</Text>
         </View>
-        <Button mode="contained" icon={downloadIcon} accessibilityRole="link" onPress={() => openExternal(latestReleaseUrl)}>{t("Scarica da GitHub")}</Button>
+        <Button mode="outlined" icon={downloadIcon} accessibilityRole="link" onPress={() => openExternal(latestReleaseUrl)}>{t("Scarica da GitHub")}</Button>
       </View>}
     </View>
   );
@@ -95,10 +95,9 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   text: { flexGrow: 1 },
   action: { alignSelf: 'flex-start' },
-  links: { gap: spacing.xs, alignItems: 'flex-start' },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  app: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.lg, padding: spacing.xl, borderRadius: radius.dialog },
-  appIcon: { width: 56, height: 56, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
+  links: { alignItems: 'flex-start', marginHorizontal: -spacing.sm },
+  legal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' },
+  app: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderWidth: 1, borderRadius: radius.dialog },
+  appIcon: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   appText: { flexGrow: 1, flexShrink: 1, flexBasis: 200, minWidth: 0, gap: spacing.xs },
-  guideLink: { alignSelf: 'flex-start', marginLeft: -spacing.sm },
 });
