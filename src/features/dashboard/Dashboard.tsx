@@ -209,7 +209,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
   ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
-      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize(data.series.length) : 400, alignSelf: 'center' }}>
+      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize(data.series.length) : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
@@ -228,7 +228,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
 const inlineStepperFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
-// The hint or «Mostra transazioni» under the donut, with the gaps around it.
+// Height left out of the donut's size for the hint or «Mostra transazioni» under it.
 const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
 // On desktop the donut takes 85% of the height of the legend beside it, less its caption (23 December, on request: sized on the window
 // alone it left half of that height empty, at full height it was too large). With few categories the legend is short: the size then
@@ -247,13 +247,14 @@ const styles = StyleSheet.create({
   // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).
   chartColWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
   blocksColWide: { alignSelf: 'stretch' },
-  donutColWide: { alignSelf: 'center' },
+  // As tall as the legend: the donut in the middle of the free space, its caption on the line of the last row (23 December, on request).
+  donutColWide: { alignSelf: 'stretch' },
   // At least the phone-sized bar with a long month (StepBar), see inlineStepperFrom.
   wideStepper: { flex: 1.4, minWidth: 380 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
   donutHintBelow: { textAlign: 'center' },
   donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },
-  donutActionWide: { marginTop: spacing.xs },
+  donutActionWide: { marginBottom: (categoryLegendRowHeight - layout.minTouch) / 2 },
   chartCol: { minWidth: 0, gap: spacing.sm },
   // Two glass tiles side by side, a little apart (the connected cards of the glass language).
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
