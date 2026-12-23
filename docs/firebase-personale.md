@@ -10,28 +10,32 @@ Il sito pubblicato non contiene un progetto Firebase. Scegliendo Avanzata si apr
 collegamento compare «Accedi con Google», con «Cambia progetto Firebase». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
 valori. Nell’APK con supporto al collegamento personale si segue la stessa procedura. Le versioni precedenti richiedono un aggiornamento o l’uso in Chrome. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
 
-**Prima di iniziare.** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
+**Hai già configurato tutto?** Copia `firebaseConfig` da ingranaggio → Impostazioni progetto → Le tue app, incollalo in fondo
+alla pagina, premi «Collega» e accedi con lo stesso account Google. Solo al primo uso da un nuovo indirizzo o dall'app Android
+controlla anche il passaggio 3.
+
+**È la prima volta?** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da
 Archiviazione e backup → «Dal dispositivo a Firebase».
 
 1. **Crea il progetto.** «Crea un progetto» (Create a project), un nome qualsiasi; Google Analytics non serve.
-2. **Registra l'app web e copia la configurazione.** Icona `</>` (Web), un nome qualsiasi, «Configura anche Firebase Hosting»
-   **non** spuntato, «Registra app». Copia tutto il blocco `const firebaseConfig = {…}` e incollalo nel campo della pagina.
-   *Perché:* dice a Nummo qual è il tuo progetto; non è una password, i dati li proteggono l'accesso Google e le regole.
-   Se hai chiuso la finestra: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).
-3. **Attiva l'accesso con Google.** Authentication → «Inizia» (Get started) → scheda «Metodo di accesso» (Sign-in method) →
+2. **Attiva l'accesso con Google.** Authentication → «Inizia» (Get started) → scheda «Metodo di accesso» (Sign-in method) →
    Google, attivato, con la tua email come email di assistenza → «Salva».
-4. **Autorizza l'indirizzo del sito.** Authentication → scheda «Impostazioni» (Settings) → «Domini autorizzati» (Authorized
+3. **Autorizza l'indirizzo del sito.** Authentication → scheda «Impostazioni» (Settings) → «Domini autorizzati» (Authorized
    domains) → «Aggiungi dominio»: l'indirizzo mostrato dalla pagina (per il sito pubblicato `nummo-6b6e2.web.app`).
    *Perché:* il sito sta su un altro progetto, ma i dati vanno nel tuo, che accetta l'accesso con Google solo dai domini che
    autorizzi (di base `localhost` e i domini `firebaseapp.com`/`web.app` del tuo progetto). Senza, l'accesso si ferma con
    «Questo indirizzo non è tra i domini autorizzati del progetto Firebase» (`auth/unauthorized-domain`). Autorizzarlo vuol
    dire fidarsi della versione di Nummo pubblicata a quell'indirizzo.
-   Nell’app Android aggiornata il passaggio 4 mostra l’ID client OAuth web pubblico dell’APK. In Authentication → Metodo di accesso → Google apri «Safelist client IDs from external projects», aggiungi l’ID mostrato da Nummo e salva. Il login nativo usa il token Google sul dispositivo per autenticarsi direttamente nel progetto collegato. Per usare anche il browser autorizza il dominio del sito come sopra. [Guida Firebase](https://support.google.com/firebase/answer/6401008).
-5. **Crea il database.** Firestore Database → «Crea database» (Create database), località in Europa (non si cambia dopo),
+   Nell’app Android aggiornata il passaggio 3 mostra l’ID client OAuth web pubblico dell’APK. In Authentication → Metodo di accesso → Google apri «Safelist client IDs from external projects», aggiungi l’ID mostrato da Nummo e salva. Il login nativo usa il token Google sul dispositivo per autenticarsi direttamente nel progetto collegato. Per usare anche il browser autorizza il dominio del sito come sopra. [Guida Firebase](https://support.google.com/firebase/answer/6401008).
+4. **Crea il database.** Firestore Database → «Crea database» (Create database), località in Europa (non si cambia dopo),
    **modalità di produzione** (production mode), non di prova.
-6. **Pubblica le regole di Nummo.** Scheda «Regole» (Rules): cancella tutto, incolla le regole («Copia le regole» nella pagina)
+5. **Pubblica le regole di Nummo.** Scheda «Regole» (Rules): cancella tutto, incolla le regole («Copia le regole» nella pagina)
    e «Pubblica» (Publish). Le regole fanno entrare solo il proprietario e validano i dati.
+6. **Registra l'app web e copia la configurazione.** Icona `</>` (Web), un nome qualsiasi, «Configura anche Firebase Hosting»
+   **non** spuntato, «Registra app». Copia tutto il blocco `const firebaseConfig = {…}` e incollalo nel campo in fondo alla pagina.
+   *Perché:* dice a Nummo qual è il tuo progetto; non è una password, i dati li proteggono l'accesso Google e le regole.
+   Se hai chiuso la finestra: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).
 
 Poi «Collega»: la pagina si ricarica sul tuo progetto e chiede di accedere con Google. Compare **«Ultimo passaggio»**, perché
 nessuno può nominarsi proprietario dall'app (lo impediscono le regole): in Firestore Database → «Dati» (Data) → «Avvia
@@ -92,7 +96,7 @@ Questi sono passaggi manuali, da eseguire nel proprio progetto.
    - Nessun file deve contenere `EXPO_PUBLIC_NUMMO_BACKEND` o endpoint `*_EMULATOR`: scelgono l'ambiente
      i comandi npm, e `npm run dev*` si ferma se li trova.
    Dopo ogni cambio di progetto va rieseguita la build/riavviato Expo.
-4. Collega il progetto dall'app (Parte 1, passaggio 2) e accedi con Google per creare l'utente Authentication. Anche con regole deny-all il
+4. Collega il progetto dall'app (Parte 1) e accedi con Google per creare l'utente Authentication. Anche con regole deny-all il
    login può riuscire: i dati resteranno negati. Copia l'UID esatto da Authentication
    → Utenti (non email, non Google subject ID).
 5. Nella Console Firestore crea `config/owner`, unico campo stringa `uid` con quell'UID.
