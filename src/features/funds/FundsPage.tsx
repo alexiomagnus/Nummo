@@ -124,6 +124,10 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
         <Text variant="bodyMedium" style={muted}>{t("I fondi sono facoltativi: Nummo funziona normalmente anche senza.")}</Text>
       </View>}
 
+      {/* Every fund is archived (24 December, on request): said before the expenses without a fund. */}
+      {remote.ready && funds.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
+        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
+
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.grow}>
           <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
@@ -136,9 +140,6 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       {active.length > 0 && <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
       </View>}
-      {/* Every fund is archived (24 December, on request): said here, where the list would be. */}
-      {remote.ready && funds.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
-        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
 
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Fondi archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
