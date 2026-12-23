@@ -93,9 +93,11 @@ Misure del 23 dicembre 2026 su Pixel 8 (Android 17, WebView 159): APK di debug 1
 ## Fascia vuota in chiusura
 
 - Nella 1.0.1 ogni chiusura mostrava una fascia vuota sopra la tastiera: 7 su 7 sul Pixel 8, 1–4 fotogrammi (8–35 ms), fino a 424 px su 2400. La WebView cresceva a tastiera già in movimento e disegnava la parte nuova in ritardo.
-- Dalla versione successiva la WebView cresce prima, sotto la tastiera ancora ferma. Quando il focus lascia un campo la pagina chiama `imeClosing`. Con Indietro la crescita avviene in `onPrepare` (`growBeforeKeyboard`). Se la tastiera resta aperta, un nuovo focus o 400 ms ripristinano l'altezza.
+- Dalla 1.0.2 (`versionCode` 41, tag `android-v1.0.2`) la WebView cresce prima, sotto la tastiera ancora ferma. Quando il focus lascia un campo la pagina chiama `imeClosing`. Con Indietro la crescita avviene in `onPrepare` (`growBeforeKeyboard`). Se la tastiera resta aperta, un nuovo focus o 400 ms ripristinano l'altezza.
 - La pagina lo consente con `imeEager` solo senza fogli `data-ime-lift`: quelli devono essere sollevati prima della crescita, quindi conservano l'ordine della 1.0.0 e la possibile fascia. Oggi riguarda solo il foglio di stato degli abbonamenti (`StatusDialog`).
-- Stessa app di debug e stesso Pixel 8, 7 chiusure per prova (4 toccando la data, 3 con Indietro): fascia in 7 su 7 senza `imeClosing`, in nessuna con. Un APK precedente rifiuta la prima chiamata e non riceve le altre.
+- Stessa app di debug e stesso Pixel 8, 7 chiusure per prova (4 toccando la data, 3 con Indietro): fascia in 7 su 7 senza `imeClosing`, in nessuna con.
+- Release 1.0.2 con il sito pubblicato e l'archivio del proprietario: **la fascia si riduce ma resta** in 9 chiusure su 21, per 1–2 fotogrammi e fino a 224 px. Causa non accertata: probabile ritardo del thread della pagina, occupato dal contenuto più pesante.
+- Un APK precedente rifiuta la prima chiamata e non riceve le altre.
 - `scripts/check-ime-transitions.mjs` in modalità `legacy` può fallire per 1 px di arrotondamento delle azioni, anche sulle build precedenti: ripetere.
 
 ## Verifiche
