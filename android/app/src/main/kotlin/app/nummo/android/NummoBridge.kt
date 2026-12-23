@@ -27,6 +27,7 @@ class NummoBridge(private val activity: MainActivity) {
             "showKeyboard" -> showKeyboard()
             "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
             "setThemeMode" -> setThemeMode(text(1))
+            "setLockEnabled" -> setLockEnabled(request.get(1) as Boolean)
             "saveFile" -> saveFile(text(1), text(2), if (request.length() == 3) requireNotNull(defaultValue) else text(3))
             "canAuthenticate" -> canAuthenticate()
             "authenticate" -> authenticate(text(1))
@@ -90,6 +91,11 @@ class NummoBridge(private val activity: MainActivity) {
             activity.applyBars(value, dark)
             activity.saveBars(value, dark)
         }
+    }
+
+    // The app lock is on or off (MainActivity.setLockEnabled).
+    private fun setLockEnabled(enabled: Boolean) {
+        activity.runOnUiThread { activity.setLockEnabled(enabled) }
     }
 
     // «Tema» of the page (light, dark or system), for the start screen (MainActivity.setThemeMode).

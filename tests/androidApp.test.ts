@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge, setAndroidThemeMode } from '../src/services/androidApp.ts';
+import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -106,6 +106,20 @@ test('app Android: barre di sistema col colore di sfondo del tema, solo #RRGGBB'
   assert.deepEqual(calls, [['setSystemBars', '#FAFDF9', false], ['setSystemBars', '#101411', true]]);
   const failing = { ...doc, defaultView: { NummoAndroid: fakeBridge({ setSystemBars: () => { throw new Error('gone'); } }).bridge } };
   assert.doesNotThrow(() => applyDocumentTheme(failing as unknown as Document, '#101411', true));
+});
+
+test('app Android: blocco comunicato per nascondere l’anteprima, ignorato dalle app precedenti', () => {
+  const calls: boolean[] = [];
+  const { bridge } = fakeBridge();
+  const current = { NummoAndroid: { ...bridge, setLockEnabled: (enabled: boolean) => { calls.push(enabled); } } };
+  setAndroidLockEnabled(true, current);
+  setAndroidLockEnabled(false, current);
+  assert.deepEqual(calls, [true, false]);
+  assert.doesNotThrow(() => setAndroidLockEnabled(true, { NummoAndroid: bridge }));
+  assert.doesNotThrow(() => setAndroidLockEnabled(true, {}));
+  const page: Record<string, unknown> = { navigator: { userAgent: 'x NummoBridge/1' }, prompt: () => null };
+  page.top = page;
+  assert.doesNotThrow(() => setAndroidLockEnabled(true, page));
 });
 
 test('app Android: tema scelto per la schermata di avvio, ignorato dalle app precedenti', () => {

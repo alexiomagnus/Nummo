@@ -11,6 +11,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { createPin, lockDelays, lockOnReturn, pinInput, pinLength, pinMatches, isPin, type LockDelay } from '../../domain/appLock';
 import { useI18n } from '../../i18n/I18nProvider';
 import { createLockCredential, platformLockAvailable, verifyLockCredential, type LockOutcome } from '../../services/platformLock';
+import { setAndroidLockEnabled } from '../../services/androidApp';
 import { backLevels } from '../../theme/backStack';
 import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -62,7 +63,8 @@ function useLockTriggers() {
 // from assistive technology, dialogs and menus included (Paper's portals live in `#root`). Back does nothing while
 // locked: the lock never closes like an overlay.
 export function AppLockScreen() {
-  const { locked } = useAppLock();
+  const { locked, settings } = useAppLock();
+  useEffect(() => setAndroidLockEnabled(settings.enabled), [settings.enabled]);
   useLockTriggers();
   useBackLayer(locked, backLevels.lock, () => false);
   const [container] = useState(() => {

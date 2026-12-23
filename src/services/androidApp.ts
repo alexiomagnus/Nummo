@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -461,6 +461,13 @@ export function subscribeAndroidIme(start: (move: AndroidImeStart) => void, end:
 export function setAndroidThemeMode(mode: 'system' | 'light' | 'dark', scope: unknown = globalThis): void {
   const bridge = androidBridge(scope) as (AndroidBridge & { setThemeMode?: (mode: string) => void }) | undefined;
   try { bridge?.setThemeMode?.(mode); } catch { /* older app, or app gone */ }
+}
+
+// Optional too (after version 1.0.5): whether the app lock is on. The app then keeps no picture of itself for the recent apps, which
+// Android would also show for a moment on return, before the lock screen. Older apps refuse the call.
+export function setAndroidLockEnabled(enabled: boolean, scope: unknown = globalThis): void {
+  const bridge = androidBridge(scope) as (AndroidBridge & { setLockEnabled?: (enabled: boolean) => void }) | undefined;
+  try { bridge?.setLockEnabled?.(enabled); } catch { /* older app, or app gone */ }
 }
 
 // Optional too (version 0.3.14, 27 November, on request): the launcher icon, one activity-alias per icon (NummoBridge.appIcon /

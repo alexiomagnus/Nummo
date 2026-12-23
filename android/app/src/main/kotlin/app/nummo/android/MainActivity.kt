@@ -9,6 +9,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -171,10 +172,20 @@ class MainActivity : Activity() {
             if (current == returns && !isDestroyed && hasTrustedPage()) webView.postVisualStateCallback(current.toLong(), object : WebView.VisualStateCallback() {
                 override fun onComplete(id: Long) {
                     if (current != returns || isDestroyed) return
-                    webView.evaluateJavascript("!document.querySelector('[data-app-lock]>*')") { ready(it == "true") }
+                    askUnlocked(current, ready)
                 }
             })
         }, returnSettleMs)
+    }
+
+    // Not under the lock's cover, which would be in the picture: two frames after it has gone.
+    private fun askUnlocked(current: Int, ready: (Boolean) -> Unit) {
+        if (current != returns || isDestroyed) return
+        if (lockCover != null) {
+            root.postOnAnimation { root.postOnAnimation { askUnlocked(current, ready) } }
+            return
+        }
+        webView.evaluateJavascript("!document.querySelector('[data-app-lock]>*')") { ready(it == "true") }
     }
 
     private fun finishReturn() {
@@ -304,6 +315,7 @@ class MainActivity : Activity() {
         val saved = getSharedPreferences(barsPreferences, MODE_PRIVATE)
         val startColor = saved.getInt("color", getColor(R.color.start_background))
         applyBars(startColor, saved.getBoolean("dark", resources.configuration.isNightModeActive))
+        hidePreview(saved.getBoolean("lockEnabled", false))
         holdSplash()
         finishSplash()
         bridge = NummoBridge(this)
@@ -365,6 +377,61 @@ class MainActivity : Activity() {
             splash.iconView?.animate()?.alpha(0f)?.setStartDelay(remaining)?.setDuration(splashFadeMs)?.start()
             splash.animate().alpha(0f).setStartDelay(remaining).setDuration(splashFadeMs).withEndAction { splash.remove() }.start()
         }
+    }
+
+    // With the app lock on Android keeps no picture of the app: it would show the page (and the keyboard) in the recent apps, and for up
+    // to 0.7 s on return, before the lock screen (23 December, measured on a Pixel 8). Kept here, so it holds from the next start,
+    // before the page says it again. Android 13+: earlier versions have only FLAG_SECURE, which would also forbid screenshots.
+    fun setLockEnabled(enabled: Boolean) {
+        getSharedPreferences(barsPreferences, MODE_PRIVATE).edit().putBoolean("lockEnabled", enabled).apply()
+        hidePreview(enabled)
+    }
+
+    private var lockEnabled = false
+    // Without Android's picture the WebView shows its last drawing for two or three frames on return, before the lock screen: left with the
+    // lock on, it is covered with the page's colour until the page knows it is visible (it locks then) and has drawn that.
+    private var lockCover: ColorDrawable? = null
+    private var lockCovers = 0L
+
+    private fun coverForLock() {
+        if (!lockEnabled || lockCover != null) return
+        lockCover = ColorDrawable((root.background as? ColorDrawable)?.color ?: getColor(R.color.start_background)).apply {
+            setBounds(0, 0, root.width, root.height)
+            root.overlay.add(this)
+        }
+    }
+
+    private fun uncover() {
+        lockCovers++
+        lockCover?.let(root.overlay::remove)
+        lockCover = null
+    }
+
+    private fun uncoverWhenDrawn() {
+        if (lockCover == null) return
+        val current = ++lockCovers
+        // A page that does not answer must not stay covered.
+        root.postDelayed({ if (current == lockCovers) uncover() }, lockCoverLimitMs)
+        awaitVisiblePage(current)
+    }
+
+    private fun awaitVisiblePage(current: Long) {
+        if (current != lockCovers || isDestroyed) return
+        webView.evaluateJavascript("document.visibilityState") { state ->
+            if (current != lockCovers || isDestroyed) return@evaluateJavascript
+            if (state != "\"visible\"") root.postOnAnimation { awaitVisiblePage(current) }
+            else webView.postVisualStateCallback(current, object : WebView.VisualStateCallback() {
+                override fun onComplete(id: Long) {
+                    // Ready for the next drawing, not yet on the screen.
+                    root.postOnAnimation { root.postOnAnimation { if (id == lockCovers) uncover() } }
+                }
+            })
+        }
+    }
+
+    private fun hidePreview(hidden: Boolean) {
+        lockEnabled = hidden
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!hidden)
     }
 
     // The theme chosen in Nummo («Chiaro», «Scuro», «Sistema») becomes the app's own night mode, which Android keeps and uses for the
@@ -708,6 +775,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        uncoverWhenDrawn()
         settleReturn()
     }
 
@@ -719,6 +787,7 @@ class MainActivity : Activity() {
     override fun onStop() {
         super.onStop()
         leaveWithKeyboard()
+        coverForLock()
     }
 
     override fun onDestroy() {
@@ -742,6 +811,7 @@ class MainActivity : Activity() {
         const val returnSettleMs = 150L
         // Meanwhile the WebView is whole under the keyboard. Too short, and a busy page has no picture (23 December: 600 ms).
         const val returnLimitMs = 2500L
+        const val lockCoverLimitMs = 2000L
         const val splashLimitMs = 1500L
         const val splashFadeMs = 180L
         const val bridgePrefix = "nummo-bridge-v1:"
