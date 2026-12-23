@@ -9,7 +9,7 @@ import { screenActionStyles } from '../../components/screenActions';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
-import { QuietToggle } from '../../components/ActionList';
+import { ListGroup, QuietToggle, StatusRow } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -137,7 +137,9 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         <Button mode="contained-tonal" onPress={newList} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Crea la prima lista")}</Button>
       </View>}
       {active.length > 0 && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>{active.map(card)}</View>}
-      {remote.ready && remote.lists.length > 0 && active.length === 0 && <Text variant="bodyMedium" style={muted}>{t("Nessuna lista attiva.")}</Text>}
+      {remote.ready && remote.lists.length > 0 && active.length === 0 && <ListGroup>
+        <StatusRow icon={iconShapes.checklist} title={t("Nessuna lista attiva.")} />
+      </ListGroup>}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
         {showArchived && <Reveal role="list" accessibilityLabel={t("Liste archiviate")} style={styles.list}>{archived.map(card)}</Reveal>}

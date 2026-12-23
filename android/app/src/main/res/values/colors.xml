@@ -9,5 +9,8 @@
     <color name="icon_light_foreground">#171717</color>
     <color name="icon_original_background">#0F1512</color>
     <color name="icon_original_foreground">#97D8BB</color>
-    <color name="start_background">#0F1115</color>
+    <!-- Start screen (splash), light theme: white with a black logo; dark in values-night. Which one follows the theme chosen in
+         Nummo (NummoBridge.setThemeMode). -->
+    <color name="start_background">#FFFFFF</color>
+    <color name="start_logo">#000000</color>
 </resources>

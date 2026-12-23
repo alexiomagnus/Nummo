@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'setThemeMode'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -444,6 +444,13 @@ export function subscribeAndroidIme(start: (move: AndroidImeStart) => void, end:
   const listener = { start, end };
   imeListeners.add(listener);
   return () => { imeListeners.delete(listener); };
+}
+
+// Optional too (after version 1.0.0, 23 December, on request): the theme chosen in Settings, which the app keeps for its start screen
+// (white with a black logo, or dark). Older apps refuse the call and keep their dark start screen.
+export function setAndroidThemeMode(mode: 'system' | 'light' | 'dark', scope: unknown = globalThis): void {
+  const bridge = androidBridge(scope) as (AndroidBridge & { setThemeMode?: (mode: string) => void }) | undefined;
+  try { bridge?.setThemeMode?.(mode); } catch { /* older app, or app gone */ }
 }
 
 // Optional too (version 0.3.14, 27 November, on request): the launcher icon, one activity-alias per icon (NummoBridge.appIcon /

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge } from '../src/services/androidApp.ts';
+import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge, setAndroidThemeMode } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -106,6 +106,19 @@ test('app Android: barre di sistema col colore di sfondo del tema, solo #RRGGBB'
   assert.deepEqual(calls, [['setSystemBars', '#FAFDF9', false], ['setSystemBars', '#101411', true]]);
   const failing = { ...doc, defaultView: { NummoAndroid: fakeBridge({ setSystemBars: () => { throw new Error('gone'); } }).bridge } };
   assert.doesNotThrow(() => applyDocumentTheme(failing as unknown as Document, '#101411', true));
+});
+
+test('app Android: tema scelto per la schermata di avvio, ignorato dalle app precedenti', () => {
+  const modes: string[] = [];
+  const { bridge } = fakeBridge();
+  setAndroidThemeMode('light', { NummoAndroid: { ...bridge, setThemeMode: (mode: string) => { modes.push(mode); } } });
+  assert.deepEqual(modes, ['light']);
+  assert.doesNotThrow(() => setAndroidThemeMode('dark', { NummoAndroid: bridge }));
+  assert.doesNotThrow(() => setAndroidThemeMode('dark', {}));
+  // The origin-checked bridge of 1.0.0 cancels a method it does not know.
+  const page: Record<string, unknown> = { navigator: { userAgent: 'x NummoBridge/1' }, prompt: () => null };
+  page.top = page;
+  assert.doesNotThrow(() => setAndroidThemeMode('system', page));
 });
 
 test('app Android: sblocco del dispositivo, una risposta per richiesta, annullabile', async () => {

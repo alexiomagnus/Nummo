@@ -144,6 +144,12 @@ nessun ricaricamento, nessun logo centrale disegnato dalla pagina. Emulazione, n
 - La splash con il logo è di Android/Chrome (manifest: `background_color` `#0F1115` + icona). Su Android 12+ può comparire prima la
   splash di sistema (icona del launcher) e poi quella della WebAPK; Chrome la dissolve sopra la pagina già dipinta: è il «logo
   sovrapposto». Con tema chiaro il passaggio splash scura → pagina chiara resta visibile.
+- App Android (APK, Android 12+): splash propria con il logo che si disegna in 700 ms (`splash_logo_animated.xml`), sfondo bianco e
+  «n» nera col tema chiaro, `#0F1115` e «n» chiara col tema scuro. La pagina comunica «Tema» con `setThemeMode` del ponte e Kotlin
+  lo salva con `UiModeManager.setApplicationNightMode`, perché la splash compare prima del codice dell'app. Vale dall'avvio
+  successivo; con «Sistema» segue Android. `uiMode` in `configChanges` evita che il cambio di tema ricrei l'activity e ricarichi
+  la pagina. Se la pagina è pronta prima, `finishSplash` attende la fine del disegno, poi dissolve in 180 ms anche `iconView`, che non segue
+  l'opacità della splash. Su Android 11 cambia solo lo sfondo, secondo il tema di sistema. Gli APK fino alla 1.0.0 ignorano il metodo.
 - #4: la barra di navigazione dell'app installata usa solo il `theme_color` del manifest salvato nella WebAPK (`#121212`, scuro in
   entrambi i temi). Un tema chiaro con barra chiara **non è ottenibile** dalla pagina; nessun workaround
   introdotto. Il criterio «tema chiaro: sfondo chiaro» della issue va dichiarato non realizzabile.

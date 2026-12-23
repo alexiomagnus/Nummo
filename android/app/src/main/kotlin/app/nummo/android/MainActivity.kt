@@ -1,8 +1,10 @@
 package app.nummo.android
 
 import android.Manifest
+import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -31,6 +33,8 @@ import android.widget.Toast
 import android.window.OnBackInvokedCallback
 import android.window.OnBackInvokedDispatcher
 import org.json.JSONObject
+import java.time.Duration
+import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.Executors
 
@@ -177,8 +181,9 @@ class MainActivity : Activity() {
         })
         val saved = getSharedPreferences(barsPreferences, MODE_PRIVATE)
         val startColor = saved.getInt("color", getColor(R.color.start_background))
-        applyBars(startColor, saved.getBoolean("dark", true))
+        applyBars(startColor, saved.getBoolean("dark", resources.configuration.isNightModeActive))
         holdSplash()
+        finishSplash()
         bridge = NummoBridge(this)
         Updater.attach(this)
         // A downloaded update already installed (or stale) is deleted at a fresh start.
@@ -220,6 +225,35 @@ class MainActivity : Activity() {
                 return true
             }
         })
+    }
+
+    // The page loads under the splash while the logo draws itself: a page ready first waits for the end of that animation (at most
+    // 0.7 s from its start), then the splash fades. A page that takes longer waits for nothing.
+    private fun finishSplash() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        splashScreen.setOnExitAnimationListener { splash ->
+            val start = splash.iconAnimationStart
+            val duration = splash.iconAnimationDuration
+            val remaining = if (start == null || duration == null || !ValueAnimator.areAnimatorsEnabled()) 0L
+                else Duration.between(Instant.now(), start.plus(duration)).toMillis().coerceIn(0L, duration.toMillis())
+            // The logo is on a surface of its own, which does not follow the alpha of the splash around it.
+            splash.iconView?.animate()?.alpha(0f)?.setStartDelay(remaining)?.setDuration(splashFadeMs)?.start()
+            splash.animate().alpha(0f).setStartDelay(remaining).setDuration(splashFadeMs).withEndAction { splash.remove() }.start()
+        }
+    }
+
+    // The theme chosen in Nummo («Chiaro», «Scuro», «Sistema») becomes the app's own night mode, which Android keeps and uses for the
+    // next splash, drawn before any code of the app runs (values, values-night). AUTO = no choice of the app: the system's theme.
+    // The activity handles the change itself (`uiMode` in the manifest), so the page is not reloaded.
+    fun setThemeMode(mode: String) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val night = when (mode) {
+            "light" -> UiModeManager.MODE_NIGHT_NO
+            "dark" -> UiModeManager.MODE_NIGHT_YES
+            "system" -> UiModeManager.MODE_NIGHT_AUTO
+            else -> return
+        }
+        getSystemService(UiModeManager::class.java)?.setApplicationNightMode(night)
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -567,6 +601,7 @@ class MainActivity : Activity() {
         const val requestInstall = 6
         const val barsPreferences = "systemBars"
         const val splashLimitMs = 1500L
+        const val splashFadeMs = 180L
         const val bridgePrefix = "nummo-bridge-v1:"
         const val imeEasingSteps = 24
     }

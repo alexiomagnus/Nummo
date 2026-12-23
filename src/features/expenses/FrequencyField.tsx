@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal } from 'react-native-paper';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -6,6 +6,7 @@ import { AppDialog } from '../../components/AppDialog';
 import { ConfirmButton } from '../../components/Button';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { DateField } from '../../components/DateField';
+import { Disclosure } from '../../components/Disclosure';
 import { todayInRome } from '../../domain/policy';
 import { occurrenceDateAt, recurrenceLabels, type CalendarChange, type Recurrence } from '../../domain/recurrence';
 import { maxFirstPaymentDate } from '../../domain/trial';
@@ -36,17 +37,22 @@ export function FrequencyField({ value, current, next, firstDate, tomorrow, pend
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const muted = { color: colors.onSurfaceVariant };
+  const dated = next !== null && next.index > 0 && value !== current;
+  // Already chosen when the screen opens: the date is simply there, only a change made here moves.
+  const fromStart = useRef(dated);
+  useEffect(() => { if (!dated) fromStart.current = false; }, [dated]);
   if (!next) return null;
-  const changed = value !== current;
   return <View style={{ gap: spacing.sm }}>
     {!hideTitle && <Text variant="titleSmall">{t("Frequenza")}</Text>}
     <RecurrencePicker value={value} disabled={disabled} onChange={(frequency) => onChange({ frequency })} />
     {pending && <Text variant="bodySmall" style={muted}>
       {t("Cambio già programmato: dal {p0}, {p1}.", { p0: formatLongDate(pending.start, locale), p1: t(recurrenceLabels[pending.recurrence]).toLocaleLowerCase(locale) })}</Text>}
     {/* No explanatory lines under the choice (user's request, 25 November): payments already made never change. */}
-    {changed && next.index > 0 && <DateField name={t("Primo rinnovo con la nuova frequenza")} label={t("Primo rinnovo con la nuova frequenza")} value={firstDate}
+    {/* Opens and closes in height, so the renewals below slide instead of jumping (23 December, on request). The gap above it is
+        inside, taken back from the column's own, and closes with it. */}
+    <Disclosure grow gentle open={dated} appear={!fromStart.current} style={styles.date}><View style={styles.dateInner}><DateField name={t("Primo rinnovo con la nuova frequenza")} label={t("Primo rinnovo con la nuova frequenza")} value={firstDate}
       minDate={tomorrow} maxDate={maxFirstPaymentDate} error={Boolean(error)} disabled={disabled}
-      onChange={(date) => onChange({ firstDate: date || todayInRome() })} />}
+      onChange={(date) => onChange({ firstDate: date || todayInRome() })} /></View></Disclosure>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
   </View>;
 }
@@ -117,6 +123,8 @@ function UpcomingDates(props: Props & { renewal: { date: string; amount: number 
 
 const styles = StyleSheet.create({
   content: { gap: spacing.lg },
+  date: { marginTop: -spacing.sm },
+  dateInner: { paddingTop: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.xs, borderRadius: radius.dialog, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
   heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   divider: { height: 1 },

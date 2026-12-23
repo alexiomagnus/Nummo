@@ -7,7 +7,7 @@ import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
 import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
-import { currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
+import { currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, setAndroidThemeMode, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
 import { createImeLift, imeEasing, imeLiftingAttribute, imeTravelAttribute, planImeLift } from './imeTransition';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
@@ -187,6 +187,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
   useEffect(() => {
     try { localStorage.setItem(bootThemeKey, JSON.stringify(makeBootTheme({ theme: mode, accent, colorMode, amoled }))); } catch { /* storage denied */ }
   }, [mode, accent, colorMode, amoled]);
+  useEffect(() => setAndroidThemeMode(mode), [mode]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     // Height and top of the visible part of the page: #root (index.html) and the lock screen cover exactly that area.

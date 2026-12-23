@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The «Arco» logo of the start screen, at the size and place of the launcher icon's foreground (ic_launcher_foreground). Drawn as
+     strokes, so splash_logo_animated can draw it: the stem from its foot up, the arc from its foot up and over to its flat end. The
+     foot of the arc is a filled half circle, because a stroke has the same cap at both ends. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="18" android:translateY="18" android:scaleX="1.125" android:scaleY="1.125">
+        <group android:pivotX="32" android:pivotY="32" android:scaleX="0.6" android:scaleY="0.6">
+            <path android:name="stem" android:pathData="M15,49V15" android:strokeColor="@color/start_logo" android:strokeWidth="14"
+                android:strokeLineCap="round" />
+            <path android:name="foot" android:fillColor="@color/start_logo" android:pathData="M42,48V49A7,7 0,0 0,56 49V48Z" />
+            <path android:name="arc" android:pathData="M49,49V34C49,23 41,15 30,15" android:strokeColor="@color/start_logo"
+                android:strokeWidth="14" android:strokeLineCap="butt" />
+        </group>
+    </group>
+</vector>

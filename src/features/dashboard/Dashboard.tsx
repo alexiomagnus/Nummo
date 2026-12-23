@@ -208,7 +208,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
         maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     </View>
   ) : (
-    <View style={[styles.chartCol, wide && styles.chartColWide]}>
+    <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
       <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize(data.series.length) : 400, alignSelf: 'center' }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
@@ -230,10 +230,11 @@ const inlineStepperFrom = 740;
 const wideChartHeight = 410;
 // The hint or «Mostra transazioni» under the donut, with the gaps around it.
 const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
-// On desktop the donut and its caption are as tall as the legend beside them (23 December, on request: sized on the window alone, it left
-// half of that height empty). With few categories the legend is short: the size then follows the window, as before.
+// On desktop the donut takes 85% of the height of the legend beside it, less its caption (23 December, on request: sized on the window
+// alone it left half of that height empty, at full height it was too large). With few categories the legend is short: the size then
+// follows the window.
 const wideDonutMaxSize = (rows: number) =>
-  `max(clamp(240px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, rows * categoryLegendRowHeight - wideDonutAction)}px)` as DimensionValue;
+  `calc(0.85 * max(clamp(280px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, rows * categoryLegendRowHeight - wideDonutAction)}px))` as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },
@@ -246,6 +247,7 @@ const styles = StyleSheet.create({
   // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).
   chartColWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
   blocksColWide: { alignSelf: 'stretch' },
+  donutColWide: { alignSelf: 'center' },
   // At least the phone-sized bar with a long month (StepBar), see inlineStepperFrom.
   wideStepper: { flex: 1.4, minWidth: 380 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.

@@ -26,6 +26,7 @@ class NummoBridge(private val activity: MainActivity) {
             "haptic" -> haptic(text(1))
             "showKeyboard" -> showKeyboard()
             "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
+            "setThemeMode" -> setThemeMode(text(1))
             "saveFile" -> saveFile(text(1), text(2), if (request.length() == 3) requireNotNull(defaultValue) else text(3))
             "canAuthenticate" -> canAuthenticate()
             "authenticate" -> authenticate(text(1))
@@ -87,6 +88,11 @@ class NummoBridge(private val activity: MainActivity) {
             activity.applyBars(value, dark)
             activity.saveBars(value, dark)
         }
+    }
+
+    // «Tema» of the page (light, dark or system), for the start screen (MainActivity.setThemeMode).
+    private fun setThemeMode(mode: String) {
+        activity.runOnUiThread { activity.setThemeMode(mode) }
     }
 
     fun saveFile(name: String, mime: String, content: String) {
