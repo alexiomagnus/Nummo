@@ -119,6 +119,55 @@ class MainActivity : Activity() {
         }
     }
 
+    // Left with the keyboard open: Android often closes it meanwhile, without an animation. The WebView is made whole while nobody
+    // sees it, and on return stays so until it is known whether the keyboard is still there.
+    private var returning = false
+    private var returnReady = false
+    private var returnUnlocked = false
+    private var returns = 0
+
+    private fun leaveWithKeyboard() {
+        backdrop.clear()
+        returns++
+        if (!imeTransitions || (root.paddingBottom == 0 && !returning)) return
+        root.removeCallbacks(undoEarlyGrowth)
+        grownEarly = false
+        returning = true
+        returnReady = false
+        root.setPadding(root.paddingLeft, 0, root.paddingRight, 0)
+    }
+
+    // The page may lock on return (AppLock): a picture taken before would show it over the lock screen. So the page is drawn first,
+    // then asked. Without an answer in time there is no picture.
+    private fun settleReturn() {
+        if (!returning) return
+        val current = ++returns
+        val ready = { unlocked: Boolean ->
+            if (current == returns && returning && !returnReady) {
+                returnReady = true
+                returnUnlocked = unlocked
+                finishReturn()
+            }
+        }
+        root.requestApplyInsets()
+        root.postDelayed({ ready(false) }, returnLimitMs)
+        root.postDelayed({
+            if (current == returns && !isDestroyed && hasTrustedPage()) webView.postVisualStateCallback(current.toLong(), object : WebView.VisualStateCallback() {
+                override fun onComplete(id: Long) {
+                    if (current != returns || isDestroyed) return
+                    webView.evaluateJavascript("!document.querySelector('[data-app-lock]>*')") { ready(it == "true") }
+                }
+            })
+        }, returnSettleMs)
+    }
+
+    private fun finishReturn() {
+        if (!returning || !returnReady || keyboardAnimations.isNotEmpty()) return
+        returning = false
+        if (imeTargetPx > 0 && returnUnlocked) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
+        else root.requestApplyInsets()
+    }
+
     fun sendTopInset() {
         if (::webView.isInitialized) webView.evaluateJavascript(
             "window.nummoAndroidInsets&&window.nummoAndroidInsets($topInsetDp,$bottomInsetDp,$viewportHeightDp,$navigationInsetDp,$imeTargetDp)", null
@@ -165,7 +214,12 @@ class MainActivity : Activity() {
             // With imeTransitions the padding changes during an animation only in startImeTransition (growing) and at its end.
             imeTargetPx = keyboard.bottom
             if (keyboardAnimations.isEmpty()) imeCurrentPx = keyboard.bottom
-            val padding = if (keyboardAnimations.isEmpty() && !grownEarly) keyboard.bottom else view.paddingBottom
+            val padding = if (keyboardAnimations.isEmpty() && !grownEarly && !returning) keyboard.bottom else view.paddingBottom
+            // Closed without an animation.
+            if (imeTransitions && keyboardAnimations.isEmpty() && keyboard.bottom == 0) {
+                if (padding == 0 && view.paddingBottom > 0) backdrop.show(view.paddingBottom)
+                backdrop.release()
+            }
             if (view.paddingLeft != bars.left || view.paddingRight != bars.right || view.paddingBottom != padding) {
                 view.setPadding(bars.left, 0, bars.right, padding)
             }
@@ -216,7 +270,8 @@ class MainActivity : Activity() {
                     grownEarly = false
                     if (imeTargetPx == 0) backdrop.release()
                     // Opened: the WebView is still whole, the picture is taken before it shrinks.
-                    if (imeTransitions && imeTargetPx > 0 && root.paddingBottom == 0) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
+                    if (returning) finishReturn()
+                    else if (imeTransitions && imeTargetPx > 0 && root.paddingBottom == 0) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
                     else root.requestApplyInsets()
                     if (imeTransitions) sendBridgeEvent("window.nummoAndroidImeEnd&&window.nummoAndroidImeEnd()")
                 }
@@ -329,6 +384,10 @@ class MainActivity : Activity() {
                 imeTransitions = false
                 setImeEager(false)
                 backdrop.clear()
+                if (returning) {
+                    returning = false
+                    root.requestApplyInsets()
+                }
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) {
@@ -625,6 +684,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         webView.onResume()
+        settleReturn()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -634,7 +694,7 @@ class MainActivity : Activity() {
 
     override fun onStop() {
         super.onStop()
-        backdrop.clear()
+        leaveWithKeyboard()
     }
 
     override fun onDestroy() {
@@ -655,6 +715,8 @@ class MainActivity : Activity() {
         const val requestInstall = 6
         const val barsPreferences = "systemBars"
         const val earlyGrowthLimitMs = 1000L
+        const val returnSettleMs = 150L
+        const val returnLimitMs = 600L
         const val splashLimitMs = 1500L
         const val splashFadeMs = 180L
         const val bridgePrefix = "nummo-bridge-v1:"
