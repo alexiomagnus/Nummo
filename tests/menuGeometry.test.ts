@@ -113,3 +113,12 @@ test('pannello adattato al contenuto (calendario): ridotto alto quanto serve, ma
   assert.equal(detentOutcome(280, 0, h, 'peek', 200), 'dismiss');
   assert.equal(detentOutcome(120, 0, h, 'peek', 200), 'full');
 });
+
+test('pannello aperto mentre la tastiera si chiude: conta l’altezza senza tastiera', async () => {
+  const { heightWithoutKeyboard } = await import('../src/components/menuGeometry.ts');
+  assert.equal(heightWithoutKeyboard(514, 844), 844);
+  assert.equal(heightWithoutKeyboard(844, 844), 844);
+  assert.equal(heightWithoutKeyboard(800, 844), 800, 'le barre del browser non sono una tastiera');
+  assert.equal(heightWithoutKeyboard(844, 0), 844, 'altezza piena sconosciuta');
+  assert.equal(heightWithoutKeyboard(0, 844), 0, 'schermo non misurato');
+});

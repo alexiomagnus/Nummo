@@ -86,6 +86,10 @@ Misure del 23 dicembre 2026 su Pixel 8 (Android 17, WebView 159): APK di debug 1
 - `versionName` `1.0.0`, `versionCode` 39, tag `android-v1.0.0`, stessa chiave e `applicationId`. Allineare `package.json` e `app.json`.
 - Artefatto `Nummo-1.0.0.apk`. `src/domain/appUpdate.ts` accetta `Nummo-${version}.apk` e il vecchio `nummo-${version}.apk`, anche per `.sha256`. La pagina è remota, quindi anche la 0.3.35 trova il nuovo nome. Gli APK precedenti alla 0.3.6 restano senza aggiornamento dall'app.
 
+## Versione 1.0.1
+
+- `versionCode` 40, tag `android-v1.0.1`, artefatto `Nummo-1.0.1.apk`. Aggiunge la splash animata che segue il tema ([Avvio e prestazioni](avvio-prestazioni.md)). Il protocollo della tastiera è quello della 1.0.0.
+
 ## Verifiche
 
 - Unit: macchina a stati del protocollo IME e decoder dei messaggi; `markViewportMoving` in `tests/viewport.test.ts`.

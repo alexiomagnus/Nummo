@@ -3,11 +3,11 @@
 ## Stato al 23 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `e4f3104` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
-- **Android**: Latest `android-v1.0.1` (versionCode 40) del 23 dicembre, tag su `ae177b7`: splash animata che segue il tema, asset `Nummo-1.0.1.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `af7f03d6…a82e` verificati dopo download; `availableUpdate` la propone alla 1.0.0. Aggiornamento sopra la 1.0.0 provato su emulatore Android 17, **non sul telefono**.
+- **Android**: Latest `android-v1.0.1` (versionCode 40) del 23 dicembre, tag su `ae177b7`: splash animata che segue il tema, asset `Nummo-1.0.1.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `af7f03d6…a82e` verificati dopo download; `availableUpdate` la propone alla 1.0.0. Installata via adb sul Pixel 8 sopra la 1.0.0: dati intatti, nessun crash in avvii, pagine, tastiera e rotazione.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Pubblicato in `bf6bb08`:** ciambella desktop alta quanto la legenda, «Filtri» animati, cestino nella riga del prodotto. Provati in Chromium IT/EN, 320–1600 px.
-- **Pubblicato in `efc6aaf`:** «Nessuna lista attiva.» in scheda, data della frequenza animata, ciambella desktop all’85% (testo in fondo da `e4f3104`).
-- **Verifiche correnti:** `npm run check` con 685 test; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
+- **Pubblicato in `efc6aaf`:** «Nessuna lista attiva.» in scheda, data della frequenza animata, ciambella desktop all’85%.
+- **Verifiche correnti:** typecheck, 686 test e build demo; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
 
 ## Funzioni da ricollaudare
 
@@ -21,7 +21,8 @@
 
 - [Piano tastiera Android](docs/android-tastiera.md): Fasi 1 e 2 pubblicate (Hosting `2307dc6`, APK 1.0.0), misure Pixel 8 nella guida.
 - [Cambio pagina](docs/avvio-prestazioni.md#cambio-pagina) pubblicato (`ab3091a`): barre e menu opachi, sfondo in pausa all'ingresso. Pixel 8: frame oltre budget da 34 a 10 %. Pagine nascoste e icone `<img>` pubblicate (`9a12641`), misurate sul Pixel 8 il 23 dicembre. Indicatore CSS scartato.
-- Pixel 8 con la 1.0.0 (installata via adb sopra la 0.3.35, dati intatti): prova a vista di tastiera e fogli, accesso Google, tre pulsanti, Indietro.
+- **Da pubblicare (Hosting):** calendario e pannelli aperti a tastiera attiva non saltano più (`heightWithoutKeyboard`). Provato in Chromium ed emulatore Android 17.
+- Pixel 8 con la 1.0.1: a vista splash e fogli, accesso Google, tre pulsanti.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Il creatore sostituirà la foto del profilo.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 

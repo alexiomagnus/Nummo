@@ -85,6 +85,13 @@ export function fittedPeek(height: number, need: number, shrink = false): number
   return Math.round(Math.min(half, Math.max(Math.max(0, height) * fitMargin, height - need)));
 }
 
+// The height the screen will have once the keyboard is gone, for a panel that opens while it closes (a date or a choice pressed while
+// typing): `full` is the height without the keyboard. Measured on the shorter page, peek was wrong as soon as the page grew back, and
+// the rising panel jumped down by about 100 px (23 December, user's report). A small difference is rounding or browser bars.
+export function heightWithoutKeyboard(height: number, full: number): number {
+  return height > 0 && full * 0.9 > height ? full : height;
+}
+
 // Where a released drag goes, by its length (user's request, 24 November: «se lo swipe è più lungo chiude l'intera pagina, se è più
 // corto la tiene aperta a metà»). From whole: past half the screen it closes; a shorter deliberate drag down (at least `deliberate`,
 // or a flick) leaves it at half; less than that it stays whole. From half: a deliberate drag or a flick down closes, up opens it

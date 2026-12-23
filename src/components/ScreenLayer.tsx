@@ -10,7 +10,7 @@ import { useSizeClass } from '../theme/useSizeClass';
 import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
-import { detailGestureOwner, detentOutcome, fittedPeek, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
+import { detailGestureOwner, detentOutcome, fittedPeek, heightWithoutKeyboard, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
 import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
@@ -106,18 +106,23 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   // Where peek is: half the screen, or as high as the content needs (`fitPeek`, measured).
   const [fitted, setFitted] = useState<number | null>(null);
   const fittedRef = useRef<number | null>(null);
-  const peekAt = (height: number) => fittedRef.current ?? peekOffset(height);
+  // Opened while the keyboard closes: the height the screen is about to have, until it gets there (heightWithoutKeyboard).
+  const awaited = useRef<number | null>(null);
+  const settledHeight = (height: number) => Math.max(height, awaited.current ?? 0);
+  const peekAt = (height: number) => fittedRef.current ?? peekOffset(settledHeight(height));
   // `rise`: only ever higher than now (a month with one week more raises it; one less leaves it, so it does not jump at every month).
   const fitTo = (node: HTMLElement | null, height: number, rise = false): number => {
-    const need = fitPeek && fit && stops && node ? contentNeed(parts(node).surface) : 0;
-    const found = need > 0 ? fittedPeek(height, need, fitPeek === 'shrink') : null;
+    const full = settledHeight(height);
+    const content = fitPeek && fit && stops && node ? contentNeed(parts(node).surface) : 0;
+    const need = content > 0 && full > height ? content + coveredInset() : content;
+    const found = need > 0 ? fittedPeek(full, need, fitPeek === 'shrink') : null;
     const now = fittedRef.current;
     const kept = rise && now !== null && (found === null || found > now) ? now : found;
     // Under a pixel apart is the same place: keep it (no re-render, no new settle).
     const next = kept !== null && now !== null && Math.abs(kept - now) < 1 ? now : kept;
     fittedRef.current = next;
     setFitted(next);
-    return next ?? peekOffset(height);
+    return next ?? peekOffset(full);
   };
   const latest = useRef({ frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit });
   latest.current = { frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit };
@@ -189,12 +194,16 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     const half = detentRef.current === 'peek';
     const { surface: opened, scrim: dimmed } = node ? parts(node) : { surface: null, scrim: null };
     const whole = node?.clientHeight || latest.current.frame.height;
+    if (half && !textEntry) {
+      const full = heightWithoutKeyboard(whole, rootLength('--nummo-backdrop-height'));
+      awaited.current = full > whole ? full : null;
+    }
     // Measured whole, before it is put in peek.
     const peek = fitTo(node, whole);
     if (half && opened) pose(opened, dimmed, peek, whole, latest.current.backdrop, true, peek);
     if (!latest.current.animate || !node || typeof node.animate !== 'function') return undefined;
     const opening = settingsFor(node);
-    const travel = (half ? whole - peek : opening.frame.height) + (half || opening.sheet ? spacing.xxxl : 0);
+    const travel = (half ? settledHeight(whole) - peek : opening.frame.height) + (half || opening.sheet ? spacing.xxxl : 0);
     let run: Run | null = slide(parts(node), half ? { ...opening, sheet: true } : opening, travel, true, resume);
     openingFinished.current = run.finished;
     // Phones, a whole screen: the top bar and the navigation of the page under it go away with the opening (and come back while it is
@@ -352,11 +361,26 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   useLayoutEffect(() => {
     if (!stops) return;
     const node = dom(root.current);
+    const before = peekAt(frame.height);
+    if (awaited.current !== null && frame.height >= awaited.current - 1) awaited.current = null;
     const peek = fitTo(node, frame.height);
     if (!node || detentRef.current !== 'peek') return;
     const { surface: moving, scrim } = parts(node);
+    // Still moving towards another place: it goes on from where it is instead of jumping.
+    if (moving && Math.abs(peek - before) > 1 && moving.getAnimations().length > 0) { settle('peek'); return; }
     if (moving) pose(moving, scrim, peek, frame.height, latest.current.backdrop, fit, peek);
   }, [frame.height, stops]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The keyboard did not close after all: peek goes where the real height wants it.
+  useEffect(() => {
+    if (awaited.current === null) return undefined;
+    const timer = setTimeout(() => {
+      if (awaited.current === null) return;
+      awaited.current = null;
+      fitTo(dom(root.current), latest.current.frame.height);
+      if (detentRef.current === 'peek') settle('peek');
+    }, keyboardWait);
+    return () => clearTimeout(timer);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // A fitted panel follows its content upwards: a month with one week more raises peek (never lowered while open).
   useEffect(() => {
     const node = dom(root.current);
@@ -456,7 +480,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         : <View {...part('scrim')} pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop, opacity: 0, borderRadius: frameRadius }]} />}
       {/* In peek the dimmed page above the screen closes it at a tap, like the scrim of a sheet. */}
       {stops && detent === 'peek' && <Pressable accessibilityRole="button" accessibilityLabel={backLabel} focusable={false} disabled={backDisabled} onPress={onBack}
-        style={[styles.catcher, { height: fitted ?? peekOffset(frame.height) }]} />}
+        style={[styles.catcher, { height: fitted ?? peekOffset(settledHeight(frame.height)) }]} />}
       <View ref={surface} {...part('surface')} style={sheet
         ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: `max(0px, 100% - ${insets.top + spacing.xxxl}px)` as unknown as number }]
         : [StyleSheet.absoluteFill, styles.surface, { borderRadius: frameRadius, backgroundColor: background }]}>
@@ -614,6 +638,15 @@ function pose(surface: HTMLElement, scrim: HTMLElement | null, y: number, height
   surface.style.boxShadow = lifted ? liftShadow(backdrop) : '';
   if (scrim) scrim.style.opacity = lifted ? String(detentScrim(y, height, peek)) : '';
 }
+
+// How long a panel waits for the keyboard to go before it takes the page's height as it is.
+const keyboardWait = 800;
+// A length GlobalStyle keeps on the root element, in px (0 when it is not set).
+function rootLength(name: string): number {
+  return parseFloat(document.documentElement.style.getPropertyValue(name)) || 0;
+}
+// The part of the navigation bar's inset the keyboard covers: the panel's bottom padding gets it back when the keyboard goes.
+const coveredInset = () => Math.min(rootLength('--nummo-navigation-inset'), rootLength('--nummo-ime-offset'));
 
 // The scroller of a panel: its first descendant that scrolls vertically (the ScrollView inside the dialog's scroll area).
 function findScroller(surface: HTMLElement): HTMLElement | null {
