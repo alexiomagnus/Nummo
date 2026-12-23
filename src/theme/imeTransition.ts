@@ -126,3 +126,26 @@ export function createImeLift(host: StyleHost, commit: () => void, timers: Timer
     },
   };
 }
+
+// Tells the app ahead of time that the keyboard is about to close (androidImeAnticipation). `lifted`: a sheet stands on the keyboard;
+// it needs the usual order (the page first, then the WebView), or it would drop under the keyboard for a moment.
+export function createImeAnticipation(app: { eager: (allowed: boolean) => void; closing: () => void }, lifted: () => boolean) {
+  let allowed: boolean | null = null;
+  let closing = false;
+  return {
+    // A text field took the focus: also cancels a closing just announced.
+    entered() {
+      const next = !lifted();
+      if (next === allowed && !closing) return;
+      allowed = next;
+      closing = false;
+      app.eager(next);
+    },
+    // The focus left a text field and no other took it.
+    left() {
+      if (closing || allowed !== true || lifted()) return;
+      closing = true;
+      app.closing();
+    },
+  };
+}

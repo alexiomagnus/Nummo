@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createImeLift, imeEasing, imeFallbackEasing, imeLiftProperty, imeLiftingAttribute, imeSettleLimit, imeTravelAttribute, planImeLift } from '../src/theme/imeTransition.ts';
-import { parseImeEasing, parseImeStart } from '../src/services/androidApp.ts';
+import { createImeAnticipation, createImeLift, imeEasing, imeFallbackEasing, imeLiftProperty, imeLiftingAttribute, imeSettleLimit, imeTravelAttribute, planImeLift } from '../src/theme/imeTransition.ts';
+import { androidImeAnticipation, parseImeEasing, parseImeStart } from '../src/services/androidApp.ts';
 
 test('tastiera Android: piano del sollevamento in apertura, chiusura e inversione', () => {
   assert.deepEqual(planImeLift(0, 300, 0), { from: 0, to: 300, growth: 0 }, 'apertura: la WebView resta intera, i fogli salgono con la tastiera');
@@ -84,4 +84,39 @@ test('tastiera Android: messaggi dell’app validati, curva campionata o ripiego
   assert.equal(parseImeEasing('linear(0, 5)'), 'linear', 'valori fuori scala');
   assert.equal(imeEasing('linear(0, 1)', () => false), imeFallbackEasing, 'WebView senza linear()');
   assert.equal(imeEasing('linear(0, 1)', () => true), 'linear(0, 1)');
+});
+
+test('tastiera Android: chiusura annunciata all’app una volta, mai con un foglio sopra la tastiera', () => {
+  const calls: string[] = [];
+  let sheet = false;
+  const ime = createImeAnticipation({ eager: (allowed) => calls.push(`eager ${allowed}`), closing: () => calls.push('closing') }, () => sheet);
+  ime.left();
+  assert.deepEqual(calls, [], 'nessun campo ha avuto il focus');
+  ime.entered(); ime.entered(); ime.left(); ime.left();
+  assert.deepEqual(calls, ['eager true', 'closing']);
+  ime.entered();
+  assert.deepEqual(calls.slice(2), ['eager true'], 'il focus di nuovo in un campo annulla la chiusura');
+  sheet = true;
+  ime.left();
+  assert.equal(calls.length, 3, 'foglio aperto nel frattempo');
+  ime.entered(); ime.left();
+  assert.deepEqual(calls.slice(3), ['eager false']);
+});
+
+test('tastiera Android: un’app precedente rifiuta l’annuncio e non viene più chiamata', () => {
+  const page = (reply: string | null) => {
+    const calls: string[] = [];
+    const scope: Record<string, unknown> = { navigator: { userAgent: 'x NummoBridge/1' }, prompt: (message: string) => { calls.push(message.slice(16)); return reply; } };
+    scope.top = scope;
+    return { scope, calls };
+  };
+  const old = page(null);
+  const refused = androidImeAnticipation(old.scope);
+  refused.eager(true); refused.closing(); refused.eager(false);
+  assert.deepEqual(old.calls, ['["imeEager",true]']);
+  const current = page('{"value":null}');
+  const accepted = androidImeAnticipation(current.scope);
+  accepted.eager(true); accepted.closing();
+  assert.deepEqual(current.calls, ['["imeEager",true]', '["imeClosing"]']);
+  assert.doesNotThrow(() => androidImeAnticipation({}).closing());
 });

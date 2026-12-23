@@ -7,8 +7,8 @@ import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
 import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
-import { currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, setAndroidThemeMode, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
-import { createImeLift, imeEasing, imeLiftingAttribute, imeTravelAttribute, planImeLift } from './imeTransition';
+import { androidImeAnticipation, currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, setAndroidThemeMode, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
+import { createImeAnticipation, createImeLift, imeEasing, imeLiftingAttribute, imeTravelAttribute, planImeLift } from './imeTransition';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
 // is available from the first render), visible keyboard focus, dynamic
@@ -262,10 +262,23 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     };
     document.addEventListener('focusin', refreshAfterFocus, true);
     document.addEventListener('focusout', refreshAfterFocus, true);
+    const anticipation = transitions ? createImeAnticipation(androidImeAnticipation(), () => document.querySelector('[data-ime-lift]') !== null) : null;
+    const editing = (target: EventTarget | null) => isTextEntry(target as HTMLInputElement | null);
+    const onFieldIn = (event: FocusEvent) => { if (editing(event.target)) anticipation?.entered(); };
+    const onFieldOut = (event: FocusEvent) => {
+      if (!anticipation || !editing(event.target) || editing(event.relatedTarget)) return;
+      // Without a new target, the next focus (or the window losing it, which keeps the active field) is known after the event.
+      if (event.relatedTarget) anticipation.left();
+      else queueMicrotask(() => { if (!editing(document.activeElement)) anticipation.left(); });
+    };
+    document.addEventListener('focusin', onFieldIn, true);
+    document.addEventListener('focusout', onFieldOut, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
       stopHeight(); stopTop(); stopInsets(); stopIme(); moving.cancel(); lift?.cancel();
       clearTimeout(focusTimer);
+      document.removeEventListener('focusin', onFieldIn, true);
+      document.removeEventListener('focusout', onFieldOut, true);
       document.removeEventListener('focusin', refreshAfterFocus, true);
       document.removeEventListener('focusout', refreshAfterFocus, true);
       root.style.removeProperty('--nummo-viewport-height');

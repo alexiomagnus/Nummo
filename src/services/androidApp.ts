@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'setThemeMode'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -409,6 +409,16 @@ export function enableAndroidImeTransitions(scope: unknown = globalThis): boolea
   const bridge = androidBridge(scope) as unknown as { imeTransitions?: () => unknown } | undefined;
   if (!bridge || typeof bridge.imeTransitions !== 'function') return false;
   try { return bridge.imeTransitions() === true; } catch { return false; }
+}
+
+// Optional (after version 1.0.1): the page tells the app that the keyboard is about to close, so the WebView is whole again before
+// the keyboard moves and no empty strip shows above it. An older app refuses the first call and is not asked again.
+export type AndroidImeAnticipation = { eager: (allowed: boolean) => void; closing: () => void };
+export function androidImeAnticipation(scope: unknown = globalThis): AndroidImeAnticipation {
+  const bridge = androidBridge(scope) as unknown as { imeEager?: (allowed: boolean) => void; imeClosing?: () => void } | undefined;
+  let supported = typeof bridge?.imeEager === 'function' && typeof bridge.imeClosing === 'function';
+  const call = (run: () => void) => { if (supported) try { run(); } catch { supported = false; } };
+  return { eager: (allowed) => call(() => bridge!.imeEager!(allowed)), closing: () => call(() => bridge!.imeClosing!()) };
 }
 
 // One keyboard animation, in dp and ms as the app sends it: where the keyboard is, where it is heading, the WebView's bottom

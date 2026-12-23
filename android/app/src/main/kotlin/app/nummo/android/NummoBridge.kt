@@ -37,6 +37,8 @@ class NummoBridge(private val activity: MainActivity) {
             "viewportHeight" -> viewportHeight()
             "navigationInset" -> navigationInset()
             "imeTransitions" -> imeTransitions()
+            "imeEager" -> imeEager(request.get(1) as Boolean)
+            "imeClosing" -> imeClosing()
             "systemColors" -> systemColors()
             "appIcon" -> appIcon()
             "setAppIcon" -> setAppIcon(text(1))
@@ -131,6 +133,17 @@ class NummoBridge(private val activity: MainActivity) {
     fun imeTransitions(): Boolean {
         activity.imeTransitions = true
         return true
+    }
+
+    // While a field has the focus: whether the WebView may grow as soon as the keyboard is about to close, before the page is told
+    // (not with a sheet standing on the keyboard, which the page must lift first). See MainActivity.growBeforeKeyboard.
+    private fun imeEager(eager: Boolean) {
+        activity.runOnUiThread { activity.setImeEager(eager) }
+    }
+
+    // The focus left the last text field: Android is about to close the keyboard.
+    private fun imeClosing() {
+        activity.runOnUiThread { activity.growBeforeKeyboard() }
     }
 
     // Material You (0.3.11, 27 November, on request): the system's tonal palettes (Android 12+, taken from the wallpaper) as JSON
