@@ -2,10 +2,10 @@
 
 ## Stato al 23 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `5b34685` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `9fd351a` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.5` (versionCode 44) del 23 dicembre, tag su `8ce0645`, asset `Nummo-1.0.5.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `817a6944…b60e` verificati dopo download. Non ancora installata sul Pixel 8.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Pubblicato in `5b34685`:** «Salva spesa» visibile nelle finestre desktop basse (da circa 700 px), «Nessun esercente» con icona, «Filtri» più morbidi. Provati in Chromium.
+- **Pubblicato in `5b34685`:** «Salva spesa» visibile nelle finestre desktop basse (da circa 700 px), «Nessun esercente» con icona, «Filtri» più morbidi. In `9fd351a` legenda di Analisi più larga. Provati in Chromium.
 - **Verifiche correnti:** typecheck, 688 test e build demo; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
 
 ## Funzioni da ricollaudare
