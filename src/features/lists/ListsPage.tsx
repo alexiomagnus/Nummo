@@ -5,11 +5,11 @@ import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
-import { Button, compactIconPadding, DangerButton } from '../../components/Button';
+import { Button, DangerButton } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
-import { PageHeader } from '../../components/PageHeader';
+import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
 import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -123,12 +123,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
 
   return (
     <View style={styles.root}>
-      {/* The new-list action shares the title row («Nuova lista» at every size since 22 November, balanced compact padding on phones); the title wraps
-          before the button shrinks, so nothing overflows at 320 px. */}
-      <PageHeader title={t("Liste")} style={styles.overviewHeader} action={
-        <Button mode="contained" compact={compact} style={styles.headerButton} contentStyle={compact ? [compactIconPadding.roomy.content, styles.headerButtonContent] : styles.headerButtonContent}
-          labelStyle={compact ? [compactIconPadding.roomy.label, styles.headerButtonLabel] : styles.headerButtonLabel} onPress={newList} accessibilityLabel={t("Nuova lista")}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuova lista")}</Button>} />
+      <PageHeader title={t("Liste")} style={styles.overviewHeader} action={<HeaderCreateButton label={t("Nuova lista")} onPress={newList} />} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
       {remote.ready && remote.lists.length === 0 && <View style={[styles.empty, glassSurface(colors)]}>
@@ -546,10 +541,6 @@ const styles = StyleSheet.create({
   archivedDelete: { marginTop: spacing.md },
   // Title and lists are one block: `lg` between them instead of the page's section gap.
   overviewHeader: { marginBottom: spacing.lg - layout.sectionGap },
-  headerButton: { flexShrink: 0 },
-  // A little larger than the standard button (every width): 52 dp, 15/600 label (between the standard 48 dp and «Salva»).
-  headerButtonContent: { minHeight: layout.minTouch },
-  headerButtonLabel: { fontSize: 15, fontWeight: '600', letterSpacing: 0.1 },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginRight: -spacing.xs },

@@ -491,8 +491,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   ), [storage, backend, synchronized, backupShown, backupDownloaded]);
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <>
-    {/* The Lists page draws its own header (the open list's name is the title), as does Settings. */}
-    {section !== 'lists' && section !== 'settings' && <PageHeader title={heading}
+    {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
+    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && <PageHeader title={heading}
       action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && !infoGuide) || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}

@@ -6,6 +6,7 @@ import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { EmptyNote } from '../../components/EmptyNote';
 import { QuietToggle } from '../../components/ActionList';
+import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -82,7 +83,6 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const active = overview.funds.filter((item) => !item.fund.archived);
   const archived = overview.funds.filter((item) => item.fund.archived);
   const activeFunds = funds.filter((fund) => !fund.archived);
-  const noneActive = remote.ready && funds.length > 0 && active.length === 0;
   // Money can be added or moved only between funds that keep a balance (a recharge, an initial balance or movements); the
   // others are plain spending groups. No balance figure is shown: the expanded card only says what came in and what went out.
   const balanceFunds = useMemo(() => new Set(funds.filter((fund) => hasBalanceData(fund, movements)).map((fund) => fund.id)), [funds, movements]);
@@ -106,27 +106,22 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
 
   return (
     <View style={styles.root}>
+      <PageHeader title={t("Fondi")} action={<HeaderCreateButton label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-      {/* Every fund is archived (24 December, on request): said first, with «Nuovo fondo» centred under it. */}
-      {noneActive && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
-        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
-      {/* Short visible labels keep the actions on one row from tablet width up; accessible names stay complete. */}
-      <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet, noneActive && styles.actionsCentred]}>
-        <Button compact={tablet} mode="contained" disabled={!canWrite} onPress={() => setEditing('new')} style={compact ? styles.fullRow : undefined}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo fondo")}</Button>
-        {movableFunds.length > 0 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} style={compact ? styles.halfRow : undefined}
+      {/* No fund, or every fund archived (24 December, on request): said first, under the title. */}
+      {remote.ready && active.length === 0 && (funds.length === 0
+        ? <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo")} text={t("I fondi sono facoltativi: Nummo funziona normalmente anche senza.")} />
+        : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
+          text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
+      {/* Short visible labels keep the actions on one row; accessible names stay complete. */}
+      {movableFunds.length > 0 && <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet]}>
+        <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} style={compact ? styles.halfRow : undefined}
           accessibilityLabel={t("Aggiungi denaro")}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.euro} size={size} color={color} />}>{t("Aggiungi")}</Button>}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.euro} size={size} color={color} />}>{t("Aggiungi")}</Button>
         {movableFunds.length > 1 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} style={compact ? styles.halfRow : undefined}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.swap} size={size} color={color} />}>{t("Trasferisci")}</Button>}
-      </View>
-      {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
-
-      {funds.length === 0 && remote.ready && <View style={[styles.empty, glassSurface(colors)]}>
-        <SvgIcon shape={iconShapes.wallet} size={32} color={colors.primary} />
-        <Text variant="titleMedium">{t("Nessun fondo")}</Text>
-        <Text variant="bodyMedium" style={muted}>{t("I fondi sono facoltativi: Nummo funziona normalmente anche senza.")}</Text>
       </View>}
+      {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
 
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.grow}>
@@ -262,13 +257,10 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  actionsCentred: { justifyContent: 'center' },
-  // Phones: «Nuovo fondo» on its own row, «Aggiungi» and «Trasferisci» side by side (one on its own row takes it all).
+  // Phones: «Aggiungi» and «Trasferisci» side by side (one on its own row takes it all).
   actionsCompact: { alignItems: 'stretch' },
-  fullRow: { flexBasis: '100%' },
   halfRow: { flexGrow: 1, flexBasis: 0 },
   actionsTablet: { gap: spacing.xs },
-  empty: { borderRadius: radius.group, padding: spacing.xl, gap: spacing.sm, alignItems: 'flex-start' },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
