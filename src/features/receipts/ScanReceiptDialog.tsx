@@ -195,6 +195,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     } finally { if (running.current === controller) running.current = null; }
   };
   const start = () => {
+    setZoomed(false);
     if (!ai.consented) { setStage('consent'); return; }
     void run();
   };
@@ -389,15 +390,27 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       actions = <ConfirmButton disabled={preparing || !aiReady} onPress={start}>{label}</ConfirmButton>;
     }
   } else if (shown === 'consent') {
-    body = <>
-      <Text variant="titleSmall">{t("Inviare l’immagine a {p0}?", { p0: provider })}</Text>
+    // The same layout as the steps around it (24 December, on request): the photo about to be sent stays in view. The choices are in
+    // the body, not in the dialog's actions, which leave «Annulla» out: here it goes back to the photo instead of closing the page.
+    const title = t("Inviare l’immagine a {p0}?", { p0: provider });
+    const terms = <View style={styles.block}>
       <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto o lo screenshot che hai scelto e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("La foto o lo screenshot possono contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
+      <View style={styles.sensitive}>
+        <SvgIcon shape={iconShapes.shieldAlert} size={20} color={colors.onSurfaceVariant} />
+        <Text variant="bodyMedium" style={[styles.noticeText, { color: colors.onSurfaceVariant }]}>{t("La foto o lo screenshot possono contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
+      </View>
+    </View>;
+    const choices = <View style={styles.besideActions}>
+      <ConfirmButton onPress={() => { ai.giveConsent(); void run(); }} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Acconsento e invio")}</ConfirmButton>
+      <CancelButton onPress={() => setStage('ready')}>{t("Annulla")}</CancelButton>
+    </View>;
+    body = desktop ? beside(<>{heading(iconShapes.shield, title)}{terms}{choices}</>) : <>
+      {!short && picture}
+      <Text variant="titleLarge" accessibilityRole="header" aria-level={2}>{title}</Text>
+      {terms}
+      {choices}
     </>;
-    actions = [
-      <CancelButton key="cancel" onPress={() => setStage('ready')}>{t("Annulla")}</CancelButton>,
-      <ConfirmButton key="consent" onPress={() => { ai.giveConsent(); void run(); }}>{t("Acconsento e invio")}</ConfirmButton>,
-    ];
+    actions = null;
   } else if (shown === 'working') {
     const running = t("Analisi con {p0} in corso…", { p0: provider });
     // Paper's web wrapper is as tall as its parent: without a box of its own it pushed «Annulla» out of view.
@@ -468,7 +481,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
     <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
-    <View style={[styles.area, styles.content, (shown === 'pick' || shown === 'ready' || shown === 'working') && styles.pickContent, shown !== 'pick' && actions != null && styles.aboveActions]}>
+    <View style={[styles.area, styles.content, shown !== 'review' && styles.pickContent, shown !== 'pick' && actions != null && styles.aboveActions]}>
       {inputs}
       {body}
     </View>
@@ -504,6 +517,7 @@ const styles = StyleSheet.create({
   besideContent: { width: '100%', maxWidth: 440, gap: spacing.xl },
   besideActions: { gap: spacing.md },
   working: { gap: spacing.xl },
+  sensitive: { flexDirection: 'row', gap: spacing.md },
   pickContent: { flexGrow: 1, paddingBottom: spacing.xl },
   aboveActions: { paddingBottom: spacing.sm },
   pickCard: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl, borderRadius: radius.group },
