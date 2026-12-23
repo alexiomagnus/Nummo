@@ -93,10 +93,15 @@ Misure del 23 dicembre 2026 su Pixel 8 (Android 17, WebView 159): APK di debug 1
 ## Fascia vuota in chiusura
 
 - Nella 1.0.1 ogni chiusura mostrava una fascia vuota sopra la tastiera: 7 su 7 sul Pixel 8, 1–4 fotogrammi (8–35 ms), fino a 424 px su 2400. La WebView cresceva a tastiera già in movimento e disegnava la parte nuova in ritardo.
-- Dalla 1.0.2 (`versionCode` 41, tag `android-v1.0.2`) la WebView cresce prima, sotto la tastiera ancora ferma. Quando il focus lascia un campo la pagina chiama `imeClosing`. Con Indietro la crescita avviene in `onPrepare` (`growBeforeKeyboard`). Se la tastiera resta aperta, un nuovo focus o 400 ms ripristinano l'altezza.
+- Dalla 1.0.2 (`versionCode` 41, tag `android-v1.0.2`) la WebView cresce prima, sotto la tastiera ancora ferma. Quando il focus lascia un campo la pagina chiama `imeClosing`. Con Indietro la crescita avviene in `onPrepare` (`growBeforeKeyboard`). Se la tastiera resta aperta, un nuovo focus o 1000 ms ripristinano l'altezza.
 - La pagina lo consente con `imeEager` solo senza fogli `data-ime-lift`: quelli devono essere sollevati prima della crescita, quindi conservano l'ordine della 1.0.0 e la possibile fascia. Oggi riguarda solo il foglio di stato degli abbonamenti (`StatusDialog`).
 - Stessa app di debug e stesso Pixel 8, 7 chiusure per prova (4 toccando la data, 3 con Indietro): fascia in 7 su 7 senza `imeClosing`, in nessuna con.
 - Release 1.0.2 con il sito pubblicato e l'archivio del proprietario: **la fascia si riduce ma resta** in 9 chiusure su 21, per 1–2 fotogrammi e fino a 224 px. Causa non accertata: probabile ritardo del thread della pagina, occupato dal contenuto più pesante.
+- Dalla versione successiva alla 1.0.2 `KeyboardBackdrop` copre i fotogrammi rimasti. A tastiera appena aperta, prima che la WebView si accorci, `PixelCopy` copia la parte di finestra dietro la tastiera. In chiusura l'immagine resta sopra la WebView finché la pagina ha la nuova altezza (`innerHeight`) e `postVisualStateCallback` conferma il disegno, al massimo 1500 ms. La sola conferma può riferirsi al disegno precedente.
+- App di debug sul Pixel 8, 7 chiusure per prova: 1.0.2 vuota in 7 su 7 a velocità normale e con CPU rallentata ×4; con l'immagine nessuna a ×1, ×4 e ×6 (due prove). Archivio vuoto: la prova con l'archivio reale resta da fare.
+- Il limite deve superare quello della crescita anticipata: con la pagina occupata Android chiude la tastiera oltre 300 ms dopo `imeClosing`, e con 300 ms l'immagine spariva prima dell'uso.
+- L'immagine sta solo in memoria e viene scartata a tastiera chiusa, in `onStop` e al cambio di pagina. Se la pagina scorre o cambia a tastiera aperta, per quei fotogrammi mostra il contenuto precedente. Senza immagine (copia fallita o oltre 80 ms) resta il comportamento della 1.0.2.
+- Per misurare, colorare lo sfondo di `html` in magenta via CDP (`body` e `#root` del colore della pagina): la zona non disegnata prende quel colore. Lo sfondo della WebView non serve, e contare le righe scure scambia per fascia gli spazi vuoti della pagina.
 - Un APK precedente rifiuta la prima chiamata e non riceve le altre.
 - `scripts/check-ime-transitions.mjs` in modalità `legacy` può fallire per 1 px di arrotondamento delle azioni, anche sulle build precedenti: ripetere.
 

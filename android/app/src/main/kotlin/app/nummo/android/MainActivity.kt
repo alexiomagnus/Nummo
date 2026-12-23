@@ -89,6 +89,8 @@ class MainActivity : Activity() {
     // the keyboard still in place: as the focus leaves the field (`imeClosing`), or as Android prepares the animation (Back).
     private var imeEager = false
     private var grownEarly = false
+    // What the page showed behind the keyboard, for the frames the WebView still needs then.
+    private lateinit var backdrop: KeyboardBackdrop
     private val undoEarlyGrowth = Runnable { restoreEarlyGrowth() }
 
     fun setImeEager(eager: Boolean) {
@@ -100,6 +102,7 @@ class MainActivity : Activity() {
     fun growBeforeKeyboard() {
         if (!imeTransitions || !imeEager || keyboardAnimations.isNotEmpty() || root.paddingBottom == 0) return
         grownEarly = true
+        backdrop.show(root.paddingBottom)
         root.setPadding(root.paddingLeft, 0, root.paddingRight, 0)
         root.removeCallbacks(undoEarlyGrowth)
         root.postDelayed(undoEarlyGrowth, earlyGrowthLimitMs)
@@ -110,7 +113,10 @@ class MainActivity : Activity() {
         if (!grownEarly) return
         root.removeCallbacks(undoEarlyGrowth)
         grownEarly = false
-        if (keyboardAnimations.isEmpty()) root.requestApplyInsets()
+        if (keyboardAnimations.isEmpty()) {
+            backdrop.hide()
+            root.requestApplyInsets()
+        }
     }
 
     fun sendTopInset() {
@@ -144,6 +150,7 @@ class MainActivity : Activity() {
             }
         }
         setContentView(root)
+        backdrop = KeyboardBackdrop(window, root, webView)
         registerBack()
         root.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
@@ -207,7 +214,10 @@ class MainActivity : Activity() {
                 if (keyboardAnimations.remove(animation) && keyboardAnimations.isEmpty()) {
                     root.removeCallbacks(undoEarlyGrowth)
                     grownEarly = false
-                    root.requestApplyInsets()
+                    if (imeTargetPx == 0) backdrop.release()
+                    // Opened: the WebView is still whole, the picture is taken before it shrinks.
+                    if (imeTransitions && imeTargetPx > 0 && root.paddingBottom == 0) backdrop.capture(imeTargetPx) { root.requestApplyInsets() }
+                    else root.requestApplyInsets()
                     if (imeTransitions) sendBridgeEvent("window.nummoAndroidImeEnd&&window.nummoAndroidImeEnd()")
                 }
             }
@@ -231,7 +241,10 @@ class MainActivity : Activity() {
     private fun startImeTransition(animation: WindowInsetsAnimation) {
         val density = resources.displayMetrics.density
         val grow = {
-            if (keyboardAnimations.isNotEmpty() && imeTargetPx < root.paddingBottom) root.setPadding(root.paddingLeft, 0, root.paddingRight, imeTargetPx)
+            if (keyboardAnimations.isNotEmpty() && imeTargetPx < root.paddingBottom) {
+                if (imeTargetPx == 0) backdrop.show(root.paddingBottom)
+                root.setPadding(root.paddingLeft, 0, root.paddingRight, imeTargetPx)
+            }
         }
         if (isDestroyed || !hasTrustedPage()) { grow(); return }
         val script = "window.nummoAndroidIme&&window.nummoAndroidIme(${imeCurrentPx / density},${imeTargetPx / density}," +
@@ -315,6 +328,7 @@ class MainActivity : Activity() {
             override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                 imeTransitions = false
                 setImeEager(false)
+                backdrop.clear()
             }
 
             override fun onPageCommitVisible(view: WebView, url: String?) {
@@ -618,7 +632,13 @@ class MainActivity : Activity() {
         webView.saveState(outState)
     }
 
+    override fun onStop() {
+        super.onStop()
+        backdrop.clear()
+    }
+
     override fun onDestroy() {
+        backdrop.clear()
         Updater.detach(this)
         bridgeCalls.shutdownNow()
         root.removeView(webView)
@@ -634,7 +654,7 @@ class MainActivity : Activity() {
         const val requestInstallPermission = 5
         const val requestInstall = 6
         const val barsPreferences = "systemBars"
-        const val earlyGrowthLimitMs = 400L
+        const val earlyGrowthLimitMs = 1000L
         const val splashLimitMs = 1500L
         const val splashFadeMs = 180L
         const val bridgePrefix = "nummo-bridge-v1:"

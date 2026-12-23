@@ -22,7 +22,7 @@
 - [Piano tastiera Android](docs/android-tastiera.md): Fasi 1 e 2 pubblicate (Hosting `2307dc6`, APK 1.0.0), misure Pixel 8 nella guida.
 - [Cambio pagina](docs/avvio-prestazioni.md#cambio-pagina) pubblicato (`ab3091a`): barre e menu opachi, sfondo in pausa all'ingresso. Pagine nascoste e icone `<img>` pubblicate (`9a12641`), misurate sul Pixel 8.
 - **Pubblicato in `3e25cf6`:** calendario e pannelli aperti a tastiera attiva non saltano più (`heightWithoutKeyboard`). In `c33b949` «Nessuna lista attiva.» senza riquadro.
-- [Fascia vuota](docs/android-tastiera.md#fascia-vuota-in-chiusura) alla chiusura della tastiera: ridotta dalla 1.0.2, resta in 9 chiusure su 21 per 1–2 fotogrammi.
+- [Fascia vuota](docs/android-tastiera.md#fascia-vuota-in-chiusura) alla chiusura della tastiera: ridotta dalla 1.0.2, eliminata con `KeyboardBackdrop`. **Da pubblicare: APK 1.0.3.**
 - Pixel 8 con la 1.0.2: a vista splash e fogli, accesso Google, tre pulsanti.
 - Su GitHub attivare «Private vulnerability reporting». Valutare un contatto email nell'informativa. Foto del profilo da sostituire.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
