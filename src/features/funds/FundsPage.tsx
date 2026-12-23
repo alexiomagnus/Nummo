@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { EmptyNote } from '../../components/EmptyNote';
 import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
@@ -132,9 +133,12 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       </View>}
 
       {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
-      <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
+      {active.length > 0 && <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
-      </View>
+      </View>}
+      {/* Every fund is archived (24 December, on request): said here, where the list would be. */}
+      {remote.ready && funds.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
+        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
 
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Fondi archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
