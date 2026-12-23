@@ -459,6 +459,36 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     fund: funds.length > 0 ? funds.find((f) => f.id === seriesShown.entry.fund_id) ?? null : undefined,
     merchant: merchantNames.get(seriesShown.entry.id),
   }, [seriesShown, categoryState.categories, funds, merchantNames]);
+  // The pages that stay mounted are elements kept between renders: `Sections` renders at every page change, and a new element would render
+  // the hidden pages again each time (docs/avvio-prestazioni.md, «Cambio pagina»). They change only with their own data.
+  const resetFund = useCallback(() => setFundChoice(allFunds), []);
+  const fundFilterRow = useMemo(() => fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined,
+    [fundFilterShown, fundState.funds, fundFilter]);
+  const outgoings = useMemo(() => (
+    <View style={styles.list}>
+      <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
+        options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
+      {/* The fund filter is a row of the «Filtri» panel at every size (30 November, on request: the desktop toolbar was dropped). */}
+      {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
+        fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
+        emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
+      {listView === 'subscriptions' && <>
+        <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundSummary={historyFundSummary} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+          onOpen={openSeries} />
+      </>}
+    </View>
+  ), [t, listView, resetFund, expenseMonth, expenseMonthLimits, today, historyFundSummary, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+    listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
+    subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries]);
+  const backupShown = section === 'backup' && !starting;
+  const { backupDownloaded } = notifications;
+  // The tiles of the page side by side from medium, wrapping, one column on phones (27 November, on request).
+  const backupPage = useMemo(() => (
+    <ListGrid>
+      {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown }) : storage}
+      <BackupActions backend={backend} enabled={synchronized} onBackupDownloaded={backupDownloaded} />
+    </ListGrid>
+  ), [storage, backend, synchronized, backupShown, backupDownloaded]);
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <>
     {/* The Lists page draws its own header (the open list's name is the title), as does Settings. */}
@@ -488,27 +518,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
     </View>
-    <VisitedSection active={section === 'list' && !starting}>
-      <View style={styles.list}>
-        <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
-          options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
-        {/* The fund filter is a row of the «Filtri» panel at every size (30 November, on request: the desktop toolbar was dropped). */}
-        {listView === 'expenses' && <ExpenseList onResetFund={() => setFundChoice(allFunds)} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
-          fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
-          emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
-        {listView === 'subscriptions' && <>
-          <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={() => setFundChoice(allFunds)} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundSummary={historyFundSummary} fundFilter={fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
-            onOpen={openSeries} />
-        </>}
-      </View>
-    </VisitedSection>
+    <VisitedSection active={section === 'list' && !starting}>{outgoings}</VisitedSection>
     {/* Preserve import previews and in-flight actions when leaving this page; no reads until an explicit action. */}
     <View style={section === 'backup' && !starting ? styles.backupPage : styles.hidden}>
-      {/* The tiles of the page side by side from medium, wrapping, one column on phones (27 November, on request). */}
-      <ListGrid>
-        {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: section === 'backup' && !starting }) : storage}
-        <BackupActions backend={backend} enabled={synchronized} onBackupDownloaded={notifications.backupDownloaded} />
-      </ListGrid>
+      {backupPage}
     </View>
     {/* Before the editor: opened from the detail, the editor's portal mounts later and stays above it. */}
     <ExpenseDetail value={expenseDetail} onClose={closeDetail} onEdit={edit} />

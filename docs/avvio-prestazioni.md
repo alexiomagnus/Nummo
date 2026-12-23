@@ -190,7 +190,23 @@ Release 1.0.0 sull'archivio Avanzata del proprietario, 20 cambi per prova con `g
 
 - Cause misurate: `backdrop-filter: blur(22px)` della barra superiore e della pillola (solo nella WebView Android) sopra lo sfondo animato, ricalcolato a ogni frame. Senza sfocatura i frame oltre il budget durante i cambi scendevano da 31 a 6 % nella prova a variabili isolate; senza sfondo animato al 25 %. La release 1.0.0 sull'archivio Avanzata del proprietario dava 34 % e p90 13 ms.
 - A riposo il canvas Particelle fa disegnare circa 120 frame al secondo (0 con lo sfondo fermo): costo continuo di batteria, non toccato da questa correzione.
-- Restano: ogni cambio pagina ricalcola anche le pagine nascoste in `Activity` (circa 190 ms di React per cambio, con una settantina di attributi DOM modificati); su Uscite la transizione affama il rendering fino a circa 100 ms e ferma l'indicatore della pillola, animato in JS (`Animated.spring`). Gli `onLayout` di react-native-web misurano ogni nodo in un `setTimeout` con layout forzati.
+- Il 20 dicembre restavano il ricalcolo delle pagine nascoste in `Activity`, l'indicatore della pillola animato in JS e le misure `onLayout`. Corretti il 23 dicembre il primo e quasi tutte le ultime, come segue. L'indicatore resta in JS.
+
+### Pagine nascoste e icone (23 dicembre 2026)
+
+Pixel 8, app di debug, Standard con 862 spese sintetiche, build demo non minificate, 16 tocchi reali per prova (`adb input tap`). Due prove per versione, in ordine speculare.
+
+| Misura | Prima | Pagine e icone | Anche indicatore CSS (scartato) |
+| --- | --- | --- | --- |
+| Tocco → pagina selezionata, mediana | 70 / 67 ms | 58 / 52 ms | 57 / 55 ms |
+| Tocco → pagina selezionata, massimo | 90 / 87 ms | 64 / 72 ms | 61 / 68 ms |
+| Script per cambio | 124 / 130 ms | 108 / 101 ms | 64 / 68 ms |
+| Fotogrammi, 99° percentile | 11 / 16 ms | 11 / 15 ms | 28 / 26 ms |
+| Fotogrammi da almeno 16 ms (su circa 1.750) | 2 / 21 | 1 / 14 | 102 / 65 |
+
+- `Sections` si ridisegna a ogni cambio di pagina. Uscite e Backup sono elementi in `useMemo` (`outgoings`, `backupPage` in `Workspace.tsx`): cambiano solo con i propri dati, anche da nascoste. Un elemento o una funzione creati al momento tra le loro dipendenze riportano il ricalcolo.
+- Le icone (`SvgImage` in `SvgIcon.tsx`) sono un solo `<img>`. `Image` di react-native-web registra sempre `onLayout`: al ritorno su Uscite rimisurava oltre cento icone.
+- **Indicatore in CSS provato e scartato.** Una transizione su `transform` con la stessa molla dimezza lo script, ma da sola aggiunge i fotogrammi lenti della tabella. Non li tolgono né `will-change: transform` né lo spostamento in pixel. La causa nel compositore non è accertata. In Chromium sul computer la stessa modifica sembrava solo un guadagno: provare sul telefono ogni animazione spostata in CSS.
 
 ## Volumi di dati
 

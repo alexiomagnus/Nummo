@@ -1,10 +1,16 @@
-import { Image } from 'react-native';
 import { iconStroke } from '../theme/tokens';
+
+// A plain <img>, decorative. Not react-native-web's Image: that one draws three elements, renders again once loaded and asks for its layout
+// whenever its page is shown again, over a hundred measurements on Uscite (23 December, docs/avvio-prestazioni.md, «Cambio pagina»).
+// `decoding="sync"`: a new colour or shape never leaves a frame without the icon.
+export function SvgImage({ svg, size }: { svg: string; size: number }) {
+  return <img alt="" aria-hidden draggable={false} decoding="sync" src={`data:image/svg+xml,${encodeURIComponent(svg)}`} style={{ width: size, height: size, flexShrink: 0 }} />;
+}
 
 // Inline SVG: the project ships no icon font. `shape` is trusted static markup.
 export function SvgIcon({ shape, size, color }: { shape: string; size: number; color: string }) {
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" color="${color}" fill="none" stroke="${color}" stroke-width="${iconStroke}" stroke-linecap="round" stroke-linejoin="round">${shape}</svg>`;
-  return <Image accessible={false} source={{ uri: `data:image/svg+xml,${encodeURIComponent(svg)}` }} style={{ width: size, height: size }} />;
+  return <SvgImage svg={svg} size={size} />;
 }
 
 export const iconShapes = {

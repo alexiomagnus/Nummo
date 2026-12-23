@@ -102,7 +102,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       @media (hover: none) and (pointer: coarse) {
         body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
         input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
-        /* Every icon is a react-native-web Image: a transparent <img> over a background. A long press on it opened Chrome
+        /* Every icon is an <img> (SvgIcon). A long press on it opened Chrome
            Android's image menu («svg>.bin», Copia/Scarica immagine: 22 November, user's request). The touch goes to the
            container instead (the pressable around it still gets it); no image is ever meant to be saved from the page. */
         img { pointer-events: none; -webkit-user-drag: none; }
