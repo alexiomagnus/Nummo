@@ -82,6 +82,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const active = overview.funds.filter((item) => !item.fund.archived);
   const archived = overview.funds.filter((item) => item.fund.archived);
   const activeFunds = funds.filter((fund) => !fund.archived);
+  const noneActive = remote.ready && funds.length > 0 && active.length === 0;
   // Money can be added or moved only between funds that keep a balance (a recharge, an initial balance or movements); the
   // others are plain spending groups. No balance figure is shown: the expanded card only says what came in and what went out.
   const balanceFunds = useMemo(() => new Set(funds.filter((fund) => hasBalanceData(fund, movements)).map((fund) => fund.id)), [funds, movements]);
@@ -106,8 +107,11 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   return (
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
+      {/* Every fund is archived (24 December, on request): said first, with «Nuovo fondo» centred under it. */}
+      {noneActive && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
+        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
       {/* Short visible labels keep the actions on one row from tablet width up; accessible names stay complete. */}
-      <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet]}>
+      <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet, noneActive && styles.actionsCentred]}>
         <Button compact={tablet} mode="contained" disabled={!canWrite} onPress={() => setEditing('new')} style={compact ? styles.fullRow : undefined}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo fondo")}</Button>
         {movableFunds.length > 0 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} style={compact ? styles.halfRow : undefined}
@@ -123,10 +127,6 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
         <Text variant="titleMedium">{t("Nessun fondo")}</Text>
         <Text variant="bodyMedium" style={muted}>{t("I fondi sono facoltativi: Nummo funziona normalmente anche senza.")}</Text>
       </View>}
-
-      {/* Every fund is archived (24 December, on request): said before the expenses without a fund. */}
-      {remote.ready && funds.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
-        text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
 
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.grow}>
@@ -262,6 +262,7 @@ function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, c
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  actionsCentred: { justifyContent: 'center' },
   // Phones: «Nuovo fondo» on its own row, «Aggiungi» and «Trasferisci» side by side (one on its own row takes it all).
   actionsCompact: { alignItems: 'stretch' },
   fullRow: { flexBasis: '100%' },
