@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, HelperText, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { SwitchRow } from '../../components/SwitchRow';
@@ -73,12 +73,20 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const [preview, setPreview] = useState('');
   const [actionsWidth, setActionsWidth] = useState(0);
   const [preparing, setPreparing] = useState(false);
+  const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [proposal, setProposal] = useState<ReceiptProposal | null>(null);
   const [values, setValues] = useState<ReceiptValues>({ amount: '', date: '', description: '', merchant: '', categoryId: '' });
   const [replace, setReplace] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  // Width / height of the picture and of its box before enlarging: they tell how tall the enlarged picture is, and whether enlarging helps.
+  const [ratio, setRatio] = useState<number | null>(null);
+  const [boxRatio, setBoxRatio] = useState<number | null>(null);
+  useEffect(() => {
+    setRatio(null);
+    if (preview) Image.getSize(preview, (width, height) => { if (width > 0 && height > 0) setRatio(width / height); }, () => {});
+  }, [preview]);
   const running = useRef<AbortController | null>(null);
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
@@ -200,17 +208,27 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     onClose();
   };
   const flagged = (status: 'uncertain' | 'missing') => (proposal ? receiptFields.filter((field) => proposal.status[field] === status).map((field) => t(fieldLabels[field])).join(', ') : '');
+  // Before the scan and while it runs the photo takes all the free space (24 December, on request: it was a 240 dp strip over an empty
+  // page), and enlarged it is as wide as its column, at its own proportions, in the page's scroll. On phones a picture already as wide
+  // as its box has nothing to enlarge.
+  const canZoom = zoomed || stage === 'review' || desktop || (ratio !== null && boxRatio !== null && ratio < boxRatio * 0.9);
+  const pictureSize = stage === 'review' ? (zoomed ? { height: 640 } : wide ? styles.pictureFill : { height: 240 })
+    : [styles.pictureGrow, short && styles.pictureGrowShort, zoomed && ratio !== null && { aspectRatio: ratio }];
   const picture = preview ? (
     // Review on a wide window: the photo takes the height of the form beside it (no fixed height, no empty space under the fields).
-    <View style={[styles.picture, { backgroundColor: colors.surfaceVariant }, zoomed ? { height: 640 } : wide && stage === 'review' ? styles.pictureFill : { height: 240 }]}>
+    <View style={[styles.picture, glassSurface(colors), pictureSize]}
+      onLayout={zoomed ? undefined : ({ nativeEvent: { layout: box } }) => { if (box.height > 0) setBoxRatio(box.width / box.height); }}>
       <Image source={{ uri: preview }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel={t("Immagine dell’acquisto")} />
       {/* Enlarge/reduce as an icon on the photo's corner, before the scan and in the review, never a loose line of text
           between photo and buttons (user's requests, 22 November). */}
-      {(stage === 'ready' || stage === 'review') && <StateLayerPressable layerColor={colors.onSurface} radius={radius.button} onPress={() => setZoomed((value) => !value)}
+      {(stage === 'ready' || stage === 'review') && canZoom && <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} onPress={() => setZoomed((value) => !value)}
         accessibilityRole="button" accessibilityLabel={zoomed ? t("Riduci la foto") : t("Ingrandisci la foto")}
-        style={[styles.zoomIcon, { backgroundColor: colors.surface }]}>
-        <SvgIcon shape={zoomed ? iconShapes.shrink : iconShapes.expand} size={22} color={colors.onSurface} />
+        style={[styles.zoomIcon, { backgroundColor: colors.secondaryContainer }]}>
+        <SvgIcon shape={zoomed ? iconShapes.shrink : iconShapes.expand} size={22} color={colors.onSecondaryContainer} />
       </StateLayerPressable>}
+      {stage === 'ready' && dragging && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dropCover, { backgroundColor: `${colors.surface}E6`, borderColor: colors.primary }]}>
+        <Text variant="titleLarge" style={styles.centred}>{t("Rilascia l’immagine qui")}</Text>
+      </View>}
     </View>
   ) : null;
 
@@ -218,7 +236,6 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   // (19 December, on request: on a computer the purchase is almost always a screenshot). Text pastes are left alone; during the
   // dragging the area of the page shows where to drop.
   const acceptsFile = stage === 'pick' || stage === 'ready';
-  const [dragging, setDragging] = useState(false);
   useEffect(() => {
     if (!acceptsFile || preparing || typeof document === 'undefined') return undefined;
     const imageOf = (files: FileList | undefined) => (files ? [...files].find((file) => file.type.startsWith('image/')) : undefined);
@@ -269,15 +286,37 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       void choose(file);
     }} />
   </>;
-  // In the preview, the source buttons align with the two actions below.
-  const sourceButtons = (mode: 'contained-tonal' | 'outlined') => <View style={styles.sources}>
-    <Button mode={mode} disabled={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.camera} size={size} color={color} />}
-      compact={!wide} style={styles.source} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
+  // In the preview: two tonal pills in equal halves, under the photo or, on desktop, under «Scansiona».
+  const sourceButtons = <View style={[styles.sources, desktop && styles.sourcesWrap]}>
+    <Button mode="contained-tonal" disabled={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.camera} size={size} color={color} />}
+      compact={!wide} style={[styles.source, desktop && styles.sourceWrap]} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
       accessibilityLabel={t("Scatta una foto")} onPress={() => void openCamera()}>{wide ? t("Scatta una foto") : t("Scatta foto")}</Button>
-    <Button mode={mode} disabled={preparing} loading={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.image} size={size} color={color} />}
-      compact={!wide} style={styles.source} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
-      accessibilityLabel={image ? t("Cambia immagine") : t("Scegli un’immagine")}
-      onPress={() => gallery.current?.click()}>{wide ? (image ? t("Cambia immagine") : t("Scegli un’immagine")) : (image ? t("Cambia file") : t("Carica file"))}</Button>
+    <Button mode="contained-tonal" disabled={preparing} loading={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.image} size={size} color={color} />}
+      compact={!wide} style={[styles.source, desktop && styles.sourceWrap]} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
+      accessibilityLabel={t("Cambia immagine")}
+      onPress={() => gallery.current?.click()}>{wide ? t("Cambia immagine") : t("Cambia file")}</Button>
+  </View>;
+  const notice = (message: string, kind: 'setup' | 'error') => {
+    const ink = kind === 'error' ? colors.onErrorContainer : colors.onTertiaryContainer;
+    return <View style={[styles.notice, { backgroundColor: kind === 'error' ? colors.errorContainer : colors.tertiaryContainer }]} role={kind === 'error' ? 'alert' : 'status'}>
+      <SvgIcon shape={iconShapes.alert} size={20} color={ink} />
+      <Text variant="bodyMedium" style={[styles.noticeText, { color: ink }]}>{t(message)}</Text>
+    </View>;
+  };
+  // Desktop, before and during the scan: the photo in one column and what to do beside it, as in the review that follows.
+  const beside = (content: ReactNode) => <View style={[styles.columns, styles.columnsGrow]}>
+    <View style={zoomed ? styles.sideZoomed : styles.half}>{picture}</View>
+    <View style={[styles.half, styles.besideColumn, zoomed && styles.besideTop]}><View style={styles.besideContent}>{content}</View></View>
+  </View>;
+  const headingCircle = short ? 48 : 72;
+  const heading = (icon: string, title: string, text?: string) => <View style={[styles.pickIntro, short && styles.pickIntroShort]}>
+    <View style={[styles.pickIcon, { width: headingCircle, height: headingCircle, backgroundColor: colors.secondaryContainer }]}>
+      <SvgIcon shape={icon} size={headingCircle / 2} color={colors.onSecondaryContainer} />
+    </View>
+    <View style={styles.pickLines}>
+      <Text variant="headlineSmall" style={styles.centred}>{title}</Text>
+      {text !== undefined && <Text variant="bodyLarge" style={[styles.centred, balanced, { color: colors.onSurfaceVariant }]}>{text}</Text>}
+    </View>
   </View>;
 
   let body;
@@ -299,10 +338,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scegli un’immagine")}</Button>;
     const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>{pointerFine ? [chooseImage, takePhoto] : [takePhoto, chooseImage]}</View>;
     body = <>
-      {setupProblem && <View style={[styles.notice, { backgroundColor: colors.tertiaryContainer }]} role="status">
-        <SvgIcon shape={iconShapes.alert} size={20} color={colors.onTertiaryContainer} />
-        <Text variant="bodyMedium" style={[styles.noticeText, { color: colors.onTertiaryContainer }]}>{t(setupProblem)}</Text>
-      </View>}
+      {setupProblem && notice(setupProblem, 'setup')}
       <View style={[styles.pickCard, short && styles.pickCardShort, glassSurface(colors), pointerFine && [styles.dropArea, { borderColor: colors.outline }],
         dropping && { borderColor: colors.primary, backgroundColor: `${colors.primary}1F` }]}>
         {/* The mouse can press anywhere in the area; keyboard and screen readers use the button inside, which does the same. */}
@@ -324,24 +360,34 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
         {pointerFine && sources}
         {pointerFine && !short && <Text pointerEvents="none" variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("JPEG, PNG o WebP.")}</Text>}
       </View>
-      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+      {error && notice(error, 'error')}
       {!pointerFine && sources}
     </>;
     actions = <CancelButton onPress={onClose}>{t("Annulla")}</CancelButton>;
   } else if (shown === 'ready') {
-    // Photo (with its zoom icon), then the tonal photo buttons, then «Annulla»/«Scansiona»: every row in two equal halves,
-    // so the buttons line up; tonal, not outlined, so they do not look like «Annulla» (user's request, 22 November).
-    body = <>
-      {picture}
-      {/* Service, model or key still missing: said here, the scan waits for Settings. */}
-      {setupProblem && <HelperText type="info" style={{ paddingHorizontal: 0 }}>{t(setupProblem)}</HelperText>}
-      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {sourceButtons('contained-tonal')}
-    </>;
-    actions = [
-      <CancelButton key="cancel" onPress={onClose} style={styles.equal}>{t("Annulla")}</CancelButton>,
-      <ConfirmButton key="scan" disabled={preparing || !aiReady} onPress={start} style={styles.equal}>{failed ? t("Riprova") : t("Scansiona")}</ConfirmButton>,
-    ];
+    const label = failed ? t("Riprova") : t("Scansiona");
+    const legible = t("Controlla che importo, data e negozio si leggano bene.");
+    // Service, model or key still missing: said here, the scan waits for Settings.
+    const notices = <>{setupProblem && notice(setupProblem, 'setup')}{error && notice(error, 'error')}</>;
+    if (desktop) {
+      body = beside(<>
+        {!setupProblem && !error && heading(iconShapes.receipt, t("Pronta per la scansione"), legible)}
+        {notices}
+        <View style={styles.besideActions}>
+          <ConfirmButton disabled={preparing || !aiReady} onPress={start} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{label}</ConfirmButton>
+          {sourceButtons}
+        </View>
+      </>);
+      actions = null;
+    } else {
+      body = <>
+        {picture}
+        {notices}
+        {!short && !setupProblem && !error && <Text variant="bodyMedium" style={[styles.centred, balanced, { color: colors.onSurfaceVariant }]}>{legible}</Text>}
+        {sourceButtons}
+      </>;
+      actions = <ConfirmButton disabled={preparing || !aiReady} onPress={start}>{label}</ConfirmButton>;
+    }
   } else if (shown === 'consent') {
     body = <>
       <Text variant="titleSmall">{t("Inviare l’immagine a {p0}?", { p0: provider })}</Text>
@@ -353,15 +399,22 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       <ConfirmButton key="consent" onPress={() => { ai.giveConsent(); void run(); }}>{t("Acconsento e invio")}</ConfirmButton>,
     ];
   } else if (shown === 'working') {
-    body = <>
+    const running = t("Analisi con {p0} in corso…", { p0: provider });
+    // Paper's web wrapper is as tall as its parent: without a box of its own it pushed «Annulla» out of view.
+    const progress = <View style={styles.progress}><ProgressBar indeterminate style={styles.progress} accessibilityLabel={t("Scansione in corso")} /></View>;
+    const cancel = <CancelButton onPress={cancelWork}>{t("Annulla")}</CancelButton>;
+    body = desktop ? beside(<View style={styles.working} accessibilityLiveRegion="polite">
+      {heading(iconShapes.sparkles, running)}
+      {progress}
+      {cancel}
+    </View>) : <>
       {picture}
       <View style={styles.block} accessibilityLiveRegion="polite">
-        <Text variant="bodyMedium">{t("Analisi con {p0} in corso…", { p0: provider })}</Text>
-        <ProgressBar indeterminate style={styles.progress}
-          accessibilityLabel={t("Scansione in corso")} />
+        <Text variant="bodyLarge" style={styles.centred}>{running}</Text>
+        {progress}
       </View>
     </>;
-    actions = <CancelButton onPress={cancelWork}>{t("Annulla")}</CancelButton>;
+    actions = desktop ? null : cancel;
   } else {
     const uncertain = flagged('uncertain');
     const missing = flagged('missing');
@@ -415,7 +468,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
     <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
-    <View style={[styles.area, styles.content, shown === 'pick' && styles.pickContent]}>
+    <View style={[styles.area, styles.content, (shown === 'pick' || shown === 'ready' || shown === 'working') && styles.pickContent, shown !== 'pick' && actions != null && styles.aboveActions]}>
       {inputs}
       {body}
     </View>
@@ -437,10 +490,22 @@ const styles = StyleSheet.create({
   content: { paddingVertical: spacing.sm, gap: spacing.lg },
   pairEnd: { marginLeft: 0 },
   block: { gap: spacing.md },
-  // The two photo buttons in equal halves at every size, 12 apart like the dialog actions under them (22 November).
+  // The two photo buttons in equal halves; in the desktop column they wrap to a row each when it is narrow.
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
+  sourcesWrap: { flexWrap: 'wrap' },
   source: { flex: 1, minWidth: 0, borderRadius: radius.pill },
+  sourceWrap: { flexBasis: 200 },
+  columnsGrow: { flexGrow: 1 },
+  half: { flex: 1, minWidth: 0 },
+  sideZoomed: { flex: 2, minWidth: 0 },
+  besideColumn: { justifyContent: 'center', alignItems: 'center' },
+  // Beside an enlarged photo, taller than the window, the actions stay at the top.
+  besideTop: { justifyContent: 'flex-start' },
+  besideContent: { width: '100%', maxWidth: 440, gap: spacing.xl },
+  besideActions: { gap: spacing.md },
+  working: { gap: spacing.xl },
   pickContent: { flexGrow: 1, paddingBottom: spacing.xl },
+  aboveActions: { paddingBottom: spacing.sm },
   pickCard: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl, borderRadius: radius.group },
   dropArea: { borderWidth: 2, borderStyle: 'dashed' },
   pickIntro: { alignItems: 'center', gap: spacing.xl, maxWidth: '100%' },
@@ -456,8 +521,11 @@ const styles = StyleSheet.create({
   pickButtonWide: { flexBasis: 0, minWidth: 0 },
   pickButtonContent: { minHeight: layout.controlHeight },
   pickButtonLabel: { fontWeight: '600' },
-  picture: { width: '100%', borderRadius: radius.card, overflow: 'hidden' },
-  zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: 40, height: 40, alignItems: 'center', justifyContent: 'center', opacity: 0.92 },
+  picture: { width: '100%', borderRadius: radius.group, overflow: 'hidden' },
+  pictureGrow: { flexGrow: 1, minHeight: 240 },
+  pictureGrowShort: { minHeight: 160 },
+  dropCover: { alignItems: 'center', justifyContent: 'center', padding: spacing.lg, borderWidth: 2, borderStyle: 'dashed', borderRadius: radius.group },
+  zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   pictureFill: { flex: 1, minHeight: 240 },
   progress: { height: 6, borderRadius: radius.pill },
   columns: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.xl },
