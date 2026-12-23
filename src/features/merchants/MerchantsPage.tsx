@@ -6,6 +6,7 @@ import { ListGroup } from '../../components/ActionList';
 import { ConfirmButton } from '../../components/Button';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { DeleteAction } from '../../components/DeleteAction';
+import { EmptyNote } from '../../components/EmptyNote';
 import { leadingIcon } from '../../components/FieldIcon';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -52,7 +53,8 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
           right={filter ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setFilter('')}
             icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
       )}
-      {merchants.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun esercente.")}</Text>}
+      {merchants.length === 0 && <EmptyNote icon={iconShapes.store} title={t("Nessun esercente")}
+        text={t("Quando salvi una spesa con un esercente, lo trovi qui.")} />}
       {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
       {shown.length > 0 && <ListGroup icon={iconShapes.store} label={t("Esercenti")}><View role="list">
         {shown.map((m, index) => (

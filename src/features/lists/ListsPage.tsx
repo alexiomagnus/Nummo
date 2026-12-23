@@ -1,6 +1,7 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
+import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
@@ -137,13 +138,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         <Button mode="contained-tonal" onPress={newList} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Crea la prima lista")}</Button>
       </View>}
       {active.length > 0 && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>{active.map(card)}</View>}
-      {remote.ready && remote.lists.length > 0 && active.length === 0 && <View role="status" style={styles.noneActive}>
-        {/* No card (23 December, on request): a note on the page, not one more list. */}
-        <View style={[styles.noneActiveIcon, { backgroundColor: colors.secondaryContainer }]}>
-          <SvgIcon shape={iconShapes.checklist} size={28} color={colors.onSecondaryContainer} />
-        </View>
-        <Text variant="titleMedium" style={[muted, styles.noneActiveText]}>{t("Nessuna lista attiva.")}</Text>
-      </View>}
+      {remote.ready && remote.lists.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.checklist} title={t("Nessuna lista attiva.")} />}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
         {showArchived && <Reveal role="list" accessibilityLabel={t("Liste archiviate")} style={styles.list}>{archived.map(card)}</Reveal>}
@@ -542,9 +537,6 @@ const styles = StyleSheet.create({
   cardBox: { borderRadius: radius.group, overflow: 'hidden' },
   card: { padding: spacing.lg, gap: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  noneActive: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
-  noneActiveIcon: { width: 56, height: 56, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  noneActiveText: { textAlign: 'center' },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 0 },
   start: { alignSelf: 'flex-start' },

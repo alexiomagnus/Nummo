@@ -10,7 +10,8 @@ import { useHaptics } from '../../components/Haptics';
 import { Reveal } from '../../components/Reveal';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
-import { layout, radius, spacing } from '../../theme/tokens';
+import { transition } from '../../theme/motion';
+import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
 // «Filtri» button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on («Filtri | n») or the panel is
@@ -20,13 +21,16 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
   const { t } = useI18n();
   const haptic = useHaptics();
   return (
-    <Button mode={active > 0 || open ? 'contained-tonal' : 'outlined'} style={styles.button} contentStyle={styles.content}
+    <Button mode={active > 0 || open ? 'contained-tonal' : 'outlined'} style={[styles.button, buttonFade]} contentStyle={styles.content}
       aria-expanded={open} accessibilityLabel={open ? t("Nascondi i filtri") : t("Mostra i filtri")}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.filter} size={size} color={color} />} onPress={() => { haptic(); onToggle(); }}>
       {active > 0 ? t("Filtri\u2002|\u2002{p0}", { p0: active }) : t("Filtri")}
     </Button>
   );
 }
+
+// The fill and the outline cross-fade as the button turns tonal, along with the panel.
+const buttonFade = transition(['background-color', 'border-color', 'border-width'], motion.long);
 
 export function FilterSummary({ entries }: { entries: readonly (readonly [string, string | undefined, string | ReactElement])[] }) {
   const { t } = useI18n();

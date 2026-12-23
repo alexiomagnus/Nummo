@@ -9,7 +9,7 @@ import { Button, compactIconPadding } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { layout, radius, spacing } from '../../theme/tokens';
-import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
+import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
 import { ExpenseFields, type BaseField } from './ExpenseFields';
@@ -56,6 +56,9 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
+  // Laptop windows (23 December, on request): tighter sections and a two-line description, so «Salva spesa» stays inside the panel.
+  const shortWindow = useShortWindow(comfortableHeight);
+  const roomy = desktop && !shortWindow;
   // Half of a phone narrower than 380 px cannot hold «Scansiona acquisto» (measured: truncated at 360 px).
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
@@ -187,7 +190,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
 
   return (
     <View style={styles.page}>
-    <View style={[styles.form, desktop && styles.formDesktop]}>
+    <View style={[styles.form, roomy && styles.formDesktop]}>
       {/* «Scansiona acquisto» and «Template» share the first row (user's request, 21 November: the Template field above the
           repeat pushed «Salva» under the navigation on phones); without the scan, Template takes its place. At every size each
           is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
@@ -203,12 +206,12 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
           style={styles.scanHalf} />}
       </View></RowBody></ListGroup>}
       {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so «Salva spesa» fits above the navigation. */}
-      <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!desktop}>
+      <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!roomy}>
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
       <ExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled}
-        fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop}
+        fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop} short={desktop && shortWindow}
         merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
         onChange={(field, value) => update({ [field]: value })} onBlur={validateField} />
       </RowBody></ListGroup>
@@ -238,6 +241,9 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
     </View>
   );
 }
+
+// Below this window height the roomy desktop form (767 dp from the panel's top to the end of «Salva spesa») does not fit.
+const comfortableHeight = 820;
 
 // Scan and Template appear together, with a short fade, once the templates are known.
 const rowFade = transition(['opacity']);

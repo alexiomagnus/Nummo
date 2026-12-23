@@ -35,7 +35,7 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
   (chiaro/scuro) della tinta scelta; lo script inline `nummo-boot` di `public/index.html` lo applica prima del bundle
   (con tema «sistema» sceglie in base al dispositivo) e aggiorna `theme-color`. Valori non validi o storage negato: restano i colori statici.
 - **Segnaposto `StartupWorkspace`:** se l'ultima visita era una sessione, mentre Auth ripristina l'utente e finché
-  `RemoteWorkspace` non è pronto (stesso rilascio di prima: dati pronti, errore o 4 s) viene mostrata la pagina «Nuova spesa»
+  `DataWorkspace` non è pronto (stesso rilascio di prima: dati pronti, errore o 4 s) viene mostrata la pagina «Nuova spesa»
   con lo stesso guscio e lo stesso modulo a campi disabilitati, in un contenitore `inert` e `aria-hidden`. Non legge né scrive
   nulla. Un solo elemento resta al suo posto da «caricamento» a «connesso» (campi già misurati, nessun lampo senza etichette).
 - **Indizio di sessione** (`nummo.session.hint.v1` = `cloud|local`, scritto a login, cancellato a logout/sessione assente):

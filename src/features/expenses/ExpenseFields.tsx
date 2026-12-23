@@ -34,6 +34,8 @@ type Props = {
   fundBelow?: boolean;
   // Wide screens (Nuova spesa, 27 November): Esercente, Categoria and Fondo share one row, in equal parts, so «Salva spesa» stays in view.
   inlineRow?: boolean;
+  // Low desktop windows (Nuova spesa): the two-line description and the tighter gaps of phones.
+  short?: boolean;
   // «Esercente», after the description: only the new-expense form and the expense editor show it.
   merchant?: { value: string; merchants: readonly RankedMerchant[]; error?: string; onChange: (value: string) => void };
   // Templates: no date field (22 November, on request); the amount takes the whole first row.
@@ -49,7 +51,7 @@ type Props = {
 // Shared by the new-expense form and the edit dialog, so both look and validate alike: one column,
 // amount (the prominent field) + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, inlineRow = false, merchant, withoutDate = false, editor = false, onChange, onBlur }: Props) {
+export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, inlineRow = false, short = false, merchant, withoutDate = false, editor = false, onChange, onBlur }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const length = Array.from(values.description).length;
@@ -64,7 +66,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   ], [categories, t]);
   const merchantField = merchant ? <MerchantField value={merchant.value} merchants={merchant.merchants} error={merchant.error} disabled={disabled} onChange={merchant.onChange} /> : null;
   return (
-    <View style={[styles.layout, (dense || fundBelow) && styles.denseLayout]} aria-busy={dataState === 'loading'}>
+    <View style={[styles.layout, (dense || fundBelow || short) && styles.denseLayout]} aria-busy={dataState === 'loading'}>
       <View>
         <View style={[styles.firstRow, compact && styles.firstRowCompact]}>
           <View style={[styles.amount, compact && styles.amountCompact]}>
@@ -82,7 +84,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
       </View>
       <View>
         <TextInput outlineStyle={inputOutline} label={t("Descrizione")} value={values.description} mode="outlined" error={Boolean(errors.description)}
-          multiline numberOfLines={dense ? (editor === 'tall' ? 4 : editor ? 3 : 2) : fundBelow ? 2 : 4} style={[styles.description, dense && styles.denseDescription, fundBelow && styles.shortDescription, dense && editor && styles.editorDescription, dense && editor === 'tall' && styles.tallDescription]}
+          multiline numberOfLines={dense ? (editor === 'tall' ? 4 : editor ? 3 : 2) : fundBelow || short ? 2 : 4} style={[styles.description, dense && styles.denseDescription, (fundBelow || short) && styles.shortDescription, dense && editor && styles.editorDescription, dense && editor === 'tall' && styles.tallDescription]}
           onChangeText={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')}
           accessibilityLabel={t("Descrizione, obbligatoria")} readOnly={disabled} aria-disabled={disabled} contentStyle={styles.text} />
         {/* The counter appears with the first character: in the flow it pushed every field below, and «Salva» with them,

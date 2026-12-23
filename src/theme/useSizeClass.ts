@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { AccessibilityInfo, Dimensions } from 'react-native';
 import { sizeClassOf, type SizeClass } from './tokens';
 
@@ -15,6 +15,18 @@ export function useSizeClass(): SizeClass {
 
 export function useWindowWidth(): number {
   return useSyncExternalStore(subscribeWindowDimensions, widthSnapshot, widthSnapshot);
+}
+
+// Window shorter than `height`, read from the layout viewport: a virtual keyboard that only covers the page does not change it.
+export function useShortWindow(height: number): boolean {
+  const query = `(max-height: ${height - 1}px)`;
+  const subscribe = useCallback((notify: () => void) => {
+    const media = globalThis.matchMedia?.(query);
+    media?.addEventListener('change', notify);
+    return () => media?.removeEventListener('change', notify);
+  }, [query]);
+  const matches = () => globalThis.matchMedia?.(query).matches ?? false;
+  return useSyncExternalStore(subscribe, matches, matches);
 }
 
 export function useReducedMotion(): boolean {
