@@ -3,10 +3,10 @@
 ## Stato al 23 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `e4f3104` pubblicato il 23 dicembre e verificato (19 file serviti identici a `dist/`). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
-- **Android**: Latest `android-v1.0.0` (versionCode 39) del 20 dicembre, tag su `ffc6a86`: transizioni della tastiera, asset `Nummo-1.0.0.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `1cc39165…73d3` verificati dopo download; `readRelease` riconosce la release dall’API pubblica.
+- **Android**: Latest `android-v1.0.1` (versionCode 40) del 23 dicembre, tag su `ae177b7`: splash animata che segue il tema, asset `Nummo-1.0.1.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `af7f03d6…a82e` verificati dopo download; `availableUpdate` la propone alla 1.0.0. Aggiornamento sopra la 1.0.0 provato su emulatore Android 17, **non sul telefono**.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
 - **Pubblicato in `bf6bb08`:** ciambella desktop alta quanto la legenda, «Filtri» animati, cestino nella riga del prodotto. Provati in Chromium IT/EN, 320–1600 px.
-- **Pubblicato in `efc6aaf`:** «Nessuna lista attiva.» in scheda, data della frequenza animata, ciambella desktop all’85% (testo in fondo da `e4f3104`). La splash Android animata che segue il tema è nel codice, provata su emulatore Android 17: **manca il nuovo APK**.
+- **Pubblicato in `efc6aaf`:** «Nessuna lista attiva.» in scheda, data della frequenza animata, ciambella desktop all’85% (testo in fondo da `e4f3104`).
 - **Verifiche correnti:** `npm run check` con 685 test; `test:hybrid` 11/11 ed emulatore 36/36 prima delle modifiche UI.
 
 ## Funzioni da ricollaudare
