@@ -43,7 +43,7 @@ Decisione del 20 dicembre 2026: resta la WebView (opzione A). La migrazione a Re
   - Gli schermi interi non si muovono: le azioni restano sotto la tastiera (`nextFormFloor`), la parte coperta si ritaglia solo a fine animazione.
   - Limiti: i dialoghi centrati si ricentrano a fine animazione; `BottomSheet` non ha il sollevamento perché oggi tutti i selettori usano `panel`; un campo vicino alla fine di un modulo non scorrevole resta coperto fino al ridimensionamento.
   - Misure in Chromium headless (`scripts/check-ime-transitions.mjs`, CPU 4×, 390×844, tastiera 330 px, un'apertura e una chiusura con Nuova lista aperta): layout da 38 a 11, script da circa 480 a 245 ms, layout da 33 a 13–16 ms, intervalli oltre 33 ms da 11–12 a 5–6. Risultati simili in inglese e a 360×640. Le misure con rendering software confrontano i due modi; la fluidità reale va misurata sul telefono.
-- **Fase 3, ponte asincrono.** `WebView.createWebMessageChannel` e `postWebMessage` (API di piattaforma, senza AndroidX), con controllo dell'origine e ripiego su `prompt()`. Vibrazione senza risposta, file in blocchi.
+- **Fase 3, ponte asincrono.** Misurata il 23 dicembre e non necessaria (sezione «Costo del ponte»). L'idea era `WebView.createWebMessageChannel` e `postWebMessage`, con vibrazione senza risposta, file in blocchi e ripiego su `prompt()`. Si riconsidera solo con blocchi visibili o backup abituali oltre i 16 MB.
 - **Fase 4, verifica e rilascio.** Confronto con la Fase 0; obiettivo indicativo sotto il 5 % di frame persi a 120 Hz e nessun layout per frame.
 
 ## Misure su Pixel 8
@@ -64,6 +64,22 @@ Procedura: build di debug 1.0.0 (pacchetto separato, dati propri) su `http://loc
 - Un ciclo con la tastiera vera, geometria letta a ogni frame: con il ridimensionamento per frame l'altezza visibile cambia in 8 passi in apertura e 6 in chiusura, con salti fino a 129 px e intervalli rAF p95 34 ms, massimo 84. Con le transizioni cambia due volte (fine apertura, inizio chiusura), campo attivo e «Salva spesa» non si muovono, intervalli rAF p95 9 ms, massimo 42.
 - Release 1.0.0 installata con `adb install -r` sopra la 0.3.35 del proprietario: dati di Avanzata presenti e «Sincronizzato», senza nuovo accesso. Stesso campo di ricerca di Uscite: jank 0,8–0,9 %, p95 13–14 ms, p99 19–20 ms, 2.427–2.435 frame (0.3.35: 1,7–2,1 %, 34 ms, 42 ms, 1.912–1.964).
 - Restano da provare a vista sul telefono i fogli (`ScreenLayer` sheet) e l'aggiornamento dall'app tramite la release GitHub.
+
+## Costo del ponte
+
+Misure del 23 dicembre 2026 su Pixel 8 (Android 17, WebView 159): APK di debug 1.0.0, build demo via `adb reverse`, archivio Standard vuoto. Tempo in cui `prompt()` ferma la pagina, misurato con `performance.now()` via CDP senza abilitare il dominio `Page`, che intercetterebbe i dialoghi.
+
+| Operazione | Prove | Mediana | Massimo |
+| --- | ---: | ---: | ---: |
+| Vibrazione, chiamata isolata | 50 | 3,2 ms | 6,8 ms |
+| Vibrazione, tocchi `adb` sulla navigazione | 24 | 3,6 ms | 7,7 ms |
+| `saveFile` con backup da 4,6 MB | 3 | 98 ms | 108 ms |
+| Solo trasporto, 1 MB | 5 | 25 ms | 30 ms |
+| Solo trasporto, 16 MB | 5 | 262 ms | 290 ms |
+
+- Nessuna vibrazione supera gli 8,3 ms di un frame a 120 Hz. L'intervallo massimo tra due frame nei 200 ms successivi è 8,5 ms con e senza vibrazione (25 finestre per caso).
+- Il salvataggio ferma la pagina una volta sola, mentre si apre la finestra di sistema.
+- Non provata la vibrazione su pagine con molti dati.
 
 ## Versione 1.0.0
 
