@@ -150,6 +150,7 @@ function Calendar({ desktop, selected, month, minDate, maxDate, onMonth, onPick 
           );
         })}
       </View>)}
+      {desktop && <View style={styles.desktopRest} />}
       </View>
     </View>
   );
@@ -173,6 +174,9 @@ const styles = StyleSheet.create({
   // the weeks share the height left under the month bar and the weekdays (rows of 48 dp had left the lower half empty), and
   // the circle of a day is as large as its cell allows, up to 64 dp.
   fill: { flexGrow: 1, minHeight: 0 },
+  // The strip above «OK» stays free (24 December, on request): about a row where there is room, nothing in low windows, so the
+  // month never scrolls because of it.
+  desktopRest: { flexGrow: 3, flexBasis: 0, minHeight: 0 },
   desktopWeekdays: { flexGrow: 0 },
   desktopCell: { height: 'auto', minHeight: 48 },
   desktopWeekday: { height: 40 },
