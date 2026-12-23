@@ -22,7 +22,7 @@ import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidSystemColors } from './src/services/androidApp';
 import { OrbsProvider } from './src/components/Orbs';
-import { leaveGuide } from './src/features/session/SignIn';
+import { goHome, leaveGuide } from './src/features/session/SignIn';
 import { readSessionHint } from './src/services/sessionHint';
 import { DataWorkspace, StartupWorkspace, startSection } from './src/features/workspace/Workspace';
 import { fillDiv, SettingsButton, StartupCover, type ModeProps } from './src/features/storage/ModeChrome';
@@ -180,7 +180,7 @@ function ChoiceRoot({ themeToggle, renderSettings, onChangeMode }: ModeProps) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   useBackLayer(settingsOpen, backLevels.page, () => setSettingsOpen(false));
   return (
-    <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("inizio"), onPress: leaveGuide }}>
+    <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("inizio"), onPress: () => goHome(() => setSettingsOpen(false)) }}>
       {settingsOpen ? renderSettings(() => setSettingsOpen(false)) : <ModeChoice onChoose={onChangeMode} />}
     </AppShell>
   );
@@ -207,7 +207,7 @@ function StandardRoot(props: ModeProps) {
   if (!opened) return <View style={styles.fill} aria-hidden><div inert style={fillDiv}><StartupWorkspace start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} /></div></View>;
   // The device cannot keep data (private browsing, storage blocked): say so; the other mode stays reachable.
   return (
-    <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>}>
+    <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("inizio"), onPress: () => setSettingsOpen(false) }}>
       {settingsOpen ? renderSettings(() => setSettingsOpen(false)) : (
         <Card title={t("Dati non disponibili su questo dispositivo")}>
           <Text variant="bodyMedium" accessibilityRole="alert">{t(opened.error)}</Text>

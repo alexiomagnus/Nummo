@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
+import { isGuard } from '../../theme/backStack';
 import { spacing } from '../../theme/tokens';
 import { Guide } from './Guide';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
@@ -30,6 +31,20 @@ const readPage = (): PublicPage | null => {
 export function leaveGuide() {
   if ((window.history.state as { guide?: boolean } | null)?.guide) window.history.back();
   else if (readPage()) { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); window.dispatchEvent(new PopStateEvent('popstate')); }
+}
+
+// The brand on a screen before the access: `closeLayers` closes Settings or the Firebase steps, then a public page still open
+// below them is left as well. Its entry is under the guard of the back stack, which goes away on its own just after.
+export function goHome(closeLayers: () => void) {
+  closeLayers();
+  if (!readPage()) return;
+  if (!isGuard(window.history.state)) { leaveGuide(); return; }
+  const leave = () => {
+    if (isGuard(window.history.state)) return;
+    window.removeEventListener('popstate', leave);
+    setTimeout(leaveGuide, 0);
+  };
+  window.addEventListener('popstate', leave);
 }
 
 // The public pages as routes of the signed-out screens (mode choice and sign-in).

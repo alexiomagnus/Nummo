@@ -25,7 +25,7 @@ import { disableAppLock } from '../lock/appLockStore';
 import { AccessDenied } from '../session/AccessDenied';
 import { FirebaseConnect, OwnerSetup } from '../session/FirebaseSetup';
 import { switchFirebase } from '../session/firebaseConnection';
-import { PublicPageView, SignIn, leaveGuide, usePublicPage } from '../session/SignIn';
+import { PublicPageView, SignIn, goHome, usePublicPage } from '../session/SignIn';
 import { useSession } from '../session/useSession';
 import { ProfileAvatar, accountAvatarSize } from '../settings/ProfileImageCard';
 import { useProfileImage } from '../settings/useProfileImage';
@@ -152,7 +152,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
         </View>
       ) : null}
       {denied ? (
-        <AppShell actions={themeToggle} brand={{ label: t("accesso"), onPress: leaveGuide }}>
+        <AppShell actions={themeToggle} brand={{ label: t("accesso"), onPress: () => goHome(() => setConnectOpen(false)) }}>
           {connectOpen && connectTarget
             ? <FirebaseConnect target={connectTarget} connected={customFirebaseConfig} site={builtInFirebaseConfig} signedIn
               onCancel={() => setConnectOpen(false)} />
@@ -178,7 +178,10 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
       ) : null}
       <StartupCover visible={showStartup} start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />
       {!signedIn && !showStartup ? (
-        <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("accesso"), onPress: leaveGuide }}>
+        <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={projectMissing
+          // Nothing to sign in to yet: home is the choice of the mode.
+          ? { label: t("inizio"), onPress: () => goHome(() => { setSettingsOpen(false); onChangeMode(null); }) }
+          : { label: t("accesso"), onPress: () => goHome(() => { setSettingsOpen(false); setConnectOpen(false); }) }}>
           {projectMissing && !settingsOpen && <ConnectFirst target={connectTarget} onLeave={() => onChangeMode(null)} />}
           {configMissing && !settingsOpen && (
             <Card title={t("Configurazione Firebase mancante")}>
