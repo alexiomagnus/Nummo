@@ -313,8 +313,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
               </HideNavigationContext.Provider></ScrollTopContext.Provider>
             </ThemeProvider>
           </ScrollView>
-          {/* On every page (24 December, on request), between the top bar and the navigation: the scroll padding above gives it their room. */}
-          {!navAway && !keyboard && <ThemeProvider theme={panelTheme}>
+          {/* On every page but Nuova spesa (24 December, on request), between the top bar and the navigation: the scroll padding above gives it their room. */}
+          {!navAway && !keyboard && !(fab && selected === fab.target) && <ThemeProvider theme={panelTheme}>
             <FastScrollbar scroller={scroller} bottomInset={bottomBar ? 0 : insets.bottom} />
           </ThemeProvider>}
           </View>

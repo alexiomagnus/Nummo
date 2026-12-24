@@ -236,7 +236,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
-        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono.")}
+        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono, tranne Nuova spesa.")}
           value={preferences.listJumpEnabled} onChange={(listJumpEnabled) => onChange({ listJumpEnabled })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}

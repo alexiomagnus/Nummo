@@ -533,7 +533,7 @@ export const english: Readonly<Record<string, string>> = {
   "Troppi pagamenti eliminati per questo abbonamento: per continuare creane uno nuovo.": "Too many payments removed for this subscription: create a new one to continue.",
   "Pagamento eliminato.": "Payment removed.",
   "Scorrimento rapido": "Fast scrolling",
-  "Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono.": "Show a draggable sidebar on pages and screens that scroll.",
+  "Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono, tranne Nuova spesa.": "Show a draggable sidebar on pages and screens that scroll, except New expense.",
   "Storico dei pagamenti": "Payment history",
   "Nessun pagamento.": "No payments.",
   "Nessun rinnovo in questo mese.": "No renewals this month.",
