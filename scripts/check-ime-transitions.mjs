@@ -1,6 +1,6 @@
 // Manual check of the Android keyboard transitions (app 1.0.0, docs/android-tastiera.md; never part of `npm run check`).
 // Serves a demo export in Standard mode, simulates the app's bridge (user agent `NummoBridge/1`, `prompt` protocol) and opens
-// the full-screen editor «Nuova lista», plus a probe layer anchored to the bottom with `data-ime-lift` (the attribute of
+// the full-screen editor "Nuova lista", plus a probe layer anchored to the bottom with `data-ime-lift` (the attribute of
 // ScreenLayer sheets). The keyboard is then played as the app plays it, at its curve and duration:
 // - `transitions` (1.0.0): the page opts in, the app sends the keyboard's target and the start of its animation, the WebView
 //   shrinks once when the keyboard is up and grows once (after the page has been told) when it starts closing;
@@ -101,7 +101,7 @@ try {
     await evaluate(`[...document.querySelectorAll('[role=button]')].find((n) =>
       n.textContent === ${JSON.stringify(labels.create)} || n.getAttribute('aria-label') === ${JSON.stringify(labels.create)}).click(); true`);
     await sleep(1200);
-    assert.ok(await evaluate(`Boolean([...document.querySelectorAll('[role=dialog]')].at(-1)?.querySelector('[data-form-actions]'))`), '«Nuova lista» did not open');
+    assert.ok(await evaluate(`Boolean([...document.querySelectorAll('[role=dialog]')].at(-1)?.querySelector('[data-form-actions]'))`), '"Nuova lista" did not open');
     await evaluate(`(() => {
       const probe = document.createElement('div');
       probe.dataset.imeLift = 'true';

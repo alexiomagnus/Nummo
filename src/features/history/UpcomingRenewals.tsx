@@ -17,7 +17,7 @@ import { radius, spacing } from '../../theme/tokens';
 
 const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
-// The payments of the month chosen in the bar of Abbonamenti (4 December, on request: the «Prossimo mese» card moved under the bar and
+// The payments of the month chosen in the bar of Abbonamenti (4 December, on request: the "Prossimo mese" card moved under the bar and
 // follows the month): `total` adds them all, due and still to come.
 type Props = { renewals: readonly Renewal[]; categories: readonly Category[]; total: number; month: Month; today: string };
 

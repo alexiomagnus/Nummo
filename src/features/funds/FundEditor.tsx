@@ -30,8 +30,8 @@ type Props = {
   error: string | null;
   onSave: (data: FundData) => Promise<boolean>;
   close: () => void;
-  // Editing an existing fund: «Elimina» on the row of the actions (22 November, user's request: before, in the card). `blocked`
-  // says why a fund in use cannot be deleted (the dialog then offers only «Chiudi»).
+  // Editing an existing fund: "Elimina" on the row of the actions (22 November, user's request: before, in the card). `blocked`
+  // says why a fund in use cannot be deleted (the dialog then offers only "Chiudi").
   remove?: { blocked?: string; onDelete: () => Promise<boolean> };
 };
 type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmount' | 'rechargeDay' | 'form', string>>;

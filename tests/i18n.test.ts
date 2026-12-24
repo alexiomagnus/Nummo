@@ -120,7 +120,7 @@ test('ripristino: conflitto spiegato con titolo e conteggio essenziali', () => {
   assert.equal(translate('en', 'Impossibile unire il backup'), 'Cannot merge backup');
   assert.equal(translate('it', '{p0} elementi sono diversi dai dati salvati.', { p0: 2 }), '2 elementi sono diversi dai dati salvati.');
   assert.equal(translate('en', '{p0} elementi sono diversi dai dati salvati.', { p0: 2 }), '2 items differ from your saved data.');
-  // One conflict: singular, never «1 elementi».
+  // One conflict: singular, never "1 elementi".
   assert.equal(translate('it', '1 elemento è diverso dai dati salvati.'), '1 elemento è diverso dai dati salvati.');
   assert.equal(translate('en', '1 elemento è diverso dai dati salvati.'), '1 item differs from your saved data.');
   assert.equal(translate('en', 'altri {p0}', { p0: 4 }), '4 more');
@@ -156,7 +156,7 @@ test('notifiche e protezione: testi della pagina, degli avvisi e dello stato tra
   assert.equal(translate('en', '{p0} in {p1} spese', { p0: '€12.50', p1: 3 }), '€12.50 in 3 expenses');
   // Il backup su Google Drive è stato rimosso (14 novembre): nessun testo residuo nel catalogo. Dal 21 novembre Drive è
   // nominato solo come consiglio su dove tenere il file scaricato, senza alcuna integrazione; dal 24 novembre (su richiesta) solo nel
-  // dialogo del cambio di modalità: la nota sotto «Backup completo» è stata tolta.
+  // dialogo del cambio di modalità: la nota sotto "Backup completo" è stata tolta.
   assert.deepEqual(Object.keys(english).filter((key) => key.includes('Google Drive')).sort(), [
     'Consiglio: prima scarica un backup (JSON) e salvalo su Google Drive o in un altro posto sicuro.',
   ]);

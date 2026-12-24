@@ -15,7 +15,7 @@ import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './
 // - JSON: the only backup/restore format, versioned so that later schema changes can migrate older files.
 
 // `budget`: the general monthly budget schedule (issue #7); absent or empty = none. `merchants`: absent or empty = none.
-// `templates`: presets of «Nuova spesa» (v7, then again from v11); absent or empty = none. `receipts`: scanned receipts (v12),
+// `templates`: presets of "Nuova spesa" (v7, then again from v11); absent or empty = none. `receipts`: scanned receipts (v12),
 // each with the ID of an expense of the same file; absent or empty = none.
 export type ImportData = { expenses: ExpenseRecord[]; categories: Category[]; funds: Fund[]; movements: Movement[]; lists: ShoppingListRecord[]; budget?: BudgetChange[]; merchants?: Merchant[];
   templates?: TemplateRecord[]; receipts?: ScannedReceipt[] };
@@ -27,7 +27,7 @@ export const backupFormat = 'nummo-backup';
 // v4 adds shopping lists (with their items) and the expenses' `list_id` / `list_items`; older files have no lists.
 // v5 adds first_payment_date and schema_version 2 for subscriptions with a free trial.
 // v6 adds calendar_changes and schema_version 3 for subscriptions whose frequency was changed, and `general_budget`.
-// v7 added `templates` (presets of «Nuova spesa»). v8 drops them: templates were removed from Nummo (16 November 2026), so v8
+// v7 added `templates` (presets of "Nuova spesa"). v8 drops them: templates were removed from Nummo (16 November 2026), so v8
 // files have none and the `templates` of a v7 file are ignored on import (nothing else in the file depends on them).
 // v9 adds `skipped_payments` (payments of a subscription removed by hand); older files have none.
 // v10 adds `merchants` and the expenses' `merchant_id`; older files have no merchants (every expense without one).
@@ -162,14 +162,14 @@ const readers: Record<number, (file: Record<string, unknown>) => ImportData> = {
   // v1 expenses have no `status_changes`: the record parser reads the missing field as "always active".
   1: (file) => validateBackupData(file.expenses, file.categories),
   2: (file) => validateBackupData(file.expenses, file.categories),
-  // v3: funds and movements; v1/v2 expenses have no `fund_id` (read as «Senza fondo») and the files no funds.
+  // v3: funds and movements; v1/v2 expenses have no `fund_id` (read as "Senza fondo") and the files no funds.
   3: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements),
   // v4: shopping lists; older expenses have no `list_id` / `list_items` (not from a list) and the files no lists.
   4: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists),
   5: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists),
   // v6: frequency switches of subscriptions (`calendar_changes`, schema_version 3); older expenses have none.
   6: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget),
-  // v7: templates of «Nuova spesa» (without merchant). Ignored by Nummo between 16 and 21 November 2026, read again since.
+  // v7: templates of "Nuova spesa" (without merchant). Ignored by Nummo between 16 and 21 November 2026, read again since.
   7: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, [], file.templates ?? []),
   // v8–v10 were written while templates did not exist: they have none (a `templates` field there is ignored).
   8: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget),
@@ -248,7 +248,7 @@ export type ImportPlan = Readonly<{
   categoryTotal: number;
   // Imported expenses pointing at a category that will not exist.
   missingCategoryReferences: number;
-  // Imported expenses and movements pointing at a fund that will not exist (shown as «Senza fondo»).
+  // Imported expenses and movements pointing at a fund that will not exist (shown as "Senza fondo").
   missingFundReferences: number;
 }>;
 
@@ -406,7 +406,7 @@ export function conflictPreview(conflicts: readonly ImportConflict[], max = 3): 
 // --- CSV export (consultation only) ------------------------------------------------------------
 
 // Italian spreadsheets expect ';' as the list separator and ',' as the decimal mark; ISO dates open correctly everywhere.
-// «Fondo» and then «Esercente» (last, so older column positions are unchanged) are empty for expenses without one.
+// "Fondo" and then "Esercente" (last, so older column positions are unchanged) are empty for expenses without one.
 const csvHeader = ['Data', 'Descrizione', 'Categoria', 'Importo', 'Valuta', 'Ricorrenza', 'Fondo', 'Esercente'];
 
 // Quoting alone does not stop spreadsheets from evaluating formulas: texts starting with = + - @

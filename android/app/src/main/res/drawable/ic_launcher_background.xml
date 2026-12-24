@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Background of the launcher icon: the flat near-black of public/icons/icon.svg (26 November, on request: #171717, white «n»). -->
+<!-- Background of the launcher icon: the flat near-black of public/icons/icon.svg (26 November, on request: #171717, white "n"). -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/icon_background" />
 </shape>

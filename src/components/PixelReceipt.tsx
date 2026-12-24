@@ -1,4 +1,4 @@
-// The «Pixel art» launcher icon (24 December, on request): a receipt with the «n» of the logo on a 32×32 pixel grid. The same shapes, moved
+// The "Pixel art" launcher icon (24 December, on request): a receipt with the "n" of the logo on a 32×32 pixel grid. The same shapes, moved
 // by 14 pixels, are in android/app/src/main/res/drawable/ic_launcher_original_*.xml; the source is docs/design/app-icons-8bit/27-notturno.svg,
 // here on a plain black background, without its stripes and shadow (on request).
 const size = 32;

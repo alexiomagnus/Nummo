@@ -1,6 +1,6 @@
 // Colours the static HTML (public/index.html, inline boot script) paints before the bundle runs.
 // Written by GlobalStyle from the user's real theme, so the first frame already has the final background
-// instead of the default blue scheme. Both schemes are stored: with the «system» theme the script picks
+// instead of the default blue scheme. Both schemes are stored: with the "system" theme the script picks
 // by the device's current preference, which can differ from the one at write time.
 import { androidBridge, systemBarsColor } from '../services/androidApp.ts';
 import { buildScheme, type Accent, type ColorMode } from './palette.ts';
@@ -36,7 +36,7 @@ function paintChrome(doc: Document, { background, dark }: { background: string; 
   if (bridge && color) try { bridge.setSystemBars(color, dark); } catch { /* app gone */ }
 }
 
-// A full screen in a colour of its own on a phone (the payment history, «Prossimo mese»: ScreenLayer `tone`) takes the bars
+// A full screen in a colour of its own on a phone (the payment history, "Prossimo mese": ScreenLayer `tone`) takes the bars
 // with it, then gives them back (user's report, 23 November: a dark status bar above a green screen in the Android app).
 // The most recent override wins; `release` returns to the one below it, or to the page's colour.
 let pageChrome: { background: string; dark: boolean } | null = null;

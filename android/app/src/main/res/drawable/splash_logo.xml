@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The «Arco» logo of the start screen, at the size and place of the launcher icon's foreground (ic_launcher_foreground). Drawn as
+<!-- The "Arco" logo of the start screen, at the size and place of the launcher icon's foreground (ic_launcher_foreground). Drawn as
      strokes, so splash_logo_animated can draw it: the stem from its foot up, the arc from its foot up and over to its flat end. The
      foot of the arc is a filled half circle, because a stroke has the same cap at both ends. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"

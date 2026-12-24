@@ -5,7 +5,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { Section } from '../session/Guide';
 
-// «Termini di utilizzo» and «Informativa sulla privacy» (29 November 2026, on request): public pages, like the guide, opened
+// "Termini di utilizzo" and "Informativa sulla privacy" (29 November 2026, on request): public pages, like the guide, opened
 // from the mode choice (`#termini`, `#privacy`) and from Info. Static text only. Every statement describes what the app
 // and the published site do today: update the text and `legalUpdated` when a feature that touches data changes
 // (storage, sign-in, notifications, receipt AI, Android updates, Hosting).
@@ -22,7 +22,7 @@ const terms: readonly Block[] = [
   { title: 'Servizi di terze parti', text: "Le funzioni facoltative usano servizi esterni, con i loro termini: l'AI che scegli per la scansione degli acquisti (con la tua chiave e a tuo carico), Firebase e l'accesso con Google in Avanzata, il servizio push del browser per le notifiche." },
   { title: 'Nessuna consulenza', text: "Nummo esegue calcoli sui dati che inserisci. Non è consulenza finanziaria, fiscale o legale: verifica gli importi importanti." },
   { title: 'Uso corretto', text: "Non usare Nummo per attività illecite e non sovraccaricare o aggirare i servizi che usa, come il servizio di notifiche." },
-  { title: 'Nessuna garanzia', text: "Nummo è fornito «così com'è», senza garanzie di funzionamento, disponibilità o assenza di errori. Nei limiti consentiti dalla legge, l'autore non risponde di perdite di dati o di altri danni derivanti dall'uso. Restano salvi i diritti che la legge riconosce ai consumatori." },
+  { title: 'Nessuna garanzia', text: "Nummo è fornito così com'è, senza garanzie di funzionamento, disponibilità o assenza di errori. Nei limiti consentiti dalla legge, l'autore non risponde di perdite di dati o di altri danni derivanti dall'uso. Restano salvi i diritti che la legge riconosce ai consumatori." },
   { title: 'Modifiche', text: "Questi termini cambiano quando cambia l'app: la data in cima indica l'ultima versione e lo storico è nel repository su GitHub. Il sito o singole funzioni possono essere sospesi in qualsiasi momento." },
   { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub alexiomagnus oppure una segnalazione (issue) nel repository Nummo." },
 ];
@@ -46,7 +46,7 @@ const documents = {
   privacy: { title: 'Informativa sulla privacy', intro: 'Nummo è progettato per raccogliere il meno possibile: le tue spese restano a te.', blocks: privacy },
 } as const;
 
-// `fill`: inside the app (the «Info» page) the text takes the whole width of the panel; alone, on the first screens, it stays a column.
+// `fill`: inside the app (the "Info" page) the text takes the whole width of the panel; alone, on the first screens, it stays a column.
 export function LegalDocument({ kind, onBack, fill = false }: { kind: LegalKind; onBack: () => void; fill?: boolean }) {
   const { t, formatDate } = useI18n();
   const { colors } = useTheme();

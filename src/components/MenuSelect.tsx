@@ -43,7 +43,7 @@ type Props<T extends string> = {
   matchFieldWidth?: boolean;
   // Larger text (bigger caption and value, 24 dp icons) in the standard field height for the filters that lead a page.
   large?: boolean;
-  // Keep the leading icon on phones too (e.g. the fund avatar of «Fondo»); otherwise phones drop it to leave room for the value.
+  // Keep the leading icon on phones too (e.g. the fund avatar of "Fondo"); otherwise phones drop it to leave room for the value.
   iconOnPhones?: boolean;
   // The choices on a screen of their own (ChoiceScreen) at every size, instead of the sheet or the menu under the field (user's
   // request, 24 November, for the filters of Spese and Analisi).
@@ -51,7 +51,7 @@ type Props<T extends string> = {
   // With `panel`: opens to the full height on phones instead of in peek.
   whole?: boolean;
   // With `panel`: the trigger is a settings row (icon, title, the current choice below, chevron) in place of the outlined field, as in
-  // Morphe's «Animazione dello sfondo» (28 November, on request). `icon` is the shape shown, usually the current choice's.
+  // Morphe's "Animazione dello sfondo" (28 November, on request). `icon` is the shape shown, usually the current choice's.
   row?: { title: string; icon: string; useOptionIcon?: boolean };
 };
 
@@ -72,12 +72,12 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   };
   const closeMenu = () => setOpen(false);
   // Natural width of the widest row, measured off-screen while the menu is closed: the menu is at least as wide as the
-  // field and grows to show whole labels («Importo più basso» next to a half-width field), within the viewport margins.
+  // field and grows to show whole labels ("Importo più basso" next to a half-width field), within the viewport margins.
   const [contentWidth, setContentWidth] = useState(0);
   // On phones the leading icon is dropped to leave room for the value, unless `iconOnPhones`.
   const showIcon = !compact || iconOnPhones;
   // Phones with the icon in a half-width field (Periodo and Grafico of Analisi, user's request of 24 November): tighter padding and
-  // gaps, so that «Ultimi 12 mesi» stays whole beside its icon at 360 px.
+  // gaps, so that "Ultimi 12 mesi" stays whole beside its icon at 360 px.
   const tight = compact && Boolean(iconOnPhones) && !large;
   const current = options.find((option) => option.value === value);
   const rows = options.map((option) => (

@@ -82,7 +82,7 @@ export function SelectField<T extends string>({ label, options, value, onChange,
 const styles = StyleSheet.create({
   // The shared keyboard focus style colours Paper's own outline without moving the input or its label.
   anchor: { borderRadius: radius.input },
-  // A value longer than the field ends in «…» instead of a hard cut.
+  // A value longer than the field ends in "…" instead of a hard cut.
   value: { textOverflow: 'ellipsis' } as object,
   menu: { borderRadius: radius.card },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },

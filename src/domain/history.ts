@@ -128,9 +128,9 @@ export function paymentsRemoved(entry: ExpenseEntry, next: readonly StatusChange
   return expandOccurrences([entry], today).filter((item) => !kept.has(item.key));
 }
 
-// Order of the subscriptions list (the «Ordina» field of the phones' filters panel, 28 November, on request): by next renewal (the
+// Order of the subscriptions list (the "Ordina" field of the phones' filters panel, 28 November, on request): by next renewal (the
 // default, the order `subscriptionSummaries` already gives), by the price of the next renewal, or by name. Active series always
-// come before cancelled ones (their «next renewal» is only a calendar slot); the sort is stable.
+// come before cancelled ones (their "next renewal" is only a calendar slot); the sort is stable.
 export const subscriptionSortOptions = ['renewal', 'amount-desc', 'amount-asc', 'name'] as const;
 export type SubscriptionSort = (typeof subscriptionSortOptions)[number];
 export const subscriptionSortLabels: Record<SubscriptionSort, string> = {
@@ -150,7 +150,7 @@ export function searchSubscriptions(items: readonly SubscriptionSummary[], query
 }
 
 // Fund filter of the Spese and Analisi pages: every fund, the expenses without a fund, or one fund ID. Presentation only:
-// nothing is stored, and a fund that no longer exists counts as «all».
+// nothing is stored, and a fund that no longer exists counts as "all".
 export const allFunds = 'all';
 export const noFund = 'none';
 export function effectiveFundFilter(filter: string, fundIds: Iterable<string>): string {

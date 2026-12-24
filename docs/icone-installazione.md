@@ -18,39 +18,39 @@ chiaro (bianco al 14 %) sul bordo della squircle, logo bianco, sul modello di un
 sola sfumatura, scala 0,5) e `apple-touch-icon.png` (quadrato pieno, scala 0,62). App Android: sfondo `drawable/ic_launcher_background.xml`
 (stessa sfumatura), `icon_background` `#1B2642` (serve un nuovo APK). Invariati `icon-monochrome.svg`, `badge-96.png` e l'icona delle notifiche.
 
-**26 novembre 2026, poco dopo, su richiesta («più in stile Material 3 Expressive»):** sullo stesso fondo una forma «cookie» a nove lobi
+**26 novembre 2026, poco dopo, su richiesta ("più in stile Material 3 Expressive"):** sullo stesso fondo una forma "cookie" a nove lobi
 (`#3E5A92` al 75 %, raggio 22,5 su 64) dietro il logo, logo a scala 0,6 con l'asta `#A9C4F2`, l'arco bianco e un'ombra leggera (`#0B1226`
 al 35 %, 1,6 unità in basso). Maskable: tutto a scala 0,8 (forma dentro il cerchio sicuro del 40 %); Apple: scala 0,95. Android:
 `ic_launcher_foreground.xml` con forma e logo (colori `icon_shape`, `icon_stem`, `icon_foreground`), nuovo `ic_launcher_monochrome.xml` (il
 solo logo, per le icone a tema: con la forma la silhouette sarebbe un disco). Scelta fra quattro varianti in anteprima (la B).
 
-**26 novembre 2026, ancora su richiesta:** tolta la forma «cookie»; fondo blu navy in sfumatura diagonale (`#2E4C8C` in alto a sinistra,
+**26 novembre 2026, ancora su richiesta:** tolta la forma "cookie"; fondo blu navy in sfumatura diagonale (`#2E4C8C` in alto a sinistra,
 `#1B3068` al centro, `#0D1A3E` in basso a destra) con una luce morbida dall'angolo in alto a sinistra (bianco radiale al 14 %), filo chiaro
-sul bordo (bianco al 16 %), «n» di un solo colore in bianco non puro `#F3F6FC` con un'ombra leggera (`#050B1E` al 30 %, 2 unità in basso),
+sul bordo (bianco al 16 %), "n" di un solo colore in bianco non puro `#F3F6FC` con un'ombra leggera (`#050B1E` al 30 %, 2 unità in basso),
 nessuna forma geometrica. Provati lo stesso giorno, su richiesta, un azzurro grigio (`#97B2D8`), un celeste e un blu vivo (`#5B9BFF` → `#1A47B8`): scartati. PNG alle stesse
 scale (0,72; maskable 0,5; Apple 0,62). `icon.svg` è solo il **favicon** delle schede (16–32 px), in una versione propria: logo a scala 0,8,
 senza ombra né filo sul bordo (a quelle misure li impastavano). Android: `ic_launcher_background.xml` con la stessa sfumatura a 315° (senza
 la luce radiale), `icon_background` `#0D1A3E` (anche primo fotogramma), `ic_launcher_foreground.xml` = logo e ombra a scala 0,6,
 `icon_foreground` `#F3F6FC`; `icon_shape` e `icon_stem` tolti (serve un nuovo APK).
 
-**26 novembre 2026, sera, su richiesta («#FAFAF7 · #171717, la n di bianco e il background nero»):** fondo pieno `#171717` e logo
+**26 novembre 2026, sera, su richiesta ("#FAFAF7 · #171717, la n di bianco e il background nero"):** fondo pieno `#171717` e logo
 `#FAFAF7`, piatti: tolti sfumatura, luce, filo sul bordo e ombra. Stesse forme e scale (`icon.svg` 0,8; `icon-192`/`icon-512` 0,72 con
 angoli trasparenti; maskable 0,5 e Apple 0,62, quadrati pieni RGB). PNG resi con `rsvg-convert` da SVG temporanei, poi senza canale alpha
 con `ffmpeg -pix_fmt rgb24` per maskable e Apple. Android: `ic_launcher_background.xml` a colore pieno (`icon_background` `#171717`;
 il primo fotogramma resta `start_background`), `ic_launcher_foreground.xml` senza ombra, `icon_foreground` `#FAFAF7` (serve un nuovo APK). Invariati
 `icon-monochrome.svg`, `ic_launcher_monochrome.xml`, `badge-96.png` e l'icona delle notifiche.
 
-**24 dicembre 2026, su richiesta:** la terza icona dell'app Android, «Originale» (verde scuro, «n» menta), diventa **«Pixel art»**: uno scontrino in
-pixel art nero, bianco e menta con la «n» del logo, scelto fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27). Griglia di 32 pixel in
+**24 dicembre 2026, su richiesta:** la terza icona dell'app Android, "Originale" (verde scuro, "n" menta), diventa **"Pixel art"**: uno scontrino in
+pixel art nero, bianco e menta con la "n" del logo, scelto fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27). Griglia di 32 pixel in
 `src/components/PixelReceipt.tsx` (anteprima) e in `ic_launcher_original_*.xml` (un pixel = 1,8 dp, dentro la zona sicura di 66 dp), con un proprio
 livello monocromatico. Dalla 1.0.9 il fondo è `#171717` pieno, senza righe né ombra (su richiesta). ID `original` e alias `.IconOriginal` restano: rinominarli toglierebbe l'app dal launcher a chi la usa. Con un APK
-precedente la scelta «Pixel art» mostra ancora la vecchia icona (serve un nuovo APK).
+precedente la scelta "Pixel art" mostra ancora la vecchia icona (serve un nuovo APK).
 
 ## Asset e scopi
 
 | Asset in `public/icons/` | Uso |
 | --- | --- |
-| `icon.svg` | Favicon a colori (dal 26 novembre logo a 0,8, per le schede; dalla sera fondo `#171717` e logo `#FAFAF7` pieni), prima simbolo scalato a 0,72, fondo «squircle» (dal 21 novembre più squadrato: punti di controllo a 4 unità dagli angoli su 64, prima 10) |
+| `icon.svg` | Favicon a colori (dal 26 novembre logo a 0,8, per le schede; dalla sera fondo `#171717` e logo `#FAFAF7` pieni), prima simbolo scalato a 0,72, fondo "squircle" (dal 21 novembre più squadrato: punti di controllo a 4 unità dagli angoli su 64, prima 10) |
 | `icon-192.png`, `icon-512.png` | Manifest `any`, installazione/splash secondo il browser: **RGBA con angoli trasparenti** (stessa forma di `icon.svg`, resa con Chromium headless a sfondo trasparente). Prima erano quadrati opachi, e i launcher desktop li mostravano squadrati |
 | `icon-maskable-512.png` | Manifest `maskable`, sfondo pieno e simbolo centrale |
 | `apple-touch-icon.png` | Collegamento Apple, 180×180 |

@@ -6,7 +6,7 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 
 const chevron = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />;
 
-// «Torna indietro» at the top of a full page outside the destinations (the guide, «Collega il tuo Firebase»): a compact text
+// "Torna indietro" at the top of a full page outside the destinations (the guide, "Collega il tuo Firebase"): a compact text
 // button whose chevron lines up with the page's left edge.
 export function BackButton({ onPress, disabled }: { onPress: () => void; disabled?: boolean }) {
   const { t } = useI18n();

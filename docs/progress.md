@@ -83,7 +83,7 @@ Verifiche della revisione:
 - `npm run check`: typecheck, **52 test superati** e build web riuscita.
 - Browser: assenza di data iniziale, testi di anteprima e comando Verifica dati;
   icona tema e titolo Nummus; lista categorie inizialmente vuota.
-- Creazione di «Libri», rifiuto di nome vuoto e duplicato « libri », disponibilità
+- Creazione di "Libri", rifiuto di nome vuoto e duplicato " libri ", disponibilità
   immediata nel modulo e persistenza dopo ricarica verificati nel browser.
 - Bozza conservata cambiando sezione; data manuale impossibile rifiutata al blur;
   ritorno alla data automatica nasconde il campo e rimuove l'errore.

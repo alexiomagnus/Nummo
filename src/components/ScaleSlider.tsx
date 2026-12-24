@@ -5,7 +5,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { radius, spacing } from '../theme/tokens';
 import { uiScaleMax, uiScaleMin, uiScaleStep } from '../theme/uiScale';
 
-// «Scala dell'interfaccia» (27 November, on request, after Morphe's slider): the value large in a tonal box, then a bar with a
+// "Scala dell'interfaccia" (27 November, on request, after Morphe's slider): the value large in a tonal box, then a bar with a
 // vertical handle between the two ends. A real range input underneath (keyboard, screen reader, touch for free), dressed by
 // `[data-scale-slider]` in GlobalStyle. While it is dragged only the number changes; the scale is applied on release (`change`),
 // because re-laying out the whole page on every step would stutter.

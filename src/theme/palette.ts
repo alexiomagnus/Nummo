@@ -4,15 +4,15 @@
 import { schemes, type Scheme } from './tokens.ts';
 import { systemToneKeys, type SystemColors } from '../services/androidApp.ts';
 
-// «Grigio» (id `graphite`, kept so a saved choice still reads) is first and the default since 27 November (user's request): a
+// "Grigio" (id `graphite`, kept so a saved choice still reads) is first and the default since 27 November (user's request): a
 // neutral grey, no hue at all.
 export const accents = ['graphite', 'blue', 'mint', 'violet', 'rose', 'amber'] as const;
 export type Accent = (typeof accents)[number];
 // `system` = Material You (Android app only, from 0.3.11): the colours of the phone's wallpaper (see `setSystemColors`).
 export type ColorMode = 'mono' | 'palette' | 'system';
 
-// The system's tonal palettes, set once at start by App.tsx from the Android bridge; null elsewhere. Without them «Material You»
-// reads as «Palette» with «Grigio».
+// The system's tonal palettes, set once at start by App.tsx from the Android bridge; null elsewhere. Without them "Material You"
+// reads as "Palette" with "Grigio".
 let systemColors: SystemColors | null = null;
 export const setSystemColors = (colors: SystemColors | null) => { systemColors = colors; };
 export const hasSystemColors = () => systemColors !== null;
@@ -88,13 +88,13 @@ function hex(h: number, s: number, l: number): string {
   return `#${channel(0)}${channel(8)}${channel(4)}`.toUpperCase();
 }
 
-// Hue and saturation multiplier of the secondary and tertiary of «Grigio» with «Palette».
+// Hue and saturation multiplier of the secondary and tertiary of "Grigio" with "Palette".
 const greyPalette = [{ hue: 215, sat: 0.8 }, { hue: 32, sat: 0.8 }] as const;
 
 function generate(accent: Accent, mode: ColorMode, dark: boolean): Scheme {
   const { hue: h, sat: k } = accentSpec[accent];
   const palette = mode === 'palette';
-  // «Grigio» in palette mode (user's request, 27 November): the primary and every surface stay neutral grey, the secondary and
+  // "Grigio" in palette mode (user's request, 27 November): the primary and every surface stay neutral grey, the secondary and
   // tertiary take a soft blue and a warm amber (`greyPalette`), so selections, chips and icon tiles carry colour on a grey base.
   const grey = palette && accent === 'graphite';
   const hs = grey ? greyPalette[0].hue : palette ? (h + 45) % 360 : h;
@@ -109,7 +109,7 @@ function generate(accent: Accent, mode: ColorMode, dark: boolean): Scheme {
   const common = {
     error: error.error, onError: error.onError, errorContainer: error.errorContainer, onErrorContainer: error.onErrorContainer,
   };
-  // Light (reworked on 23 November, user's request: it read weaker than the dark one, then «ancora più deciso»). Like the dark
+  // Light (reworked on 23 November, user's request: it read weaker than the dark one, then "ancora più deciso"). Like the dark
   // scheme, the surface containers are clear steps apart (92 → 83 instead of 95 → 89) on a more tinted background, and the
   // containers of selections, chips and indicators are saturated and deeper (tone ~76 instead of ~86); outlines and secondary
   // text are firmer and the primary more vivid (M3 Expressive). The error red of the light scheme is a little deeper
@@ -156,13 +156,13 @@ function generate(accent: Accent, mode: ColorMode, dark: boolean): Scheme {
   };
 }
 
-// Colours that stand for an accent where it is only shown, never read as text: the dots of «Colore» and the avatar ring
+// Colours that stand for an accent where it is only shown, never read as text: the dots of "Colore" and the avatar ring
 // (user's report, 23 November: in light they were the text-safe primary, navy, plum, maroon and brown). In light each hue
 // takes the lightest vivid tone with 3:1 on the background (WCAG non-text contrast), like the seed colours of a Material
 // You picker; in dark the scheme's own primary, secondary and tertiary, already light and vivid there. One colour, or three
 // in palette mode (graphite: neutral grey, soft blue, amber).
 export function accentSwatches(accent: Accent, requested: ColorMode, dark: boolean): string[] {
-  // «Material You» without the system palettes is shown as «Palette» (like buildScheme): the dots must be those of Palette.
+  // "Material You" without the system palettes is shown as "Palette" (like buildScheme): the dots must be those of Palette.
   const mode: ColorMode = requested === 'system' && !systemColors ? 'palette' : requested;
   const scheme = buildScheme(accent, mode, dark);
   if (mode === 'system' && systemColors) return [scheme.primary, scheme.secondary, scheme.tertiary];
@@ -199,7 +199,7 @@ function amoledOf(scheme: Scheme): Scheme {
 }
 
 export function buildScheme(accent: Accent, requested: ColorMode, dark: boolean, amoled = false): Scheme {
-  // Material You without the system palettes (browser, Android 11, an older app) is «Palette» with «Grigio» (the default look).
+  // Material You without the system palettes (browser, Android 11, an older app) is "Palette" with "Grigio" (the default look).
   const system = requested === 'system' && systemColors !== null;
   const mode: ColorMode = requested === 'system' && !system ? 'palette' : requested;
   if (system) { const scheme = systemScheme(dark); return dark && amoled ? amoledOf(scheme) : scheme; }
@@ -233,16 +233,16 @@ export function mixColors(a: string, b: string, weight: number): string {
   return `#${[0, 1, 2].map((i) => Math.round(channel(a, i) * weight + channel(b, i) * (1 - weight)).toString(16).padStart(2, '0')).join('').toUpperCase()}`;
 }
 
-// Fill and ink of the red «Elimina» pills (DangerButton). A real red in both themes: `error` in light; in dark M3's `error` is a pale
-// salmon, so the deep `errorContainer` with its ink. Both a little softer than the pure roles (user's request, 24 November: «il rosso
-// del tasto elimina fallo leggermente più tenue»): light towards white, dark towards a neutral grey, the ink still ≥ 4.5:1.
+// Fill and ink of the red "Elimina" pills (DangerButton). A real red in both themes: `error` in light; in dark M3's `error` is a pale
+// salmon, so the deep `errorContainer` with its ink. Both a little softer than the pure roles (user's request, 24 November: "il rosso
+// del tasto elimina fallo leggermente più tenue"): light towards white, dark towards a neutral grey, the ink still ≥ 4.5:1.
 export function dangerColors(scheme: Pick<Scheme, 'error' | 'onError' | 'errorContainer' | 'onErrorContainer'>, dark: boolean): { fill: string; ink: string } {
   return dark ? { fill: mixColors(scheme.errorContainer, '#5A5A5A', 0.75), ink: scheme.onErrorContainer }
     : { fill: mixColors(scheme.error, '#FFFFFF', 0.85), ink: scheme.onError };
 }
 
 // Fill of the expense and subscription cards (filled M3 card, tinted with the primary): light only, 23 November, user's request
-// («le schede delle spese colorate»). null in dark, where the cards stay outlined.
+// ("le schede delle spese colorate"). null in dark, where the cards stay outlined.
 export const cardColor = (scheme: Scheme, dark: boolean): string | null =>
   dark ? null : mixColors(scheme.primaryContainer, scheme.surfaceContainerLowest, 0.5);
 
@@ -250,7 +250,7 @@ export const cardColor = (scheme: Scheme, dark: boolean): string | null =>
 export const withAlpha = (color: string, alpha: number): string =>
   `${color.slice(0, 7)}${Math.round(Math.min(Math.max(alpha, 0), 1) * 255).toString(16).padStart(2, '0').toUpperCase()}`;
 
-// The «glass» language of the whole app (26 November, on request, after Morphe on Android): translucent surfaces with a visible
+// The "glass" language of the whole app (26 November, on request, after Morphe on Android): translucent surfaces with a visible
 // hairline over a background of large soft circles. `glass` is the fill of cards and grouped rows (the circles show through a
 // little), `glassSolid` the same fill as an opaque colour over the plain background (the background Paper gives to outlined fields
 // inside a card: their label notch and inner fill then match the card), `glassBorder` their outline, `orb` the colour of the circles behind everything.

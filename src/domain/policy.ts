@@ -35,7 +35,7 @@ export function daysInMonth(year: number, month: number): number {
   return month === 4 || month === 6 || month === 9 || month === 11 ? 30 : 31;
 }
 
-// Civil date «YYYY-MM-DD» that exists in the calendar. Checked arithmetically: the same answer as a round trip through
+// Civil date "YYYY-MM-DD" that exists in the calendar. Checked arithmetically: the same answer as a round trip through
 // Date and toISOString (tests/dateValidation.test.ts), without building a Date for each of the thousands of records that
 // every read of the archive validates (29 November 2026: a third of the time of reading 7 500 expenses).
 export function isValidDate(value: string): boolean {

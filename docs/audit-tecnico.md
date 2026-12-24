@@ -6,7 +6,8 @@
 > affrontati dopo: S1, S2, R1, R2 e R4 (`abb95e2`), con chiavi AI non salvate per impostazione predefinita e avviso se la cache
 > resta (S4, `9f96cd9`), CSP completa e origine del ponte verificata (S3, `67394f6`), avviso di uscita con scritture in attesa (parte di R5, `67394f6`).
 > Codice di Avanzata separato (`d7ccff8`) e righe di Uscite virtualizzate (`416ce7a`). Dei tre TODO in `tests/audit/domain.test.ts`
-> resta solo R3. Aperti anche S5, la concorrenza di R5 e R6. S7 richiede una nuova scansione delle dipendenze.
+> resta solo R3. Aperti anche S5, la concorrenza di R5 e R6. S7 richiede una nuova scansione
+> delle dipendenze: quella sotto riguarda Expo 58.0.22, ora è installato 58.1.4.
 
 L'isolamento Firestore ha superato le prove con proprietario, estraneo e sessione anonima. I rilievi con effetto diretto sono il consenso incompleto per la scansione AI e un import CSV che accetta alcuni input malformati. In Avanzata, il ripristino con sostituzione può interrompersi dopo aver già cancellato dei dati. Su Chromium il collo di bottiglia con uno storico voluminoso è Uscite. L'audit ha usato solo archivi e identità sintetici.
 
@@ -71,7 +72,7 @@ Altre due discrepanze documentali emerse durante l'audit:
 
 ### Avvio su Chromium
 
-Chromium 158 headless, rendering software, server HTTP locale con Brotli. Tre profili nuovi per viewport, cache HTTP disabilitata al primo caricamento, una categoria sintetica in IndexedDB v1. In mobile, viewport 412×915, DPR 2,625, CPU 4× più lenta, RTT simulato 150 ms e 1,6 Mbit/s in download. In desktop, viewport 1280×900, CPU 1× e rete locale. La milestone «Navigazione pronta» è un'osservazione del DOM. Il tempo di interazione è la durata del salvataggio visibile all'API Event Timing per l'input CDP, un campione di laboratorio. L'INP di sessione e i percentili sul campo richiedono una raccolta separata.
+Chromium 158 headless, rendering software, server HTTP locale con Brotli. Tre profili nuovi per viewport, cache HTTP disabilitata al primo caricamento, una categoria sintetica in IndexedDB v1. In mobile, viewport 412×915, DPR 2,625, CPU 4× più lenta, RTT simulato 150 ms e 1,6 Mbit/s in download. In desktop, viewport 1280×900, CPU 1× e rete locale. La milestone "Navigazione pronta" è un'osservazione del DOM. Il tempo di interazione è la durata del salvataggio visibile all'API Event Timing per l'input CDP, un campione di laboratorio. L'INP di sessione e i percentili sul campo richiedono una raccolta separata.
 
 | Metrica, mediana di 3 prove | Desktop | Mobile simulato |
 | --- | ---: | ---: |
@@ -84,7 +85,7 @@ Chromium 158 headless, rendering software, server HTTP locale con Brotli. Tre pr
 
 L'entrypoint demo pesa **2.934.924 byte** grezzi, **762.348 gzip** e **595.936 Brotli**. Chromium riporta circa **596 kB** trasferiti per lo script. L'export emette un solo JS iniziale. Alla banda simulata, il solo payload Brotli ha una durata teorica di circa 3 s. Metro include Auth e Firestore anche nel bundle che apre Standard, perché il grafo delle modalità è condiviso. `VisitedSection` differisce il primo montaggio delle viste e le mantiene montate dopo la prima apertura. Lo split del codice di Avanzata è il candidato principale per ridurre la parte di avvio legata a download ed esecuzione. Il beneficio esatto richiede una build di confronto e una verifica su entrambe le modalità. [app.json](../app.json) · [App.tsx](../App.tsx) · [Workspace.tsx](../src/features/workspace/Workspace.tsx)
 
-Il test ha verificato il controllo effettivo del service worker, nessun errore di installabilità segnalato da Chromium e due sole risorse in Cache API, pagina e font offline. Dopo l'interruzione del server locale, una navigazione nuova mostra il fallback «Sei offline». Ripristinato il server, riapertura e spesa Standard persistono. Il service worker usa prima la rete per HTML e lascia gli asset applicativi alla cache HTTP. Gli unit test del worker coprono eliminazione della vecchia cache offline e fallback. Installazione tramite UI del sistema, aggiornamento di una PWA già installata e avvio Android a freddo richiedono prove dedicate.
+Il test ha verificato il controllo effettivo del service worker, nessun errore di installabilità segnalato da Chromium e due sole risorse in Cache API, pagina e font offline. Dopo l'interruzione del server locale, una navigazione nuova mostra il fallback "Sei offline". Ripristinato il server, riapertura e spesa Standard persistono. Il service worker usa prima la rete per HTML e lascia gli asset applicativi alla cache HTTP. Gli unit test del worker coprono eliminazione della vecchia cache offline e fallback. Installazione tramite UI del sistema, aggiornamento di una PWA già installata e avvio Android a freddo richiedono prove dedicate.
 
 ### Archivio Standard con 10.000 spese sintetiche
 

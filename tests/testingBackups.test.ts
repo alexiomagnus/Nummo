@@ -68,7 +68,7 @@ test('collaudo v10: esercenti, valori del README', () => {
   assert.deepEqual([netflix.payments.length, netflix.total], [5, 6995]);
   const csv = exportCsv(data.expenses, data.categories, today, [], merchants).split('\r\n');
   assert.ok(csv.includes('2026-11-15;"V10 Pizza d\'asporto";"V10 · Ristoranti e bar";23,50;EUR;"";"";"Pizzeria ""Da Gino""; Centro"'));
-  // A saved «Ebay» is the same merchant: merge keeps its spelling, replace takes the file's and removes the others.
+  // A saved "Ebay" is the same merchant: merge keeps its spelling, replace takes the file's and removes the others.
   const saved = { expenses: [], categories: [], merchants: [{ id: 'm-ebay', name: 'Ebay' }, { id: 'm-tabaccheria', name: 'Tabaccheria' }] };
   const merge = planImport(data, saved, 'merge');
   assert.deepEqual([merge.addMerchants.length, merge.sameMerchants, merge.conflicts.length, merge.removeMerchantIds], [11, 1, 0, []]);
@@ -129,7 +129,7 @@ test('collaudo v12: scontrini scansionati, valori del README', () => {
   const receipts = data.receipts ?? [];
   assert.equal(receipts.length, 5);
   const v12Today = '2026-11-26';
-  // «Lista scansioni», newest first: a receipt without a date goes by the day it was saved.
+  // "Lista scansioni", newest first: a receipt without a date goes by the day it was saved.
   assert.deepEqual(sortScannedReceipts(receipts).map((r) => [r.merchant, r.date, r.items.length, r.total_minor]), [
     ['Esselunga', '2026-11-24', 0, 2780], ['Esselunga', '2026-11-22', 12, 8745], ['Q8', '2026-11-15', 1, 6000],
     [null, null, 3, 3490], [null, '2026-10-30', 500, null]]);

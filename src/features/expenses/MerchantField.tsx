@@ -18,7 +18,7 @@ type Props = {
   onChange: (value: string) => void;
 };
 
-// «Esercente»: free text, optional. While typing, the merchants already used that match are proposed below the field (most
+// "Esercente": free text, optional. While typing, the merchants already used that match are proposed below the field (most
 // used and most recent first); picking one writes its saved name, ignoring them keeps what was typed. No catalogue, no
 // confirmation: on save the text is matched to an existing merchant whatever its capitals, or becomes a new one.
 // The field is a combobox over that list (useSuggestions).

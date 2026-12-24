@@ -32,10 +32,10 @@ type Props = {
 };
 
 // Page of the account menu (below Categories): the switch that turns templates on (off by default), a short explanation,
-// the form of a new template and the list of saved ones, each editable and deletable. Templates fill «Nuova spesa» and
+// the form of a new template and the list of saved ones, each editable and deletable. Templates fill "Nuova spesa" and
 // nothing else: they are never spending by themselves. Off, the saved templates are kept and this page shows them greyed
 // out; only the picker of Nuova spesa is hidden.
-// Removed on 16 November 2026, reintroduced on 21 November on request (now with «Esercente»).
+// Removed on 16 November 2026, reintroduced on 21 November on request (now with "Esercente").
 export function TemplatesPage({ remote, categories, fundChoices, fundNames, merchants, enabled, onToggle }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -49,7 +49,7 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
   const full = remote.templates.length >= templatePolicy.maxTemplates;
   return (
     <View style={styles.root}>
-      {/* The grouped rows of «Lista scansioni», «Info» and «Archiviazione e backup» (user's request, 27 November: Impostazioni,
+      {/* The grouped rows of "Lista scansioni", "Info" and "Archiviazione e backup" (user's request, 27 November: Impostazioni,
           Notifiche and Templates redone like them). */}
       <ListGroup icon={iconShapes.template} label={t("Template")}>
         <ToggleRow icon={iconShapes.template} title={t("Usa i template")} value={enabled} onChange={onToggle}
@@ -116,7 +116,7 @@ const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIco
 const styles = StyleSheet.create({
   root: { width: '100%', gap: layout.sectionGap },
   sections: { width: '100%', gap: layout.sectionGap },
-  // Like «Salva» of Nuova spesa (user's request, 21 November): full width at every size, pill-shaped.
+  // Like "Salva" of Nuova spesa (user's request, 21 November): full width at every size, pill-shaped.
   create: { alignSelf: 'stretch', borderRadius: radius.pill },
   createContent: { minHeight: layout.controlHeight },
   createLabel: { fontSize: 16, fontWeight: '600', letterSpacing: 0.1 },

@@ -18,7 +18,7 @@ export function FundAvatar({ fund, size = 40 }: { fund: Pick<Fund, 'icon' | 'col
   );
 }
 
-// «Nessun fondo»: the same circle as a fund, dashed and neutral, with a dash inside (no colour: it is not a fund).
+// "Nessun fondo": the same circle as a fund, dashed and neutral, with a dash inside (no colour: it is not a fund).
 export function NoFundAvatar({ size = 40 }: { size?: number }) {
   const { colors } = useTheme();
   return (

@@ -6,52 +6,52 @@ chiavi di servizio, client secret o credenziali Admin in `.env` del frontend.
 
 ## Parte 1 — Per chi usa l'app: collegare il tuo Firebase
 
-Il sito pubblicato non contiene un progetto Firebase. Scegliendo Avanzata si apre «Collega il tuo Firebase»; dopo il
-collegamento compare «Accedi con Google», con «Cambia progetto Firebase». La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
+Il sito pubblicato non contiene un progetto Firebase. Scegliendo Avanzata si apre "Collega il tuo Firebase"; dopo il
+collegamento compare "Accedi con Google", con "Cambia progetto Firebase". La pagina dell'app ripete questi passaggi, con i pulsanti per copiare i
 valori. Nell’APK con supporto al collegamento personale si segue la stessa procedura. Le versioni precedenti richiedono un aggiornamento o l’uso in Chrome. I nomi della Console sono in italiano, tra parentesi in inglese (la Console può essere nell'una o nell'altra lingua).
 
 **Hai già configurato tutto?** Copia `firebaseConfig` da ingranaggio → Impostazioni progetto → Le tue app, incollalo in fondo
-alla pagina, premi «Collega» e accedi con lo stesso account Google. Solo al primo uso da un nuovo indirizzo o dall'app Android
+alla pagina, premi "Collega" e accedi con lo stesso account Google. Solo al primo uso da un nuovo indirizzo o dall'app Android
 controlla anche il passaggio 3.
 
-**È la prima volta?** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase («Spark»), senza carta
+**È la prima volta?** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase ("Spark"), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da
-Archiviazione e backup → «Dal dispositivo a Firebase».
+Archiviazione e backup → "Dal dispositivo a Firebase".
 
-1. **Crea il progetto.** «Crea un progetto» (Create a project), un nome qualsiasi; Google Analytics non serve.
-2. **Attiva l'accesso con Google.** Authentication → «Inizia» (Get started) → scheda «Metodo di accesso» (Sign-in method) →
-   Google, attivato, con la tua email come email di assistenza → «Salva».
-3. **Autorizza l'indirizzo del sito.** Authentication → scheda «Impostazioni» (Settings) → «Domini autorizzati» (Authorized
-   domains) → «Aggiungi dominio»: l'indirizzo mostrato dalla pagina (per il sito pubblicato `nummo-6b6e2.web.app`).
+1. **Crea il progetto.** "Crea un progetto" (Create a project), un nome qualsiasi; Google Analytics non serve.
+2. **Attiva l'accesso con Google.** Authentication → "Inizia" (Get started) → scheda "Metodo di accesso" (Sign-in method) →
+   Google, attivato, con la tua email come email di assistenza → "Salva".
+3. **Autorizza l'indirizzo del sito.** Authentication → scheda "Impostazioni" (Settings) → "Domini autorizzati" (Authorized
+   domains) → "Aggiungi dominio": l'indirizzo mostrato dalla pagina (per il sito pubblicato `nummo-6b6e2.web.app`).
    *Perché:* il sito sta su un altro progetto, ma i dati vanno nel tuo, che accetta l'accesso con Google solo dai domini che
    autorizzi (di base `localhost` e i domini `firebaseapp.com`/`web.app` del tuo progetto). Senza, l'accesso si ferma con
-   «Questo indirizzo non è tra i domini autorizzati del progetto Firebase» (`auth/unauthorized-domain`). Autorizzarlo vuol
+   "Questo indirizzo non è tra i domini autorizzati del progetto Firebase" (`auth/unauthorized-domain`). Autorizzarlo vuol
    dire fidarsi della versione di Nummo pubblicata a quell'indirizzo.
-   Nell’app Android aggiornata il passaggio 3 mostra l’ID client OAuth web pubblico dell’APK. In Authentication → Metodo di accesso → Google apri «Safelist client IDs from external projects», aggiungi l’ID mostrato da Nummo e salva. Il login nativo usa il token Google sul dispositivo per autenticarsi direttamente nel progetto collegato. Per usare anche il browser autorizza il dominio del sito come sopra. [Guida Firebase](https://support.google.com/firebase/answer/6401008).
-4. **Crea il database.** Firestore Database → «Crea database» (Create database), località in Europa (non si cambia dopo),
+   Nell’app Android aggiornata il passaggio 3 mostra l’ID client OAuth web pubblico dell’APK. In Authentication → Metodo di accesso → Google apri "Safelist client IDs from external projects", aggiungi l’ID mostrato da Nummo e salva. Il login nativo usa il token Google sul dispositivo per autenticarsi direttamente nel progetto collegato. Per usare anche il browser autorizza il dominio del sito come sopra. [Guida Firebase](https://support.google.com/firebase/answer/6401008).
+4. **Crea il database.** Firestore Database → "Crea database" (Create database), località in Europa (non si cambia dopo),
    **modalità di produzione** (production mode), non di prova.
-5. **Pubblica le regole di Nummo.** Scheda «Regole» (Rules): cancella tutto, incolla le regole («Copia le regole» nella pagina)
-   e «Pubblica» (Publish). Le regole fanno entrare solo il proprietario e validano i dati.
-6. **Registra l'app web e copia la configurazione.** Icona `</>` (Web), un nome qualsiasi, «Configura anche Firebase Hosting»
-   **non** spuntato, «Registra app». Copia tutto il blocco `const firebaseConfig = {…}` e incollalo nel campo in fondo alla pagina.
+5. **Pubblica le regole di Nummo.** Scheda "Regole" (Rules): cancella tutto, incolla le regole ("Copia le regole" nella pagina)
+   e "Pubblica" (Publish). Le regole fanno entrare solo il proprietario e validano i dati.
+6. **Registra l'app web e copia la configurazione.** Icona `</>` (Web), un nome qualsiasi, "Configura anche Firebase Hosting"
+   **non** spuntato, "Registra app". Copia tutto il blocco `const firebaseConfig = {…}` e incollalo nel campo in fondo alla pagina.
    *Perché:* dice a Nummo qual è il tuo progetto; non è una password, i dati li proteggono l'accesso Google e le regole.
    Se hai chiuso la finestra: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).
 
-Poi «Collega»: la pagina si ricarica sul tuo progetto e chiede di accedere con Google. Compare **«Ultimo passaggio»**, perché
-nessuno può nominarsi proprietario dall'app (lo impediscono le regole): in Firestore Database → «Dati» (Data) → «Avvia
-raccolta» (Start collection) crea la raccolta `config`, il documento con ID **scritto a mano** `owner` (non «ID automatico»)
-e un campo `uid` di tipo **string** con l'UID mostrato dalla pagina (tutti i valori hanno «Copia»), poi «Salva» e, nell'app,
-«Controlla di nuovo». Errori frequenti: ID documento automatico, tipo del campo diverso da string, spazi nel valore.
+Poi "Collega": la pagina si ricarica sul tuo progetto e chiede di accedere con Google. Compare **"Ultimo passaggio"**, perché
+nessuno può nominarsi proprietario dall'app (lo impediscono le regole): in Firestore Database → "Dati" (Data) → "Avvia
+raccolta" (Start collection) crea la raccolta `config`, il documento con ID **scritto a mano** `owner` (non "ID automatico")
+e un campo `uid` di tipo **string** con l'UID mostrato dalla pagina (tutti i valori hanno "Copia"), poi "Salva" e, nell'app,
+"Controlla di nuovo". Errori frequenti: ID documento automatico, tipo del campo diverso da string, spazi nel valore.
 
-Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In «Archiviazione e backup» il progetto appare come «Progetto collegato», con
-«Scollega progetto» (esce, dimentica la configurazione e torna a «Collega il tuo Firebase»; i dati restano nel tuo progetto).
+Il collegamento vale **solo per quel browser o quella app**: su un’altra installazione va ripetuto, autorizzando il client Android se necessario e incollando la configurazione. In "Archiviazione e backup" il progetto appare come "Progetto collegato", con
+"Scollega progetto" (esce, dimentica la configurazione e torna a "Collega il tuo Firebase"; i dati restano nel tuo progetto).
 
 ### Dettagli tecnici del collegamento
 
 - Si leggono solo `apiKey`, `authDomain`, `projectId`, `appId` (validati; le altre chiavi del blocco sono ignorate), salvati in
   `nummo.firebaseConfig.v1` e mai inviati altrove; la pagina si ricarica perché l'SDK si inizializza una volta per pagina (un
-  account connesso esce prima). «Copia le regole» copia `public/firestore.rules`, identica a `firestore.rules` (lo impongono i test).
-- «Ultimo passaggio» compare finché `config/owner` manca o le regole non sono pubblicate; l'app non scrive mai il proprietario.
+  account connesso esce prima). "Copia le regole" copia `public/firestore.rules`, identica a `firestore.rules` (lo impongono i test).
+- "Ultimo passaggio" compare finché `config/owner` manca o le regole non sono pubblicate; l'app non scrive mai il proprietario.
 - Vincoli: solo build `cloud` con progetti reali; nella demo locale (`emulator`) solo progetti `demo-`, con un emulatore senza
   `singleProjectMode`; non disponibile in `hybrid`. Le notifiche push restano indipendenti da Firebase.
 
@@ -108,7 +108,7 @@ Questi sono passaggi manuali, da eseguire nel proprio progetto.
 7. Costruisci con `npm run build:cloud` (si interrompe con configurazione mista, progetto
    Firebase o endpoint emulatore nel bundle), prova in locale con `npm run preview:cloud` (usa il progetto
    reale, `localhost` deve essere tra i domini autorizzati). Mai pubblicare `dist-demo/` (build demo di `check`).
-   Hosting: vedi «Pubblicazione su Firebase Hosting» sotto.
+   Hosting: vedi "Pubblicazione su Firebase Hosting" sotto.
    Verifica nel tuo ambiente login/logout, secondo account rifiutato, una spesa
    confermata, reload e lettura su una seconda sessione prima di migrare lo storico.
 
@@ -142,7 +142,7 @@ terminale: `npm run emulators:seed:owner -- ID_PROGETTO UID_PROPRIETARIO`.
 Il proprietario cloud non viene copiato e il runner non sceglie un UID. Con l'override
 di porta imposta anche `FIRESTORE_PORT` per il seed. `config/owner` persiste insieme ai dati.
 
-**Arresto e dati:** Ctrl+C una volta, oppure chiudere il terminale, e attendere il messaggio «dati salvati».
+**Arresto e dati:** Ctrl+C una volta, oppure chiudere il terminale, e attendere il messaggio "dati salvati".
 Il runner ferma solo i propri figli, lascia intatti gli emulatori preesistenti e
 ne delega l'export al loro gestore. Per il proprio Firestore esporta in staging
 `.firebase/hybrid-*/export`, poi aggiorna `emulator-data/` solo dopo conferma di successo;
@@ -188,10 +188,10 @@ EXPO_PUBLIC_FIRESTORE_CACHE=persistent
 ```
 
 È la cache nativa dell'SDK Firestore, con supporto a più schede. Senza questa opzione la cache è in memoria.
-«In attesa di invio» indica che il server deve ancora confermare. Tieni aperta Nummo fino alla conferma.
+"In attesa di invio" indica che il server deve ancora confermare. Tieni aperta Nummo fino alla conferma.
 Durante l'attesa l'app chiede al browser di avvisarti se stai per chiudere o ricaricare. L'arresto del processo
 su mobile può saltare l'avviso e perdere la coda in memoria.
-La cache su disco contiene dati personali. «Esci» attende le scritture pendenti, termina Firestore e avvia la pulizia.
+La cache su disco contiene dati personali. "Esci" attende le scritture pendenti, termina Firestore e avvia la pulizia.
 Se una connessione IndexedDB resta aperta, dopo cinque secondi l’app si riavvia e mostra un avviso. Chiudi le altre
 schede di Nummo, poi accedi ed esci di nuovo per rimuovere la copia. Non cancellare dati del sito mentre ci sono
 scritture pendenti. Browser privati, storage bloccato e browser non supportati richiedono prova
@@ -204,7 +204,7 @@ Con IndexedDB attivo il server la conferma dopo la riapertura.
 
 ### Backup e passaggio dai vecchi dati
 
-Da «Archiviazione e backup» (menu account) puoi esportare e importare i dati:
+Da "Archiviazione e backup" (menu account) puoi esportare e importare i dati:
 
 - **Esporta transazioni (CSV)**: tabella per consultare e analizzare le spese, una riga per ogni occorrenza fino a oggi
   (un abbonamento compare una volta per rinnovo, al prezzo di quel rinnovo). Colonne: Data, Descrizione, Categoria,
@@ -216,9 +216,9 @@ Da «Archiviazione e backup» (menu account) puoi esportare e importare i dati:
 
 **Importa backup (JSON)** legge file fino a 64 MB (circa 100.000 spese), valida ogni elemento (un solo errore rifiuta l'intero file), confronta
 il contenuto con i dati salvati sul server e mostra un riepilogo: elementi nel backup, da aggiungere, già presenti e
-identici, conflitti. «Unisci ai dati esistenti» aggiunge soltanto ciò che manca; un conflitto (stesso ID o stesso nome
+identici, conflitti. "Unisci ai dati esistenti" aggiunge soltanto ciò che manca; un conflitto (stesso ID o stesso nome
 categoria con contenuto diverso) blocca l'unione prima di qualsiasi scrittura.
-Con «Sostituisci tutti i dati» in Avanzata scarica la copia di recupero JSON, poi seleziona il file salvato per verificarlo.
+Con "Sostituisci tutti i dati" in Avanzata scarica la copia di recupero JSON, poi seleziona il file salvato per verificarlo.
 All’avvio della sostituzione Nummo controlla che l’archivio coincida ancora con la copia. I gruppi vengono confermati uno alla volta.
 Se la sostituzione si interrompe, puoi ripeterla dal file sorgente o ripristinare la prima copia di recupero.
 Durante l’operazione evita modifiche da altre sessioni. Conserva entrambi i file fuori dalla cartella del sito.
@@ -236,7 +236,7 @@ Non usare `firebase deploy` senza `--only`: includerebbe anche le Rules.
 Prima pubblicazione (manuale, richiede autorizzazione):
 
 1. Prerequisiti già descritti sopra: Google attivo, `config/owner` creato, Rules pubblicate, `.env.production.local` con
-   `NUMMO_HOSTING_PROJECT`. Console → Hosting → «Inizia» se il sito non esiste (nessuna fatturazione richiesta dal piano base).
+   `NUMMO_HOSTING_PROJECT`. Console → Hosting → "Inizia" se il sito non esiste (nessuna fatturazione richiesta dal piano base).
 2. `npx firebase login` (una volta, su questa macchina).
 3. `npm run deploy:hosting -- --dry-run`: build e verifiche, stampa progetto e comando, non pubblica. Controlla che il
    progetto sia quello atteso.
@@ -245,7 +245,7 @@ Prima pubblicazione (manuale, richiede autorizzazione):
    ricarica). I domini `*.web.app` e `*.firebaseapp.com` del progetto sono autorizzati di default; per gli URL dei canali di
    anteprima e per un dominio personalizzato verifica Authentication → Impostazioni → Domini autorizzati.
 5. Solo dopo l'esito positivo: `npm run deploy:hosting` per il sito live (`https://ID.web.app`).
-6. Su Android (Chrome): menu ⋮ → «Installa app» / «Aggiungi a schermata Home» e riprova il login dall'app installata.
+6. Su Android (Chrome): menu ⋮ → "Installa app" / "Aggiungi a schermata Home" e riprova il login dall'app installata.
 
 Sviluppo e pubblicazione restano separati: `npm run dev:demo`/`dev` non usano `dist/` né Hosting. L'emulatore Hosting non
 è parte del flusso; per provare localmente la build di produzione usa `npm run preview:cloud`.

@@ -12,30 +12,30 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 type DialogProps = {
   visible: boolean;
   name: string;
-  // Overrides the default «Eliminare {name}?».
+  // Overrides the default "Eliminare {name}?".
   title?: string;
   description?: string;
-  // Overrides the confirm button text («Elimina») for destructive actions that are not plain deletions.
+  // Overrides the confirm button text ("Elimina") for destructive actions that are not plain deletions.
   confirmLabel?: string;
   confirmDisabled?: boolean;
   onDismiss: () => void;
   onConfirm: () => boolean | Promise<boolean>;
   // Extra content under the description (e.g. the offer of a backup before deleting).
   children?: ReactNode;
-  // The deletion is not allowed: `blocked` says why, and «Chiudi» is the only action (a category still in use).
+  // The deletion is not allowed: `blocked` says why, and "Chiudi" is the only action (a category still in use).
   blocked?: string;
 };
 
 // Confirmation for every irreversible deletion (M3 basic dialog): small error-coloured icon,
 // left-aligned title and consequences, actions at the bottom right (full width on phones).
-// Escape cancels; the safe action («Annulla») takes the initial focus.
+// Escape cancels; the safe action ("Annulla") takes the initial focus.
 export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, children, blocked, confirmDisabled }: DialogProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const danger = useDangerColors();
   const [busy, setBusy] = useState(false);
-  // With extra content (the backup offered before deleting, full width), «Annulla» and the confirmation share the whole row in
+  // With extra content (the backup offered before deleting, full width), "Annulla" and the confirmation share the whole row in
   // equal halves from medium too, lined up with it (user's request, 22 November); phones stack them at full width anyway.
   const halves = children && !compact ? styles.half : undefined;
   return (
@@ -67,10 +67,10 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
   );
 }
 
-// The confirmation «Elimina» is a red pill like every other «Elimina» (DangerButton); «Annulla» and «Chiudi» beside it are pills too
+// The confirmation "Elimina" is a red pill like every other "Elimina" (DangerButton); "Annulla" and "Chiudi" beside it are pills too
 // (user's request, 24 November), with their outline.
 const dangerPill = { borderRadius: radius.pill };
-// The outlined «Annulla» draws its 1 dp border around the content: 2 shorter inside, as tall as «Elimina» outside (user's request,
+// The outlined "Annulla" draws its 1 dp border around the content: 2 shorter inside, as tall as "Elimina" outside (user's request,
 // 24 November).
 const outlinedContent = { minHeight: layout.minTouch - 2 };
 
@@ -88,12 +88,12 @@ const styles = StyleSheet.create({
 
 // Trash icon first, explicit confirmation dialog second. The action seen when the dialog
 // was opened is the one confirmed, even if the parent re-renders with newer data meanwhile.
-// `labeled="wide"`: «Elimina» with its label from medium, only the outlined trash icon (error colour, 48×48) on phones, where the
-// label next to «Annulla»/«Salva» did not fit and the row wrapped, leaving Elimina alone on a line (user's choice, 21 November).
+// `labeled="wide"`: "Elimina" with its label from medium, only the outlined trash icon (error colour, 48×48) on phones, where the
+// label next to "Annulla"/"Salva" did not fit and the row wrapped, leaving Elimina alone on a line (user's choice, 21 November).
 export function DeleteAction({ name, title, description, blocked, onDelete, labeled: labeledProp, disabled, onOpenChange }: { name: string; title?: string; description?: string; blocked?: string; onDelete: () => boolean | Promise<boolean>; labeled?: boolean | 'wide'; disabled?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t } = useI18n();
   const phone = useSizeClass() === 'compact';
-  // On a screen (AppDialog as a screen) Elimina has a row of its own above «Annulla»/«Salva»: always with its label.
+  // On a screen (AppDialog as a screen) Elimina has a row of its own above "Annulla"/"Salva": always with its label.
   const onScreen = useScreenActions();
   const labeled = labeledProp === 'wide' ? !phone || onScreen : labeledProp;
   const danger = labeledProp === 'wide';
@@ -105,12 +105,12 @@ export function DeleteAction({ name, title, description, blocked, onDelete, labe
   const icon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />;
   return <>
     {labeled
-      // In the edit dialogs from medium «Elimina» is outlined too, its outline in error red like the label (user's request, 22
-      // November): it reads as a button beside «Annulla», not as loose text; same height as the other actions.
+      // In the edit dialogs from medium "Elimina" is outlined too, its outline in error red like the label (user's request, 22
+      // November): it reads as a button beside "Annulla", not as loose text; same height as the other actions.
       ? <DangerButton disabled={disabled} icon={icon} style={onScreen && screenActionStyles.button}
         contentStyle={onScreen ? screenActionStyles.content : undefined} labelStyle={onScreen ? screenActionStyles.label : undefined}
         accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request}>{t("Elimina")}</DangerButton>
-      // In the edit dialogs (phones) the trash is outlined like «Annulla» beside it (same 48 dp height and radius), the outline in
+      // In the edit dialogs (phones) the trash is outlined like "Annulla" beside it (same 48 dp height and radius), the outline in
       // the icon's own error red (user's request, 21 November).
       : <IconButton disabled={disabled} icon={icon} mode={danger ? 'outlined' : undefined} iconColor={danger ? colors.error : undefined}
         style={{ margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: danger ? radius.button : 4, ...(danger ? { borderColor: colors.error } : {}) }} accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request} />}

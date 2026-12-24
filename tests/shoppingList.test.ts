@@ -49,7 +49,7 @@ test('liste: nomi validati, prodotti ordinati, avanzamento, posizioni e prodotti
   assert.deepEqual(purchasedNames(itemsOf(uuid(1), items)), ['Pane', 'Latte']);
   assert.equal(nextPosition([]), 0);
   assert.equal(nextPosition(items), 5);
-  // Copies are unticked and renumbered; «not bought» keeps only the unticked products.
+  // Copies are unticked and renumbered; "not bought" keeps only the unticked products.
   assert.deepEqual(copyItems(itemsOf(uuid(1), items), false), [{ name: 'Pane', position: 0 }, { name: 'Prodotto 2', position: 1 }, { name: 'Latte', position: 2 }]);
   assert.deepEqual(copyItems(itemsOf(uuid(1), items), true), [{ name: 'Prodotto 2', position: 0 }]);
 });
@@ -158,7 +158,7 @@ test('liste: fino a 500 prodotti (100 fino al 22 novembre), il 501° rifiutato i
   const file = JSON.parse(makeBackup({ expenses: [], categories: [], lists: [list({ items: items(500) })] }));
   assert.equal(parseBackup(file).lists[0]!.items.length, 500);
   assert.throws(() => parseBackup({ ...file, lists: [list({ items: items(501) })] }));
-  // Duplicate («Duplica», «prodotti non acquistati»): at most 500 copied.
+  // Duplicate ("Duplica", "prodotti non acquistati"): at most 500 copied.
   assert.equal(copyItems(items(500), false).length, 500);
   // Registered expense: 500 names of 60 characters = the 30499 characters the Rules allow.
   const names = Array.from({ length: 500 }, (_, i) => `${String(i).padStart(3, '0')}${'x'.repeat(57)}`);

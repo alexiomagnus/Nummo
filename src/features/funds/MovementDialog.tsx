@@ -33,7 +33,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const id = useRef(crypto.randomUUID()).current;
-  // Two screens, one for each button (4 December, on request): «Aggiungi denaro» and «Trasferisci tra fondi», each whole with Back; the kind
+  // Two screens, one for each button (4 December, on request): "Aggiungi denaro" and "Trasferisci tra fondi", each whole with Back; the kind
   // is the button it was opened from.
   const kind = initialKind;
   const [to, setTo] = useState(initialTo ?? (kind === 'income' ? funds[0]?.id ?? '' : funds[1]?.id ?? ''));

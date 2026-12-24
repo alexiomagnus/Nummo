@@ -23,11 +23,11 @@ type Props = {
   subscriptions: readonly SubscriptionSummary[];
   categories: readonly Category[];
   error: string | null;
-  // Shown instead of «Nessun abbonamento.» when the list is empty because of the fund filter (source text, translated here).
+  // Shown instead of "Nessun abbonamento." when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
   // Opens the subscription's detail screen (SubscriptionDetail, drawn by the workspace above the list), where its actions are.
   onOpen: (expenseId: string) => void;
-  // The page's «Fondo» filter on phones, in the «Filtri» panel beside the search (28 November, on request, as in Spese); `fundSummary` =
+  // The page's "Fondo" filter on phones, in the "Filtri" panel beside the search (28 November, on request, as in Spese); `fundSummary` =
   // a fund is chosen. Undefined elsewhere: the page draws Fondo above the list.
   fundFilter?: ReactNode;
   fundSummary?: { label: string; icon: ReactElement };
@@ -35,13 +35,13 @@ type Props = {
   // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
-  // Month of the «< mese >» bar (kept separately from Spese) and today's date: the card under the month bar adds up that month's payments.
+  // Month of the "< mese >" bar (kept separately from Spese) and today's date: the card under the month bar adds up that month's payments.
   month: Month; onMonth: (month: Month) => void; today: string;
   // The month's renewals card, drawn under the bar (4 December, on request).
   monthCard?: ReactNode;
-  // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
+  // Puts the page's Fondo filter back to "Tutti i fondi" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
-  // Settings → Nascondi: false hides the «Annullati» section (the data stays).
+  // Settings → Nascondi: false hides the "Annullati" section (the data stays).
   showCancelled?: boolean;
 };
 
@@ -82,7 +82,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const subscriptions = useMemo(() => found.filter((item) => item.status === 'active'), [found]);
   const cancelled = useMemo(() => found.filter((item) => item.status !== 'active'), [found]);
   const sortIcons: Record<SubscriptionSort, string> = { renewal: iconShapes.sortNewest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow, name: iconShapes.sort };
-  // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request).
+  // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request).
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }}
       options={[{ value: allCategories, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
@@ -126,7 +126,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       {subscriptions.length === 0 ? allSeries.length > 0 && found.length === 0
         ? <EmptyHistoryResults search message={t("Nessun abbonamento corrisponde alla ricerca.")} hint={t("Prova con altre parole o cambia i filtri.")} />
         : <EmptyHistoryResults message={t(allSeries.length === 0 ? emptyLabel ?? "Nessun abbonamento." : "Nessun abbonamento attivo.")}
-          hint={t(allSeries.length === 0 && emptyLabel ? "Cambia i filtri o registra un nuovo abbonamento." : "Per aggiungerne uno, attiva «Abbonamento» in «Nuova spesa».")} /> : <View role="list">
+          hint={t(allSeries.length === 0 && emptyLabel ? "Cambia i filtri o registra un nuovo abbonamento." : "Per aggiungerne uno, attiva Abbonamento in Nuova spesa.")} /> : <View role="list">
         {subscriptions.map((summary) => (
           <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
             formatDate={formatDate} onOpen={onOpen} />
@@ -157,7 +157,7 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
   const when = status === 'active' ? (next ? t(inTrial ? 'Primo pagamento {p0}' : 'Prossimo rinnovo {p0}', { p0: formatDate(next.date) }) : '')
     : since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
-  // « | » with an en space on each side (about twice a normal space): a little more room between the two facts (22 November).
+  // " | " with an en space on each side (about twice a normal space): a little more room between the two facts (22 November).
   const subtitle = [frequency, when].filter(Boolean).join('\u2002|\u2002');
   return (
       <ListRow nativeID={subscriptionCardId(entry.id)} outlined dense opens icon={category?.icon ?? null} title={entry.description} subtitle={subtitle}

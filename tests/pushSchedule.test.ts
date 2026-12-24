@@ -28,7 +28,7 @@ test('push: l’orario scelto vale nel fuso del dispositivo (Londra, New York), 
   assert.equal(zoneInstant('2026-07-06', 9, 'Europe/London').toISOString(), '2026-07-06T08:00:00.000Z'); // BST
   assert.equal(zoneInstant('2026-11-16', 9, 'America/New_York').toISOString(), '2026-11-16T14:00:00.000Z');
   assert.equal(zoneInstant('2026-11-16', 9).toISOString(), romeInstant('2026-11-16', 9).toISOString()); // default: Rome
-  // «Today» is the zone's day: 23:30 UTC is already the 17th in Rome, still the 16th in New York.
+  // "Today" is the zone's day: 23:30 UTC is already the 17th in Rome, still the 16th in New York.
   assert.equal(nextAtHour(new Date('2026-11-16T23:30:00Z'), 9, 'Europe/London').toISOString(), '2026-11-17T09:00:00.000Z');
   assert.equal(nextAtHour(new Date('2026-11-16T23:30:00Z'), 9, 'America/New_York').toISOString(), '2026-11-17T14:00:00.000Z');
   assert.equal(nextAtHour(new Date('2026-11-16T15:00:00Z'), 9, 'America/New_York').toISOString(), '2026-11-17T14:00:00.000Z');

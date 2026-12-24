@@ -42,7 +42,7 @@ test('template: Esercente facoltativo, solo un nome (spazi normalizzati, al mass
   assert.ok(!sameTemplate(record(), record({ merchant: 'Bar Roma' })));
 });
 
-test('template: con dei fondi il fondo va scelto (anche «Nessun fondo»), come in Nuova spesa', () => {
+test('template: con dei fondi il fondo va scelto (anche "Nessun fondo"), come in Nuova spesa', () => {
   const funds = [{ id: fund }];
   const missing = validateTemplateDraft(ok, categories, funds, { fundChosen: false, now });
   assert.ok(!missing.ok && missing.errors.fundId);
@@ -94,7 +94,7 @@ test('template dopo template: importo ed esercente lasciati dal precedente si to
   // From an empty form: the template fills both and remembers them.
   const first = templateOptionalFields(fuel, { amount: '', merchant: '' }, {});
   assert.deepEqual(first, { patch: { amount: '50,00', merchant: 'Q8' }, fill: { amount: '50,00', merchant: 'Q8' } });
-  // «Pieno» then «Caffè»: the coffee gets its amount and no longer Q8.
+  // "Pieno" then "Caffè": the coffee gets its amount and no longer Q8.
   assert.deepEqual(templateOptionalFields(coffee, { amount: '50,00', merchant: 'Q8' }, first.fill),
     { patch: { amount: '1,20', merchant: '' }, fill: { amount: '1,20' } });
   // A template without amount (saved before 21 November) takes back the previous template's amount too.

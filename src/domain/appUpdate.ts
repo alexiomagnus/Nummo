@@ -153,8 +153,8 @@ export function releaseNoteBlocks(markdown: string): NoteBlock[] {
   return blocks.filter((block) => block.spans.length > 0);
 }
 
-// The short «what's new»: at most three items of the first section. That is the items before the first heading or, when there are
-// none (the notes often open with an introductory paragraph and then «## Novità»), those under the first heading up to the next one.
+// The short "what's new": at most three items of the first section. That is the items before the first heading or, when there are
+// none (the notes often open with an introductory paragraph and then "## Novità"), those under the first heading up to the next one.
 export function releaseSummary(blocks: readonly NoteBlock[]): NoteBlock[] {
   const items = (list: readonly NoteBlock[]) => list.filter((block) => block.kind === 'bullet' || block.kind === 'number');
   const firstHeading = blocks.findIndex((block) => block.kind === 'heading');

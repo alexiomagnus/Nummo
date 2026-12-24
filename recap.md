@@ -3,7 +3,7 @@
 **Versione:** 0.4  
 **Aggiornamento:** 2 novembre 2026  
 **Stato:** progetto da realizzare; specifica per esseri umani e AI.  
-**Nome:** da definire; il file Google Sheets è denominato «Registro spese».
+**Nome:** da definire; il file Google Sheets è denominato "Registro spese".
 
 Questa versione sostituisce l’impostazione Flutter delle versioni precedenti. La piattaforma scelta è una web app installabile (PWA), con UI React Native adattata al web. Il backend descritto è una **raccomandazione progettuale**, non un servizio già configurato o una decisione definitiva dell’utente.
 
@@ -68,7 +68,7 @@ Apps Script non è richiesto nell’architettura proposta. Sheets resta l’arch
 1. Aprire la web app, eventualmente aggiungerla alla schermata iniziale.
 2. Accedere con il proprio account Google e completare il collegamento autorizzato al registro.
 3. Inserire importo e categoria; la data odierna è precompilata, la nota facoltativa.
-4. Toccare «Salva» e visualizzare l’invio in corso.
+4. Toccare "Salva" e visualizzare l’invio in corso.
 5. Ricevere conferma solo dopo il salvataggio verificato nel foglio.
 
 Interfaccia utilizzabile con una mano, tastiera numerica, separatore decimale italiano, testo ingrandibile e messaggi chiari. Obiettivo proposto: circa 10 secondi per compilare una spesa ordinaria, esclusi accesso iniziale e rete.

@@ -74,7 +74,7 @@ export function toBase64(blob: Blob): Promise<string> {
 }
 
 // Profile picture of the Standard mode (features/settings/profileImage.ts): the centred square of the photo, upright,
-// `side` px, as a JPEG data URL. No manual crop: a face is usually near the middle, and «Cambia foto» is one tap.
+// `side` px, as a JPEG data URL. No manual crop: a face is usually near the middle, and "Cambia foto" is one tap.
 // Lower qualities are tried if a detailed photo would exceed `maxLength`.
 export async function prepareAvatar(file: Blob, side = 192, maxLength = 200_000): Promise<string> {
   if (file.type && !file.type.startsWith('image/')) throw new Error(imageErrors.format);

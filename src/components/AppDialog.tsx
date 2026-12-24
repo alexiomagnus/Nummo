@@ -1,12 +1,13 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View, type DimensionValue, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View, type DimensionValue, type LayoutChangeEvent, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
 import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { dialogColor } from '../theme/theme';
 import { layout, motion, radius, spacing } from '../theme/tokens';
 import { Scrim, useEscape, useFocusHandoff, useOverlayMotion, usePresence } from './Overlay';
+import { FastScrollbar } from './FastScrollbar';
 import { ScreenLayer, type ScreenTone } from './ScreenLayer';
 import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
 import { CancelButton, dialogActionPair } from './Button';
@@ -58,7 +59,7 @@ function AppDialogRoot(props: Props) {
 function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, children }: Props) {
   const { t } = useI18n();
   // A sheet only on phones; from medium every screen fills the content panel (user's request, 24 November: Nuova lista and the
-  // «from when?» of a subscription as a sheet in the middle of a desktop page did not please).
+  // "from when?" of a subscription as a sheet in the middle of a desktop page did not please).
   const compact = useSizeClass() === 'compact';
   const sheet = variant === 'sheet' && compact;
   let title: ReactNode;
@@ -69,8 +70,8 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
     if (isValidElement<{ children?: ReactNode; style?: StyleProp<ViewStyle> }>(child) && child.type === Dialog.Title) { title = child.props.children; return; }
     if (isValidElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>(child) && child.type === Dialog.Actions) {
       // From medium, two or more actions share one row in equal parts, Elimina first and the confirmation last (user's request,
-      // 24 November: «per risparmiare spazio, almeno su desktop, bottone elimina e salva sulla stessa riga»); on phones, two actions too (27 November), more a column.
-      // On phones too, but only for two (27 November, on request: a column of two pills left the fields of «Modifica fondo» a few
+      // 24 November: "per risparmiare spazio, almeno su desktop, bottone elimina e salva sulla stessa riga"); on phones, two actions too (27 November), more a column.
+      // On phones too, but only for two (27 November, on request: a column of two pills left the fields of "Modifica fondo" a few
       // lines tall on a 411×914 screen); three or more stay a column.
       const count = screenActions(child.props.children, dismissable, false).length;
       const inRow = !compact || count === 2;
@@ -86,15 +87,18 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
   // Forms use one scroll surface for fields and actions. Dedicated list/read-only scroll areas keep their own layout.
   const formScroll = !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
   const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
+  const scroller = useRef<ScrollViewInstance>(null);
   const floor = useFormFloor(formScroll && !sheet);
   return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
     onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
-      {formScroll ? <ScrollView keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
+      {formScroll ? <><ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
         {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={[screenStyles.formContent, floor.minHeight !== undefined && { minHeight: floor.minHeight }]}>
         {blocks}
         {footers}
-      </ScrollView> : <>{blocks}{footers}</>}
+      </ScrollView>
+      {/* Panels and sheets are dragged from anywhere: no bar there. */}
+      {!sheet && !detents && <FastScrollbar scroller={scroller} />}</> : <>{blocks}{footers}</>}
     </View>
   </ScreenLayer>;
 }
@@ -143,7 +147,7 @@ function useFormFloor(enabled: boolean) {
 }
 
 // On a screen or sheet the actions are a column of full-width pills (user's requests, 23 November): Elimina above, the
-// confirmation (Salva, Crea, OK…) below. «Annulla» (CancelButton) is left out when the screen can be dismissed: Back, the
+// confirmation (Salva, Crea, OK…) below. "Annulla" (CancelButton) is left out when the screen can be dismissed: Back, the
 // handle, a tap outside or the system Back do the same (user's choice, same day). It stays only while dismissing is refused
 // (a receipt being read: then it is the only way to stop it).
 type Styled = ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>;
@@ -222,7 +226,7 @@ const screenStyles = StyleSheet.create({
   // A column: each action as wide as the screen, Elimina above the confirmation.
   actions: { marginTop: 'auto', flexGrow: 0, flexWrap: 'nowrap', flexDirection: 'column', alignItems: 'stretch', gap: spacing.md },
   // Natural height whatever the dialog passed for its row layout: a `flex: 1` (equal halves in a row) in this column would mean
-  // basis 0 and shrinkable, a zero-height box with the button spilling below the screen («Scansiona», 24 November).
+  // basis 0 and shrinkable, a zero-height box with the button spilling below the screen ("Scansiona", 24 November).
   full: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', alignSelf: 'stretch', alignItems: 'stretch', marginRight: 0, marginLeft: 0 },
   // From medium: the actions in one row, equal parts.
   actionsRow: { flexDirection: 'row', alignItems: 'stretch' },

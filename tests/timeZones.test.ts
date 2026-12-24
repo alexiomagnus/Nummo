@@ -4,7 +4,7 @@ import { autoTimeZone, commonTimeZones, isTimeZone, parseTimeZoneChoice, timeZon
 import { deviceTimeZone, resolveTimeZone } from '../src/domain/pushSchedule.ts';
 import { defaultPreferences, parsePreferences } from '../src/features/settings/preferences.ts';
 
-test('fuso: nomi IANA validi, «auto» e testi non validi ricadono su «auto»', () => {
+test('fuso: nomi IANA validi, "auto" e testi non validi ricadono su "auto"', () => {
   assert.equal(isTimeZone('Europe/London'), true);
   for (const bad of ['', 'auto', 'Mars/Olympus', 'Europe', 12, null, undefined]) assert.equal(isTimeZone(bad), false);
   assert.equal(parseTimeZoneChoice('America/New_York'), 'America/New_York');
@@ -14,7 +14,7 @@ test('fuso: nomi IANA validi, «auto» e testi non validi ricadono su «auto»',
   assert.equal(parsePreferences('{"timeZone":"nope"}').timeZone, autoTimeZone);
 });
 
-test('fuso: «auto» segue il dispositivo, un nome scelto vale com’è', () => {
+test('fuso: "auto" segue il dispositivo, un nome scelto vale com’è', () => {
   assert.equal(resolveTimeZone(autoTimeZone), deviceTimeZone());
   assert.equal(resolveTimeZone('Asia/Tokyo'), 'Asia/Tokyo');
 });

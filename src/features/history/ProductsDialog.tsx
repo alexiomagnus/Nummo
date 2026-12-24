@@ -31,7 +31,7 @@ export function ProductsDialog({ description, products, onClose }: {
         ))}
       </View></View>
     </ListScrollView></AppDialog.ScrollArea>
-    {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
+    {/* No "Chiudi": the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }
 

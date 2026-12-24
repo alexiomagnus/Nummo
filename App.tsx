@@ -72,8 +72,8 @@ export default function App() {
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
   useEffect(() => watchUiScale(preferences.uiScale), [preferences.uiScale]);
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);
-  // A change that turns light into dark or back (top-bar button, «Tema» in Settings) is revealed by a circle from the
-  // control (themeTransition.ts); a theme choice that keeps the same look («Sistema») shows a wave; every other change applies at once.
+  // A change that turns light into dark or back (top-bar button, "Tema" in Settings) is revealed by a circle from the
+  // control (themeTransition.ts); a theme choice that keeps the same look ("Sistema") shows a wave; every other change applies at once.
   const waveColor = theme.colors.primary;
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
@@ -97,7 +97,7 @@ export default function App() {
             <GlobalStyle mode={preferences.theme} accent={accent} colorMode={colorMode} amoled={amoled} />
             <Root dark={dark} onToggleTheme={() => changePreferences({ theme: dark ? 'light' : 'dark' })}
               preferences={preferences} onChangePreferences={changePreferences} onResetPreferences={resetPreferences} />
-            {/* Android app only: once a day, «Aggiornamento disponibile» when GitHub has a newer release (features/update). */}
+            {/* Android app only: once a day, "Aggiornamento disponibile" when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />
             <CacheCleanupNotice />
             <AppLockScreen />
@@ -190,7 +190,7 @@ function ChoiceRoot({ themeToggle, renderSettings, onChangeMode }: ModeProps) {
   );
 }
 
-// «Standard»: the archive in IndexedDB on this device. No account, no sign-in, no Firebase.
+// "Standard": the archive in IndexedDB on this device. No account, no sign-in, no Firebase.
 function StandardRoot(props: ModeProps) {
   const { t } = useI18n();
   const { themeToggle, renderSettings, onChangeMode, preferences } = props;

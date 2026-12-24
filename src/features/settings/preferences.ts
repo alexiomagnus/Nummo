@@ -12,23 +12,23 @@ import { defaultIconStyle, iconStyles, type IconStyle } from '../../components/c
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type FontChoice = 'google' | 'system';
-// The page the app opens on (30 November, on request): «Nuova spesa» by default. `lists` falls back on it while the Liste page is off.
+// The page the app opens on (30 November, on request): "Nuova spesa" by default. `lists` falls back on it while the Liste page is off.
 export const startPages = ['expense', 'list', 'dashboard', 'funds', 'lists'] as const;
 export type StartPage = typeof startPages[number];
 export const chartTypes = ['donut', 'bars', 'blocks'] as const;
 export type ChartType = (typeof chartTypes)[number];
 // `listUnchecked`: what a new list does with the unticked products at registration (include them in the expense by default; each list keeps its own choice).
 // `showArchivedLists` hides the archived lists of the Lists page,
-// `showArchivedFunds` the archived funds of the Funds page, `showCancelledSubscriptions` the «Annullati» section of Abbonamenti,
-// `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour («auto» = the device's, or an IANA name).
-// `templatesEnabled`: the Template field of «Nuova spesa» (off by default; the saved templates are archive data). Reintroduced
+// `showArchivedFunds` the archived funds of the Funds page, `showCancelledSubscriptions` the "Annullati" section of Abbonamenti,
+// `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour ("auto" = the device's, or an IANA name).
+// `templatesEnabled`: the Template field of "Nuova spesa" (off by default; the saved templates are archive data). Reintroduced
 // on 21 November 2026: a value saved before the 16 November removal applies again.
-// `haptics`: short vibration on the phone navigation bar, some Analisi charts, «Salva» and «Crea» (on by default; does nothing where the
+// `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
 // browser cannot vibrate).
-// `listsEnabled`: the «Liste» destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
+// `listsEnabled`: the "Liste" destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
 // `listJumpEnabled`: the saved key for the mobile fast scrollbar.
-// `drawerToggle`: the «Comprimi» row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
-// `halfScreens` («Apri a metà schermo», 24 November) is gone the same day, on request: the panels that open in peek do so by
+// `drawerToggle`: the "Comprimi" row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
+// `halfScreens` ("Apri a metà schermo", 24 November) is gone the same day, on request: the panels that open in peek do so by
 // themselves (ScreenLayer `opensHalf`); a saved value is ignored.
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
@@ -37,12 +37,12 @@ export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod:
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; font: FontChoice; language: Language; iconStyle: IconStyle };
 
 export const preferencesKey = 'nummo.preferences.v1';
-// `accent`: «Grigio» (`graphite`) by default since 27 November (user's request; before «Blu»), a saved choice stays. `amoled`: true black
+// `accent`: "Grigio" (`graphite`) by default since 27 November (user's request; before "Blu"), a saved choice stays. `amoled`: true black
 // in the dark theme (off by default).
 // `uiScale`: the interface scale in percent, 75–125 in steps of 5 (100 by default; theme/uiScale.ts, touch devices and the Android app).
 // `background`: the animation behind the glass, particles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
-// `colorMode`: «Material You» by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as «Palette» with «Grigio»);
-// «Palette» by default from 22 November (before «Monocolore»). A saved choice stays.
+// `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
+// "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
 export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, listJumpEnabled: true, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
@@ -65,7 +65,7 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     language: oneOf(['it', 'en'], o.language, initialLanguage),
     iconStyle: oneOf(iconStyles, o.iconStyle, defaultPreferences.iconStyle),
     dashboardChart: oneOf(chartTypes, o.dashboardChart === 'ranking' ? 'bars' : o.dashboardChart, defaultPreferences.dashboardChart),
-    // Periods withdrawn from the picker (4 December): «Mese scorso» and «Ultimi 3 mesi» read as the month, «Ultimi 12 mesi» as the year.
+    // Periods withdrawn from the picker (4 December): "Mese scorso" and "Ultimi 3 mesi" read as the month, "Ultimi 12 mesi" as the year.
     dashboardPeriod: oneOf(periods, legacyPeriods[o.dashboardPeriod as string] ?? o.dashboardPeriod, defaultPreferences.dashboardPeriod),
     dashboardTrend: typeof o.dashboardTrend === 'boolean' ? o.dashboardTrend : defaultPreferences.dashboardTrend,
     showArchivedLists: typeof o.showArchivedLists === 'boolean' ? o.showArchivedLists : defaultPreferences.showArchivedLists,

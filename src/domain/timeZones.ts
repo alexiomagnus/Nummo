@@ -1,4 +1,4 @@
-// Time zones the user can pick for the notification hour (Settings → «Fuso orario»). «auto» follows the device; the others are
+// Time zones the user can pick for the notification hour (Settings → "Fuso orario"). "auto" follows the device; the others are
 // IANA names. A short list of the zones most people live in (not all ~400), plus the device's own and any saved choice.
 export const autoTimeZone = 'auto';
 
@@ -18,19 +18,19 @@ export function isTimeZone(value: unknown): value is string {
   try { new Intl.DateTimeFormat('en-GB', { timeZone: value }); return true; } catch { return false; }
 }
 
-// «auto» or a valid IANA name; anything else (edited or corrupted storage) is «auto».
+// "auto" or a valid IANA name; anything else (edited or corrupted storage) is "auto".
 export const parseTimeZoneChoice = (value: unknown): string => (isTimeZone(value) ? value : autoTimeZone);
 
-// «London»: the city of an IANA name.
+// "London": the city of an IANA name.
 export const timeZoneCity = (zone: string): string => zone.split('/').pop()!.replace(/_/g, ' ');
 
-// «London (GMT+1)»: the city from the IANA name and the zone's offset at that moment (summer time included).
+// "London (GMT+1)": the city from the IANA name and the zone's offset at that moment (summer time included).
 export function timeZoneLabel(zone: string, at: Date = new Date()): string {
   const city = timeZoneCity(zone);
   if (zone === 'UTC') return 'UTC';
   try {
     const offset = new Intl.DateTimeFormat('en-GB', { timeZone: zone, timeZoneName: 'shortOffset' }).formatToParts(at).find((part) => part.type === 'timeZoneName')?.value;
-    // Browsers differ on zero («GMT» or «GMT+0»): always «GMT».
+    // Browsers differ on zero ("GMT" or "GMT+0"): always "GMT".
     return offset ? `${city} (${offset === 'GMT+0' || offset === 'GMT-0' ? 'GMT' : offset})` : city;
   } catch { return city; }
 }

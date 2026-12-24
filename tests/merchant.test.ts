@@ -179,7 +179,7 @@ test('importazione: lo stesso esercente nel file e nell’archivio non è mai un
   assert.equal(planImport({ expenses: [b], categories: [] }, { expenses: [parseExpenseRecord(record(1, { merchant_id: null }))!], categories: [] }, 'merge').sameExpenses, 1);
 });
 
-test('CSV: colonna «Esercente» in fondo, vuota senza esercente', () => {
+test('CSV: colonna "Esercente" in fondo, vuota senza esercente', () => {
   const csv = exportCsv([parseExpenseRecord(record(1, { merchant_id: 'm-amazon' }))!, parseExpenseRecord(record(2, { expense_date: '2026-11-02' }))!], [], today, [], [amazon]);
   const lines = csv.slice(1).trim().split('\r\n');
   assert.equal(lines[0], 'Data;Descrizione;Categoria;Importo;Valuta;Ricorrenza;Fondo;Esercente');

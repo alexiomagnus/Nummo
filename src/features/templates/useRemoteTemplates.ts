@@ -5,7 +5,7 @@ import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, listenerRecovered, noDataErrors, visibleError } from '../workspace/dataErrors';
 
-// Templates of «Nuova spesa», from one listener. Writes are plain, queued by the store (shown at once, errors reported here).
+// Templates of "Nuova spesa", from one listener. Writes are plain, queued by the store (shown at once, errors reported here).
 // A failed listener stays reported until it delivers again (dataErrors.ts); like the lists, a queued write's error arrives
 // with the snapshot that rolls it back, so a snapshot does not clear an operation message.
 export function useRemoteTemplates(backend: DataStore) {
@@ -26,7 +26,7 @@ export function useRemoteTemplates(backend: DataStore) {
   const create = useCallback((data: TemplateData) => run(() => backend.saveTemplate(crypto.randomUUID(), data)), [backend, run]);
   const update = useCallback((template: SyncedTemplate, data: TemplateData) => run(() => backend.saveTemplate(template.id, data, template)), [backend, run]);
   const remove = useCallback((template: SyncedTemplate) => run(() => backend.removeTemplate(template)), [backend, run]);
-  // «Elimina tutti i template» (22 November): the same deletion for each, queued by the SDK; stops at the first refusal and
+  // "Elimina tutti i template" (22 November): the same deletion for each, queued by the SDK; stops at the first refusal and
   // returns how many were removed.
   const removeAll = useCallback((some: readonly SyncedTemplate[]) => {
     let removed = 0;

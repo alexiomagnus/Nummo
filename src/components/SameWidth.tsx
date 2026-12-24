@@ -2,7 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { useSizeClass } from '../theme/useSizeClass';
 
-// Buttons that share one width, the widest of their labels (the actions of «Archiviazione e backup»: storage, mode transfer
+// Buttons that share one width, the widest of their labels (the actions of "Archiviazione e backup": storage, mode transfer
 // and backup files, 21–22 November, user's requests). Measured in the current language, so switching language measures again
 // from the natural widths. Phones: nothing, the buttons are stacked at full width by their rows.
 type Measured = { locale: string; width: number };

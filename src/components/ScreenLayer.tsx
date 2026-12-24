@@ -11,6 +11,7 @@ import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, heightWithoutKeyboard, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
+import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -45,24 +46,24 @@ export type ScreenLayerProps = {
   footer?: ReactNode;
   // Focus the first text field on opening also on touch-first devices (Nuova lista).
   textEntry?: boolean | 'touch';
-  // Colours of a screen that continues a coloured card (the «Prossimo mese» card: its container colour fills the screen, so the
+  // Colours of a screen that continues a coloured card (the "Prossimo mese" card: its container colour fills the screen, so the
   // card turns into it without a change of colour). Default: the page's background and the tonal Back button.
   tone?: ScreenTone;
   // A bottom sheet as tall as its content instead of the whole screen (short forms: Nuova lista, a product; user's request,
   // 23 November): handle on top instead of Back (drag it down to close), the page dimmed behind it (a tap there closes too),
   // at most 640 wide on large screens. It slides up from the bottom like the screens.
   sheet?: boolean;
-  // Details (expense, subscription, fund) on phones: dragged down they stop halfway («peek», the top half of the screen over the
+  // Details (expense, subscription, fund) on phones: dragged down they stop halfway ("peek", the top half of the screen over the
   // dimmed page) and from there go back up whole or down and closed (user's request, 24 November). A handle on top shows it and is
   // also a button (shrink / expand) for who cannot drag.
   // No Back button on phones with three positions (user's request, 24 November: it closes by dragging, the handle, a tap above, the
   // system Back). `panel` (user's request, 24 November: Template, Scansiona acquisto, the date, Categoria and Fondo, Nuovo fondo and
   // the fund movements): the same three positions, but in peek the screen gets shorter instead of only moving down, so its scroll area
   // and its actions at the bottom fit the visible half; it opens whole, or in peek with `opensHalf`. A text field focused in peek opens
-  // it whole. («Apri a metà schermo» of Settings, 24 November, is gone the same day on request.)
+  // it whole. ("Apri a metà schermo" of Settings, 24 November, is gone the same day on request.)
   detents?: boolean | 'panel';
-  // A panel that opens in peek on phones (user's request, 24 November: Categoria, Fondo and Template «di base non aprire tutto il
-  // pannello»; then every ChoiceScreen).
+  // A panel that opens in peek on phones (user's request, 24 November: Categoria, Fondo and Template "di base non aprire tutto il
+  // pannello"; then every ChoiceScreen).
   opensHalf?: boolean;
   // A panel whose peek shows all its content, higher than half if needed (`fittedPeek`; the date picker: the whole month stays in
   // view when lowered, user's request of 24 November). Measured at opening and again when the content changes height (a month
@@ -149,7 +150,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
     globalThis.visualViewport?.addEventListener('resize', update);
     return () => { window.removeEventListener('resize', update); globalThis.visualViewport?.removeEventListener('resize', update); };
   }, [compact, stops]);
-  // The panel also moves without the window changing: the desktop drawer collapses or opens («Comprimi») and the panel grows or shrinks
+  // The panel also moves without the window changing: the desktop drawer collapses or opens ("Comprimi") and the panel grows or shrinks
   // (user's report, 27 November: the open screen kept the old place and covered half the list). The panel itself is observed.
   useEffect(() => {
     const panel = size === 'compact' ? null : document.querySelector('[data-app-panel]');
@@ -270,7 +271,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   }, [compact, sheet, stops]);
 
   // Sheet: dragged down it closes (as the selectors' bottom sheets: `sheetDragOutcome`), from anywhere on it with a finger (user's
-  // request, 24 November: «in tutto il pannello», not only the handle; the content keeps scrolling when it is not at its top) and
+  // request, 24 November: "in tutto il pannello", not only the handle; the content keeps scrolling when it is not at its top) and
   // from the handle with a mouse. The surface follows without transition and the scrim fades with the distance; let go far or fast
   // enough it closes, otherwise it settles back.
   const handle = useRef<ComponentRef<typeof View>>(null);
@@ -486,7 +487,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         {/* No animated background behind a screen, a sheet or a panel (30 November, on request: it distracted from forms and lists); the page under it is covered. */}
         <View {...part('content')} style={sheet ? styles.sheetContent : styles.content}>
           {sheet ? <View style={[styles.sheetTop, { paddingLeft: padding + side, paddingRight: padding + side }]}>
-            {/* The drag handle (user's request, 23 November: «per buttare giù la scheda»); a wide hit area around the small bar. */}
+            {/* The drag handle (user's request, 23 November: "per buttare giù la scheda"); a wide hit area around the small bar. */}
             <View ref={handle} {...part('handle')} aria-hidden style={styles.handleArea}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.sheetTitle, tone && { color: tone.content }]}>{title}</Text>}
           </View> : <View ref={topBar} style={[styles.topBar, { paddingTop: (compact ? insets.top : 0) + (stops ? handleClearance : spacing.lg), paddingLeft: padding + side, paddingRight: padding + side }]}>
@@ -507,6 +508,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : bottomInsetSpace(insets.bottom, padding) }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
           </ScrollView>
+          {!stops && <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} bottomInset={footer ? 0 : insets.bottom} /></ThemeProvider>}
           {footer ? <View {...{ dataSet: { formActions: 'true' } }}
             style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}>
             <ThemeProvider theme={toned}>{footer}</ThemeProvider>
@@ -652,7 +654,7 @@ function findScroller(surface: HTMLElement): HTMLElement | null {
 // The height a panel takes to show all its content: its own height, less what its scroller shows, plus what its scroller holds.
 // The same whether the panel is whole (spare room in the scroller) or in peek (content cut): the rest (bars, actions) is fixed.
 // The scroll content grows to fill the screen (flexGrow), so its own box depends on the panel's height: measured from it, a panel
-// fitted to its content fed its own size back (user's video, 26 November: the «Modello» panel bobbed up and down by a few pixels
+// fitted to its content fed its own size back (user's video, 26 November: the "Modello" panel bobbed up and down by a few pixels
 // for ever, each settle animation re-measuring a height in between). The content's natural height is the span of its children
 // plus its padding, which does not depend on the panel.
 function contentNeed(surface: HTMLElement | null): number {
@@ -671,7 +673,7 @@ function naturalHeight(inner: HTMLElement): number {
   return bottom - top + padding;
 }
 
-// Every open screen, newest last. Going to another page (a destination, a page of the account menu, «Fatto») closes them all
+// Every open screen, newest last. Going to another page (a destination, a page of the account menu, "Fatto") closes them all
 // first (user's report, 23 November: the date picker stayed above Settings opened from the account menu on desktop). Each
 // closes as its own Back/Escape would; one that refuses (an operation running) stays, and then the navigation does not happen
 // (false): the page would change unseen under the screen (user's report, 25 November).
@@ -695,7 +697,7 @@ export function closeAllScreens(): boolean {
 // with the opening, and come back with the closing of the last one, after its content has gone. Web Animations only, so the
 // shell renders nothing and keeps its own opacity (the navigation hidden for the keyboard).
 // The fade waits for the rising screen to cover the top (27 November, on request): started at once, it uncovered the page content
-// scrolled under the glass bar (the «Totale» card) over the status bar for a few frames. `chromeFadeStart` = share of the slide.
+// scrolled under the glass bar (the "Totale" card) over the status bar for a few frames. `chromeFadeStart` = share of the slide.
 const chromeFadeStart = 0.6;
 let chromeHolders = 0;
 const chromeFades = new Map<HTMLElement, Animation>();

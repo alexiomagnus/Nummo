@@ -67,12 +67,12 @@ class NummoBridge(private val activity: MainActivity) {
 
     // Android's touch feedback, as native controls use it: it follows the system's touch-feedback setting and keeps
     // working on silent and in Do Not Disturb (navigator.vibrate in Chrome does not). `tap` a heavy click (LONG_PRESS, the
-    // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` a light tick, for the
-    // steps of the dragged scrollbar (SEGMENT_TICK, made for that, from Android 14).
+    // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` the softest effect,
+    // for the close steps of the dragged scrollbar (SEGMENT_FREQUENT_TICK, made for that, from Android 14; 1.0.11, on request).
     fun haptic(kind: String) {
         val effect = when (kind) {
             "tap" -> HapticFeedbackConstants.LONG_PRESS
-            "tick" -> if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
+            "tick" -> if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.TEXT_HANDLE_MOVE
             else -> return
         }
         activity.runOnUiThread { activity.webView.performHapticFeedback(effect) }
@@ -100,7 +100,7 @@ class NummoBridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.setLockEnabled(enabled) }
     }
 
-    // «Tema» of the page (light, dark or system), for the start screen (MainActivity.setThemeMode).
+    // "Tema" of the page (light, dark or system), for the start screen (MainActivity.setThemeMode).
     private fun setThemeMode(mode: String) {
         activity.runOnUiThread { activity.setThemeMode(mode) }
     }
@@ -124,7 +124,7 @@ class NummoBridge(private val activity: MainActivity) {
         activity.runOnUiThread { prompts.remove(id)?.cancel() }
     }
 
-    // The app's own version for the «Info» page (0.3.5, 26 November, on request): the browser and the installed web app have
+    // The app's own version for the "Info" page (0.3.5, 26 November, on request): the browser and the installed web app have
     // none to show. JSON `{"name":"0.3.5","code":8}`, validated by the page.
     fun appVersion(): String = "{\"name\":\"${BuildConfig.VERSION_NAME}\",\"code\":${BuildConfig.VERSION_CODE}}"
 
@@ -175,9 +175,9 @@ class NummoBridge(private val activity: MainActivity) {
         } catch (e: Exception) { "" }
     }
 
-    // The launcher icon (0.3.14, «Icona dell'app»): one activity-alias per icon (AndroidManifest), exactly one enabled. `appIcon` = the id of the
+    // The launcher icon (0.3.14, "Icona dell'app"): one activity-alias per icon (AndroidManifest), exactly one enabled. `appIcon` = the id of the
     // enabled one ("default" if none is), `setAppIcon` enables the chosen alias first and then disables the others (DONT_KILL_APP: the
-    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original («Pixel art» since
+    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original ("Pixel art" since
     // 24 December: id and alias kept, or a phone using it would lose its launcher entry on update).
     private val iconAliases = mapOf("default" to "app.nummo.android.IconDefault", "light" to "app.nummo.android.IconLight", "original" to "app.nummo.android.IconOriginal")
 
@@ -198,7 +198,7 @@ class NummoBridge(private val activity: MainActivity) {
     }
 
     // Google sign-in (GoogleSignIn.kt): the project the app is registered with ("" without a client ID: Standard only),
-    // the token through `window.nummoAndroidResult(id, outcome, idToken)`, and the account forgotten after «Esci».
+    // the token through `window.nummoAndroidResult(id, outcome, idToken)`, and the account forgotten after "Esci".
     fun googleProject(): String = google.project
 
     // Public OAuth web client ID: owners may authorize this app in their Firebase Google provider.
@@ -231,15 +231,15 @@ class NummoBridge(private val activity: MainActivity) {
 
     fun testNotification(lang: String, delaySeconds: Int) = Reminders.test(activity, lang, delaySeconds.coerceIn(0, 600))
 
-    // «Ricordamelo tra 3 giorni» pressed on a notification: the times, read once (JSON array of ISO instants).
+    // "Ricordamelo tra 3 giorni" pressed on a notification: the times, read once (JSON array of ISO instants).
     fun takeSnoozes(): String = Reminders.snoozes(activity)
 
     fun openNotificationSettings() {
         activity.runOnUiThread { activity.openNotificationSettings() }
     }
 
-    // Updates from the repository's GitHub Releases (Updater.kt, 0.3.6): may Nummo install apps (Android's «install unknown
-    // apps»), its settings page (answer ok when allowed on the way back), download and verify an APK (progress through
+    // Updates from the repository's GitHub Releases (Updater.kt, 0.3.6): may Nummo install apps (Android's "install unknown
+    // apps"), its settings page (answer ok when allowed on the way back), download and verify an APK (progress through
     // `window.nummoAndroidUpdate`, the end through `nummoAndroidResult(id, outcome, reason)`), cancel it, install it (Android
     // asks the user to confirm).
     fun canInstallUpdates(): Boolean = activity.packageManager.canRequestPackageInstalls()

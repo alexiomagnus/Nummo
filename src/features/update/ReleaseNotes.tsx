@@ -7,7 +7,7 @@ import { spacing } from '../../theme/tokens';
 // The notes of a release (GitHub Markdown, release body) in the app's type: headings in titleSmall, items with a small primary
 // dot or their number, paragraphs; **bold** and `code` spans (plain RN Text inside: Paper's Text would impose its own colour). Links are text: nothing here opens anything.
 // `summary`: only the first section of the notes (up to the second heading), without its heading, at most three items: the
-// short «what's new» of the update screen (27 November, on request).
+// short "what's new" of the update screen (27 November, on request).
 export function ReleaseNotes({ notes, summary = false }: { notes: string; summary?: boolean }) {
   const { colors } = useTheme();
   const blocks = useMemo(() => {

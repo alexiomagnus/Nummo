@@ -9,7 +9,7 @@ import type { Spring } from './themeTransition.ts';
 export type Box = Readonly<{ left: number; top: number; width: number; height: number }>;
 
 // Page entrance (AppShell: every page of the account menu, the destinations, Nuova spesa): damping ratio 0.95, no overshoot.
-// Stiffness 200 until 24 November, then 260 on request («leggermente più veloci»): half the way in about 100 ms, 90 % at
+// Stiffness 200 until 24 November, then 260 on request ("leggermente più veloci"): half the way in about 100 ms, 90 % at
 // 225 ms, settled in about 480 ms.
 export const detailSpring: Spring = { stiffness: 260, damping: 0.95 * 2 * Math.sqrt(260), mass: 1 };
 
@@ -22,10 +22,10 @@ export const scrimOpacity = 0.32;
 // (scale `pageScale`); they go down on the accelerating curve in `close` ms while the page comes forward again.
 export const slideTimings = { close: 280, pageScale: 0.96, corner: 28, precision: 0.004 } as const;
 export const slideSpring: Spring = { stiffness: 220, damping: 0.95 * 2 * Math.sqrt(220), mass: 1 };
-// The icon tile of a detail settling in as the screen arrives (user's request, 24 November: «una piccola animazione iniziale per
-// l'icona, molto soft e clean in stile Material 3 Expressive»): a spatial spring with a small overshoot (damping ratio 0.75), from a
+// The icon tile of a detail settling in as the screen arrives (user's request, 24 November: "una piccola animazione iniziale per
+// l'icona, molto soft e clean in stile Material 3 Expressive"): a spatial spring with a small overshoot (damping ratio 0.75), from a
 // smaller, slightly turned tile; its opacity on a short curve of its own; started a little after the screen.
 export const heroIconSpring: Spring = { stiffness: 380, damping: 0.75 * 2 * Math.sqrt(380), mass: 1 };
-// 25 November (user's request, «una smooth animation per l'icona»): started as the screen settles (it went unnoticed under the slide
+// 25 November (user's request, "una smooth animation per l'icona"): started as the screen settles (it went unnoticed under the slide
 // at 120 ms), and in two beats: the tile, then the glyph inside it, a little later, from smaller and turned the other way.
 export const heroIconEntry = { delay: 300, fade: 220, scale: 0.6, turn: -10, glyphDelay: 420, glyphScale: 0.3, glyphTurn: 24 } as const;

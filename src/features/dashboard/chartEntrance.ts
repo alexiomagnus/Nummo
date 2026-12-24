@@ -3,7 +3,7 @@ import type { ViewStyle } from 'react-native';
 import { motion } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useSizeClass';
 
-// Entrance of the Analisi charts (19 December, on request: «animazione smooth» for bars, donut and blocks). One curve for all
+// Entrance of the Analisi charts (19 December, on request: "animazione smooth" for bars, donut and blocks). One curve for all
 // three, the M3 emphasized decelerate (`motion.enter`): fast at first, a long soft landing.
 export const entranceEasing = `cubic-bezier(${motion.enter.join(', ')})`;
 // Between one element and the next (bars, blocks); the stagger stops after `staggerLimit` elements, so a long list does not

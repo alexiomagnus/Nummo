@@ -2,7 +2,7 @@ import { currentAndroidWindowHeight, subscribeTopInset } from '../services/andro
 
 // The keyboard may resize only the visual viewport. Keep pinch zoom independent
 // of layout: resizing the app to the magnified viewport would reflow its contents.
-// The scale the page itself asks for («Scala dell'interfaccia», theme/uiScale.ts: the viewport tag sets the visual viewport's scale to
+// The scale the page itself asks for ("Scala dell'interfaccia", theme/uiScale.ts: the viewport tag sets the visual viewport's scale to
 // 0.75–1.25 for good). Not a pinch zoom: measuring goes on at that scale. Without this the height stayed at its old value, since
 // any scale other than 1 was read as a pinch, and a 75 % page filled only the top three quarters of the screen (27 November).
 let pageScale = 1;
@@ -234,7 +234,7 @@ export function batchKeyboardReports(commit: (state: KeyboardState) => void, que
 
 // Whether a full-screen form keeps the height it had before the virtual keyboard opened. The final actions sit at the bottom
 // of the form when it is short (AppDialog): without a floor they followed the shrinking viewport and ended half visible above
-// the keyboard (19 December, on request: «non si deve spostare il tasto crea»). A visible viewport shrinking at the same width
+// the keyboard (19 December, on request: "non si deve spostare il tasto crea"). A visible viewport shrinking at the same width
 // while a text field has touch focus holds the previous height; it is held until the height comes back (the keyboard can close
 // after blur) or the width changes (rotation, window resize). Any other change measures afresh.
 export type FormFloor = Readonly<{ width: number; height: number; held: boolean }>;

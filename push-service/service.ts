@@ -155,7 +155,7 @@ export async function handleRequest(request: Request, sql: Sql, config: ServiceC
     await forget(sql, id);
     return json(200, { ok: true }, cors);
   }
-  // «Ricordamelo dopo» pressed on the notification itself: the backup reminder moves 3 days ahead (the app records the
+  // "Ricordamelo dopo" pressed on the notification itself: the backup reminder moves 3 days ahead (the app records the
   // same postponement locally, so its next update agrees).
   if (request.method === 'POST' && path === '/v1/snooze') {
     await sql.run(`UPDATE jobs SET due_at = ?, attempts = 0 WHERE subscription_id = ? AND kind = 'backup'`, now + snoozeDays * day, id);

@@ -34,19 +34,19 @@ type Props = {
   // Fondo of Nuova spesa: beside Categoria, in halves, or (`fundBelow`, phones) on its own row below it.
   fund?: ReactNode;
   fundBelow?: boolean;
-  // Wide screens (Nuova spesa, 27 November): Esercente, Categoria and Fondo share one row, in equal parts, so «Salva spesa» stays in view.
+  // Wide screens (Nuova spesa, 27 November): Esercente, Categoria and Fondo share one row, in equal parts, so "Salva spesa" stays in view.
   inlineRow?: boolean;
   // Low desktop windows (Nuova spesa): the two-line description and the tighter gaps of phones.
   short?: boolean;
-  // «Esercente», after the description: only the new-expense form and the expense editor show it.
+  // "Esercente", after the description: only the new-expense form and the expense editor show it.
   merchant?: { value: string; merchants: readonly RankedMerchant[]; error?: string; onChange: (value: string) => void };
-  // Descriptions already used, best first (rankDescriptions), proposed while typing: the same two places as «Esercente».
+  // Descriptions already used, best first (rankDescriptions), proposed while typing: the same two places as "Esercente".
   descriptions?: readonly RankedDescription[];
   // Templates: no date field (22 November, on request); the amount takes the whole first row.
   withoutDate?: boolean;
   // The editors (expense, series, template, list): with `dense`, a three-line description (104) instead of two (user's request,
-  // 24 November: «ingrandisci un po' di più la descrizione»); the receipt review keeps two.
-  // 'tall': four lines (128), only «Modifica spesa» of a one-off expense, which has room to spare (user's request, 25 November).
+  // 24 November: "ingrandisci un po' di più la descrizione"); the receipt review keeps two.
+  // 'tall': four lines (128), only "Modifica spesa" of a one-off expense, which has room to spare (user's request, 25 November).
   editor?: boolean | 'tall';
   onChange: (field: BaseField, value: string) => void;
   onBlur: (field: BaseField) => void;
@@ -64,7 +64,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   // Clear of the counter, which sits right under the field (out of the flow unless the form is dense or shows an error).
   const suggestions = useSuggestions({ value: values.description, suggestions: matches, label: t("Descrizioni già usate"), icon: iconShapes.clock, disabled,
     onPick: (name) => onChange('description', name), style: dense || errors.description ? styles.suggestionsAfterRow : styles.suggestions });
-  // «Nessuna categoria» (the dashed icon of «Nessun fondo») is what an empty choice shows: no preferred
+  // "Nessuna categoria" (the dashed icon of "Nessun fondo") is what an empty choice shows: no preferred
   // category means no category picked yet, never the first one of the list. Saving still asks for a category.
   const options = useMemo(() => [
     { value: '', label: t("Nessuna categoria"), icon: <NoFundAvatar size={24} /> },
@@ -97,9 +97,9 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
           onChangeText={(value) => { onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength)); suggestions.changed(); }}
           onFocus={suggestions.focus} onBlur={() => { suggestions.blur(); onBlur('description'); }} onKeyPress={suggestions.onKeyPress} {...suggestions.aria}
           accessibilityLabel={t("Descrizione, obbligatoria")} readOnly={disabled} aria-disabled={disabled} contentStyle={styles.text} />
-        {/* The counter appears with the first character: in the flow it pushed every field below, and «Salva» with them,
+        {/* The counter appears with the first character: in the flow it pushed every field below, and "Salva" with them,
             while typing (user's report, 22 November). Alone, it sits in the gap before the next field, out of the flow; the
-            row joins the flow only with an error (after «Salva», never while typing) or in the dense review, where the gap is too small. */}
+            row joins the flow only with an error (after "Salva", never while typing) or in the dense review, where the gap is too small. */}
         {(errors.description || length > 0) && <View style={[styles.helperRow, !errors.description && !dense && styles.counterOnly]}>
           <HelperText type="error" visible={Boolean(errors.description)} accessibilityRole="alert" style={styles.helper}>{t(errors.description ?? ' ')}</HelperText>
           {length > 0 && <Text variant="bodySmall" style={{ color: length > expensePolicy.maxDescriptionLength ? colors.error : colors.onSurfaceVariant }}>{length}/{expensePolicy.maxDescriptionLength}</Text>}
@@ -136,9 +136,9 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   );
 }
 
-// Phones: the amount shrinks so that the largest one («999999999,99») fits half of a 360 px row: 98 dp of text, tabular
+// Phones: the amount shrinks so that the largest one ("999999999,99") fits half of a 360 px row: 98 dp of text, tabular
 // digits about 0.6 em wide and the separator about 0.3 em (measured on 22 November). 28 px up to 6 characters
-// (`amountText`), then at most 24: «1234,56» 24, «123456789» 18, «999999999,99» 14.
+// (`amountText`), then at most 24: "1234,56" 24, "123456789" 18, "999999999,99" 14.
 function amountSize(amount: string) {
   if (amount.length < 7) return null;
   const digits = amount.replace(/\D/g, '').length;
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   editorDescription: { minHeight: 104 },
   tallDescription: { minHeight: 128 },
   // Phones with Fondo on its own row: the room it takes comes from here (two lines, 72; three and 96 before 27 November, when the box
-  // label was also dropped on phones), so «Salva spesa» stays whole above the navigation.
+  // label was also dropped on phones), so "Salva spesa" stays whole above the navigation.
   shortDescription: { minHeight: 72 },
   denseExtra: { marginTop: 0 },
   // Layout gap (16) + 8 = the 24 dp used between repeat and promo price.
@@ -166,7 +166,7 @@ const styles = StyleSheet.create({
   date: { flex: 1, minWidth: 0 },
   // Phones: date to the right of the amount, the row split in two equal halves, as long as each half holds its value: below
   // 2 × 156 + gap the row wraps and each field takes the whole width (edit dialog at 360–390 px, where the halves cut
-  // «19 nov 2026» and the amount; 21 November). 156 = leading icon area + «19 nov 2026» + padding, and «1234,56» at 28 px.
+  // "19 nov 2026" and the amount; 21 November). 156 = leading icon area + "19 nov 2026" + padding, and "1234,56" at 28 px.
   firstRowCompact: { flexWrap: 'wrap', rowGap: spacing.md },
   amountCompact: { flexGrow: 1, flexShrink: 1, flexBasis: 156 },
   dateCompact: { flexGrow: 1, flexShrink: 1, flexBasis: 156, width: 'auto', minWidth: 0 },

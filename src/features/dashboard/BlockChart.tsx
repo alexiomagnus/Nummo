@@ -46,7 +46,7 @@ export function BlockChart({ data, counts, colors, active, onActive, percent, on
   const { t, formatAmount } = useI18n();
   const theme = useTheme();
   const [hovered, setHovered] = useState<number | null>(null);
-  const haptic = useHaptics(); // on selecting a part of the chart («Vibrazione» in Settings)
+  const haptic = useHaptics(); // on selecting a part of the chart ("Vibrazione" in Settings)
   const shown = hovered ?? active;
   const focus = shown === null ? null : data.series[shown] ?? null;
   const focusCount = focus ? counts.get(focus.key) ?? 0 : 0;

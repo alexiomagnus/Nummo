@@ -89,8 +89,8 @@ export function categoryNameError(name: string, categories: readonly Category[])
   return null;
 }
 
-// Created once for a new, empty archive (seedDefaults.ts), or on request from the Categories page («Ripristina le categorie
-// predefinite», with or without categories).
+// Created once for a new, empty archive (seedDefaults.ts), or on request from the Categories page ("Ripristina le categorie
+// predefinite", with or without categories).
 export const defaultCategories: readonly { label: string; icon: CategoryIcon }[] = [
   { label: 'Alimentari', icon: 'cart' },
   { label: 'Casa', icon: 'house' },
@@ -120,14 +120,14 @@ export function categoryUsage(records: readonly { category_id: string | null; re
 }
 
 // A default category, recognised by its name (case and spaces ignored), in Italian or in the current language (`translate`): the
-// Categories page marks it «Predefinita» (user's request, 25 November).
+// Categories page marks it "Predefinita" (user's request, 25 November).
 export function isDefaultCategory(label: string, translate: (label: string) => string): boolean {
   const key = (value: string) => normalizeCategoryName(value).toLowerCase();
   const name = key(label);
   return defaultCategories.some((category) => key(category.label) === name || key(translate(category.label)) === name);
 }
 
-// «Ripristina le categorie predefinite»: the defaults (named in the current language by `translate`) whose name no category
+// "Ripristina le categorie predefinite": the defaults (named in the current language by `translate`) whose name no category
 // has yet, compared like the unique names (case and spaces ignored). Existing categories are never changed or removed.
 export function missingDefaultCategories(existing: readonly { label: string }[], translate: (label: string) => string): { label: string; icon: CategoryIcon }[] {
   const key = (label: string) => normalizeCategoryName(label).toLowerCase();

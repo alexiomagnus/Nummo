@@ -112,7 +112,7 @@ test('indietro: chiusura dall’interfaccia consuma la voce senza chiudere altro
   stack.register(backLevels.page, () => { pageClosed = true; return true; });
   const dialog = stack.register(backLevels.overlay, () => true);
   page.flush();
-  dialog(); // «Annulla»: the page stays, and so does the guard
+  dialog(); // "Annulla": the page stays, and so does the guard
   page.flush();
   assert.equal(page.length, 2);
   page.user();

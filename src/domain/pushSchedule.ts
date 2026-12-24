@@ -34,7 +34,7 @@ export function deviceTimeZone(): string {
   } catch { return defaultTimeZone; }
 }
 
-// The zone to use for a stored choice: «auto» = the device's, otherwise the chosen IANA name.
+// The zone to use for a stored choice: "auto" = the device's, otherwise the chosen IANA name.
 export const resolveTimeZone = (choice: string): string => (choice === autoTimeZone ? deviceTimeZone() : choice);
 
 // One formatter per zone: the schedule converts many instants in the same zone.

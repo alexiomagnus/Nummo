@@ -10,7 +10,7 @@ import { observeViewportShrink, revealFocusedField } from '../../theme/viewport'
 
 export type Suggestion = Readonly<{ id: string; name: string }>;
 
-// Suggestions under a text field («Esercente», and «Descrizione» since 24 December): a listbox in the flow of the form (no
+// Suggestions under a text field ("Esercente", and "Descrizione" since 24 December): a listbox in the flow of the form (no
 // overlay). The field keeps the focus and the keyboard while the list is open, arrows + Enter pick from the keyboard, Escape
 // closes it. The caller spreads `input` on its field (calling `changed` on every edit) and places `list` below it.
 export function useSuggestions({ value, suggestions, label, icon, disabled, onPick, style }: {

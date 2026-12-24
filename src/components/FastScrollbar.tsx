@@ -9,20 +9,30 @@ import { scrollToRendered } from './scrollToRendered';
 const FastScrollContext = createContext(false);
 export const FastScrollProvider = FastScrollContext.Provider;
 const thumbHeight = 48;
-const railWidth = 7;
-// Android app: a light tick each time the dragged thumb has moved this far (24 December, on request).
-const tickEvery = 14;
+const railWidth = 4;
+const thumbWidth = 6;
+// Gap between the bar and the edge of the page or screen.
+const edgeGap = 3;
+// A page that only overflows by a few pixels gets no bar.
+const minOverflow = 8;
+// Android app: a very soft tick each time the dragged thumb has moved this far, close enough to feel like a texture, unlike the
+// single stronger press of the buttons (24 December, on request).
+const tickEvery = 8;
 
 type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
-  topInset?: number;
+  // Room kept free at the bottom of the scroller (the system navigation bar), when nothing else reserves it.
+  bottomInset?: number;
 };
+
+// Room covered by floating bars: the shell declares it as scroll padding on the page scroller (AppShell).
+const covered = (value: string) => Number.parseFloat(value) || 0;
 
 export function FastScrollbar(props: Props) {
   return useContext(FastScrollContext) ? <Scrollbar {...props} /> : null;
 }
 
-function Scrollbar({ scroller, topInset = 0 }: Props) {
+function Scrollbar({ scroller, bottomInset = 0 }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const haptic = useHaptics('tick');
@@ -37,6 +47,8 @@ function Scrollbar({ scroller, topInset = 0 }: Props) {
     if (!(node instanceof HTMLElement) || !rail || !handle || !rail.parentElement) return;
     const parent = rail.parentElement;
     const content = node.firstElementChild;
+    // Lists inside a screen have side margins: their bar still runs along the edge of the screen.
+    const screen = node.closest('[data-screen-part="content"]');
     const previousId = node.id;
     if (!previousId) node.id = scrollId;
     handle.setAttribute('aria-controls', node.id);
@@ -56,13 +68,16 @@ function Scrollbar({ scroller, topInset = 0 }: Props) {
       frame = 0;
       const bounds = node.getBoundingClientRect();
       const parentBounds = parent.getBoundingClientRect();
-      const height = bounds.height - topInset - spacing.sm * 2;
+      const style = getComputedStyle(node);
+      const top = covered(style.scrollPaddingTop) + spacing.sm;
+      const height = bounds.height - top - Math.max(covered(style.scrollPaddingBottom), bottomInset) - spacing.sm;
       max = Math.max(0, node.scrollHeight - node.clientHeight);
-      const visible = height >= thumbHeight * 2 && max >= thumbHeight;
+      const visible = height >= thumbHeight * 2 && max >= minOverflow;
       rail.hidden = !visible;
       if (!visible) return;
       travel = height - thumbHeight;
-      rail.style.top = `${bounds.top - parentBounds.top + topInset + spacing.sm}px`;
+      rail.style.top = `${bounds.top - parentBounds.top + top}px`;
+      rail.style.right = `${screen ? parentBounds.right - screen.getBoundingClientRect().right : 0}px`;
       rail.style.height = `${height}px`;
       position();
     };
@@ -125,14 +140,14 @@ function Scrollbar({ scroller, topInset = 0 }: Props) {
       handle.removeEventListener('keydown', key);
       if (!previousId && node.id === scrollId) node.removeAttribute('id');
     };
-  }, [scroller, scrollId, topInset, haptic]);
+  }, [scroller, scrollId, bottomInset, haptic]);
 
   return <div ref={track} hidden style={{ position: 'absolute', right: 0, width: 24, zIndex: 1, pointerEvents: 'none' }}>
-    <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: 0, width: railWidth, borderRadius: 99, backgroundColor: colors.onSurface, opacity: 0.12 }} />
+    <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: edgeGap + (thumbWidth - railWidth) / 2, width: railWidth, borderRadius: 99, backgroundColor: colors.onSurface, opacity: 0.12 }} />
     <div ref={thumb} tabIndex={0} role="scrollbar" aria-label={t("Scorrimento rapido")} aria-orientation="vertical"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}
-      style={{ position: 'absolute', insetInline: 0, top: 0, touchAction: 'none', pointerEvents: 'auto', cursor: 'grab', display: 'flex', justifyContent: 'flex-end', height: thumbHeight }}>
-      <div aria-hidden="true" style={{ width: railWidth, height: '100%', borderRadius: 99, backgroundColor: colors.primary }} />
+      style={{ position: 'absolute', insetInline: 0, top: 0, touchAction: 'none', pointerEvents: 'auto', cursor: 'grab', display: 'flex', justifyContent: 'flex-end', paddingRight: edgeGap, boxSizing: 'border-box', height: thumbHeight }}>
+      <div aria-hidden="true" style={{ width: thumbWidth, height: '100%', borderRadius: 99, backgroundColor: colors.primary }} />
     </div>
   </div>;
 }

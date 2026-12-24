@@ -13,7 +13,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { positiveColor } from '../../theme/theme';
 import { groupGap, radius, spacing } from '../../theme/tokens';
 
-// Fondi shows only a «Tutte le operazioni» button under a heading as written (27 November, on request): it opens a screen with every income added by
+// Fondi shows only a "Tutte le operazioni" button under a heading as written (27 November, on request): it opens a screen with every income added by
 // hand and every transfer between funds, newest first, each with a bin that deletes it. Deleting changes the balances the funds keep
 // (computed from the movements), never the expenses. Recharges are not here: they follow from the fund's plan and are not documents.
 export function MovementsSection({ all, funds, canWrite, onRemove }: {
@@ -60,7 +60,7 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
     const name = (id: string | null) => (id === null ? '' : names.get(id) ?? t("Fondo eliminato"));
     const income = movement.kind === 'income';
     const kind = income ? t("Entrata") : t("Trasferimento");
-    // «Kind · date» on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
+    // "Kind · date" on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
     const subtitle = `${kind} · ${formatDate(movement.date)}`;
     const amount = formatAmount(movement.amount_minor);
     return <View key={movement.id} role="listitem">
@@ -69,7 +69,7 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
           <SvgIcon shape={income ? iconShapes.euro : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
         </View>
         <View style={styles.text}>
-          {/* A transfer reads as two short lines, «from» then «→ to», each on one line; an income names its fund. */}
+          {/* A transfer reads as two short lines, "from" then "→ to", each on one line; an income names its fund. */}
           {income ? <Text variant="titleSmall" numberOfLines={1}>{name(movement.to_fund_id)}</Text> : <>
             <Text variant="titleSmall" numberOfLines={1}>{name(movement.from_fund_id)}</Text>
             <Text variant="titleSmall" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>{`→ ${name(movement.to_fund_id)}`}</Text></>}

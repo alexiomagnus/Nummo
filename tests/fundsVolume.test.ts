@@ -38,7 +38,7 @@ test('fondi: nessuna risposta riusata dopo un cambio di fondi, spese o giorno', 
   const month = '2026-11';
   const first = monthOverview(sources, month, '2026-11-29');
   assert.deepEqual(monthOverview({ ...sources }, month, '2026-11-29'), first);
-  // A fund removed: its expenses count as «Senza fondo» at once.
+  // A fund removed: its expenses count as "Senza fondo" at once.
   const [gone, ...funds] = data.funds;
   const without = monthOverview({ ...sources, funds }, month, '2026-11-29');
   assert.equal(without.funds.length, data.funds.length - 1);

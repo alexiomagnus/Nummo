@@ -19,11 +19,11 @@ import { appLockState, disableAppLock, lockApp, saveAppLock, setLockRecovery, un
 
 const unlockErrors: Record<Exclude<LockOutcome, 'ok'>, string> = {
   cancelled: 'Sblocco annullato o non riuscito. Riprova.',
-  unavailable: 'Impronta, viso e PIN del dispositivo non sono disponibili in questo browser. Usa «Non riesco a sbloccare».',
+  unavailable: 'Impronta, viso e PIN del dispositivo non sono disponibili in questo browser. Usa Non riesco a sbloccare.',
   error: 'Sblocco non riuscito. Riprova.',
 };
 
-// The Advanced mode, signed in: «Esci» is the way out of the lock (see `setLockRecovery`).
+// The Advanced mode, signed in: "Esci" is the way out of the lock (see `setLockRecovery`).
 export function useLockRecovery(recovery: (() => void) | null) {
   const latest = useRef(recovery);
   latest.current = recovery;
@@ -37,7 +37,7 @@ export function useLockRecovery(recovery: (() => void) | null) {
 }
 
 // When the app locks: at every start (the store starts locked) and on return after the chosen delay, or as soon as it is
-// hidden with «Subito» (so the app switcher's picture is the lock screen where the browser repaints in time).
+// hidden with "Subito" (so the app switcher's picture is the lock screen where the browser repaints in time).
 function useLockTriggers() {
   useEffect(() => {
     let hiddenAt: number | null = null;
@@ -130,7 +130,7 @@ function LockView() {
     window.addEventListener('keydown', escape, true);
     return () => window.removeEventListener('keydown', escape, true);
   }, []);
-  // Asks at once when the lock screen is in front, once per lock; then «Sblocca».
+  // Asks at once when the lock screen is in front, once per lock; then "Sblocca".
   useEffect(() => {
     const tryNow = () => {
       if (autoTried.current || document.visibilityState !== 'visible') return;

@@ -1,7 +1,7 @@
 import { iconStroke } from '../theme/tokens';
 
 // A plain <img>, decorative. Not react-native-web's Image: that one draws three elements, renders again once loaded and asks for its layout
-// whenever its page is shown again, over a hundred measurements on Uscite (23 December, docs/avvio-prestazioni.md, «Cambio pagina»).
+// whenever its page is shown again, over a hundred measurements on Uscite (23 December, docs/avvio-prestazioni.md, "Cambio pagina").
 // `decoding="sync"`: a new colour or shape never leaves a frame without the icon.
 export function SvgImage({ svg, size }: { svg: string; size: number }) {
   return <img alt="" aria-hidden draggable={false} decoding="sync" src={`data:image/svg+xml,${encodeURIComponent(svg)}`} style={{ width: size, height: size, flexShrink: 0 }} />;
@@ -90,7 +90,7 @@ export const iconShapes = {
   heart: '<path d="M12 21s-8-4.8-8-11a4.5 4.5 0 0 1 8-2.9A4.5 4.5 0 0 1 20 10c0 6.2-8 11-8 11Z" fill="currentColor" stroke="none"/>',
   star: '<path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.8-5.2 2.8 1-5.8-4.3-4.1 5.9-.9L12 3.5Z"/>',
   coffee: '<path d="M4 8h13v6a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a2.5 2.5 0 0 1 0 5h-2M3 22h16M8 5V2m4 3V2"/>',
-  // Shopping lists (navigation, «Lista spesa» mark on expenses).
+  // Shopping lists (navigation, "Lista spesa" mark on expenses).
   checklist: '<path d="m3.5 6.5 1.5 1.5 3-3M3.5 15.5 5 17l3-3M11 7h9.5M11 16h9.5"/>',
   // Notifications (account menu, in-app notices).
   bell: '<path d="M18 16v-5a6 6 0 0 0-12 0v5l-1.5 2h15L18 16Z"/><path d="M10 18a2 2 0 0 0 4 0"/>',

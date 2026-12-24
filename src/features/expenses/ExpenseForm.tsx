@@ -36,9 +36,9 @@ type Props = {
   categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; defaultFundId?: string;
   // Preferred category from Settings: used while the draft has none of its own (also after each save).
   defaultCategoryId?: string;
-  // Saved merchants ranked by use (suggestions of «Esercente»).
+  // Saved merchants ranked by use (suggestions of "Esercente").
   merchants?: readonly RankedMerchant[];
-  // Descriptions already used, ranked the same way (suggestions of «Descrizione»).
+  // Descriptions already used, ranked the same way (suggestions of "Descrizione").
   descriptions?: readonly RankedDescription[];
   // Saved templates, given only when they are turned on (Templates page): the button beside the scan fills the form from one.
   templates?: readonly TemplateRecord[];
@@ -59,27 +59,27 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
-  // Laptop windows (23 December, on request): tighter sections and a two-line description, so «Salva spesa» stays inside the panel.
+  // Laptop windows (23 December, on request): tighter sections and a two-line description, so "Salva spesa" stays inside the panel.
   const shortWindow = useShortWindow(comfortableHeight);
   const roomy = desktop && !shortWindow;
-  // Half of a phone narrower than 380 px cannot hold «Scansiona acquisto» (measured: truncated at 360 px).
+  // Half of a phone narrower than 380 px cannot hold "Scansiona acquisto" (measured: truncated at 360 px).
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
   // Templates are supplied when the feature is enabled, including an empty list.
   const templateShown = templates !== undefined;
   const [draft, setDraft] = useState<ExpenseDraft>(() => newDraft());
   const [errors, setErrors] = useState<FieldErrors>({});
-  // Remounts the fields after a saved expense, so the «Altra data» field closes with the cleared draft.
+  // Remounts the fields after a saved expense, so the "Altra data" field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
   const [scanning, setScanning] = useState(false);
-  // What the last applied scan read: saved with the expense as its receipt («Lista scansioni») when «Salva» is pressed, and
-  // forgotten once the form is cleared (saved expense, «Nessun template») or replaced by the next scan.
+  // What the last applied scan read: saved with the expense as its receipt ("Lista scansioni") when "Salva" is pressed, and
+  // forgotten once the form is cleared (saved expense, "Nessun template") or replaced by the next scan.
   const [scanned, setScanned] = useState<ScannedReceiptData | null>(null);
   // The template the form was filled from (shown in its field until saved); the fields stay editable afterwards.
   const [templateId, setTemplateId] = useState('');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>({});
-  // «Scansiona acquisto» exists only once the scan is switched on in Scan list (off by default, 21 November).
+  // "Scansiona acquisto" exists only once the scan is switched on in Scan list (off by default, 21 November).
   const scanEnabled = useReceiptAi().settings.enabled;
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
@@ -102,7 +102,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   }, [submission.status]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
-  // Likewise a fund archived or deleted elsewhere; «Nessun fondo» stays an explicit choice.
+  // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
   const pickedFund = resolveFund(draft.fundId, fundChoices, defaultFundId);
   const fundValue = pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
   const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue };
@@ -119,7 +119,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
     });
   };
   // Fills description, category and fund, and amount and merchant when the template has them (otherwise a value left by the
-  // previous template is taken back and one typed by hand stays: `templateOptionalFields`); never the date or the repeat. A category or fund that no longer exists is left to be chosen again. «Nessun template» clears the whole form,
+  // previous template is taken back and one typed by hand stays: `templateOptionalFields`); never the date or the repeat. A category or fund that no longer exists is left to be chosen again. "Nessun template" clears the whole form,
   // as after a saved expense (user's request, 21 November), whether or not it had been filled from a template.
   const applyTemplate = (id: string) => {
     const template = templates?.find((item) => item.id === id);
@@ -138,7 +138,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
     setTemplateFill(optional.fill);
     update({ description: filled.description, categoryId: existingCategory(template.category_id, categories), fundId, ...optional.patch });
   };
-  // A prefill link fills only the fields it carries (replacing what they held) and never saves: «Salva» stays the user's.
+  // A prefill link fills only the fields it carries (replacing what they held) and never saves: "Salva" stays the user's.
   // Category and fund are matched by name when the data is ready; values that cannot be used are left out and said.
   const prefilled = useRef<PrefillLink | null>(null);
   useEffect(() => {
@@ -176,7 +176,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const startDate = draft.date || todayInRome();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
   // Fondo follows Categoria: beside it, in halves, from medium; on its own row below it on phones (user's requests,
-  // 17 November), where the shorter description keeps «Salva» whole above the navigation.
+  // 17 November), where the shorter description keeps "Salva" whole above the navigation.
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
   const repeat = (
@@ -194,10 +194,10 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   return (
     <View style={styles.page}>
     <View style={[styles.form, roomy && styles.formDesktop]}>
-      {/* «Scansiona acquisto» and «Template» share the first row (user's request, 21 November: the Template field above the
-          repeat pushed «Salva» under the navigation on phones); without the scan, Template takes its place. At every size each
+      {/* "Scansiona acquisto" and "Template" share the first row (user's request, 21 November: the Template field above the
+          repeat pushed "Salva" under the navigation on phones); without the scan, Template takes its place. At every size each
           is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
-          saving stays on «Salva». */}
+          saving stays on "Salva". */}
       {(scanEnabled || templateShown) && <ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
         style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
         {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
@@ -208,7 +208,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
           value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate}
           style={styles.scanHalf} />}
       </View></RowBody></ListGroup>}
-      {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so «Salva spesa» fits above the navigation. */}
+      {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so "Salva spesa" fits above the navigation. */}
       <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!roomy}>
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
@@ -245,7 +245,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   );
 }
 
-// Below this window height the roomy desktop form (767 dp from the panel's top to the end of «Salva spesa») does not fit.
+// Below this window height the roomy desktop form (767 dp from the panel's top to the end of "Salva spesa") does not fit.
 const comfortableHeight = 820;
 
 // Scan and Template appear together, with a short fade, once the templates are known.

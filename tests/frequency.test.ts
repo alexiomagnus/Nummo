@@ -196,7 +196,7 @@ test('calendario: 100 cambi accettati in ogni forma, il 101° rifiutato; indici 
   const over = longCalendar(maxCalendarChanges + 1);
   assert.equal(parseCalendarChanges(over, '2000-01-01', 'weekly'), null);
   assert.equal(parseCalendarChanges(decodeCalendarChanges(encodeCalendarChanges(over)), '2000-01-01', 'weekly'), null);
-  // Longest stored form: 100 × «4999:YYYY-MM-DD:w» + 99 separators = the 1799 characters the Rules allow.
+  // Longest stored form: 100 × "4999:YYYY-MM-DD:w" + 99 separators = the 1799 characters the Rules allow.
   const longest = Array.from({ length: maxCalendarChanges }, (_, i) => ({ index: 4900 + i, start: '2099-12-31', recurrence: 'weekly' as const }));
   assert.equal(encodeCalendarChanges(longest).length, 1799);
   // Indexes: 4999 the last, 5000 out of range.

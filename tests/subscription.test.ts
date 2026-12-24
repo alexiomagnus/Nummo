@@ -216,7 +216,7 @@ test('annullamento datato: mai prima dell’ultima variazione, due variazioni ne
   assert.equal(statusChangeProblem(full, 'cancelled', '2026-03-01'), 'too-many');
 });
 
-test('filtro per fondo: tutti, senza fondo o un fondo; un fondo scomparso vale «tutti»', () => {
+test('filtro per fondo: tutti, senza fondo o un fondo; un fondo scomparso vale "tutti"', () => {
   const items = [{ id: 'a', fund_id: 'f1' }, { id: 'b', fund_id: null }, { id: 'c' }, { id: 'd', fund_id: 'f2' }];
   const ids = (filter: string) => filterByFund(items, filter).map((item) => item.id);
   assert.deepEqual(ids(allFunds), ['a', 'b', 'c', 'd']);
@@ -235,7 +235,7 @@ test('filtro per fondo: tutti, senza fondo o un fondo; un fondo scomparso vale �
 
 test('cambi di stato: 1000 letti e scritti in ogni forma, 1001 rifiutati; storici e non validi', () => {
   const day = (n: number) => new Date(Date.UTC(2000, 0, 1 + n)).toISOString().slice(0, 10);
-  // Longest entries («cancelled») alternated with pauses would repeat a status: cancelled/active alternate here.
+  // Longest entries ("cancelled") alternated with pauses would repeat a status: cancelled/active alternate here.
   const longest = (count: number) => Array.from({ length: count }, (_, i): StatusChange => ({ date: day(i), status: i % 2 ? 'active' : 'cancelled' }));
   const full = longest(maxStatusChanges);
   // Firestore form: the string round-trips; its length is the bound of the Rules (20999 with the longest status on each entry).
@@ -273,7 +273,7 @@ test('cambi di stato: 1000 letti e scritti in ogni forma, 1001 rifiutati; storic
   assert.equal(parseBackup({ ...file, version: 9 }).expenses[0]!.status_changes.length, maxStatusChanges);
 });
 
-test('«In pausa» tolto: i dati storici con paused si leggono come annullati', () => {
+test('"In pausa" tolto: i dati storici con paused si leggono come annullati', () => {
   assert.deepEqual(parseStatusChanges([{ date: '2026-02-10', status: 'paused' }, { date: '2026-04-20', status: 'active' }]), [cancelled('2026-02-10'), active('2026-04-20')]);
   assert.deepEqual(parseStatusChanges(decodeStatusChanges('2026-02-10:paused;2026-04-20:active')), [cancelled('2026-02-10'), active('2026-04-20')]);
   assert.equal(currentStatus(parseStatusChanges([{ date: '2026-02-10', status: 'paused' }])!), 'cancelled');

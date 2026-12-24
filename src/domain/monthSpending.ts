@@ -12,7 +12,7 @@ export function monthRange(entries: readonly ExpenseEntry[], today: string, ahea
 }
 
 // Every payment of the subscriptions dated in a month (already due or still to come), by date. `previous` is the price of the
-// payment before it, so a price change can be pointed out. The «Rinnovi del mese» card of Abbonamenti and its screen list these.
+// payment before it, so a price change can be pointed out. The "Rinnovi del mese" card of Abbonamenti and its screen list these.
 export function monthRenewals(entries: readonly ExpenseEntry[], month: Month, today: string): Renewal[] {
   const { from, to } = monthBounds(month);
   const series = entries.filter((entry) => entry.recurrence !== null);

@@ -10,7 +10,7 @@
 // entry (a real navigation) is below it.
 //
 // Why the guard comes back with `history.forward()` and never with a new `pushState` after a Back (22 November, on report:
-// «Back goes back one or two steps, then leaves the app»): Chrome's history manipulation intervention marks **every**
+// "Back goes back one or two steps, then leaves the app"): Chrome's history manipulation intervention marks **every**
 // entry of the document as skippable when it adds an entry without a user activation, and after a back/forward it no
 // longer honours the earlier activation (crbug.com/1248529). The guard pushed again right after Back had none, so the next
 // Back skipped the whole app and closed it. After a Back the guard is still the forward entry: moving onto it adds

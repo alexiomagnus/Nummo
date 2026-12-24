@@ -32,7 +32,7 @@ architettura e convenzioni: `AGENTS.md`. Al momento della stesura `npm run check
   (HTTP 200, 2,4 MB), manifest invariato (`theme_color` `#121212`), nessun endpoint di emulatore nel bundle, fallback SPA attivo.
   Versione precedente: `88cb0099e5e9976e` (rollback possibile dalla console Hosting; le Rules nuove accettano anche il client vecchio).
 - **Verifica post-rilascio dell'agente:** pagina pubblica caricata in Chromium senza errori JavaScript né richieste fallite fino a
-  «Accedi con Google». **Non verificati:** login, lettura e scrittura dei dati reali (richiedono l'account del proprietario).
+  "Accedi con Google". **Non verificati:** login, lettura e scrittura dei dati reali (richiedono l'account del proprietario).
 - **Issue:** a #4, #5, #6, #7, #9, #10, #11 e #12 è stato aggiunto un commento con soluzione, commit, test e verifiche mancanti.
   **Chiuse su autorizzazione del proprietario:** #6, #7, #9, #10, #12, ciascuna con un commento finale. Le verifiche sul sito pubblico
   restano consigliate. **Aperte:** #11 (approvazione visiva degli sprite), #4 e #5 (prove sul Pixel 8).
@@ -47,10 +47,10 @@ al runner). Prove nel browser solo in Chromium headless su build demo con emulat
 
 | Issue | Stato | Commit | Verifiche e note |
 | --- | --- | --- | --- |
-| #6 | **Completata** | `3c198d9`, `bd2f6df` | Spese e Pagamenti ricorrenti con la stessa scheda: interamente cliccabile, nessuna freccia né matita da chiusa, importo a destra, «Modifica» nei dettagli (con le azioni di stato per gli abbonamenti), dissolvenza con movimento ridotto. Chromium 412×915 chiaro e 1280×900 scuro: nessun pulsante annidato, nessun overflow, nessun errore JS; nome lungo su due righe con ellissi. |
+| #6 | **Completata** | `3c198d9`, `bd2f6df` | Spese e Pagamenti ricorrenti con la stessa scheda: interamente cliccabile, nessuna freccia né matita da chiusa, importo a destra, "Modifica" nei dettagli (con le azioni di stato per gli abbonamenti), dissolvenza con movimento ridotto. Chromium 412×915 chiaro e 1280×900 scuro: nessun pulsante annidato, nessun overflow, nessun errore JS; nome lungo su due righe con ellissi. |
 | #11 | **Completata** (da approvare visivamente) | `10052d9` | Audit dei 42 sprite a 24/72 px chiaro/scuro. Ridisegnati i 6 meno riconoscibili: `pasta`, `bag`, `box`, `graduation`, `growth`, `piggy`. Stessi ID, tinte e griglia 12×12; nuovo test anti-duplicati. Gli altri 36 restano invariati: giudicati leggibili, da confermare con l'utente. |
-| #5 | **Correzione lato app + protocollo** | `bcecf44` | Causa dimostrata in emulazione: nel segnaposto d'avvio il titolo «Nuova spesa» era a metà schermo e saltava di ≈ 350 px all'arrivo del modulo. Corretto: titolo e indicatore fermi tra segnaposto e modulo. Doppia splash e logo in dissolvenza sopra la pagina sono di Android/Chrome. Protocollo Pixel 8 in `docs/avvio-prestazioni.md`. |
-| #4 | **Nessun codice possibile oltre al ripiego** | `bcecf44` (documenti) | La barra usa solo il `theme_color` della WebAPK (`#121212`, scuro sempre): «tema chiaro → barra chiara» non è realizzabile dalla pagina. Da verificare su Pixel 8 dopo aggiornamento o reinstallazione della WebAPK. |
+| #5 | **Correzione lato app + protocollo** | `bcecf44` | Causa dimostrata in emulazione: nel segnaposto d'avvio il titolo "Nuova spesa" era a metà schermo e saltava di ≈ 350 px all'arrivo del modulo. Corretto: titolo e indicatore fermi tra segnaposto e modulo. Doppia splash e logo in dissolvenza sopra la pagina sono di Android/Chrome. Protocollo Pixel 8 in `docs/avvio-prestazioni.md`. |
+| #4 | **Nessun codice possibile oltre al ripiego** | `bcecf44` (documenti) | La barra usa solo il `theme_color` della WebAPK (`#121212`, scuro sempre): "tema chiaro → barra chiara" non è realizzabile dalla pagina. Da verificare su Pixel 8 dopo aggiornamento o reinstallazione della WebAPK. |
 | #9 | **Completata, rivista** | `fd8aeb4` | Revisione: storico invariato per costruzione (numeri di occorrenza fissi), equivalenza senza cambi testata, cambio di stato e `assignFund` preservano `calendar_changes`/schema 3, Rules (forma, versione non regredibile, campo non accorciabile, budget di espressioni nel caso peggiore), backup v6 con lettore v5 e rifiuto dei file vecchi con schema 3. Nessun difetto trovato. |
 | #7 | **Completata, rivista** | `6b38a96`, `da617e1` | Revisione: **trovata e corretta** una regressione: il navigatore dei mesi partiva dall'inizio del fondo più vecchio, quindi senza fondi o con fondi nuovi i mesi passati di spesa non erano raggiungibili (`firstOverviewMonth`). Campi nascosti mai sovrascritti (`fundFromForm`, test); budget generale con Rules, transazioni, export/import (unione non sovrascrive). |
 | #10 | **Completata, rivista** | `969ddb4`, `a479b7b` | Browser: 6 categorie → 6 colori distinti, legenda coerente. Revisione dei requisiti: con più di 12 categorie usate, ora le 12 con più spesa nell'archivio hanno colori distinti, quindi le categorie mostrate insieme non si ripetono più; fino a 12 il risultato non cambia. |
@@ -64,7 +64,7 @@ generale non ha eccezioni. Per #11 il ridisegno riguarda solo gli sprite giudica
 1. **Ordine di rilascio obbligato:** prima le Rules (schema 3, `settings/budget`), poi il sito. Con il sito nuovo e le Rules vecchie,
    l'esportazione del backup fallisce (lettura di `settings/budget` negata) e i salvataggi con cambio di frequenza vengono rifiutati.
    I client vecchi rifiutano gli archivi con serie a schema 3.
-2. Importare in «Sostituisci» un backup senza `general_budget`, per esempio un v5, azzera il budget generale. È coerente con «uguaglia il file»
+2. Importare in "Sostituisci" un backup senza `general_budget`, per esempio un v5, azzera il budget generale. È coerente con "uguaglia il file"
    e la copia automatica precedente lo conserva.
 3. Le Rules non verificano l'ordine e le date di `calendar_changes`: lo fa solo il decoder.
 4. Oltre 12 categorie i colori delle categorie minori possono ripetersi. Se cambia la classifica delle 12 maggiori, alcuni colori cambiano.
@@ -86,7 +86,7 @@ generale non ha eccezioni. Per #11 il ridisegno riguarda solo gli sprite giudica
 
 | Ordine | Issue | Tipo | Priorità | Stima | Schema/Rules/backup | Bloccanti |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | #12 Toggle «Andamento nel tempo» | feature piccola | **P2** | S | No | — |
+| 1 | #12 Toggle "Andamento nel tempo" | feature piccola | **P2** | S | No | — |
 | 2 | #10 Colori duplicati in Dashboard | bug visivo | **P1** | S–M | No (opzione B sì) | Decisione D10 |
 | 3 | #4 Barra di navigazione Android | bug piattaforma | **P2** | XS | No | Pixel 8, autorizzazione a commentare/chiudere |
 | 4 | #5 Splash ripetuto all'avvio | bug | **P1** | ? (diagnosi) | No previsto | Video, Pixel 8 + debug remoto |
@@ -99,8 +99,8 @@ Criteri dell'ordine:
 
 - **Rischio crescente.** Prima le modifiche locali e reversibili (#12, #10), poi quelle sul modello dati (#9, #7).
 - **Conflitti di file.** #12 e #10 toccano entrambe `Dashboard.tsx`: vanno fatte in sequenza. #6 e #9 toccano le
-  stesse viste di Spese/abbonamenti. Le righe espandibili di #6 serviranno a #7 («aprendo un fondo, visualizzare le
-  spese associate»).
+  stesse viste di Spese/abbonamenti. Le righe espandibili di #6 serviranno a #7 ("aprendo un fondo, visualizzare le
+  spese associate").
 - **Blocchi esterni.** #4 e #5 richiedono il telefono reale e una pubblicazione: si verificano insieme in una
   sessione su dispositivo, senza bloccare il resto.
 - **#11** tocca un solo file di disegni: può procedere in parallelo in qualsiasi momento, a lotti approvati.
@@ -134,7 +134,7 @@ Valgono per ogni issue; non vengono ripetute nelle sezioni.
 
 ---
 
-## #12 — Toggle per nascondere «Andamento nel tempo»
+## #12 — Toggle per nascondere "Andamento nel tempo"
 
 **Priorità P2 · stima S · nessun impatto su dati/Rules/backup.**
 
@@ -144,22 +144,22 @@ Valgono per ogni issue; non vengono ripetute nelle sezioni.
 - Preferenze di sola presentazione in `src/features/settings/preferences.ts` (`nummo.preferences.v1`), validazione per
   campo in `parsePreferences`, persistenza in `usePreferences.ts`; `DashboardPreferences` arriva alla Dashboard da
   `App.tsx` → `RemoteWorkspace` → `Sections` (`Workspace.tsx:288`) senza rimontaggi.
-- `SettingsPage.tsx` non ha una sezione «visualizzazione»: card Lingua, Tema, Colore, Carattere, Stile delle icone.
+- `SettingsPage.tsx` non ha una sezione "visualizzazione": card Lingua, Tema, Colore, Carattere, Stile delle icone.
 
 ### Interventi
 1. `preferences.ts`: aggiungere `dashboardTrend: boolean` a `DashboardPreferences`, predefinito `true`; in
    `parsePreferences` accettare solo booleani (`typeof o.dashboardTrend === 'boolean' ? … : true`).
-2. `SettingsPage.tsx`: nuova card **«Dashboard»** (prima di «Stile delle icone», così il pulsante «Ripristina
-   predefiniti» resta in fondo) con `SwitchRow` «Mostra andamento nel tempo»; `onChange({ dashboardTrend })`.
+2. `SettingsPage.tsx`: nuova card **"Dashboard"** (prima di "Stile delle icone", così il pulsante "Ripristina
+   predefiniti" resta in fondo) con `SwitchRow` "Mostra andamento nel tempo"; `onChange({ dashboardTrend })`.
 3. `Dashboard.tsx`: `{preferences.dashboardTrend && <Card><TimeChart …/></Card>}`. `insights` resta calcolato: serve
    anche alle date del riepilogo (`insights.from/to`).
-4. `src/i18n/en.ts`: «Dashboard» (se non già presente), «Mostra andamento nel tempo».
+4. `src/i18n/en.ts`: "Dashboard" (se non già presente), "Mostra andamento nel tempo".
 5. `Guide.tsx:60`: menzionare che l'andamento si può nascondere dalle Impostazioni.
-6. `AGENTS.md` (riga «scelte di dashboard (grafico, periodo)») → includere l'andamento.
+6. `AGENTS.md` (riga "scelte di dashboard (grafico, periodo)") → includere l'andamento.
 
 ### Rischi e regressioni
-- Vecchie preferenze senza il campo → grafico visibile (requisito «visibile per impostazione predefinita»).
-- «Ripristina predefiniti» riattiva il grafico: comportamento coerente con le altre scelte, da citare nella Guida
+- Vecchie preferenze senza il campo → grafico visibile (requisito "visibile per impostazione predefinita").
+- "Ripristina predefiniti" riattiva il grafico: comportamento coerente con le altre scelte, da citare nella Guida
   se si ritiene utile.
 - La Dashboard è conservata con `Activity` nascosta: il cambio dalla pagina Impostazioni deve applicarsi al ritorno
   senza ricaricare (lo stato arriva via props, nessun problema atteso).
@@ -183,7 +183,7 @@ Criteri della issue soddisfatti in demo; HANDOFF aggiornato.
 `categoryColorSlot` (`src/domain/history.ts:172`) assegna lo slot con un hash FNV-1a dell'ID **modulo 12**,
 indipendentemente dalle altre categorie. Con 12 slot e *n* categorie la probabilità di almeno una collisione è
 ~43% già con 4 categorie, ~78% con 6 e ~95% con 8 (paradosso del compleanno). È quindi atteso vedere Casa/Ristorazione o
-Alimentari/Trasporti con lo stesso colore. La scelta era documentata («una palette finita deve ripetersi»,
+Alimentari/Trasporti con lo stesso colore. La scelta era documentata ("una palette finita deve ripetersi",
 `docs/architecture.md:205`, test `tests/categoryPresentation.test.ts:65-71`), ma le ripetizioni avvengono anche
 quando la palette basterebbe.
 
@@ -203,14 +203,14 @@ legenda. Corrispondenza segmenti/legenda già garantita dallo stesso `slot`.
   in `funds.ts:460`). Comporta Rules (`category()` con `hasOnly`), decoder, `CategoryEditor` (selettore colore),
   backup v6, assegnazione per le categorie esistenti e client vecchi che rifiutano il campo. Da valutare solo se A
   non basta.
-- Non consigliato: rendere distinti solo i colori del grafico corrente. Viola «colori stabili cambiando periodo».
+- Non consigliato: rendere distinti solo i colori del grafico corrente. Viola "colori stabili cambiando periodo".
 - Non consigliato: ampliare la palette oltre 12 colori. La skill dataviz e la palette validata pongono già 12 come
   limite di distinguibilità, e lo slot 12 vincola anche i fondi (`firestore.rules:127`, `d.color <= 11`).
 
 ### Interventi (opzione A)
 1. `src/domain/history.ts`: nuova funzione pura `categoryColorSlots(categoryIds: readonly string[]): Map<string, number>`
    (input deduplicato e ordinato internamente); `categoryColorSlot` resta come preferenza dell'hash.
-2. Calcolare l'insieme «categorie usate» una volta da tutte le occorrenze/spese (non filtrate per periodo) e passare la
+2. Calcolare l'insieme "categorie usate" una volta da tutte le occorrenze/spese (non filtrate per periodo) e passare la
    mappa a `breakdown()` (nuovo parametro facoltativo o oggetto contesto); ripiego sull'hash se la mappa manca.
    Punto di calcolo: `Dashboard.tsx` (`useMemo` su `occurrences`, `categories`), o il chiamante in `Workspace.tsx`.
 3. Verificare gli altri consumatori di `Series.slot`: `insights.ts` (righe Barre, `dashboardInsights` riusa
@@ -222,10 +222,10 @@ legenda. Corrispondenza segmenti/legenda già garantita dallo stesso `slot`.
 
 ### Rischi e regressioni
 - Cambiano i colori delle categorie esistenti: è voluto, ma va segnalato nel rilascio.
-- Il test esistente «100 categorie inutilizzate non cambiano i colori» resta valido con A, perché le inutilizzate
+- Il test esistente "100 categorie inutilizzate non cambiano i colori" resta valido con A, perché le inutilizzate
   sono escluse. Le asserzioni `slot === categoryColorSlot(key)` (`categoryPresentation.test.ts:71`,
   `history.test.ts:65`) vanno riscritte sulla nuova funzione.
-- «Altre categorie» e «Senza categoria» restano neutre (`slot: null`).
+- "Altre categorie" e "Senza categoria" restano neutre (`slot: null`).
 - Prestazioni: O(n) sulle occorrenze già caricate, una volta per cambio dati.
 
 ### Test
@@ -260,7 +260,7 @@ legenda. Corrispondenza segmenti/legenda già garantita dallo stesso `slot`.
    - controllare la barra con tema chiaro e scuro, sulla pagina Nuova spesa e sulla pillola di navigazione,
      annotando la versione di Chrome e Android.
 3. Su autorizzazione: commento sulla issue con la limitazione (link a `docs/architecture.md`) e l'esito della
-   verifica. Poi chiusura. Il criterio «tema chiaro: sfondo chiaro» va dichiarato non realizzabile: la barra è
+   verifica. Poi chiusura. Il criterio "tema chiaro: sfondo chiaro" va dichiarato non realizzabile: la barra è
    scura in entrambi i temi, con contrasto adeguato.
 
 ### Dipendenze
@@ -285,7 +285,7 @@ Stessa sessione su dispositivo di #5; eventuale nuovo deploy solo se #5 modifica
   3. `RemoteWorkspace` libera l'overlay con `onReleased` (dati pronti, errore o 4 s).
 - Nessun service worker e nessun `location.reload()` nel codice: le sole manipolazioni della history sono in
   `SignIn.tsx:21,34` (guida).
-- HANDOFF «Avvio web, temi e ripresa PWA» (9 novembre): il video precedente non era disponibile e la causa del logo
+- HANDOFF "Avvio web, temi e ripresa PWA" (9 novembre): il video precedente non era disponibile e la causa del logo
   sovrapposto non è stata dimostrata. Le correzioni già fatte (modulo fittizio eliminato, rilascio a 4 s, ripresa da
   `visibilitychange`/`pageshow`) non provano la risoluzione su Pixel.
 
@@ -295,7 +295,7 @@ Stessa sessione su dispositivo di #5; eventuale nuovo deploy solo se #5 modifica
 | H1 | Doppia splash di piattaforma: la splash di sistema Android 12+ (icona del launcher), poi quella WebAPK di Chrome generata dal manifest | Video fotogramma per fotogramma: icona/sfondo diversi tra le due splash; `adb logcat` con eventi della splash WebAPK; confronto con un'altra PWA installata |
 | H2 | Ricaricamento o nuova navigazione della pagina dopo il primo render (avvio WebAPK, intent ripetuto, redirect di scope) | Debug remoto `chrome://inspect`: `performance.getEntriesByType('navigation')`, log di un contatore in `sessionStorage` scritto dallo script di boot (**solo in build diagnostica locale, mai pubblicata**) |
 | H3 | Cambio di guscio o rimontaggio React: `StartupWorkspace` → workspace reale, oppure schermata di accesso → workspace | Timeline e screenshot con DevTools Performance; React key/uid stabile; sequenza delle schermate nel video |
-| H4 | Il «logo sovrapposto» è l'uscita animata della splash di Chrome sopra la pagina già dipinta | Video: dissolvenza del logo su contenuto già visibile senza ricaricare (H2 negativa) |
+| H4 | Il "logo sovrapposto" è l'uscita animata della splash di Chrome sopra la pagina già dipinta | Video: dissolvenza del logo su contenuto già visibile senza ricaricare (H2 negativa) |
 | H5 | Aggiornamento WebAPK in corso (nuovo manifest pubblicato il 9 novembre) che rilancia l'attività | Si presenta solo una volta? Ripetere su più aperture e dopo l'aggiornamento |
 
 ### Interventi
@@ -342,7 +342,7 @@ dispositivo dopo il deploy, che richiede autorizzazione.
 
 ### Decisione D6
 - Estendere lo stesso schema anche a **Pagamenti ricorrenti** (`SubscriptionList`) per coerenza? Consiglio sì, ma
-  in una seconda sotto-fase dopo l'approvazione visiva di Spese: la issue parla di «spese».
+  in una seconda sotto-fase dopo l'approvazione visiva di Spese: la issue parla di "spese".
 - Animazione di chiusura: AGENTS.md ammette transizioni solo su `transform`/`opacity`, quindi niente animazione
   dell'altezza. Proposta: apertura con `Reveal` (dissolvenza e 4 dp), chiusura con `usePresence` (dissolvenza breve,
   poi smontaggio); lo spostamento delle righe sotto resta immediato. Alternativa con griglia
@@ -350,34 +350,34 @@ dispositivo dopo il deploy, che richiede autorizzazione.
 
 ### Interventi
 1. **Struttura accessibile.** La parte principale della scheda diventa un unico `StateLayerPressable` con
-   `role="button"`, `aria-expanded`, `aria-controls` ed etichetta «Mostra/Nascondi dettagli di {descrizione}, {data}».
+   `role="button"`, `aria-expanded`, `aria-controls` ed etichetta "Mostra/Nascondi dettagli di {descrizione}, {data}".
    Il pannello dei dettagli sta **fuori** dal pressable, perché un bottone dentro un bottone non è valido e
    provocherebbe attivazioni accidentali. Nella scheda chiusa non restano pulsanti interni.
 2. **Layout chiuso.** Icona a sinistra; nome (massimo 2 righe con ellissi, nome completo nell'etichetta accessibile
    e nei dettagli) e sotto la data abbreviata (`formatDate(date, { day: 'numeric', month: 'short' })` da
-   `useI18n`, es. «6 nov» / «Nov 6»); importo a destra, allineato su tutte le larghezze (`tabular-nums`, larghezza
-   minima comune, `flexShrink: 0`). Il segno «Lista spesa» resta nella colonna testo.
+   `useI18n`, es. "6 nov" / "Nov 6"); importo a destra, allineato su tutte le larghezze (`tabular-nums`, larghezza
+   minima comune, `flexShrink: 0`). Il segno "Lista spesa" resta nella colonna testo.
 3. **Spaziature.** Ridurre `paddingVertical` e `minHeight` tramite una variante dedicata, per esempio
    `ListRow density="compact"` o un nuovo componente `ExpandableRow` in `src/components/`, mantenendo il bersaglio
    ≥48 dp. Bordo più leggero (`outlineVariant` invece di `outline`). Valori dai token.
-4. **Dettagli.** Data completa, categoria, prodotti, ripetizione e, in fondo, `Button` «Modifica» (`onEdit`).
+4. **Dettagli.** Data completa, categoria, prodotti, ripetizione e, in fondo, `Button` "Modifica" (`onEdit`).
    Animazione come da D6, con movimento ridotto via `useReducedMotion()`.
 5. **Prestazioni.** Mantenere `memo(ExpenseRow)` con props stabili e il formattatore `Intl` della data breve
-   creato una volta per lingua, come `dates`/`amounts` (vedi HANDOFF, «Spese», 4052 → 549 ms).
-6. Traduzioni EN, aggiornamento di `Guide.tsx:57` («tocca una spesa per vederne i dettagli e modificarla»).
+   creato una volta per lingua, come `dates`/`amounts` (vedi HANDOFF, "Spese", 4052 → 549 ms).
+6. Traduzioni EN, aggiornamento di `Guide.tsx:57` ("tocca una spesa per vederne i dettagli e modificarla").
 
 ### Rischi e regressioni
 - Rilascio del tocco sullo scroll mobile: il pressable non deve attivarsi durante lo scorrimento, comportamento
   verificato da `StateLayerPressable`/RN Web, da controllare con touch emulato.
 - Focus: dopo la chiusura del dialogo di modifica il focus deve tornare al pulsante della scheda, non a inizio
   pagina.
-- Paginazione «Mostra altre spese» e riepiloghi mensili invariati.
+- Paginazione "Mostra altre spese" e riepiloghi mensili invariati.
 - Le altre 6 viste che usano `ListRow` non devono cambiare (variante facoltativa).
 
 ### Test
 - Nessun test DOM esistente per le righe. Aggiungere test puri per l'eventuale helper di formato data breve IT/EN
   (`tests/i18n.test.ts`).
-- Browser: tocco/click/Invio/Spazio aprono e chiudono; Tab raggiunge «Modifica» solo da aperta; descrizioni di 100
+- Browser: tocco/click/Invio/Spazio aprono e chiudono; Tab raggiunge "Modifica" solo da aperta; descrizioni di 100
   caratteri a 320 px; importi allineati; `prefers-reduced-motion`; nessun salto dello scroll; 240 spese TEST con
   misura d'apertura comparabile a quella registrata.
 
@@ -388,18 +388,18 @@ dispositivo dopo il deploy, che richiede autorizzazione.
 **Priorità P1 · stima L · tocca dominio, Rules, decoder e backup.**
 
 ### Stato attuale (verificato)
-- `ExpenseEditor.tsx` («Modifica serie», riga 61) usa `ExpenseFields`, che non include `RepeatField`. La frequenza
+- `ExpenseEditor.tsx` ("Modifica serie", riga 61) usa `ExpenseFields`, che non include `RepeatField`. La frequenza
   è copiata da `record.recurrence` e non modificabile: conferma il bug.
 - Modello: una serie è **un solo documento**. Le occorrenze sono calcolate (`occurrenceDateAt`, `recurrence.ts`) da
   `expense_date` (o `first_payment_date` per le prove) e `recurrence`. I prezzi sono legati al **numero di
   occorrenza** (`price_changes`, `pricing.ts`), gli stati alla **data** (`status_changes`, `subscription.ts`).
 - Cambiare semplicemente `recurrence` nel documento ricalcolerebbe **tutte** le date e il numero dei pagamenti
-  passati. Violerebbe sia il criterio «storico invariato» sia la convenzione «mai alterare pagamenti già maturati».
+  passati. Violerebbe sia il criterio "storico invariato" sia la convenzione "mai alterare pagamenti già maturati".
 - Rules: `trialUpdate` (`firestore.rules:44-48`) vieta già di cambiare `recurrence` sulle serie con prova iniziata;
   `validDate` vieta `expense_date` futura (righe 14-28).
 
 ### Decisione D9 — modello del cambio di frequenza
-- **A (consigliata): «nuovo calendario» nel documento.** Un campo facoltativo compatto (es. `calendar_changes`,
+- **A (consigliata): "nuovo calendario" nel documento.** Un campo facoltativo compatto (es. `calendar_changes`,
   stringa `"indice:YYYY-MM-DD:recurrence"`, massimo pochi elementi, regex unica nelle Rules come `status_changes`)
   dice che dall'occorrenza numero *n* il calendario riparte dalla data *D* con la nuova frequenza. Indici e prezzi
   proseguono (l'occorrenza *n* resta la *n*-esima), stati per data invariati, storico intatto per costruzione.
@@ -408,7 +408,7 @@ dispositivo dopo il deploy, che richiede autorizzazione.
 - **B: chiudere e ricreare.** Si annulla la serie da oggi e se ne crea una nuova con la nuova frequenza in una sola
   transazione. Due ostacoli:
   - la nuova serie partirebbe in una data futura, vietata da `validDate`;
-  - usare `first_payment_date` la farebbe apparire «In prova gratuita».
+  - usare `first_payment_date` la farebbe apparire "In prova gratuita".
 
   Servirebbe quindi un'eccezione nelle Rules o un nuovo campo, e l'abbonamento comparirebbe due volte nell'elenco.
 - **C (ridotta): solo senza storico.** Frequenza modificabile soltanto se nessuna occorrenza è maturata (la serie
@@ -435,9 +435,9 @@ del piano.
 3. **Rules.** Funzione `calendarChanges(d)` con una sola regex e il collegamento a `schema_version == 3`. Il
    documento in Firestore non può tornare a schema inferiore. Rimisurare il budget di espressioni: `expense()` è
    già vicino al limite secondo i commenti alle righe 53-54 e 79-81.
-4. **UI.** In «Modifica serie», un campo «Frequenza» (`SelectField` settimanale/mensile/annuale) e la data del primo
-   rinnovo con la nuova frequenza, proposta uguale al prossimo rinnovo attuale. Mostrare un'anteprima «Prossimo
-   rinnovo: …» e l'avviso «I pagamenti già effettuati restano invariati». Le variazioni di prezzo future già
+4. **UI.** In "Modifica serie", un campo "Frequenza" (`SelectField` settimanale/mensile/annuale) e la data del primo
+   rinnovo con la nuova frequenza, proposta uguale al prossimo rinnovo attuale. Mostrare un'anteprima "Prossimo
+   rinnovo: …" e l'avviso "I pagamenti già effettuati restano invariati". Le variazioni di prezzo future già
    programmate continuano sugli indici: va spiegato chiaramente o richiesta conferma se esistono.
 5. **Viste.** `SubscriptionList`, `UpcomingRenewals`, l'export CSV (`backup.ts:269`, la colonna frequenza mostrerà
    la frequenza attuale) e `ExpenseList` (Ripetizione nei dettagli) devono usare la frequenza valida alla data
@@ -484,10 +484,10 @@ del piano.
 
 ### Stato attuale
 - Il modello (`src/domain/funds.ts:1-58`) distingue saldo, ricarica, budget e speso; prevede movimenti immutabili
-  (entrate e trasferimenti) ed eccezioni del budget. Le convenzioni stabili sono in AGENTS.md («Fondi: …»).
+  (entrate e trasferimenti) ed eccezioni del budget. Le convenzioni stabili sono in AGENTS.md ("Fondi: …").
 - UI:
   - `FundsPage.tsx` mostra le tessere Disponibile ora/Saldo a fine mese/Spese/Entrate, il budget complessivo,
-    le azioni «Nuovo fondo», «Aggiungi denaro» e «Trasferisci», le spese senza fondo, i dettagli mensili con
+    le azioni "Nuovo fondo", "Aggiungi denaro" e "Trasferisci", le spese senza fondo, i dettagli mensili con
     movimenti, archiviazione ed eliminazione;
   - `FundEditor.tsx` contiene nome, colore, icona, saldo iniziale, data di inizio, ricarica e la sezione budget a
     scomparsa con eccezioni.
@@ -495,8 +495,8 @@ del piano.
   - senza fondi il campo non compare nel modulo (`ExpenseForm.tsx:97`, `fundChoices.length > 0`);
   - le spese senza `fund_id` funzionano ovunque.
 
-  **Ma** con almeno un fondo attivo la scelta del fondo diventa obbligatoria («Scegli il fondo che paga la spesa,
-  oppure Nessun fondo.», `ExpenseForm.tsx:61`), salvo un fondo predefinito: è un passaggio in più contrario alla
+  **Ma** con almeno un fondo attivo la scelta del fondo diventa obbligatoria ("Scegli il fondo che paga la spesa,
+  oppure Nessun fondo.", `ExpenseForm.tsx:61`), salvo un fondo predefinito: è un passaggio in più contrario alla
   issue.
 - Dati reali: secondo HANDOFF l'archivio hybrid contiene 3 fondi e 6 movimenti. In produzione esistono dati con
   ricariche/movimenti. Non vanno mai cancellati automaticamente.
@@ -507,15 +507,15 @@ del piano.
    Rimuoverle significherebbe migrare o perdere dati reali e cambiare Rules e backup: da evitare senza un piano
    esplicito.
 2. **Fondi con ricariche, movimenti o saldo iniziale già salvati:**
-   - (a) mostrarli in una sezione «Dettagli avanzati» in sola lettura;
-   - (b) mantenere un accesso «Opzioni avanzate» per modificarli.
+   - (a) mostrarli in una sezione "Dettagli avanzati" in sola lettura;
+   - (b) mantenere un accesso "Opzioni avanzate" per modificarli.
 
    Consiglio (a) più la possibilità di archiviarli.
-3. **Concetto di «saldo».** Se spariscono saldo iniziale e ricariche, la pagina mostra solo «speso» e «budget
-   rimanente». Le tessere di saldo vanno tolte, o conservate solo per i fondi che hanno dati di saldo?
+3. **Concetto di "saldo".** Se spariscono saldo iniziale e ricariche, la pagina mostra solo "speso" e "budget
+   rimanente". Le tessere di saldo vanno tolte, o conservate solo per i fondi che hanno dati di saldo?
 4. **Budget mensile generale** indipendente dai fondi. Richiede un nuovo documento: proposta
    `users/{uid}/settings/budget`, con piano compatto come `budgets`. Comporta Rules, decoder, listener, backup e
-   «nessuna scrittura automatica». **Non** in `localStorage`: è un dato, non una preferenza di presentazione. Va
+   "nessuna scrittura automatica". **Non** in `localStorage`: è un dato, non una preferenza di presentazione. Va
    deciso se è nel perimetro.
 5. **Eccezioni mensili esistenti:** continuano a valere nel calcolo (`budgetFor`) anche se non più modificabili?
    Consiglio sì; in alternativa vanno rimosse esplicitamente dall'utente.
@@ -529,16 +529,16 @@ del piano.
 2. `FundsPage.tsx`:
    - per ogni fondo nome/icona, speso nel mese, budget rimanente e `BudgetMeter`;
    - aprendo un fondo, l'elenco delle sue spese del mese, riusando la riga di #6;
-   - «Aggiungi denaro» e «Trasferisci» tolti dalla barra principale (o spostati in «Opzioni avanzate» secondo
+   - "Aggiungi denaro" e "Trasferisci" tolti dalla barra principale (o spostati in "Opzioni avanzate" secondo
      D7.2);
-   - stato vuoto essenziale senza invito obbligato («Nessun fondo» più un pulsante discreto);
+   - stato vuoto essenziale senza invito obbligato ("Nessun fondo" più un pulsante discreto);
    - testi esplicativi ridotti (es. `FundsPage.tsx:130`).
-3. `ExpenseForm.tsx`: con fondi presenti, predefinito «Nessun fondo» (o il fondo predefinito) invece dell'errore
+3. `ExpenseForm.tsx`: con fondi presenti, predefinito "Nessun fondo" (o il fondo predefinito) invece dell'errore
    obbligatorio. Eliminare `fundMissing` mantenendo la validazione degli ID, e verificare
    `nummo.defaultFund.v1.<uid>`.
 4. `src/domain/funds.ts`: eventuali funzioni pure per la vista semplificata (speso/rimanente per fondo), senza
    toccare `balanceAt`/ricariche.
-5. `Guide.tsx:72-75`, traduzioni, `docs/architecture.md`; aggiornare AGENTS.md («Fondi: …») per la nuova UX.
+5. `Guide.tsx:72-75`, traduzioni, `docs/architecture.md`; aggiornare AGENTS.md ("Fondi: …") per la nuova UX.
 
 **7b — Budget generale (solo se approvato in D7.4).** Nuovo documento e Rules, `useRemoteFunds` o un nuovo hook,
 backup v6 (condiviso con #9 se rilasciati insieme), test emulatore, editor nella pagina Fondi o nella Dashboard.
@@ -554,9 +554,9 @@ cambiano); #9/#7b per il backup v6 comune.
 ### Rischi e regressioni
 - **Perdita silenziosa di dati** se l'editor semplificato riscrive i campi nascosti con valori predefiniti. È il
   rischio principale e richiede test di dominio e un test emulatore di modifica conservativa.
-- Saldi e «Disponibile ora» cambiano significato o scompaiono: verificare che nessun'altra vista (modulo,
+- Saldi e "Disponibile ora" cambiano significato o scompaiono: verificare che nessun'altra vista (modulo,
   `FundField` con saldo?) li richieda.
-- Assegnazione delle spese «Senza fondo» (`FundsPage.tsx:318-321`): mantenerla, perché non è un'impostazione
+- Assegnazione delle spese "Senza fondo" (`FundsPage.tsx:318-321`): mantenerla, perché non è un'impostazione
   avanzata.
 - Le transazioni server (`useRemoteFunds`) e le Rules del fondo restano invariate in 7a.
 
@@ -607,7 +607,7 @@ Puramente visivi; i test esistenti fanno da guardia strutturale. Non rimuovere n
 record e backup).
 
 ### Test
-`tests/categoryIcons.test.ts` (invariato, deve passare), eventuale test di «distinguibilità» minima (sprite non
+`tests/categoryIcons.test.ts` (invariato, deve passare), eventuale test di "distinguibilità" minima (sprite non
 identici tra ID diversi). Prova visiva in app nelle tre superfici: elenco Spese, Categorie, selettore icone.
 
 ---

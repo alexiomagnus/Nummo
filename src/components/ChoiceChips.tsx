@@ -20,7 +20,7 @@ type Props<T extends string> = {
   disabled?: boolean;
 };
 
-// A single choice among a few (Lingua, Tema, Carattere, Servizio AI…), as the connected tiles of Morphe's «Modalità tema»
+// A single choice among a few (Lingua, Tema, Carattere, Servizio AI…), as the connected tiles of Morphe's "Modalità tema"
 // (26 November, on request, in place of the wrapping filter chips with a check): equal tiles side by side, a little apart, the
 // outer corners of the row rounded and the inner ones small; the selected tile becomes a pill filled with the primary container
 // and outlined in the primary. An option's icon sits above its label. Long labels wrap on two lines, never cut.

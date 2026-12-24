@@ -7,7 +7,7 @@ import type { SyncedFund } from '../../domain/firestore';
 
 const none = 'none';
 
-// The field opens also without funds, with «Nessuno» alone (19 December, on request: a greyed field read as broken).
+// The field opens also without funds, with "Nessuno" alone (19 December, on request: a greyed field read as broken).
 export function PreferredFundCard({ funds, value, onChange }: {
   funds: readonly SyncedFund[]; value: string; onChange: (id: string) => void;
 }) {

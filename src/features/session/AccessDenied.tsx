@@ -8,7 +8,7 @@ import { spacing } from '../../theme/tokens';
 type Props = { email: string | null; busy: boolean; error: string | null; onUseStandard: () => void; onSignOut: () => void; onConnect?: () => void };
 
 // Advanced mode, signed in with a Google account that is not the owner of this Nummo: a clear way out instead of
-// a workspace full of «access denied» errors.
+// a workspace full of "access denied" errors.
 export function AccessDenied({ email, busy, error, onUseStandard, onSignOut, onConnect }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();

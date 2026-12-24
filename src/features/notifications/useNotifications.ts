@@ -18,7 +18,7 @@ export type LocalArchive = { lastChange(): Promise<string | null>; onChange(list
 // on in this browser. There are no notices inside the app; the Notifications page, where a tapped notification leads,
 // shows the settings, the backup reminder's actions and the summary of the tapped period.
 export function useNotifications({ scope, expenses, funds, categories, ready, archive, timeZone }: {
-  // The zone of the notification hour: «auto» (device) or an IANA name.
+  // The zone of the notification hour: "auto" (device) or an IANA name.
   timeZone: string; scope: string; expenses: readonly (ExpenseEntry & { fund_id?: string | null })[]; funds: readonly Fund[]; categories: readonly Category[]; ready: boolean; archive?: LocalArchive;
 }) {
   const [preferences, changePreferences] = useNotificationPreferences();

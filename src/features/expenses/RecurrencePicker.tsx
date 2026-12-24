@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { recurrenceLabels, recurrences, type Recurrence } from '../../domain/recurrence';
 
-// Short visible labels (one line even with three segments on a phone); the accessible name stays «Settimanale»…
+// Short visible labels (one line even with three segments on a phone); the accessible name stays "Settimanale"…
 const shortLabels: Record<Recurrence, string> = { weekly: 'Settimana', monthly: 'Mese', yearly: 'Anno' };
 
 type Props = { value: Recurrence | ''; error?: boolean; disabled?: boolean; onChange: (value: Recurrence) => void };

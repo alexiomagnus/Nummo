@@ -85,7 +85,7 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, index, se
         haptic();
         if (index === undefined) onOpen?.(item.key);
         else {
-          // «Altre categorie» opens and is selected, then closes and is deselected (24 December, on request: it stayed selected).
+          // "Altre categorie" opens and is selected, then closes and is deselected (24 December, on request: it stayed selected).
           onToggle?.(!expanded);
           onActive?.((onToggle ? expanded : selected) ? null : index);
         }

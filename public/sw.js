@@ -37,7 +37,7 @@ const day = (lang, date) => {
   const name = texts[lang].months[month - 1];
   return lang === 'it' ? `${dd} ${name}` : `${name} ${dd}`;
 };
-// Italian elides the article before a day read with a vowel (uno, otto, undici): «dall’8 al 14», «all’1», «l’11 novembre».
+// Italian elides the article before a day read with a vowel (uno, otto, undici): "dall’8 al 14", "all’1", "l’11 novembre".
 const elided = (date) => [1, 8, 11].includes(Number(date.slice(8, 10)));
 const period = (lang, from, to) => lang === 'it'
   ? `${elided(from) ? 'dall’' : 'dal '}${day(lang, from)} ${elided(to) ? 'all’' : 'al '}${day(lang, to)}`
@@ -53,7 +53,7 @@ function targetUrl(kind, from, to) {
   return url.href;
 }
 
-// Titles never repeat «Nummo»: the system already shows the app's name in the notification header.
+// Titles never repeat "Nummo": the system already shows the app's name in the notification header.
 function notification(data) {
   const lang = data && data.lang === 'en' ? 'en' : 'it';
   const kind = data && kinds.includes(data.kind) ? data.kind : 'other';
@@ -66,7 +66,7 @@ function notification(data) {
     body = body.replace(' {period}', dates ? ` ${dates}` : '');
   }
   if (kind === 'renewal') {
-    // Without a valid date the sentence still reads: «Un abbonamento si rinnova a breve.».
+    // Without a valid date the sentence still reads: "Un abbonamento si rinnova a breve.".
     body = civil(data.from) ? body.replace('{date}', on(lang, data.from))
       : body.replace(' {date}', lang === 'it' ? ' a breve' : ' soon');
   }
@@ -123,7 +123,7 @@ self.addEventListener('fetch', (event) => {
 });
 
 // What a push carries: the JSON object of the push service ({ kind, lang, from?, to? }). Anything else is read as
-// leniently as possible: a text holding JSON, or just the name of a kind («backup»); otherwise nothing (generic text).
+// leniently as possible: a text holding JSON, or just the name of a kind ("backup"); otherwise nothing (generic text).
 function readPush(message) {
   if (!message) return null;
   try {

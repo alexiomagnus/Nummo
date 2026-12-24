@@ -80,7 +80,7 @@ test('classi di finestra: compact < 600 ≤ medium < 1024 ≤ expanded', () => {
   assert.deepEqual([320, 599, 600, 1023, 1024, 1600].map(sizeClassOf), ['compact', 'compact', 'medium', 'medium', 'expanded', 'expanded']);
 });
 
-test('«Elimina» rosso più tenue: testo leggibile (≥ 4,5:1) e diverso dal ruolo puro, in entrambi i temi', () => {
+test('"Elimina" rosso più tenue: testo leggibile (≥ 4,5:1) e diverso dal ruolo puro, in entrambi i temi', () => {
   for (const dark of [false, true]) {
     const scheme = buildScheme('mint', 'palette', dark);
     const { fill, ink } = dangerColors(scheme, dark);

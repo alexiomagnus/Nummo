@@ -34,7 +34,7 @@ for (const required of ['dist/index.html', 'dist/manifest.webmanifest', 'dist/ic
 const command = channel
   ? ['firebase', 'hosting:channel:deploy', channel, '--expires', '7d', '--project', project]
   : ['firebase', 'deploy', '--only', 'hosting', '--project', project];
-console.log(`\nTarget: progetto ${project}, ${channel ? `canale di anteprima «${channel}»` : 'sito LIVE'}, solo Hosting.`);
+console.log(`\nTarget: progetto ${project}, ${channel ? `canale di anteprima "${channel}"` : 'sito LIVE'}, solo Hosting.`);
 console.log(`Comando: npx ${command.join(' ')}`);
 if (dryRun) { console.log('--dry-run: nessuna pubblicazione eseguita.'); process.exit(0); }
 const require = createRequire(import.meta.url);

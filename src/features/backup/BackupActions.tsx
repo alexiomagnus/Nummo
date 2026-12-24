@@ -21,9 +21,9 @@ const icon = (shape: string) => ({ size, color }: { size: number; color: string 
 
 // What a merge would do, before any write: the kinds of data it adds, or what blocks it (at most three names). Shared by
 // the backup file and the move between modes (ModeTransfer). `source`: the file name or the other archive; `replace`: an
-// extra action beside the merge (the file's «Sostituisci tutti i dati»).
+// extra action beside the merge (the file's "Sostituisci tutti i dati").
 // `source` (a line under the title) and `emptyText` are optional: the move between modes (ModeTransfer) leaves out the line,
-// says the direction in the title and lists only what is added; with nothing to add it shows `emptyText` and «Chiudi»
+// says the direction in the title and lists only what is added; with nothing to add it shows `emptyText` and "Chiudi"
 // alone, never a disabled button (user's request, 22 November: fewer words, clearer). The backup restore keeps all of it.
 export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onCancel, replace, mergeLabel = "Unisci ai dati esistenti",
   title = "Riepilogo del ripristino", blockedTitle = "Impossibile unire il backup", emptyText, listOnly = false }: {
@@ -75,7 +75,7 @@ export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onC
     </View>
   </View>;
 }
-// In the Android app (no downloads in a WebView) the system's «save as» sheet picks where the file goes, Drive included.
+// In the Android app (no downloads in a WebView) the system's "save as" sheet picks where the file goes, Drive included.
 export function download(name: string, content: string, type: string) {
   const bridge = androidBridge();
   if (bridge) { bridge.saveFile(name, type, content); return; }
@@ -206,7 +206,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     input.onchange = () => { void run(async () => {
       setPreview(null); setCsvNote('');
       const file = input.files?.[0]; if (!file) return;
-      if (file.name.toLowerCase().endsWith('.csv')) throw new Error("Per importare un CSV usa «Importa transazioni (CSV)».");
+      if (file.name.toLowerCase().endsWith('.csv')) throw new Error("Per importare un CSV usa Importa transazioni (CSV).");
       if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 64 MB).");
       let json: unknown;
       try { json = JSON.parse(await file.text()); } catch { throw new Error("Il file non è un backup JSON valido."); }
@@ -221,8 +221,8 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
   const written = replace ? replace.addExpenses.length + replace.addCategories.length + replace.addFunds.length
     + replace.addMovements.length + replace.addLists.length + replace.addMerchants.length + replace.addTemplates.length + replace.addReceipts.length : 0;
   const finish = () => { setPreview(null); setCsvNote(''); notify("Importazione completata."); };
-  // Two tiles of the page's grid (27 November, on request: the card of loose buttons was redone as grouped rows, like «Info»).
-  // «Elimina tutte le spese» stays the red pill of every deletion.
+  // Two tiles of the page's grid (27 November, on request: the card of loose buttons was redone as grouped rows, like "Info").
+  // "Elimina tutte le spese" stays the red pill of every deletion.
   return <>
     <ListGroup icon={iconShapes.download} label={t("Backup")}>
       <ActionRow icon={iconShapes.download} title={t("Scarica backup (JSON)")} subtitle={t("Una copia completa dei tuoi dati.")}
@@ -303,5 +303,5 @@ const styles = StyleSheet.create({
   preview: { borderRadius: radius.card, padding: spacing.lg, gap: spacing.sm },
 });
 
-// Every button of the «Archiviazione e backup» page is a pill (user's request, 24 November).
+// Every button of the "Archiviazione e backup" page is a pill (user's request, 24 November).
 const pill = { borderRadius: radius.pill };

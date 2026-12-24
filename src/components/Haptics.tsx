@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from 'react';
 import { createHaptics, type HapticEffect, type Haptics } from '../theme/haptics';
 
-// The «Vibrazione» preference (Settings, only in the Android app), shared like the icon style: presentation only, never in
+// The "Vibrazione" preference (Settings, only in the Android app), shared like the icon style: presentation only, never in
 // the data. The provider owns the single gate (`createHaptics`), so every control goes through the same minimum gap between
 // vibrations: one effect for every control, and a light tick while the fast scrollbar is dragged.
 const HapticsContext = createContext<{ enabled: boolean; haptics: Haptics }>({ enabled: true, haptics: createHaptics() });

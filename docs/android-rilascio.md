@@ -38,4 +38,4 @@ stessa chiave di firma. Pubblica il sito compatibile prima di un APK che ne usa 
 2. Compila con la stessa chiave e rinomina l'APK `Nummo-<versione>.apk`.
 3. `sha256sum Nummo-<versione>.apk > Nummo-<versione>.apk.sha256`
 4. Con il tag già inviato: `gh release create android-v<versione> Nummo-<versione>.apk Nummo-<versione>.apk.sha256 --verify-tag --title "Nummo Android <versione>" --notes-file note.md`.
-   La release deve risultare Latest. Il testo compare nell'app come «Novità».
+   La release deve risultare Latest. Il testo compare nell'app come "Novità".

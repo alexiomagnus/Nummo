@@ -255,7 +255,7 @@ test('backup v3: fondi, movimenti e fund_id ricostruiti; v2 letto senza fondi; c
   assert.deepEqual(byId(restored.funds), byId([savings, university]));
   assert.deepEqual(byId(restored.movements), byId(movements));
   assert.deepEqual(byId(restored.expenses), byId(expenses));
-  // v2 file: no funds, every expense «Senza fondo».
+  // v2 file: no funds, every expense "Senza fondo".
   const v2 = { ...file, version: 2, funds: undefined, movements: undefined, expenses: file.expenses.map(({ fund_id: _, ...e }: Record<string, unknown>) => e) };
   const old = parseBackup(v2);
   assert.deepEqual([old.funds, old.movements], [[], []]);

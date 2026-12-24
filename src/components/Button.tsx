@@ -28,25 +28,25 @@ export const compactIconPadding = {
 } as const;
 
 // Actions of dialogs, confirmations and inline choices, the same everywhere (user's request, 21 November, after the receipt
-// scan dialog): the way back («Annulla», «Indietro») is outlined, the confirmation contained (destructive ones pass the error
+// scan dialog): the way back ("Annulla", "Indietro") is outlined, the confirmation contained (destructive ones pass the error
 // colours), each at least 112 wide and 48 tall, 12 apart. Paper's Dialog.Actions clones its direct children adding `compact`
 // and 8 dp after every button but the last: these buttons drop that margin (their style is applied last), so the space between
 // them is only the `gap` of `dialogActionsRow`, also where they sit in a plain View. The `compact` it adds is overridden too:
-// it shrinks the label's side margins from 24 to 8, so a label longer than the minimum width («Usa questi dati») looked
+// it shrinks the label's side margins from 24 to 8, so a label longer than the minimum width ("Usa questi dati") looked
 // cramped next to the others.
-// `small`: the date picker only (user's request, 21 November: «Annulla» and «OK» looked too big under the calendar), 40 tall
+// `small`: the date picker only (user's request, 21 November: "Annulla" and "OK" looked too big under the calendar), 40 tall
 // (the Material 3 button height); shorter on 22 November (user's request): 16 beside the label instead of 24 and at least 72
-// wide; later the same day both 88 wide (user's request: «Annulla» and «OK» the same length), which «Annulla» fits; then 44 tall
-// (user's request, 22 November: «slightly» taller), still below the 48 of the other dialog buttons.
+// wide; later the same day both 88 wide (user's request: "Annulla" and "OK" the same length), which "Annulla" fits; then 44 tall
+// (user's request, 22 November: "slightly" taller), still below the 48 of the other dialog buttons.
 const dialogActionStyles = StyleSheet.create({ button: { minWidth: 112, marginRight: 0, borderRadius: radius.pill }, phone: { minWidth: 96 }, small: { minWidth: 88 }, smallContent: { minHeight: 44 },
   smallLabel: { marginHorizontal: spacing.lg } });
 const dialogAction = dialogActionStyles.button;
 export const dialogActionsRow = StyleSheet.create({ row: { flexWrap: 'wrap', gap: spacing.md } }).row;
-// «Annulla» and the confirmation kept together next to a left-hand action (Elimina): when the row wraps on a narrow phone, the
+// "Annulla" and the confirmation kept together next to a left-hand action (Elimina): when the row wraps on a narrow phone, the
 // pair moves under it as one unit, never split.
 export const dialogActionPair = StyleSheet.create({ pair: { flexDirection: 'row', gap: spacing.md, marginLeft: 'auto' } }).pair;
 
-// `narrowOnPhone`: 96 instead of 112 on phones, for «Annulla»/«Salva» next to the trash of the edit dialogs (expense,
+// `narrowOnPhone`: 96 instead of 112 on phones, for "Annulla"/"Salva" next to the trash of the edit dialogs (expense,
 // template, product), so that the three fit one row from 360 px (user's request, 21 November).
 type ActionProps = Omit<ComponentProps<typeof PaperButton>, 'mode'> & { narrowOnPhone?: boolean; small?: boolean };
 function useActionStyle(narrowOnPhone?: boolean, small?: boolean) {
@@ -55,14 +55,14 @@ function useActionStyle(narrowOnPhone?: boolean, small?: boolean) {
   return narrowOnPhone && phone ? [dialogAction, dialogActionStyles.phone] : dialogAction;
 }
 export function CancelButton({ style, narrowOnPhone, small, contentStyle, labelStyle, ...rest }: ActionProps) {
-  // In a screen's actions (those that cannot be dismissed, e.g. a scan in progress) a pill like «Salva» (user's request, 27 November).
+  // In a screen's actions (those that cannot be dismissed, e.g. a scan in progress) a pill like "Salva" (user's request, 27 November).
   const onScreen = useScreenActions();
   return <Button {...rest} compact={false} mode="outlined" style={[style, useActionStyle(narrowOnPhone, small), onScreen && screenActionStyles.pill]}
     contentStyle={[small && dialogActionStyles.smallContent, contentStyle]}
     labelStyle={[small && dialogActionStyles.smallLabel, labelStyle]} />;
 }
 export function ConfirmButton({ style, narrowOnPhone, small, contentStyle, labelStyle, ...rest }: ActionProps) {
-  // In a screen's actions: a full-width pill like «Salva» of Nuova spesa (screenActions.ts).
+  // In a screen's actions: a full-width pill like "Salva" of Nuova spesa (screenActions.ts).
   const onScreen = useScreenActions();
   return <Button {...rest} compact={false} mode="contained" style={[style, useActionStyle(narrowOnPhone, small), onScreen && screenActionStyles.button]}
     contentStyle={[small && dialogActionStyles.smallContent, contentStyle, onScreen && screenActionStyles.content]}
@@ -77,7 +77,7 @@ export function ResetButton({ style, disabled, children, onPress }: Pick<Compone
     icon={({ size, color }) => <SvgIcon shape={iconShapes.rotateCcw} size={size} color={color} />}>{children}</Button>;
 }
 
-// Every «Elimina» (user's request, 23 November: «completamente in rosso, stessa forma e stessa colorazione»): filled in the error
+// Every "Elimina" (user's request, 23 November: "completamente in rosso, stessa forma e stessa colorazione"): filled in the error
 // colour with its label in onError, pill-shaped. Layout (width, alignment) stays with the caller.
 export function DangerButton({ style, ...rest }: Omit<ComponentProps<typeof PaperButton>, 'mode' | 'buttonColor' | 'textColor'>) {
   const danger = useDangerColors();

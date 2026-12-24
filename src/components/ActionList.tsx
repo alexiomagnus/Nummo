@@ -29,7 +29,7 @@ export function ListGroup({ label, icon, plain = false, children, footer }: { la
   );
 }
 
-// Whether a row sits directly in a card of a group (26 November, on request: the hover of «Ricorrente» did not follow the card's
+// Whether a row sits directly in a card of a group (26 November, on request: the hover of "Ricorrente" did not follow the card's
 // outline). A row there runs flush to the card, which clips its state layer to its own corners; inside a `RowBody` (a card with
 // padding) it is false again, so a padded row keeps its own rounded layer.
 const InCard = createContext(false);

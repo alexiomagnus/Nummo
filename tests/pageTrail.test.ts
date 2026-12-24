@@ -31,7 +31,7 @@ test('Indietro: cronologia limitata, poi Nuova spesa', () => {
   assert.deepEqual(stepBack([], 'funds', 'expense'), { to: 'expense', trail: [] }, 'passi dimenticati: si torna all’inizio');
 });
 
-test('«Fatto»: torna alla pagina di partenza come passo indietro, senza lasciare le pagine del menu nella cronologia', () => {
+test('"Fatto": torna alla pagina di partenza come passo indietro, senza lasciare le pagine del menu nella cronologia', () => {
   const trail = visit(visit([], 'expense', 'list'), 'list', 'settings');
   assert.deepEqual(done(trail, 'settings', 'list'), { to: 'list', trail: ['expense'] }, 'Impostazioni non resta nella cronologia');
   // Spese → Impostazioni → Categorie → Fatto: back to Spese, and Back from there goes to Nuova spesa, not to Categorie.

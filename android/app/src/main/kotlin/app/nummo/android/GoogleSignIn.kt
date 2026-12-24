@@ -16,7 +16,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 
 // Google sign-in for Advanced mode (22 November, user's request): Google refuses its sign-in page inside a WebView, so the
-// app asks Android's Credential Manager for the account (the system's «Sign in with Google» sheet) and hands Google's ID
+// app asks Android's Credential Manager for the account (the system's "Sign in with Google" sheet) and hands Google's ID
 // token to the page, which signs in to Firebase with it (`signInWithCredential`). The token is for the project's Web
 // client (`BuildConfig.GOOGLE_CLIENT_ID`); Google issues it only to this package signed with a SHA-1 registered there.
 // Nothing is stored here: Firebase keeps the session in the page, as in the browser.
@@ -58,7 +58,7 @@ class GoogleSignIn(private val activity: MainActivity) {
             })
     }
 
-    // After «Esci»: the next sign-in shows the account choice again.
+    // After "Esci": the next sign-in shows the account choice again.
     fun signOut() {
         manager.clearCredentialStateAsync(ClearCredentialStateRequest(), null, activity.mainExecutor,
             object : CredentialManagerCallback<Void?, ClearCredentialException> {

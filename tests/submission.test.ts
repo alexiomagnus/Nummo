@@ -58,7 +58,7 @@ test('un evento tardivo non altera una bozza', () => {
 test('una spesa in coda sul dispositivo libera il modulo senza contare come conferma', () => {
   const queued = reduce(sending(), { type: 'queued' });
   assert.equal(queued.status, 'queued');
-  // Not a confirmation: a late receipt does not turn it into «confirmed», and nothing else can be sent until a new draft.
+  // Not a confirmation: a late receipt does not turn it into "confirmed", and nothing else can be sent until a new draft.
   assert.equal(reduce(queued, { type: 'confirmed', receipt: { expense_id: request.expense_id, created_at: '2026-11-02T12:00:00Z' } }), queued);
   assert.equal(reduce(queued, { type: 'send', request: { ...request, expense_id: 'next' } }), queued);
   assert.deepEqual(reduce(queued, { type: 'new-draft' }), { status: 'draft' });

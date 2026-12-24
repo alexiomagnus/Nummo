@@ -34,7 +34,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const haptic = useHaptics();
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
-  // One line for the title beside «Fatto» on the narrowest phones.
+  // One line for the title beside "Fatto" on the narrowest phones.
   const narrow = useWindowDimensions().width < 400;
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const [level, setLevel] = useState<MinefieldLevel>('easy');

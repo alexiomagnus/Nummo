@@ -168,11 +168,11 @@ try {
         `document.querySelector('[role=navigation] [aria-current=page]')?.textContent === ${JSON.stringify(labels[section])}`, { run });
       await sleep(600);
     }
-    // Analisi → «Altre categorie» (legend row), the screen from the report.
+    // Analisi → "Altre categorie" (legend row), the screen from the report.
     await evaluate(`window.__nummo.nav(${JSON.stringify(labels.dashboard)}).click()`); await sleep(1200);
     const hasOther = await evaluate(`!!window.__nummo.findStart(${JSON.stringify(labels.other)})`);
     if (hasOther) {
-      // The legend row selects «Altre»; «Mostra transazioni» under the donut opens the list.
+      // The legend row selects "Altre"; "Mostra transazioni" under the donut opens the list.
       await evaluate(`window.__nummo.findStart(${JSON.stringify(labels.other)}).click()`); await sleep(800);
       const show = language === 'it' ? 'Mostra transazioni' : 'View transactions';
       await waitFor(`!!window.__nummo.findStart(${JSON.stringify(show)})`);

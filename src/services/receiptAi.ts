@@ -37,7 +37,7 @@ export async function analyzeReceipt(settings: AiSettings, apiKey: string, image
   }
 }
 
-// The models the provider offers to this key (Settings, «Modello»); [] when there is nothing to ask yet. Only the key
+// The models the provider offers to this key (Settings, "Modello"); [] when there is nothing to ask yet. Only the key
 // travels, to the provider it belongs to. A browser reports a refused cross-origin call (CORS) like a network failure.
 export async function listAiModels(settings: AiSettings, apiKey: string, signal: AbortSignal,
   fetcher: Fetcher = (url, init) => fetch(url, init), timeoutMs = 15_000): Promise<string[]> {

@@ -1,7 +1,7 @@
 import type { PreferredDefaults } from '../domain/preferredDefaults.ts';
 // The one persistence contract of the app. Two implementations, never mixed and never copied into each other:
-// - firestoreStore.ts: «Avanzata», the user's own Firebase project (BYOF);
-// - localStore.ts: «Standard», IndexedDB on this device.
+// - firestoreStore.ts: "Avanzata", the user's own Firebase project (BYOF);
+// - localStore.ts: "Standard", IndexedDB on this device.
 // Hooks and pages only know this type, so every feature works the same on both.
 import type { ImportData, ImportMode, ImportPlan } from '../domain/backup.ts';
 import type { Category, CategoryIcon } from '../domain/category.ts';
@@ -28,7 +28,7 @@ export type ArchiveSnapshot = {
 export type ReplacementBackup = Readonly<{ json: string; at: string }>;
 
 export type DataStore = {
-  // `local` writes are atomic and final at once: there is no queue, no server confirmation and no «uncertain» outcome.
+  // `local` writes are atomic and final at once: there is no queue, no server confirmation and no "uncertain" outcome.
   readonly kind: 'firestore' | 'local';
   watchExpenses: Watch<SyncedExpense>;
   watchCategories: Watch<SyncedCategory>;
@@ -38,7 +38,7 @@ export type DataStore = {
   watchListItems: Watch<SyncedListItem>;
   watchBudget(next: (value: BudgetSnapshot) => void, error: (reason: Error) => void): Unsubscribe;
   // Merchants (merchant.ts): created together with the first expense that uses them; since 22 November (on request) renamed or
-  // removed from the «Esercenti» page, since 24 December also created there, and removed by a «replace» import.
+  // removed from the "Esercenti" page, since 24 December also created there, and removed by a "replace" import.
   watchMerchants: Watch<Merchant>;
   // A merchant without expenses (`newMerchant`). Refused when its key is taken: the saved one is never rewritten.
   createMerchant(name: string): Promise<void>;
@@ -51,7 +51,7 @@ export type DataStore = {
   // many expenses changed; same atomicity as `renameMerchant`.
   removeMerchant(merchant: Merchant): Promise<number>;
   watchTemplates: Watch<SyncedTemplate>;
-  // Scanned receipts («Lista scansioni», scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
+  // Scanned receipts ("Lista scansioni", scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
   // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
   // Read-only verification of an uncertain save; never a second write.
@@ -63,8 +63,8 @@ export type DataStore = {
   // Updates and removals act on the revision seen when the editor opened; a newer one is an explicit conflict.
   updateExpense(previous: SyncedExpense, data: ExpenseData, merchant?: Merchant | null): Promise<void>;
   removeExpense(previous: SyncedExpense): Promise<void>;
-  // «Elimina tutte le spese» (Archiviazione e backup, 22 November, on request): every expense and series with their scanned
-  // receipts, nothing else (categories, funds, movements, lists, templates and merchants stay; a registered list is left «detached»). Returns
+  // "Elimina tutte le spese" (Archiviazione e backup, 22 November, on request): every expense and series with their scanned
+  // receipts, nothing else (categories, funds, movements, lists, templates and merchants stay; a registered list is left "detached"). Returns
   // how many were removed. Explicit gesture only, after a confirmation and an automatic backup copy.
   removeAllExpenses(): Promise<number>;
   saveCategory(id: string, name: string, icon: CategoryIcon | null, previous?: SyncedCategory): Promise<void>;

@@ -24,7 +24,7 @@ type Props = {
   error: string | null;
   ready: boolean;
   notify: Notify;
-  // «Ripristina le categorie predefinite»: adds back the default categories missing by name, nothing else (user's request, 25
+  // "Ripristina le categorie predefinite": adds back the default categories missing by name, nothing else (user's request, 25
   // November).
   onResetDefaults?: () => Promise<void>;
   // Expenses and subscriptions per category; null while they are not loaded (deleting waits: a used category is never deleted).
@@ -44,7 +44,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   const [busy, setBusy] = useState(false);
   ready = ready && !busy;
   const [name, setName] = useState('');
-  // A category used by expenses or subscriptions is not deleted (22 November, user's choice): the dialog says why, «Chiudi» only.
+  // A category used by expenses or subscriptions is not deleted (22 November, user's choice): the dialog says why, "Chiudi" only.
   const inUse = (id: string) => { const used = usage?.get(id); return Boolean(used && used.expenses + used.subscriptions > 0); };
   const blockedText = (id: string) => {
     const used = usage?.get(id) ?? { expenses: 0, subscriptions: 0 };
@@ -75,7 +75,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   };
 
   const shown = filter ? categories.filter((category) => searchKey(category.label).includes(searchKey(filter))) : categories;
-  // Creation: at every size the name and «Icona» (narrower) on the first row, «Aggiungi» below at full width (user's request, 27 November); on phones the name and «Icona» on the first row, «Aggiungi» below at full width (user's
+  // Creation: at every size the name and "Icona" (narrower) on the first row, "Aggiungi" below at full width (user's request, 27 November); on phones the name and "Icona" on the first row, "Aggiungi" below at full width (user's
   // request, 24 November; from 22 November the name had a row of its own and the two buttons shared the next in halves). The icon
   // grid opens only on demand.
   const iconButton = <Button mode="outlined" disabled={!ready} onPress={() => setChoosingIcon(!choosingIcon)} aria-expanded={choosingIcon}
@@ -145,7 +145,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
           </View>
           <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
-            {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione «Altre categorie».", { p0: categoryChartEntryLimit })}
+            {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })}
           </Text>
         </View>
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   chartNoteText: { flex: 1, minWidth: 0 },
   createPanel: { gap: spacing.md },
   createRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', gap: spacing.md },
-  // Phones: the name and «Icona» on one row (the name takes what is left), «Aggiungi» below at full width.
+  // Phones: the name and "Icona" on one row (the name takes what is left), "Aggiungi" below at full width.
   nameFieldCompact: { flexBasis: 0 },
   addCompact: { marginTop: 0 },
   addPill: { borderRadius: radius.pill },

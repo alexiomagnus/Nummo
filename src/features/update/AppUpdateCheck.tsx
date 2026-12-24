@@ -4,8 +4,8 @@ import { UpdateDialog } from './UpdateDialog';
 import { useAppUpdate } from './useAppUpdate';
 
 // The automatic check at the start of the Android app (27 November, on request; **at every start**, 28 November): as soon as the app
-// starts (no delay) it asks GitHub and, if a newer release exists, «Aggiornamento disponibile» is the first thing shown over the app. The user
-// may postpone («Più tardi», Back): it comes back at the next start. A failed or offline check stays silent. Nothing in the browser.
+// starts (no delay) it asks GitHub and, if a newer release exists, "Aggiornamento disponibile" is the first thing shown over the app. The user
+// may postpone ("Più tardi", Back): it comes back at the next start. A failed or offline check stays silent. Nothing in the browser.
 
 export function AppUpdateCheck() {
   const { installed, run } = useAppUpdate();

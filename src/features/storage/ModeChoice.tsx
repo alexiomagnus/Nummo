@@ -28,7 +28,7 @@ export const appOnlyStandard = "Questa versione dell'app Android offre solo la m
 
 // First screen, before any sign-in: where the data will live. Standard opens the app at once, with no account;
 // Advanced continues to the Firebase sign-in, where a project of the user's own can be connected. The choice is remembered
-// and can be changed from «Archiviazione e backup».
+// and can be changed from "Archiviazione e backup".
 // Android app: Advanced needs the app's native Google sign-in (version 0.2.0, 22 November; Google refuses its sign-in page
 // inside a WebView). An older app offers Standard only, and the card says so instead of failing.
 export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void }) {

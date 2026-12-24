@@ -1,5 +1,5 @@
 // Light ↔ dark switch as a Material 3 Expressive circular reveal (23 November, on request): the new theme grows from the
-// control that asked for it (the top-bar button or the «Tema» chip) over the old one, on a soft spring (`themeRevealSpring`).
+// control that asked for it (the top-bar button or the "Tema" chip) over the old one, on a soft spring (`themeRevealSpring`).
 // Web View Transitions API: the browser snapshots the old page, the update runs, and only the new
 // snapshot is clipped by a growing circle. Without the API (older browsers), with reduced motion or when nothing visible
 // changes, the theme switches at once, as before.
@@ -127,7 +127,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   transition.finished.catch(() => undefined).finally(() => { root.removeAttribute(themeSwitchAttribute); endReveal(); releaseChrome(); });
 }
 
-// A choice of theme that keeps the same look («Sistema» on a device already in that theme): two equal pages would make the reveal
+// A choice of theme that keeps the same look ("Sistema" on a device already in that theme): two equal pages would make the reveal
 // invisible, so a soft tinted wave takes its place, from the same control, with the same spring and time (24 December, on request).
 // Transform and opacity only.
 export function waveTheme(doc: Document, color: string, options: { reducedMotion: boolean }): void {

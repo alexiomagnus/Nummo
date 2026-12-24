@@ -7,7 +7,7 @@ import { useTheme } from 'react-native-paper';
 import { radius } from '../theme/tokens';
 import { backgroundIntensity, backgroundPausedAttribute, defaultBackground, type Background } from '../theme/background';
 
-// The background of the app (27 November, on request, after Morphe's «Animazione dello sfondo»): `circles` = a few large soft circles
+// The background of the app (27 November, on request, after Morphe's "Animazione dello sfondo"): `circles` = a few large soft circles
 // drifting very slowly (GlobalStyle, `data-orb`); `rings`, `space`, `snow` and `particles` are drawn on a canvas; `none` draws nothing
 // (the glass cards stay over the plain background). Behind everything, never a target; still with reduced motion.
 const orbLayout = [

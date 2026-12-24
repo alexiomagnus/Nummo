@@ -188,7 +188,7 @@ test('app Android: permesso di installare e installazione, una risposta per rich
   assert.equal(await installUpdateOnDevice(throwing, scope), 'error');
 });
 
-test('the short «Novità» skips an introductory paragraph and stops at the second heading', () => {
+test('the short "Novità" skips an introductory paragraph and stops at the second heading', () => {
   const notes = 'Intro line.\n\n## Novità\n- one\n- two\n- three\n- four\n\n## Già presenti\n- old';
   assert.deepEqual(releaseSummary(releaseNoteBlocks(notes)).map((block) => block.spans[0]?.text), ['one', 'two', 'three']);
   assert.deepEqual(releaseSummary(releaseNoteBlocks('## Novità\n- a\n## Altro\n- b')).map((block) => block.spans[0]?.text), ['a']);

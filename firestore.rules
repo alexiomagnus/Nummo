@@ -54,7 +54,7 @@ service cloud.firestore {
       }
       // Frequency switches of a series (mirrors src/domain/recurrence.ts): ONE string "index:YYYY-MM-DD:w|m|y;…" with 1..100
       // entries (4 until 22 November; one regex, so the count does not weigh on the expression budget), index 1..4999, only on
-      // version 3 series. 1799 = 100 × «4999:YYYY-MM-DD:w» + 99 separators. Increasing indexes and "the restart follows the previous occurrence" are checked by
+      // version 3 series. 1799 = 100 × "4999:YYYY-MM-DD:w" + 99 separators. Increasing indexes and "the restart follows the previous occurrence" are checked by
       // the client decoder. Optional: absent = the original calendar.
       function calendarChanges(d) {
         return !('calendar_changes' in d) || (d.schema_version == 3 && d.recurrence != null && d.calendar_changes is string && d.calendar_changes.size() <= 1799
@@ -67,7 +67,7 @@ service cloud.firestore {
             || (!validDate(old.first_payment_date) && !validDate(d.first_payment_date)));
       }
       // Version 2 uses compact prices, like status_changes, to leave room for trial date validation. 151 = 8 prices of
-      // «4999:99999999999:1» and 7 separators (amounts up to 999.999.999,99 € and indexes up to 4999 since 22 November).
+      // "4999:99999999999:1" and 7 separators (amounts up to 999.999.999,99 € and indexes up to 4999 since 22 November).
       function trialPrices(value) {
         return value is string && value.size() <= 151 && (value == '' ||
           value.matches('([1-9][0-9]{0,2}|[1-4][0-9]{3}):[1-9][0-9]{0,10}:[01](;([1-9][0-9]{0,2}|[1-4][0-9]{3}):[1-9][0-9]{0,10}:[01]){0,7}'));
@@ -92,7 +92,7 @@ service cloud.firestore {
       // Subscription status history (mirrors src/domain/subscription.ts), stored as ONE string
       // "YYYY-MM-DD:status;…" (1..1000 entries; 8, then 40, until 22 November): a single regex keeps it within the
       // 1000-expression budget, which eight price changes already nearly fill, whatever the number of entries (a list of maps
-      // cost more per entry than a price change). 20999 = 1000 × «YYYY-MM-DD:cancelled» + 999 separators. The regex checks the
+      // cost more per entry than a price change). 20999 = 1000 × "YYYY-MM-DD:cancelled" + 999 separators. The regex checks the
       // shape only (`*`): RE2 rejects nested counted repetitions whose product exceeds 1000 (`{0,999}` around `{4}`), which the
       // emulator's RE2J accepts; the count is exact anyway with `split`.
       // Optional: absent on every record that never changed status, so writes valid under older Rules stay
@@ -206,7 +206,7 @@ service cloud.firestore {
     match /users/{uid}/funds/{id} {
       // Fund (mirrors parseFundData in src/domain/funds.ts). Schedules are compact strings, one regex each:
       // recharges "YYYY-MM:amount:day:a|p;…", budgets and exceptions "YYYY-MM:amount;…", 0..120 entries (24 until 22 November),
-      // possibly empty. 2519 = 120 × «YYYY-MM:9999999:31:a» + 119 separators; 1919 = 120 × «YYYY-MM:9999999» + 119.
+      // possibly empty. 2519 = 120 × "YYYY-MM:9999999:31:a" + 119 separators; 1919 = 120 × "YYYY-MM:9999999" + 119.
       // Order, month ranges and "not before the start" are checked by the client decoder.
       function fund(d) {
         return d.keys().hasAll(['name', 'icon', 'color', 'initial_minor', 'start_date', 'recharges', 'budgets', 'budget_exceptions', 'archived', 'created_at', 'updated_at', 'revision'])
@@ -310,7 +310,7 @@ service cloud.firestore {
       allow delete: if owner(uid);
     }
     match /users/{uid}/templates/{id} {
-      // Template of «Nuova spesa» (mirrors parseTemplateData in src/domain/template.ts): amount (optional), date, description,
+      // Template of "Nuova spesa" (mirrors parseTemplateData in src/domain/template.ts): amount (optional), date, description,
       // merchant name (optional; absent in templates saved before 21 November 2026), category and fund. No repeat; plain
       // writes, last wins. Reintroduced on 21 November 2026.
       function template(d) {

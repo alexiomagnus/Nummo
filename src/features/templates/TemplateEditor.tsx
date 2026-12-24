@@ -44,6 +44,6 @@ export function TemplateEditor({ template, categories, fundChoices, merchants, e
 const styles = StyleSheet.create({
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm },
-  // Natural width (not flexBasis 0): on a narrow phone the row wraps, Elimina above, instead of overlapping «Annulla».
+  // Natural width (not flexBasis 0): on a narrow phone the row wraps, Elimina above, instead of overlapping "Annulla".
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
 });

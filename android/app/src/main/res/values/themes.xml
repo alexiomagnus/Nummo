@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- DayNight: the WebView's prefers-color-scheme follows the system (Nummo's «Sistema» theme). The bars are drawn by
+    <!-- DayNight: the WebView's prefers-color-scheme follows the system (Nummo's "Sistema" theme). The bars are drawn by
          MainActivity with the page's own background colour. -->
     <style name="Theme.Nummo.Base" parent="@android:style/Theme.DeviceDefault.DayNight">
         <item name="android:windowNoTitle">true</item>

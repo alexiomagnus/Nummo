@@ -4,7 +4,7 @@ import { radius, spacing } from '../theme/tokens';
 import { Button } from './Button';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
-// «Fatto» of the account-menu pages (Settings, Notifications, Categories, Storage and backup): back to the section the
+// "Fatto" of the account-menu pages (Settings, Notifications, Categories, Storage and backup): back to the section the
 // page was opened from. A tonal pill, larger than a text button, so the way back is easy to see and to hit.
 export function DoneButton({ onPress }: { onPress: () => void }) {
   const { t } = useI18n();

@@ -145,8 +145,8 @@ type ConnectProps = {
 
 const configFieldId = 'firebase-config';
 
-// «Collega il tuo Firebase»: a shortcut for a project already set up, then six short steps in the Firebase console. Copying the
-// configuration is the last one, so that the field and «Collega» follow it. Console names in Italian with the English ones in
+// "Collega il tuo Firebase": a shortcut for a project already set up, then six short steps in the Firebase console. Copying the
+// configuration is the last one, so that the field and "Collega" follow it. Console names in Italian with the English ones in
 // brackets: the console may be in either language. The look of the first screens (24 December, on request): the shortcut is the
 // filled card, beside the glass card of who starts from zero. Saved in this browser only; the page reloads on the new project.
 export function FirebaseConnect({ target, connected, site, signedIn, onCancel }: ConnectProps) {
@@ -192,7 +192,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           <Line color={onFilled}>{t("Non rifare i passaggi: ti basta incollare la configurazione.")}</Line>
           <View role="list" style={styles.bullets}>
             <Bullet color={onFilled}>{t("Nella Console Firebase apri il tuo progetto: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Bullet>
-            <Bullet color={onFilled}>{t("Copia il blocco firebaseConfig dell'app Web, incollalo in fondo a questa pagina e premi «Collega».")}</Bullet>
+            <Bullet color={onFilled}>{t("Copia il blocco firebaseConfig dell'app Web, incollalo in fondo a questa pagina e premi Collega.")}</Bullet>
             <Bullet color={onFilled}>{t("Accedi con lo stesso account Google.")}</Bullet>
           </View>
           <Line color={onFilled}>{t(nativeClient ? "Se è la prima volta che usi il progetto da questa app, controlla anche il passaggio 3." : "Se è la prima volta che usi il progetto da questo indirizzo, controlla anche il passaggio 3.")}</Line>
@@ -203,7 +203,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
         <Section title={t("È la prima volta?")} style={[styles.roomy, styles.choice]}>
           <View role="list" style={styles.bullets}>
             <Bullet>{t("Ti servono un account Google e circa 10 minuti.")}</Bullet>
-            <Bullet>{t("Basta il piano gratuito di Firebase («Spark»): non serve una carta di credito.")}</Bullet>
+            <Bullet>{t("Basta il piano gratuito di Firebase (Spark): non serve una carta di credito.")}</Bullet>
             <Bullet>{t("Le spese della modalità Standard restano su questo dispositivo: dopo il collegamento le porti nel tuo Firebase da Archiviazione e backup.")}</Bullet>
             <Bullet>{t(nativeClient ? "Apri la Console Firebase nel browser e torna a Nummo per incollare la configurazione." : "Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
           </View>
@@ -215,35 +215,35 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
       <Section title={t("Nella Console Firebase")} style={[styles.stepsCard, styles.stepsFlush]}>
         <View role="list" style={styles.steps}>
           <Step index={1} opens="open" title={t("Crea il progetto")}>
-            <Line>{t("Premi «Crea un progetto» (Create a project) e dagli un nome, per esempio «nummo-tuonome». Google Analytics non serve: puoi disattivarlo.")}</Line>
+            <Line>{t("Premi Crea un progetto (Create a project) e dagli un nome, per esempio nummo-tuonome. Google Analytics non serve: puoi disattivarlo.")}</Line>
           </Step>
           <Step index={2} opens="closed" title={t("Attiva l'accesso con Google")} where={t("Authentication → Metodo di accesso (Sign-in method)")}
             why={t("entri in Nummo con il tuo account Google.")}>
-            <Line>{t("Apri Authentication dal menu a sinistra e premi «Inizia» (Get started). Scegli Google, attivalo, seleziona la tua email come email di assistenza e premi «Salva» (Save).")}</Line>
+            <Line>{t("Apri Authentication dal menu a sinistra e premi Inizia (Get started). Scegli Google, attivalo, seleziona la tua email come email di assistenza e premi Salva (Save).")}</Line>
           </Step>
           <Step index={3} opens="closed" title={t(nativeClient ? "Autorizza Nummo per l’accesso Android" : "Autorizza questo indirizzo")}
             where={t(nativeClient ? "Authentication → Metodo di accesso (Sign-in method) → Google" : "Authentication → Impostazioni (Settings) → Domini autorizzati (Authorized domains)")}
-            why={nativeClient ? t("il tuo progetto deve accettare il client OAuth pubblico dell’app Android.") : t("il tuo progetto accetta l'accesso con Google solo dagli indirizzi che autorizzi tu. Senza questo passaggio compare «Questo indirizzo non è tra i domini autorizzati del progetto Firebase». Autorizzarlo vuol dire fidarsi della versione di Nummo pubblicata qui.")}>
+            why={nativeClient ? t("il tuo progetto deve accettare il client OAuth pubblico dell’app Android.") : t("il tuo progetto accetta l'accesso con Google solo dagli indirizzi che autorizzi tu. Senza questo passaggio compare Questo indirizzo non è tra i domini autorizzati del progetto Firebase. Autorizzarlo vuol dire fidarsi della versione di Nummo pubblicata qui.")}>
             {nativeClient ? <>
-              <Line>{t("Apri «Safelist client IDs from external projects», aggiungi l’ID client qui sotto e salva.")}</Line>
+              <Line>{t("Apri Safelist client IDs from external projects, aggiungi l’ID client qui sotto e salva.")}</Line>
               <CopyValue label={t("ID client OAuth")} value={nativeClient} />
               <Line muted>{t("Per usare anche il sito dal browser, aggiungi il dominio seguente in Authentication → Impostazioni → Domini autorizzati.")}</Line>
-            </> : <Line>{t("Premi «Aggiungi dominio» (Add domain) e incolla:")}</Line>}
+            </> : <Line>{t("Premi Aggiungi dominio (Add domain) e incolla:")}</Line>}
             <CopyValue label={t("indirizzo")} value={host} />
           </Step>
           <Step index={4} opens="closed" title={t("Crea il database")} where="Firestore Database" why={t("è dove si salvano le tue spese.")}>
-            <Line>{t("Aprilo dal menu a sinistra e premi «Crea database» (Create database). Scegli una località in Europa: non si può cambiare dopo. Poi scegli la modalità di produzione (production mode), non quella di prova.")}</Line>
+            <Line>{t("Aprilo dal menu a sinistra e premi Crea database (Create database). Scegli una località in Europa: non si può cambiare dopo. Poi scegli la modalità di produzione (production mode), non quella di prova.")}</Line>
           </Step>
           <Step index={5} opens="closed" title={t("Pubblica le regole di Nummo")} where={t("Firestore Database → Regole (Rules)")}
             why={t("le regole fanno entrare solo te e controllano che i dati salvati siano corretti.")}>
-            <Line>{t("Cancella tutto il testo che c'è, incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
+            <Line>{t("Cancella tutto il testo che c'è, incolla le regole di Nummo e premi Pubblica (Publish).")}</Line>
             <RulesActions />
           </Step>
           <Step index={6} opens="closed" title={t("Registra l'app web e copia la configurazione")} where={t("Panoramica del progetto (Project Overview)")}
             why={t("dice a Nummo qual è il tuo progetto. Questi valori non sono una password: i dati li proteggono il tuo accesso Google e le regole di Nummo.")}>
-            <Line>{t("Premi l'icona </> (Web). Scrivi un nome qualsiasi, lascia non spuntato «Configura anche Firebase Hosting» e premi «Registra app» (Register app).")}</Line>
-            <Line>{t("Firebase mostra un blocco che inizia con «const firebaseConfig = {»: copialo tutto, graffe comprese, e incollalo qui sotto.")}</Line>
-            <Line muted>{t("Se l'hai chiuso: ingranaggio accanto a «Panoramica del progetto» → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Line>
+            <Line>{t("Premi l'icona </> (Web). Scrivi un nome qualsiasi, lascia non spuntato Configura anche Firebase Hosting e premi Registra app (Register app).")}</Line>
+            <Line>{t("Firebase mostra un blocco che inizia con const firebaseConfig = {: copialo tutto, graffe comprese, e incollalo qui sotto.")}</Line>
+            <Line muted>{t("Se l'hai chiuso: ingranaggio accanto a Panoramica del progetto → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Line>
           </Step>
         </View>
       </Section>
@@ -290,21 +290,21 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
       <Section title={t("Nella Console Firebase")} style={styles.stepsCard}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Controlla le regole")}>
-            <Line>{t("Se non l'hai già fatto, in Firestore Database → «Regole» (Rules) incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
+            <Line>{t("Se non l'hai già fatto, in Firestore Database → Regole (Rules) incolla le regole di Nummo e premi Pubblica (Publish).")}</Line>
             <RulesActions />
           </Step>
           <Step index={2} title={t("Crea il documento del proprietario")}>
-            <Line>{t("Firestore Database → scheda «Dati» (Data) → «Avvia raccolta» (Start collection), poi compila:")}</Line>
+            <Line>{t("Firestore Database → scheda Dati (Data) → Avvia raccolta (Start collection), poi compila:")}</Line>
             <CopyValue label={t("ID raccolta")} caption={t("ID raccolta (Collection ID)")} value="config" />
-            <CopyValue label={t("ID documento")} caption={t("ID documento (Document ID): scrivilo tu, non premere «ID automatico»")} value="owner" />
+            <CopyValue label={t("ID documento")} caption={t("ID documento (Document ID): scrivilo tu, non premere ID automatico")} value="owner" />
             <CopyValue label={t("nome del campo")} caption={t("Campo (Field), tipo string")} value="uid" />
             <CopyValue label={t("UID")} caption={t("Valore (Value)")} value={uid} />
-            <Line>{t("Poi premi «Salva» (Save).")}</Line>
+            <Line>{t("Poi premi Salva (Save).")}</Line>
           </Step>
-          <Step index={3} title={t("Torna qui e premi «Controlla di nuovo»")} />
+          <Step index={3} title={t("Torna qui e premi Controlla di nuovo")} />
         </View>
         <Text variant="bodySmall" style={muted}>
-          {t("Se non funziona: controlla che l'ID documento sia esattamente «owner», che il tipo del campo sia string e che il valore non abbia spazi. Se il proprietario è già un altro account, esci e accedi con quello.")}</Text>
+          {t("Se non funziona: controlla che l'ID documento sia esattamente owner, che il tipo del campo sia string e che il valore non abbia spazi. Se il proprietario è già un altro account, esci e accedi con quello.")}</Text>
         {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
         <View style={styles.actions}>
           <Button mode="contained" disabled={busy || checking} loading={checking} onPress={onCheck} style={styles.action} contentStyle={styles.button}>{t("Controlla di nuovo")}</Button>
@@ -318,7 +318,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.lg, paddingTop: spacing.xl },
-  // With «Torna indietro» on top, as in the guide: the button takes the place of the top padding.
+  // With "Torna indietro" on top, as in the guide: the button takes the place of the top padding.
   withBack: { paddingTop: 0 },
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },

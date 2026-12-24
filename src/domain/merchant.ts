@@ -1,10 +1,10 @@
-// Merchants («Esercente»): the shop, business or service an expense was paid to. Optional on every expense.
+// Merchants ("Esercente"): the shop, business or service an expense was paid to. Optional on every expense.
 //
 // A merchant is a reusable record { id, name } and expenses point at it with `merchant_id`. The ID is DERIVED from the
-// comparison form of the name (`merchantKey`): «amazon», «AMAZON» and «  Amazon  » all give `m-amazon`, so the same
+// comparison form of the name (`merchantKey`): "amazon", "AMAZON" and "  Amazon  " all give `m-amazon`, so the same
 // merchant is one document by construction — on every device, offline, in two tabs and across backups — with no name
 // index to keep and no duplicates to merge. The displayed `name` is separate from the key: it is set when the merchant is
-// first used and never rewritten by a later spelling, so a custom form («eBay», «McDonald's») stays as it is.
+// first used and never rewritten by a later spelling, so a custom form ("eBay", "McDonald's") stays as it is.
 //
 // Usage (how often and how recently) is not stored: it is computed from the expenses that point at a merchant, so it
 // can never drift from the transactions (an edited or deleted expense changes it at once).
@@ -40,7 +40,7 @@ export function isMerchantId(value: unknown): value is string {
     && !/[\s\u0000-\u001f]$|^m-\s/u.test(value) && !/[\t\r\n]/u.test(value);
 }
 
-// Short words that stay lowercase inside a name written all in one case («Bar da mario» → «Bar da Mario»).
+// Short words that stay lowercase inside a name written all in one case ("Bar da mario" → "Bar da Mario").
 const minorWords = new Set(['a', 'al', 'alla', 'allo', 'ai', 'agli', 'alle', 'da', 'dal', 'dalla', 'dei', 'degli', 'delle', 'del', 'della', 'dello',
   'di', 'e', 'ed', 'in', 'con', 'per', 'su', 'il', 'la', 'lo', 'le', 'gli', 'and', 'of', 'the', '&']);
 
@@ -50,8 +50,8 @@ const capitalize = (word: string) => {
 };
 
 // Name shown for a NEW merchant. A name typed all lowercase or all capitals is not a deliberate spelling: each word gets an
-// initial capital and the rest lowercase («amazon», «AMAZON» → «Amazon»; «burger king» → «Burger King»), short linking
-// words stay lowercase. A name with mixed capitals («eBay», «McDonald's», «IKEA Bari») is a deliberate spelling and is
+// initial capital and the rest lowercase ("amazon", "AMAZON" → "Amazon"; "burger king" → "Burger King"), short linking
+// words stay lowercase. A name with mixed capitals ("eBay", "McDonald's", "IKEA Bari") is a deliberate spelling and is
 // kept as typed (spaces normalised).
 export function displayMerchantName(value: string): string {
   const name = normalizeMerchantName(value);
@@ -60,7 +60,7 @@ export function displayMerchantName(value: string): string {
   if (hasLower && hasUpper) return name;
   return name.split(' ').map((word, index) => (index > 0 && minorWords.has(word.toLocaleLowerCase('it'))
     ? word.toLocaleLowerCase('it')
-    // Hyphenated or apostrophised parts each get their capital («coop-italia» → «Coop-Italia», «l'angolo» → «L'Angolo»).
+    // Hyphenated or apostrophised parts each get their capital ("coop-italia" → "Coop-Italia", "l'angolo" → "L'Angolo").
     : word.split(/(?<=[-'’])/u).map(capitalize).join(''))).join(' ');
 }
 
@@ -70,7 +70,7 @@ export function merchantNameError(value: string): string | null {
   return null;
 }
 
-// New name chosen in the «Esercenti» page (22 November, on request): kept as typed (spaces normalised), since it is a
+// New name chosen in the "Esercenti" page (22 November, on request): kept as typed (spaces normalised), since it is a
 // deliberate spelling; its key may be another merchant's, and then the two become one (the caller confirms the merge).
 export function renamedMerchant(value: string): Merchant | string {
   const name = normalizeMerchantName(value);
@@ -79,7 +79,7 @@ export function renamedMerchant(value: string): Merchant | string {
   return merchantNameError(name) ?? { id: merchantKey(name), name };
 }
 
-// Merchant created in the «Esercenti» page (24 December, on request): the checks of a rename, the display form of a new merchant.
+// Merchant created in the "Esercenti" page (24 December, on request): the checks of a rename, the display form of a new merchant.
 export function newMerchant(value: string): Merchant | string {
   const typed = renamedMerchant(value);
   return typeof typed === 'string' ? typed : { id: typed.id, name: displayMerchantName(typed.name) };
@@ -145,7 +145,7 @@ export function rankMerchants(merchants: readonly Merchant[], expenses: readonly
     .sort((a, b) => b.score - a.score || (b.lastUsed ?? '').localeCompare(a.lastUsed ?? '') || a.name.localeCompare(b.name, 'it') || a.id.localeCompare(b.id));
 }
 
-// Search form: like the key, and without accents, so «caffe» finds «Caffè».
+// Search form: like the key, and without accents, so "caffe" finds "Caffè".
 const searchForm = (value: string) => normalizeMerchantName(value).toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
 
 // Suggestions for the text typed so far, best first: merchants whose name or one of its words starts with the text (in

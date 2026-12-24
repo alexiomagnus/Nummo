@@ -1,5 +1,5 @@
 // Pure description of the Firestore sync state shown in the top app bar.
-// «synced» is only reported when everything is confirmed by the server.
+// "synced" is only reported when everything is confirmed by the server.
 export type SyncKind = 'loading' | 'synced' | 'pending' | 'cached' | 'offline' | 'error';
 // `local`: the archive is on this device (Standard mode): nothing to synchronise, a save is final at once.
 export type SyncInput = { ready: boolean; online: boolean; pending: boolean; cached: boolean; error: string | null; local?: boolean };

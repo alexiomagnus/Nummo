@@ -146,7 +146,7 @@ test('saldo del fondo dal modulo: su un fondo esistente, ricarica dalla prossima
   assert.deepEqual(fundFromForm(paused, { name: 'Risparmi', icon: null, color: 1 }, today)!.recharges, paused.recharges);
 });
 
-test('modulo spesa: con fondi esistenti nessuna scelta obbligatoria, «Nessun fondo» di base', () => {
+test('modulo spesa: con fondi esistenti nessuna scelta obbligatoria, "Nessun fondo" di base', () => {
   const choices = [{ fund: fund(), remaining: null }];
   assert.equal(resolveFund('', choices, ''), 'none');
   assert.equal(resolveFund('', choices, fund().id), fund().id, 'il fondo predefinito resta rispettato');

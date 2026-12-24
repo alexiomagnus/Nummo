@@ -262,7 +262,7 @@ test('AI: lettura dell’elenco dei modelli, filtri ed errori', () => {
   assert.deepEqual(readAiModels('gemini', 200, freeBody),
     ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash']);
   assert.equal(recommendedModel('gemini', readAiModels('gemini', 200, freeBody)), 'gemini-3.5-flash-lite');
-  // Un'edizione «-001» vale la sua versione; nomi mai visti (nessuna famiglia nota) restano tutti visibili invece di un elenco vuoto.
+  // Un'edizione "-001" vale la sua versione; nomi mai visti (nessuna famiglia nota) restano tutti visibili invece di un elenco vuoto.
   assert.deepEqual(curateGeminiModels(['gemini-2.0-flash-001']), ['gemini-2.0-flash-001']);
   assert.deepEqual(readAiModels('gemini', 200, { models: [{ name: 'models/gemini-ultra-x', supportedGenerationMethods: ['generateContent'] }] }), ['gemini-ultra-x']);
   // OpenAI: snapshot datati e anteprime fuori, se resta il nome del modello.

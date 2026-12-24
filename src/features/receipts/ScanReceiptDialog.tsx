@@ -27,13 +27,13 @@ import { frameToJpeg, prepareImage, toBase64 } from './image';
 
 type Props = {
   categories: readonly Category[];
-  // Saved merchants ranked by use: the suggestions of «Esercente» in the review.
+  // Saved merchants ranked by use: the suggestions of "Esercente" in the review.
   merchants: readonly RankedMerchant[];
   // What the form holds now, as typed by the user (an untouched field is '').
   draft: ReceiptValues;
   // The reviewed values the user accepted. The form only fills its fields: saving stays on its own Save button. `scanned`:
   // what the receipt says (shop, total and date as reviewed, products and discount as read), kept by the form and saved
-  // with the expense as its receipt («Lista scansioni», 26 November) only when «Salva» is pressed.
+  // with the expense as its receipt ("Lista scansioni", 26 November) only when "Salva" is pressed.
   onApply: (patch: Partial<Record<ReceiptField, string>>, scanned: ScannedReceiptData | null) => void;
   onClose: () => void;
 };
@@ -42,7 +42,7 @@ type Props = {
 const inlineRowMinimum = 500;
 // Windows lower than this get a tighter first step, so both sources stay in view without scrolling.
 const pickRoomyHeight = 700;
-// Half of a phone narrower than this cannot hold «Usa questi dati» (measured: truncated from 384 px down, whole at 390).
+// Half of a phone narrower than this cannot hold "Usa questi dati" (measured: truncated from 384 px down, whole at 390).
 const shortUseLabelBelow = 390;
 type Stage = 'pick' | 'camera' | 'ready' | 'consent' | 'working' | 'review';
 
@@ -255,7 +255,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       if (!withFiles(event)) return;
       event.preventDefault();
       depth = 0; setDragging(false);
-      // Any dropped file: one that is not an image gets the usual «Formato non supportato».
+      // Any dropped file: one that is not an image gets the usual "Formato non supportato".
       void choose(imageOf(event.dataTransfer?.files) ?? event.dataTransfer?.files[0]);
     };
     document.addEventListener('paste', paste);
@@ -287,7 +287,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       void choose(file);
     }} />
   </>;
-  // In the preview: two tonal pills in equal halves, under the photo or, on desktop, under «Scansiona».
+  // In the preview: two tonal pills in equal halves, under the photo or, on desktop, under "Scansiona".
   const sourceButtons = <View style={[styles.sources, desktop && styles.sourcesWrap]}>
     <Button mode="contained-tonal" disabled={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.camera} size={size} color={color} />}
       compact={!wide} style={[styles.source, desktop && styles.sourceWrap]} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
@@ -391,7 +391,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     }
   } else if (shown === 'consent') {
     // The same layout as the steps around it (24 December, on request): the photo about to be sent stays in view. The choices are in
-    // the body, not in the dialog's actions, which leave «Annulla» out: here it goes back to the photo instead of closing the page.
+    // the body, not in the dialog's actions, which leave "Annulla" out: here it goes back to the photo instead of closing the page.
     const title = t("Inviare l’immagine a {p0}?", { p0: provider });
     const terms = <View style={styles.block}>
       <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto o lo screenshot che hai scelto e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
@@ -413,7 +413,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     actions = null;
   } else if (shown === 'working') {
     const running = t("Analisi con {p0} in corso…", { p0: provider });
-    // Paper's web wrapper is as tall as its parent: without a box of its own it pushed «Annulla» out of view.
+    // Paper's web wrapper is as tall as its parent: without a box of its own it pushed "Annulla" out of view.
     const progress = <View style={styles.progress}><ProgressBar indeterminate style={styles.progress} accessibilityLabel={t("Scansione in corso")} /></View>;
     const cancel = <CancelButton onPress={cancelWork}>{t("Annulla")}</CancelButton>;
     body = desktop ? beside(<View style={styles.working} accessibilityLiveRegion="polite">
@@ -451,7 +451,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       {conflicts.length > 0 && <SwitchRow label={t("Sostituisci i dati già inseriti")} value={replace} onChange={setReplace}
         supporting={t("Hai già compilato: {p0}. Senza questa scelta restano come sono.", { p0: conflicts.map((field) => t(fieldLabels[field])).join(', ') })} />}
     </View>;
-    // Phone: «Scansiona di nuovo» on its own full-width row, then «Annulla» and «Usa questi dati» sharing the next one, so all three
+    // Phone: "Scansiona di nuovo" on its own full-width row, then "Annulla" and "Usa questi dati" sharing the next one, so all three
     // line up with the fields (user's request, 21 November).
     // Wide window with a narrow column of fields (the three do not fit one row, ≈500): stacked like on a phone, never two rows of
     // unequal buttons.
@@ -459,7 +459,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const grow = stacked || !wide ? styles.equal : inline ? styles.inlineAction : undefined;
     const again = <CancelButton key="again" onPress={() => setStage('ready')} style={[grow, (stacked || !wide) && styles.fullRow]}>{t("Scansiona di nuovo")}</CancelButton>;
     const cancel = <CancelButton onPress={onClose} style={grow}>{t("Annulla")}</CancelButton>;
-    // Narrow phones: short label, full name for screen readers (like «Scansiona acquisto» in the form).
+    // Narrow phones: short label, full name for screen readers (like "Scansiona acquisto" in the form).
     const use = <ConfirmButton disabled={Object.keys(patch).length === 0} onPress={apply} style={grow} accessibilityLabel={t("Usa questi dati")}>
       {!wide && windowWidth < shortUseLabelBelow ? t("Usa i dati") : t("Usa questi dati")}</ConfirmButton>;
     body = inline
@@ -470,8 +470,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
         <View style={styles.actionsRow}><View style={styles.sideActions} /><View style={styles.main}><View style={styles.inlineActions} onLayout={(event) => setActionsWidth(event.nativeEvent.layout.width)}>{again}{cancel}{use}</View></View></View>
       </>
       : <>{picture}{review}</>;
-    // «Scansiona di nuovo» outlined like «Annulla» (a way back, to the photo), never a bare text action among the buttons.
-    // «Annulla» and «Usa questi dati» stay together: on a phone the row wraps with «Scansiona di nuovo» above the pair,
+    // "Scansiona di nuovo" outlined like "Annulla" (a way back, to the photo), never a bare text action among the buttons.
+    // "Annulla" and "Usa questi dati" stay together: on a phone the row wraps with "Scansiona di nuovo" above the pair,
     // instead of leaving the confirmation alone on the second line. All right-aligned (no auto margin, unlike Elimina).
     actions = inline ? null : [
       again,
@@ -486,7 +486,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       {body}
     </View>
     {/* `actions` is a button or an array of keyed buttons (or a keyed View holding a pair), never a Fragment: Dialog.Actions clones each child to add
-        `compact` and its margin, and a Fragment cannot take them («Invalid prop `compact` supplied to React.Fragment»). */}
+        `compact` and its margin, and a Fragment cannot take them ("Invalid prop `compact` supplied to React.Fragment"). */}
     {actions && <Dialog.Actions style={dialogActionsRow}>{actions}</Dialog.Actions>}
     {stage === 'camera' && <CameraViewfinder videoRef={video} ready={cameraReady} galleryDisabled={preparing} busy={preparing}
       torch={torch === null ? null : { on: torch, toggle: toggleTorch }}
@@ -528,7 +528,7 @@ const styles = StyleSheet.create({
   pickIcon: { borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   pickLines: { alignItems: 'center', gap: spacing.sm, maxWidth: 480 },
   centred: { textAlign: 'center' },
-  // Full-width pills on phones, like «Salva spesa»; from medium side by side, in equal parts.
+  // Full-width pills on phones, like "Salva spesa"; from medium side by side, in equal parts.
   pickButtons: { alignSelf: 'stretch', gap: spacing.md },
   pickButtonsWide: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 480 },
   pickButton: { flexGrow: 1, flexBasis: 'auto', borderRadius: radius.pill },
@@ -551,7 +551,7 @@ const styles = StyleSheet.create({
   inlineActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   inlineAction: { flexGrow: 1 },
   fullRow: { flexBasis: '100%', flexGrow: 1 },
-  // Phone: «Annulla» and «Usa questi dati» exactly as wide as each other.
+  // Phone: "Annulla" and "Usa questi dati" exactly as wide as each other.
   equal: { flex: 1 },
   notice: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
   noticeText: { flex: 1, minWidth: 0, gap: spacing.xs },

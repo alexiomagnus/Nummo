@@ -27,7 +27,7 @@ const protectionText: Record<ProtectionState, { title: string; text: string; sha
 const appProtection = { title: 'Archivio locale protetto', shape: iconShapes.shieldCheck,
   text: 'I dati stanno nello spazio dell’app e restano finché non cancelli i dati dell’app o la disinstalli. Non sostituisce un backup.' };
 
-// Storage tile of the «Archiviazione e backup» page, Standard mode: where the data is, how the browser keeps it, and the way to
+// Storage tile of the "Archiviazione e backup" page, Standard mode: where the data is, how the browser keeps it, and the way to
 // the Advanced mode. A tile of the page's grid (`ListGroup`, 27 November: before, a card of loose lines and a filled button).
 export function StandardStorage({ protection, onChangeMode }: Common & { protection: ProtectionState | null }) {
   const { t } = useI18n();
@@ -54,8 +54,8 @@ export function StandardStorage({ protection, onChangeMode }: Common & { protect
   );
 }
 
-// Storage tile of the «Archiviazione e backup» page, Advanced mode: the Firebase project this build is connected to, the way
-// back to the Standard mode and «Esci» (27 November, on request: it left the account menu and is here).
+// Storage tile of the "Archiviazione e backup" page, Advanced mode: the Firebase project this build is connected to, the way
+// back to the Standard mode and "Esci" (27 November, on request: it left the account menu and is here).
 // `connected`: the project was connected from this browser ; `onDisconnect` forgets it.
 // `cache`: this build keeps Firestore's cache on disk.
 // `onSignOut` is absent when there is no account.
@@ -117,7 +117,7 @@ function DisconnectDialog({ visible, project, onDismiss, onConfirm }: { visible:
 }
 
 // Changing mode only changes which archive is opened: nothing is copied, moved or deleted. Moving the data is a separate,
-// explicit step in the Advanced mode's «Archiviazione e backup» (ModeTransfer); the dialog says where.
+// explicit step in the Advanced mode's "Archiviazione e backup" (ModeTransfer); the dialog says where.
 function ChangeModeDialog({ visible, target, onDismiss, onConfirm }: { visible: boolean; target: StorageMode; onDismiss: () => void; onConfirm: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -130,8 +130,8 @@ function ChangeModeDialog({ visible, target, onDismiss, onConfirm }: { visible: 
       <ConfirmButton style={styles.equal} onPress={() => { onDismiss(); onConfirm(); }}>{t("Cambia modalità")}</ConfirmButton>
     </>}>
       <Text variant="bodyMedium" style={muted}>{target === 'advanced'
-        ? t("I dati di questo dispositivo restano qui. Dopo l’accesso puoi portarli nel tuo Firebase: Archiviazione e backup → «Dal dispositivo a Firebase».")
-        : t("I dati del progetto Firebase restano lì. Per averli anche su questo dispositivo, prima di cambiare usa «Da Firebase al dispositivo» in questa pagina.")}</Text>
+        ? t("I dati di questo dispositivo restano qui. Dopo l’accesso puoi portarli nel tuo Firebase: Archiviazione e backup → Dal dispositivo a Firebase.")
+        : t("I dati del progetto Firebase restano lì. Per averli anche su questo dispositivo, prima di cambiare usa Da Firebase al dispositivo in questa pagina.")}</Text>
       <Text variant="bodyMedium" style={muted}>{t("Consiglio: prima scarica un backup (JSON) e salvalo su Google Drive o in un altro posto sicuro.")}</Text>
     </DialogFrame>
   );

@@ -7,7 +7,7 @@ import { cartOutlineColor, iconRamp, type IconRamp } from '../theme/iconPalette.
 
 export const iconStyles = ['minimal', 'colorful', 'pixel'] as const;
 export type IconStyle = (typeof iconStyles)[number];
-// «Colorato» by default since 27 November (user's request; «Minimale» before): a saved choice is kept.
+// "Colorato" by default since 27 November (user's request; "Minimale" before): a saved choice is kept.
 export const defaultIconStyle: IconStyle = 'colorful';
 // Source (Italian) texts of the settings; translated at the UI boundary and checked by tests/i18n.test.ts.
 export const iconStyleText: Record<IconStyle, { label: string }> = {
@@ -16,7 +16,7 @@ export const iconStyleText: Record<IconStyle, { label: string }> = {
   pixel: { label: 'Pixel art' },
 };
 
-// `color` is the stroke the SVG root needs; null means «use the caller's content colour» (outline glyphs).
+// `color` is the stroke the SVG root needs; null means "use the caller's content colour" (outline glyphs).
 export type ResolvedGlyph = Readonly<{ shape: string; color: string | null }>;
 
 // The minimal and colourful drawings are enlarged a little around the centre of the canvas (they looked small); their

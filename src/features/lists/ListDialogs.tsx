@@ -66,7 +66,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
         <Text variant="labelLarge">{t("Tipo di lista")}</Text>
         <ListTotalModePicker value={totalMode} onChange={setTotalMode} />
       </View>
-      {/* What «Registra spesa» does with the products left unticked. */}
+      {/* What "Registra spesa" does with the products left unticked. */}
       <View style={styles.unchecked}>
         <Text variant="labelLarge">{t("Prodotti non acquistati")}</Text>
         <SegmentedButtons label={t("Cosa fare dei prodotti non acquistati")} value={unchecked} onChange={setUnchecked} options={[

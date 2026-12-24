@@ -17,7 +17,7 @@ export type Scheme = {
 // Mint identity: primary hue ≈ 150°. Text/background pairs are ≥ 4.5:1, outlines ≥ 3:1.
 export const schemes: { light: Scheme; dark: Scheme } = {
   light: {
-    // Light reworked on 23 November (user's request, twice: firmer, then «ancora più deciso»): the same tones as the light
+    // Light reworked on 23 November (user's request, twice: firmer, then "ancora più deciso"): the same tones as the light
     // scheme of palette.ts for the mint hue, so Menta monocolore and Palette read alike. Error a little deeper than M3's
     // #BA1A1A: 4.5:1 also on the deepest container.
     primary: '#1B6A46', onPrimary: '#FFFFFF', primaryContainer: '#92F2C7', onPrimaryContainer: '#022C19',

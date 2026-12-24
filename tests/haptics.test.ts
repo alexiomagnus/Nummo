@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createHaptics, hapticEffect, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
+import { createHaptics, hapticEffect, hapticGap, hasHaptics, tickGap } from '../src/theme/haptics.ts';
 import { slotWithHysteresis } from '../src/components/navIndicator.ts';
 
 // A fake bridge of the Android app that records the effects it is asked for.
@@ -29,6 +29,9 @@ test('vibrazione: lo stesso effetto ovunque, solo se attiva', () => {
   clock += hapticGap;
   assert.equal(haptics(true, 'tick'), true, 'scatto della barra di scorrimento');
   assert.equal(calls.at(-1), 'tick');
+  clock += tickGap;
+  assert.equal(haptics(true), false, 'il tocco mantiene la propria pausa');
+  assert.equal(haptics(true, 'tick'), true, 'gli scatti possono essere più fitti');
 });
 
 test('vibrazione: richieste ravvicinate scartate, mai un ronzio da impulsi in fila', () => {

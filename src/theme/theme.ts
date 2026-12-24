@@ -14,7 +14,7 @@ export function createTheme(dark: boolean, reduceMotion = false, preferences?: P
     panel: dark ? s.surfaceContainerLow : mixColors(s.background, s.surfaceContainerLowest, 0.65),
     positive: dark ? positiveColors.dark : positiveColors.light,
     card: cardColor(s, dark),
-    // The accent as shown, not read (avatar ring «Colore dell'app»): see accentSwatches.
+    // The accent as shown, not read (avatar ring "Colore dell'app"): see accentSwatches.
     accentSwatch: accentSwatches(preferences?.accent ?? 'blue', preferences?.colorMode === 'system' ? 'system' : 'mono', dark)[0]!,
     ...dialogColors(s, dark),
     ...glassColors(s, dark),

@@ -120,7 +120,7 @@ export function androidNotifications(scope: unknown = globalThis): (AndroidBridg
   return notificationMethods.every((name) => typeof record[name] === 'function') ? bridge as AndroidBridge & AndroidNotifications : undefined;
 }
 
-// Optional too (version 0.3.5): the app's version for the «Info» page. Only the APK has one to show; an app without the method
+// Optional too (version 0.3.5): the app's version for the "Info" page. Only the APK has one to show; an app without the method
 // (0.3.4 and earlier), a browser or an installed web app give null. Validated: a short dotted name and a positive build number.
 type AndroidAppVersion = { name: string; code: number };
 export function androidAppVersion(scope: unknown = globalThis): AndroidAppVersion | null {
@@ -158,7 +158,7 @@ export function androidSystemColors(scope: unknown = globalThis): SystemColors |
 // Optional too (version 0.3.6, 27 November, on request): updates of the app from the repository's GitHub Releases
 // (Updater.kt). The app downloads the APK of a release (only from this repository's downloads), checks its SHA-256 when the
 // release gives one, its package, its version and that it is signed with the same key as the installed app, then hands it to
-// Android's installer, which always asks the user to confirm. Android's «install unknown apps» permission for Nummo is
+// Android's installer, which always asks the user to confirm. Android's "install unknown apps" permission for Nummo is
 // asked by opening its settings page. An older app (0.3.5) has none of this: the page opens the release on GitHub instead.
 export type AndroidUpdater = {
   canInstallUpdates(): boolean;
@@ -223,7 +223,7 @@ export function downloadUpdateOnDevice(bridge: AndroidUpdater, request: UpdateDo
   });
 }
 
-// Android's settings page «install unknown apps» for Nummo: ok = allowed on the way back, cancelled = still not allowed.
+// Android's settings page "install unknown apps" for Nummo: ok = allowed on the way back, cancelled = still not allowed.
 export function allowUpdateInstallsOnDevice(bridge: AndroidUpdater, scope: unknown = globalThis): Promise<AndroidOutcome> {
   listen(scope);
   counter += 1;
@@ -266,7 +266,7 @@ function listen(scope: unknown): void {
 }
 
 // The device's unlock (fingerprint, face, PIN), answered by the app through `window.nummoAndroidResult(id, outcome)`.
-// One answer per request; an aborted request cancels the prompt and resolves as «cancelled».
+// One answer per request; an aborted request cancels the prompt and resolves as "cancelled".
 export function authenticateOnDevice(bridge: AndroidBridge, signal?: AbortSignal, scope: unknown = globalThis): Promise<AndroidOutcome> {
   listen(scope);
   if (signal?.aborted) return Promise.resolve('cancelled');

@@ -45,7 +45,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
   const [width, onLayout] = useWidth();
   // Hover is only a preview. A clicked/tapped selection belongs to the dashboard and survives pointer exit.
   const [hovered, setHovered] = useState<number | null>(null);
-  const haptic = useHaptics(); // on selecting a part of the chart («Vibrazione» in Settings)
+  const haptic = useHaptics(); // on selecting a part of the chart ("Vibrazione" in Settings)
   const highlighted = hovered ?? active;
   const focus = highlighted === null ? null : data.series[highlighted];
   const amount = focus ? formatAmount(focus.total) : '';

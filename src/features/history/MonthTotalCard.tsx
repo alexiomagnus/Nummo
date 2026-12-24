@@ -4,7 +4,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
 
-// What the chosen month of Spese adds up to (4 December, on request): the look of the «Rinnovi del mese» card of Abbonamenti, but
+// What the chosen month of Spese adds up to (4 December, on request): the look of the "Rinnovi del mese" card of Abbonamenti, but
 // a plain summary, not pressable (no chevron). Subscriptions are left out of it; the note that said so is gone (24 December, on request).
 export function MonthTotalCard({ total }: { total: number }) {
   const { t, formatAmount } = useI18n();

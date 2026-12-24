@@ -79,7 +79,7 @@ import { ReceiptsPage } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
 type Section = 'expense' | 'list' | 'dashboard' | 'funds' | 'lists' | 'categories' | 'templates' | 'receipts' | 'backup' | 'merchants' | 'info' | 'settings' | 'notifications';
-// «Nuova spesa» is the primary action (FAB), not a destination: one primary navigation only.
+// "Nuova spesa" is the primary action (FAB), not a destination: one primary navigation only.
 // Categories and import/export open from the account menu, outside the main destinations.
 const destinations: readonly Destination<Section>[] = [
   { value: 'list', label: 'Uscite', icon: iconShapes.list },
@@ -93,16 +93,13 @@ type ListView = 'expenses' | 'subscriptions';
 const listViews = [{ value: 'expenses', label: 'Spese', full: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti', full: 'Pagamenti ricorrenti' }] as const;
 const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'Lista scansioni', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
 
-// The page the app opens on (Settings → Funzionalità); «Liste» switched off opens «Nuova spesa». The startup placeholder uses it too,
+// The page the app opens on (Settings → Funzionalità); "Liste" switched off opens "Nuova spesa". The startup placeholder uses it too,
 // so the title and the selected destination are the final ones from the first frame.
 export const startSection = (preferences: Pick<DashboardPreferences, 'startPage' | 'listsEnabled'>): StartPage =>
   preferences.startPage === 'lists' && !preferences.listsEnabled ? 'expense' : preferences.startPage;
 
-// Pages of the account menu: outside the destinations, «Fatto» returns where they were opened from.
+// Pages of the account menu: outside the destinations, "Fatto" returns where they were opened from.
 const accountPages: ReadonlySet<Section> = new Set(['categories', 'templates', 'receipts', 'backup', 'merchants', 'info', 'settings', 'notifications']);
-
-// The fast scrollbar (24 December, on request): only Uscite, Analisi and the account pages. The Minesweeper drops it with the navigation.
-const fastScrollPages: ReadonlySet<Section> = new Set(['list', 'dashboard', ...accountPages]);
 
 const startGateMs = 4000;
 
@@ -133,7 +130,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   const merchantState = useRemoteMerchants(backend);
   const templateState = useRemoteTemplates(backend);
   const receiptState = useRemoteReceipts(backend);
-  // The device archive needs no network: «online» only gates what waits for a server.
+  // The device archive needs no network: "online" only gates what waits for a server.
   const [browserOnline, setOnline] = useState(navigator.onLine);
   const online = local || browserOnline;
   const [today, setToday] = useState(() => todayInRome());
@@ -145,7 +142,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   }, []);
   const occurrences = useMemo(() => expandOccurrences(store.expenses, today), [store.expenses, today]);
   const subscriptions = useMemo(() => subscriptionSummaries(store.expenses, today), [store.expenses, today]);
-  // Merchants ranked by how often and how recently the expenses use them (suggestions of «Esercente»).
+  // Merchants ranked by how often and how recently the expenses use them (suggestions of "Esercente").
   const merchants = useMemo(() => rankMerchants(merchantState.merchants, store.expenses, today), [merchantState.merchants, store.expenses, today]);
   // Lists, merchants and templates count once loaded: a listener that fails (e.g. Rules not yet published) must not block expenses and funds.
   const pending = Boolean(store.sync?.pending || categoryState.sync.pending || fundState.sync.pending || listState.sync.pending || merchantState.sync.pending
@@ -194,14 +191,14 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
       returnTo: accountPages.has(next) && !accountPages.has(previous.section) ? previous.section : previous.returnTo,
       trail: visit(previous.trail, previous.section, next) }));
   }, []);
-  // «Fatto» of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
+  // "Fatto" of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
   const finish = useCallback(() => {
     if (!closeAllScreens()) return;
     startTransition(() => setNavigation((previous) => { const step = done(previous.trail, previous.section, previous.returnTo);
       return { section: step.to, returnTo: previous.returnTo, trail: step.trail }; }));
   }, []);
   // Back (Android, browser): exactly one step, to the page visited before (user's request, 22 November; before, every
-  // destination went back to «Nuova spesa»). With nothing before it, to «Nuova spesa»; from there Back leaves the app.
+  // destination went back to "Nuova spesa"). With nothing before it, to "Nuova spesa"; from there Back leaves the app.
   // The layer registers again after each step (`key`), since Back has already removed it from the stack.
   useBackLayer(section !== 'expense' || trail.length > 0, backLevels.page, () => {
     const step = stepBack(trail, section, 'expense');
@@ -216,11 +213,11 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   useRequest(infoRequest, () => navigate('info'));
   useRequest(settingsRequest, () => navigate('settings'));
   useRequest(notificationsRequest, () => navigate('notifications'));
-  // «Liste» switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
+  // "Liste" switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
   const listsEnabled = props.dashboardPreferences.listsEnabled;
   useEffect(() => { if (!listsEnabled && section === 'lists') navigate('list'); }, [listsEnabled, section, navigate]);
   return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={navigate}
-    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle} fastScroll={fastScrollPages.has(section)}
+    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
     <Sections {...props} section={section} onNavigate={navigate} onDone={finish} />
   </AppShell>;
@@ -316,14 +313,14 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const closeDetail = useCallback(() => setDetailId(null), []);
   const detailItem = useMemo(() => detailId ? oneOff.find((item) => item.expenseId === detailId) ?? null : null, [detailId, oneOff]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
-  // A text opened inside «Info» has its own «Torna indietro»: «Fatto» goes away while it is shown. The game draws its whole header.
+  // A text opened inside "Info" has its own "Torna indietro": "Fatto" goes away while it is shown. The game draws its whole header.
   const [infoView, setInfoView] = useState<InfoView>('page');
   const openSeries = useCallback((id: string) => setSeriesId(id), []);
   const closeSeries = useCallback(() => setSeriesId(null), []);
   // Only the change itself is written (see subscription.ts). Confirmed by the server transaction.
   // Fund filter of the Spese page (both views, the renewals card included): presentation only, the setting can turn it off.
   const [fundChoice, setFundChoice] = useState(allFunds);
-  // Month of the «< mese >» bar of each view of Uscite, kept apart (4 December, on request): Abbonamenti can look a year ahead, Spese cannot,
+  // Month of the "< mese >" bar of each view of Uscite, kept apart (4 December, on request): Abbonamenti can look a year ahead, Spese cannot,
   // so a forecast month chosen in one never shows up in the other.
   const [expenseMonth, setExpenseMonth] = useState(() => monthOf(today));
   const [subscriptionMonth, setSubscriptionMonth] = useState(() => monthOf(today));
@@ -342,7 +339,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const subCategory = subCategoryChoice === allCategories || categoryState.categories.some((category) => category.id === subCategoryChoice) ? subCategoryChoice : allCategories;
   const inCategory = (item: { category_id?: string | null }) => subCategory === allCategories || item.category_id === subCategory;
   const shownSubscriptions = useMemo(() => subscriptions.filter((item) => matchesFund(item.entry, fundFilter) && inCategory(item.entry)), [subscriptions, fundFilter, subCategory]);
-  // The «Rinnovi del mese» card follows the month of the bar and the page's filters (fund, category).
+  // The "Rinnovi del mese" card follows the month of the bar and the page's filters (fund, category).
   const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter), [store.expenses, fundFilter]);
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
   const renewals = useMemo(() => monthRenewals(renewalEntries, subscriptionMonth, today), [renewalEntries, subscriptionMonth, today]);
@@ -391,8 +388,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (!usage || (used && used.expenses + used.subscriptions > 0)) { notify("La categoria è in uso: non è stata eliminata.", 'error'); return false; }
     return categoryState.deleteCategory(id);
   };
-  // Seeding and «Ripristina le categorie predefinite»: only the defaults missing by name are added, the rest is never touched (user's
-  // request, 25 November: «deve semplicemente ripristinare le categorie standard, nient'altro»; on 24 November it also deleted the
+  // Seeding and "Ripristina le categorie predefinite": only the defaults missing by name are added, the rest is never touched (user's
+  // request, 25 November: "deve semplicemente ripristinare le categorie standard, nient'altro"; on 24 November it also deleted the
   // categories not in use, after a confirmation: withdrawn).
   // `quiet`: the automatic seeding of a new account says nothing when it succeeds (26 November, on request: the message at the first
   // access was out of place); a failure is still reported, and the button always confirms.
@@ -416,7 +413,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     } catch { /* Storage unavailable: the in-memory guard still prevents repeats; the explicit button remains. */ }
     void addDefaults(true);
   }, [seedable]);
-  // Suggestions of «Descrizione» in Nuova spesa and in the expense editor.
+  // Suggestions of "Descrizione" in Nuova spesa and in the expense editor.
   const descriptions = useMemo(() => rankDescriptions(store.expenses, today), [store.expenses, today]);
   // Products bought, for the expenses that registered a shopping list (shown in their details).
   const listItems = useMemo(() => new Map(store.expenses.filter((e) => e.list_id).map((e) => [e.id, e.list_items])), [store.expenses]);
@@ -445,7 +442,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (next.kind === 'budget') { onNavigate('funds'); return; }
     setOpened(next); onNavigate('notifications');
   }), [onNavigate]);
-  // A prefill link (`#nuova?importo=…`, domain/prefillLink.ts): «Nuova spesa» opens and the form fills the fields once its data
+  // A prefill link (`#nuova?importo=…`, domain/prefillLink.ts): "Nuova spesa" opens and the form fills the fields once its data
   // is ready. Each link is a new object, so the same link opened twice fills the form twice.
   const [prefill, setPrefill] = useState<PrefillLink | null>(null);
   useEffect(() => onPrefillLink((link) => { setPrefill(link); onNavigate('expense'); }), [onNavigate]);
@@ -467,7 +464,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     merchant: merchantNames.get(seriesShown.entry.id),
   }, [seriesShown, categoryState.categories, funds, merchantNames]);
   // The pages that stay mounted are elements kept between renders: `Sections` renders at every page change, and a new element would render
-  // the hidden pages again each time (docs/avvio-prestazioni.md, «Cambio pagina»). They change only with their own data.
+  // the hidden pages again each time (docs/avvio-prestazioni.md, "Cambio pagina"). They change only with their own data.
   const resetFund = useCallback(() => setFundChoice(allFunds), []);
   const fundFilterRow = useMemo(() => fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined,
     [fundFilterShown, fundState.funds, fundFilter]);
@@ -475,7 +472,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <View style={styles.list}>
       <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
         options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
-      {/* The fund filter is a row of the «Filtri» panel at every size (30 November, on request: the desktop toolbar was dropped). */}
+      {/* The fund filter is a row of the "Filtri" panel at every size (30 November, on request: the desktop toolbar was dropped). */}
       {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}

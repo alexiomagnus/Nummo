@@ -61,7 +61,7 @@ export function sheetGestureOwner(dx: number, dy: number, scrollTopAtStart: numb
 }
 
 // ——— Detail screens with two positions on phones (user's request, 24 November) ———
-// A detail (expense, subscription, fund) dragged down does not close at once: it stops halfway, «peek», showing its top part
+// A detail (expense, subscription, fund) dragged down does not close at once: it stops halfway, "peek", showing its top part
 // over the dimmed page, and from there it goes back up whole or down and closed. `y` is how far the screen's top edge is below
 // its open position; `height` the screen's.
 export type Detent = 'full' | 'peek';
@@ -71,11 +71,11 @@ export function peekOffset(height: number): number {
   return Math.round(Math.max(0, height) / 2);
 }
 
-// The peek position of a panel that shows all its content when lowered (the date picker: user's request, 24 November, «quando
-// abbasso il pannello si dovrebbe comunque vedere il calendario completo»): as high as `need` (the height its content takes), never
+// The peek position of a panel that shows all its content when lowered (the date picker: user's request, 24 November, "quando
+// abbasso il pannello si dovrebbe comunque vedere il calendario completo"): as high as `need` (the height its content takes), never
 // lower than half and never higher than `fitMargin` of the screen, so some of the page always shows above it and peek stays peek.
 export const fitMargin = 0.15;
-// `shrink` (the choice panels: Ordina, Grafico, Periodo; user's request, 27 November, «eliminare lo spazio vuoto»): a short content
+// `shrink` (the choice panels: Ordina, Grafico, Periodo; user's request, 27 November, "eliminare lo spazio vuoto"): a short content
 // lowers peek instead, so the panel is as tall as its rows (at most `shrinkMargin` of the screen below the top); a long one stays at half.
 export const shrinkMargin = 0.8;
 export function fittedPeek(height: number, need: number, shrink = false): number {
@@ -92,8 +92,8 @@ export function heightWithoutKeyboard(height: number, full: number): number {
   return height > 0 && full * 0.9 > height ? full : height;
 }
 
-// Where a released drag goes, by its length (user's request, 24 November: «se lo swipe è più lungo chiude l'intera pagina, se è più
-// corto la tiene aperta a metà»). From whole: past half the screen it closes; a shorter deliberate drag down (at least `deliberate`,
+// Where a released drag goes, by its length (user's request, 24 November: "se lo swipe è più lungo chiude l'intera pagina, se è più
+// corto la tiene aperta a metà"). From whole: past half the screen it closes; a shorter deliberate drag down (at least `deliberate`,
 // or a flick) leaves it at half; less than that it stays whole. From half: a deliberate drag or a flick down closes, up opens it
 // whole; less than that it stays at half.
 // `peek`: where peek is (half by default; higher for a panel fitted to its content, `fittedPeek`).

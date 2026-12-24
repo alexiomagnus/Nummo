@@ -28,7 +28,7 @@ import { currentAndroidWindowHeight, subscribeTopInset } from '../services/andro
 
 export type Destination<T extends string = string> = { value: T; label: string; icon: string };
 
-// A destination that goes away (the «Liste» toggle, 28 November, on request) does not vanish: it stays in the navigation for the length of its
+// A destination that goes away (the "Liste" toggle, 28 November, on request) does not vanish: it stays in the navigation for the length of its
 // exit and shrinks away (`NavPresence`), and one that comes back or is new grows in. What is there at the start simply is there.
 type NavEntry<T extends string> = { item: Destination<T>; present: boolean; visible: number; enter: boolean };
 function useNavEntries<T extends string>(destinations: readonly Destination<T>[] | undefined): NavEntry<T>[] {
@@ -81,10 +81,8 @@ type Props<T extends string> = {
   // Primary action (new expense): extended FAB on compact, FAB in the rail, extended FAB in the drawer.
   // Hidden on compact while its own screen is open. It is not part of `destinations`.
   fab?: { label: string; icon: string; target: T };
-  // Desktop drawer: offer the «Comprimi» row (default). Off, the drawer is always open, whatever was saved.
+  // Desktop drawer: offer the "Comprimi" row (default). Off, the drawer is always open, whatever was saved.
   drawerToggle?: boolean;
-  // The draggable fast scrollbar (narrow layouts, when the preference is on): only the pages that ask for it.
-  fastScroll?: boolean;
   // Without navigation (sign-in, guide): makes the brand a button, e.g. back to the sign-in.
   brand?: { label: string; onPress: () => void };
   children: ReactNode;
@@ -92,8 +90,6 @@ type Props<T extends string> = {
 
 // Fixed for the session: only the iPhone lowers the floating bar into its home-indicator area.
 const iPhone = typeof navigator !== 'undefined' && isIPhone(navigator.userAgent);
-// Phones: the fast scrollbar starts below the page title and runs to the end of the screen, behind the navigation (24 December, on request).
-const fastScrollStart = 64;
 const barSide = floatingBarSideSpace(iPhone, spacing.md, spacing.xs);
 // The shared page scroller back to its top. `selected` already does it between pages; a page that swaps its own content in place
 // (the guide opened from Info, from the mode choice or the sign-in) uses `useScrollToTopOn` so the new view opens at its top
@@ -140,7 +136,7 @@ const keyboardFieldMargin = spacing.xl;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, fastScroll = false, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -153,7 +149,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // keyboard animation: while the keyboard is open every further shrinking brings the field back into view too
   // (observeViewportShrink; DOM only, no render per step). `nearest` honours the scroll padding reserved by sticky bars.
   // A margin under the field, only for this scroll: without it the field ended flush on the keyboard (360×640 with a
-  // 300 px keyboard) and what is right under it (the counter of «Descrizione») stayed covered.
+  // 300 px keyboard) and what is right under it (the counter of "Descrizione") stayed covered.
   useLayoutEffect(() => {
     if (!keyboardConfirmed || typeof document === 'undefined') return undefined;
     const reveal = () => revealFocusedField(document, keyboardFieldMargin);
@@ -168,9 +164,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   useLayoutEffect(() => {
     const changed = previousSection.current !== selected;
     previousSection.current = selected;
-    // Every page opens at its top, however it was reached (navigation, a page of the account menu, «Fatto», Back, the brand): the
+    // Every page opens at its top, however it was reached (navigation, a page of the account menu, "Fatto", Back, the brand): the
     // page scroller is shared, and it was reset only by a tap on the navigation, so a page opened from the account menu or with
-    // «Fatto» started where the previous one had been scrolled (user's report, 26 November). Before the paint, in the same commit.
+    // "Fatto" started where the previous one had been scrolled (user's report, 26 November). Before the paint, in the same commit.
     if (changed) scroller.current?.scrollTo({ y: 0, animated: false });
     const node = page.current as unknown as HTMLElement | null;
     if (!changed || reduceMotion || theme.animation.scale === 0 || !node?.animate) return;
@@ -220,7 +216,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // Phones: the top bar and the navigation float over the page, which scrolls under them; the page keeps their room as padding.
   // Opaque everywhere: the blurred glass of the Android app (26 November, on request) is gone (20 December): with the animated
   // background behind it, the blur was recomputed at every frame and took most of a 120 Hz frame on a Pixel 8
-  // (docs/avvio-prestazioni.md, «Cambio pagina»). The navigation keeps its room while it is visible and, as before, while the
+  // (docs/avvio-prestazioni.md, "Cambio pagina"). The navigation keeps its room while it is visible and, as before, while the
   // keyboard is not yet confirmed (the target under the finger must not move between press and release).
   const overlayBars = size === 'compact';
   const navRoom = navMounted && !navAway && (bottomBar || (keyboard && !keyboardConfirmed));
@@ -269,7 +265,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     observer.observe(content);
     return () => { observer.disconnect(); node.style.overflowY = ''; };
   }, [showPanel]);
-  const scrollMarks = hasNav ? { dataSet: showPanel ? { panelScroll: 'true', pageScroll: 'true' } : { pageScroll: 'true' } } : null;
+  const scrollMarks = hasNav ? { dataSet: showPanel ? { panelScroll: 'true', pageScroll: 'true' } : { pageScroll: 'true' } } : { dataSet: { pageScroll: 'true' } };
 
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
@@ -317,8 +313,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
               </HideNavigationContext.Provider></ScrollTopContext.Provider>
             </ThemeProvider>
           </ScrollView>
-          {fastScroll && !navAway && !keyboard && <ThemeProvider theme={panelTheme}>
-            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom + fastScrollStart : 0} />
+          {/* On every page (24 December, on request), between the top bar and the navigation: the scroll padding above gives it their room. */}
+          {!navAway && !keyboard && <ThemeProvider theme={panelTheme}>
+            <FastScrollbar scroller={scroller} bottomInset={bottomBar ? 0 : insets.bottom} />
           </ThemeProvider>}
           </View>
         </View>
@@ -343,7 +340,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   const glass = glassOf(colors);
   const reduceMotion = useReducedMotion();
   // Phone only (this bar), in the Android app: a short vibration on every press of a destination or of the round action, and
-  // the same one while a finger dragged along the pill enters another destination (see useSlidingIndicator). «Vibrazione» in Settings.
+  // the same one while a finger dragged along the pill enters another destination (see useSlidingIndicator). "Vibrazione" in Settings.
   const haptic = useHaptics();
   // The round action enters/leaves with width, opacity and scale; the pill is flex: 1, so it widens/narrows with it.
   // The action stays mounted until its exit animation has finished (an interrupted one must not unmount it).
@@ -423,7 +420,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
           })}
         </View>
         {mounted && action && (
-          // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open «Nuova»),
+          // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open "Nuova"),
           // and aria-hidden on a focused element is blocked by the browser. inert also drops the focus and the a11y node.
           <Animated.View pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }}
             style={[styles.actionSlot, {

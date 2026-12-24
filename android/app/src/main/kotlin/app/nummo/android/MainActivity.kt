@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private var cameraRequest: PermissionRequest? = null
     private var pendingFile: ByteArray? = null
     // A picker, a permission dialog, a save sheet or the Google account sheet of the app itself is in front: the page stays
-    // «visible», as a dialog of its own would (otherwise the app lock set to «Subito» would lock on the way back).
+    // "visible", as a dialog of its own would (otherwise the app lock set to "Subito" would lock on the way back).
     var awayForResult = false
     private var backCallback: OnBackInvokedCallback? = null
     private var notificationRequest: String? = null
@@ -434,7 +434,7 @@ class MainActivity : Activity() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(!hidden)
     }
 
-    // The theme chosen in Nummo («Chiaro», «Scuro», «Sistema») becomes the app's own night mode, which Android keeps and uses for the
+    // The theme chosen in Nummo ("Chiaro", "Scuro", "Sistema") becomes the app's own night mode, which Android keeps and uses for the
     // next splash, drawn before any code of the app runs (values, values-night). AUTO = no choice of the app: the system's theme.
     // The activity handles the change itself (`uiMode` in the manifest), so the page is not reloaded.
     fun setThemeMode(mode: String) {
@@ -458,7 +458,7 @@ class MainActivity : Activity() {
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
             userAgentString += " NummoBridge/1 NummoFile/1"
-            // The viewport tag is honoured (0.3.14): the page sets it for «Scala dell'interfaccia» (theme/uiScale.ts).
+            // The viewport tag is honoured (0.3.14): the page sets it for "Scala dell'interfaccia" (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
         }
@@ -597,7 +597,7 @@ class MainActivity : Activity() {
         requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), requestNotifications)
     }
 
-    // «Install unknown apps» for Nummo (updates, Updater.kt): Android's own settings page; ok if allowed on the way back.
+    // "Install unknown apps" for Nummo (updates, Updater.kt): Android's own settings page; ok if allowed on the way back.
     fun allowUpdateInstalls(id: String) {
         if (packageManager.canRequestPackageInstalls()) { deliver(id, "ok"); return }
         installPermissionRequest?.let { deliver(it, "cancelled") }
@@ -612,7 +612,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // Android's confirmation of an update (PackageInstaller), in front of the app: the page stays «visible» meanwhile.
+    // Android's confirmation of an update (PackageInstaller), in front of the app: the page stays "visible" meanwhile.
     fun showInstallConfirmation(confirmation: Intent) {
         try {
             awayForResult = true
@@ -662,7 +662,7 @@ class MainActivity : Activity() {
         getSharedPreferences(barsPreferences, MODE_PRIVATE).edit().putInt("color", color).putBoolean("dark", dark).apply()
     }
 
-    // «Save as» sheet of the system (local folders, Drive…); the content is written once a place is chosen.
+    // "Save as" sheet of the system (local folders, Drive…); the content is written once a place is chosen.
     fun saveFile(name: String, mime: String, bytes: ByteArray) {
         pendingFile = bytes
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
@@ -713,7 +713,7 @@ class MainActivity : Activity() {
                 installPermissionRequest = null
                 if (id != null) deliver(id, if (packageManager.canRequestPackageInstalls()) "ok" else "cancelled")
             }
-            // The installer's answer comes through UpdateReceiver; here only the page's «visible» state ends.
+            // The installer's answer comes through UpdateReceiver; here only the page's "visible" state ends.
             requestInstall -> Unit
             else -> @Suppress("DEPRECATION") super.onActivityResult(requestCode, resultCode, data)
         }

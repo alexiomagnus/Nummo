@@ -65,7 +65,7 @@ export function StandardAvatar() {
   return <ProfileAvatar image={useProfileImage(localProfileScope)} size={accountAvatarSize} />;
 }
 
-// Settings card, both modes (the Advanced one since 22 November, on request): there «nothing chosen» is the Google photo.
+// Settings card, both modes (the Advanced one since 22 November, on request): there "nothing chosen" is the Google photo.
 // Every choice applies at once. The preview has the ring of the account button in the Advanced mode (any scope but `local`).
 export function ProfileImageCard({ scope, googlePhoto }: ProfileScope) {
   const ring = scope !== localProfileScope;
@@ -130,10 +130,10 @@ const styles = StyleSheet.create({
   ring: { width: accountAvatarSize * 2 + 12, height: accountAvatarSize * 2 + 12, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   option: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radius.pill },
-  // The selection of an avatar looks like that of «Colore dell'anello» (user's request, 22 November): the same onSurface ring
+  // The selection of an avatar looks like that of "Colore dell'anello" (user's request, 22 November): the same onSurface ring
   // (white on dark, dark on light) with the same 6 between ring and picture: 36 + 2 × 6 + 2 × 2 = 52.
   avatarOption: { width: accountAvatarSize + 2 * 6 + 2 * 2, height: accountAvatarSize + 2 * 6 + 2 * 2 },
-  // Room between the avatars and «Carica una foto» (27 November, on request).
+  // Room between the avatars and "Carica una foto" (27 November, on request).
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
   helper: { paddingHorizontal: 0 },
 });

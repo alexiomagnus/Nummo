@@ -20,7 +20,7 @@
       }
       :root.themed { --bg: var(--t-bg); --primary: var(--t-primary); --on-primary: var(--t-on-primary); --on-surface: var(--t-on-surface); --on-variant: var(--t-on-variant); }
       html, body { height: 100%; margin: 0; }
-      /* Stesse famiglie di typefaces (tokens.ts); «Carattere di sistema» nelle Impostazioni aggiunge la classe system-font. */
+      /* Stesse famiglie di typefaces (tokens.ts); "Carattere di sistema" nelle Impostazioni aggiunge la classe system-font. */
       body { background: var(--bg); color: var(--on-surface); font-family: 'Google Sans', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif;
         display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent;
         padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
@@ -34,7 +34,7 @@
       .icon { width: 48px; height: 48px; color: var(--on-variant); }
       h1 { margin: 8px 0 0; font-size: 28px; line-height: 36px; font-weight: 400; }
       p { margin: 0; font-size: 16px; line-height: 24px; color: var(--on-variant); }
-      /* Pulsante pieno a pillola, come «Salva» (radius.pill, altezza 48). */
+      /* Pulsante pieno a pillola, come "Salva" (radius.pill, altezza 48). */
       button { margin-top: 16px; min-width: 160px; min-height: 48px; padding: 0 24px; border: 0; border-radius: 999px;
         background: var(--primary); color: var(--on-primary); font: 500 14px/20px 'Google Sans', Roboto, 'Helvetica Neue', Arial, system-ui, sans-serif; letter-spacing: 0.1px; cursor: pointer; }
       button:focus-visible { outline: 3px solid var(--on-surface); outline-offset: 2px; }

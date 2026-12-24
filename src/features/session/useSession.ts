@@ -47,7 +47,7 @@ export function useSession(enabled: boolean): Session {
       if (busy) return;
       setBusy(true); setError(null);
       // With the on-disk cache, Firestore was stopped to delete it: the page restarts, signed out.
-      // The hint goes first, whatever the cache: `afterward` may unmount the Advanced root before it sees «signed-out»,
+      // The hint goes first, whatever the cache: `afterward` may unmount the Advanced root before it sees "signed-out",
       // and a hint left behind with no saved mode would reopen Advanced at the next load (`initialStorageMode`).
       signOutUser().then((restart) => { clearSessionAiKeys(); writeSessionHint(null); afterward?.(); if (restart) window.location.reload(); })
         .catch((reason: unknown) => setError(reason instanceof Error ? reason.message : 'Uscita non riuscita. Riprova.')).finally(() => setBusy(false));

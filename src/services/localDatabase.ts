@@ -1,4 +1,4 @@
-// Storage of the «Standard» mode: one IndexedDB database on this device. Only this file talks to IndexedDB; the local
+// Storage of the "Standard" mode: one IndexedDB database on this device. Only this file talks to IndexedDB; the local
 // store (localStore.ts) works on the small transactional contract below, which also has an in-memory twin for tests.
 // Never localStorage: records live in object stores keyed by `id`, written in atomic transactions.
 
@@ -36,11 +36,11 @@ export const localMigrations: readonly Migration[] = [
   // 1: one object store per kind of record, keyed by `id`. `settings` holds single documents (the general budget),
   //    `meta` bookkeeping that is not part of a backup (time of the last change).
   (db) => { for (const name of firstStoreNames) db.createObjectStore(name, { keyPath: 'id' }); },
-  // 2: the templates of «Nuova spesa».
+  // 2: the templates of "Nuova spesa".
   (db) => { db.createObjectStore('templates', { keyPath: 'id' }); },
-  // 3: merchants («Esercente» of an expense), keyed by the key of their name (merchant.ts).
+  // 3: merchants ("Esercente" of an expense), keyed by the key of their name (merchant.ts).
   (db) => { db.createObjectStore('merchants', { keyPath: 'id' }); },
-  // 4: scanned receipts («Lista scansioni», 26 November 2026), keyed by the ID of the expense they belong to.
+  // 4: scanned receipts ("Lista scansioni", 26 November 2026), keyed by the ID of the expense they belong to.
   (db) => { db.createObjectStore('receipts', { keyPath: 'id' }); },
 ];
 export const localSchemaVersion = localMigrations.length;

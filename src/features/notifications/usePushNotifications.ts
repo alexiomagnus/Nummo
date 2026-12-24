@@ -64,7 +64,7 @@ export function usePushNotifications({ preferences, state, updateState, lastChan
     return () => { active = false; document.removeEventListener('visibilitychange', visible); };
   }, [support]);
 
-  // «Ricordamelo tra 3 giorni» pressed on a notification while the app was closed: recorded in this archive's state.
+  // "Ricordamelo tra 3 giorni" pressed on a notification while the app was closed: recorded in this archive's state.
   useEffect(() => {
     if (!backupReminders || support !== 'supported') return;
     takeSnoozes().then((times) => { for (const at of times) updateState((current) => snoozeBackup(current, new Date(at))); }, () => {});

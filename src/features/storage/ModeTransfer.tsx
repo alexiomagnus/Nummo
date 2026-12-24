@@ -24,7 +24,7 @@ async function localArchiveExists(): Promise<boolean> {
 type Local = { state: 'loading' } | { state: 'absent' } | { state: 'error'; message: string } | { state: 'ready' };
 type Preview = { direction: 'in' | 'out'; data: ImportData; plan: ImportPlan };
 
-// «Archiviazione e backup», Advanced mode only: moves data between this Firebase project and the Standard archive of this
+// "Archiviazione e backup", Advanced mode only: moves data between this Firebase project and the Standard archive of this
 // browser, in either direction, on request. Never automatic, never a replacement: only what is missing is added
 // (user's request, 21 November). The Standard mode never starts Firebase, so both directions live here.
 // `shown`: the page is on screen. The device archive is looked at only from its first showing (the page is kept mounted).
@@ -109,7 +109,7 @@ export function ModeTransfer({ backend, enabled, shown }: { backend: DataStore; 
       {hasBody && <RowBody>
         {summary !== null && <Text variant="bodyMedium" accessibilityLiveRegion="polite">{summary}</Text>}
         {/* Few words (user's request, 22 November): the direction in the title, then only what is added; nothing to add →
-            one sentence and «Chiudi». */}
+            one sentence and "Chiudi". */}
         {preview && <ImportPreview plan={preview.plan} busy={busy} enabled={enabled} onCancel={() => setPreview(null)} onMerge={() => void merge(preview)}
           mergeLabel="Aggiungi" listOnly
           title={preview.direction === 'in' ? "Da aggiungere a Firebase" : "Da aggiungere al dispositivo"}

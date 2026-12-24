@@ -1,6 +1,6 @@
 import { normalizeMerchantName, recencyWeights, suggestNames } from './merchant.ts';
 
-// Suggestions for «Descrizione» (24 December, on request): the descriptions already written in the archive, most used and most
+// Suggestions for "Descrizione" (24 December, on request): the descriptions already written in the archive, most used and most
 // recent first, with the weights and the matching of the merchants. Computed from the expenses, never stored.
 export type RankedDescription = Readonly<{ id: string; name: string; lastUsed: string; score: number }>;
 

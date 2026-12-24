@@ -21,11 +21,11 @@ type Phase =
   | { kind: 'installing' }
   | { kind: 'failed'; reason: UpdateFailure | 'install' | 'permission' };
 
-// «Aggiornamento disponibile» (27 November, on request): a screen with the installed and the new version in a tonal hero (a short «Novità»: three items at most; all the notes are in «Note di rilascio»), «Più tardi» and «Aggiorna». In an app with the updater (0.3.6+) «Aggiorna» downloads the APK inside the app
+// "Aggiornamento disponibile" (27 November, on request): a screen with the installed and the new version in a tonal hero (a short "Novità": three items at most; all the notes are in "Note di rilascio"), "Più tardi" and "Aggiorna". In an app with the updater (0.3.6+) "Aggiorna" downloads the APK inside the app
 // with a progress bar, the app verifies it (SHA-256 when the release has one, package, newer version, same signing key) and
-// Android's installer asks the user to confirm; the «install unknown apps» permission is asked first if missing. In an older
-// app (0.3.5) «Aggiorna» opens the release on GitHub, outside the app. Back, «Più tardi» or «Annulla download» stop it.
-// Opened by the automatic check at every start (28 November, on request): never mandatory, «Più tardi» is always there (it was mandatory
+// Android's installer asks the user to confirm; the "install unknown apps" permission is asked first if missing. In an older
+// app (0.3.5) "Aggiorna" opens the release on GitHub, outside the app. Back, "Più tardi" or "Annulla download" stop it.
+// Opened by the automatic check at every start (28 November, on request): never mandatory, "Più tardi" is always there (it was mandatory
 // earlier the same day) and the screen comes back at the next start.
 export function UpdateDialog({ release, installed, onClose }: { release: AppRelease | null; installed: string; onClose: () => void }) {
   const { t, locale } = useI18n();
@@ -48,7 +48,7 @@ export function UpdateDialog({ release, installed, onClose }: { release: AppRele
     if (!updater.canInstallUpdates()) { setPhase({ kind: 'permission' }); return; }
     setPhase({ kind: 'installing' });
     const outcome = await installUpdateOnDevice(updater);
-    // A confirmed update replaces the app: nothing comes back. Declined → the verified file stays, «Installa» again.
+    // A confirmed update replaces the app: nothing comes back. Declined → the verified file stays, "Installa" again.
     if (outcome === 'cancelled') setPhase({ kind: 'ready' });
     else if (outcome === 'unavailable') setPhase(updater.canInstallUpdates() ? { kind: 'failed', reason: 'install' } : { kind: 'permission' });
     else if (outcome === 'error') setPhase({ kind: 'failed', reason: 'install' });
@@ -105,10 +105,10 @@ export function UpdateDialog({ release, installed, onClose }: { release: AppRele
           </View>
           {phase.kind === 'downloading' && <Progress received={phase.received} total={phase.total} megabytes={megabytes} />}
           {phase.kind === 'installing' && <Note icon={iconShapes.info} text={t("Conferma l'installazione nella finestra di Android. Nummo si chiuderà e si riaprirà aggiornato: i tuoi dati restano.")} />}
-          {phase.kind === 'permission' && <Note icon={iconShapes.info} text={t("Per installare l'aggiornamento, Android chiede di consentire a Nummo di installare app. Apri le impostazioni, attiva «Consenti da questa fonte» e torna qui.")} />}
+          {phase.kind === 'permission' && <Note icon={iconShapes.info} text={t("Per installare l'aggiornamento, Android chiede di consentire a Nummo di installare app. Apri le impostazioni, attiva Consenti da questa fonte e torna qui.")} />}
           {phase.kind === 'ready' && <Note icon={iconShapes.info} text={t("Aggiornamento scaricato e verificato. Installalo quando vuoi.")} />}
           {failure && <Note icon={iconShapes.info} text={failure} error />}
-          {!updater && <Note icon={iconShapes.externalLink} text={t("Questa versione dell'app non può scaricare gli aggiornamenti da sola: «Aggiorna» apre la pagina della release su GitHub, da cui scaricare il file APK.")} />}
+          {!updater && <Note icon={iconShapes.externalLink} text={t("Questa versione dell'app non può scaricare gli aggiornamenti da sola: Aggiorna apre la pagina della release su GitHub, da cui scaricare il file APK.")} />}
           {current.notes.trim() !== '' && <View style={styles.notes}>
             <Text variant="titleMedium" accessibilityRole="header" aria-level={2}>{t("Novità")}</Text>
             <ReleaseNotes notes={current.notes} summary />
@@ -182,8 +182,8 @@ function Note({ icon, text, error = false }: { icon: string; text: string; error
 }
 
 const styles = StyleSheet.create({
-  // «Annulla download» is the longest action label of any screen: in half a phone's row (about 150 dp at 360) the 16 dp label with its
-  // 24 dp margins stuck out of the button (user's report, 27 November). 15 dp and 8 dp margins fit down to 360; «Più tardi» alike.
+  // "Annulla download" is the longest action label of any screen: in half a phone's row (about 150 dp at 360) the 16 dp label with its
+  // 24 dp margins stuck out of the button (user's report, 27 November). 15 dp and 8 dp margins fit down to 360; "Più tardi" alike.
   cancelLabel: { ...screenActionStyles.label, fontSize: 15, marginHorizontal: spacing.sm },
   area: { paddingHorizontal: 0 },
   content: { gap: spacing.lg, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },

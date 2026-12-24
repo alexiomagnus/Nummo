@@ -10,12 +10,12 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 export type Choice<T extends string> = { value: T; label: string; icon?: ReactNode; trailing?: ReactNode };
 
 // A single choice on a screen of its own (user's requests, 24 November: Categoria and Fondo, then the filters of Spese and Analisi,
-// «un pannello a parte per coprire tutta la card» instead of a menu under the field). On phones a panel with three positions that
+// "un pannello a parte per coprire tutta la card" instead of a menu under the field). On phones a panel with three positions that
 // opens in peek (ScreenLayer `detents` `panel`, `opensHalf`); from medium a screen over the content panel with Back, like the date
 // picker. The rows are the grouped glass cards of the app (26 November, on request, after Morphe: each a card, 3 apart, the outer
 // corners of the list large); the chosen one is filled with the primary container, outlined in the primary and checked; a tap
 // chooses and closes.
-// Choice panels open in peek, as tall as their rows, half the screen at least (28 November, on request: «tutti uguali»), except those with `whole`
+// Choice panels open in peek, as tall as their rows, half the screen at least (28 November, on request: "tutti uguali"), except those with `whole`
 // (28 November, later, on request: Animazione dello sfondo, Categoria of Nuova spesa and Modello open to the full height). `trailing`: something before the check (the amount of a template).
 export function ChoiceScreen<T extends string>({ label, options, value, selectedSuffix, onChoose, onClose, whole = false }: {
   label: string; options: readonly Choice<T>[]; value: T | ''; selectedSuffix: string;

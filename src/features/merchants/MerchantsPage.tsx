@@ -28,8 +28,8 @@ type Props = {
   notify: Notify;
 };
 
-// «Esercenti» (account menu, under «Archiviazione e backup»; 22 November, on request): the merchants learned for the
-// suggestions of the «Esercente» field, with how many expenses use each. «Nuovo esercente» adds one (24 December, on request). The pencil renames one (into an existing name:
+// "Esercenti" (account menu, under "Archiviazione e backup"; 22 November, on request): the merchants learned for the
+// suggestions of the "Esercente" field, with how many expenses use each. "Nuovo esercente" adds one (24 December, on request). The pencil renames one (into an existing name:
 // the two become one, after saying so); the bin removes it, and the expenses that used it stay without a merchant.
 export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
   const { t } = useI18n();
@@ -84,7 +84,7 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
 }
 
 // Name of a new merchant, or the new name of a saved one, in the small centred panel of the change of mode (24 December, on request; it was a full screen).
-// Renaming into another merchant's name joins the two: the panel says so before «Unisci». A new one must have a name of its own.
+// Renaming into another merchant's name joins the two: the panel says so before "Unisci". A new one must have a name of its own.
 function MerchantDialog({ visible, merchant, merchants, backend, notify, close }: { visible: boolean; merchant: RankedMerchant | null; merchants: readonly RankedMerchant[];
   backend: DataStore; notify: Notify; close: () => void }) {
   const { t } = useI18n();
@@ -129,7 +129,7 @@ function MerchantDialog({ visible, merchant, merchants, backend, notify, close }
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  // Search and «Nuovo esercente» on one row; on a phone the button goes under the field, the whole width.
+  // Search and "Nuovo esercente" on one row; on a phone the button goes under the field, the whole width.
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   search: { flexGrow: 999, flexBasis: 280, minWidth: 0 },
   // The outlined field is 50 tall under 6 of room for its label: the button matches the box.

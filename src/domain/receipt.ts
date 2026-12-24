@@ -13,9 +13,9 @@ export const receiptFields: readonly ReceiptField[] = ['amount', 'date', 'descri
 export type ReceiptStatus = 'found' | 'uncertain' | 'missing';
 
 export type ReceiptProposal = Readonly<{
-  // What was bought, in a word or two («Spesa», «Carburante»): a suggestion, never the shop's name. '' when unknown.
+  // What was bought, in a word or two ("Spesa", "Carburante"): a suggestion, never the shop's name. '' when unknown.
   description: string;
-  // The shop's name as printed («Esercente» of the form), '' when unreadable.
+  // The shop's name as printed ("Esercente" of the form), '' when unreadable.
   merchant: string;
   amountMinor: number | null;
   // Civil date YYYY-MM-DD, '' when missing.
@@ -49,7 +49,7 @@ export const emptyProposal = (proposal: ReceiptProposal) => receiptFields.every(
 
 export const aiResponseError = 'La risposta dell’AI non è valida.';
 
-// An amount of the model's answer in cents: a decimal string («24.75», «24,75») or a JSON number. Never guessed.
+// An amount of the model's answer in cents: a decimal string ("24.75", "24,75") or a JSON number. Never guessed.
 function aiAmount(value: unknown): number | null {
   const text = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : typeof value === 'string' ? value.trim().replace(/\s?(€|eur|euro)$/i, '') : '';
   // Up to 12 whole digits: anything past the largest amount is then reported as out of range (`amountRange`), not as unread.
@@ -77,7 +77,7 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   const status = (field: ReceiptField, present: boolean): ReceiptStatus => (!present ? 'missing' : doubted.has(field) ? 'uncertain' : 'found');
 
   const short = (value: unknown, max: number) => (typeof value === 'string' ? clipToLength(value.normalize('NFC').replace(/\s+/gu, ' ').trim(), max).trim() : '');
-  // Shown as it will be saved: receipts shout («SPAZIO CONAD» → «Spazio Conad»), mixed capitals are kept.
+  // Shown as it will be saved: receipts shout ("SPAZIO CONAD" → "Spazio Conad"), mixed capitals are kept.
   const merchant = displayMerchantName(short(o.merchant, merchantPolicy.maxNameLength));
   const description = short(o.description, expensePolicy.maxDescriptionLength);
 
@@ -116,7 +116,7 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   };
 }
 
-// Amount as the form takes it («24,75»; the form accepts both separators).
+// Amount as the form takes it ("24,75"; the form accepts both separators).
 export function amountText(amountMinor: number | null, decimal: ',' | '.' = ','): string {
   return amountMinor === null ? '' : `${Math.floor(amountMinor / 100)}${decimal}${String(amountMinor % 100).padStart(2, '0')}`;
 }

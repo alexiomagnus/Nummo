@@ -9,9 +9,9 @@ import { existingCategory, type PreferredCategories } from './preferredCategorie
 
 const none = 'none';
 
-// Settings section, shown only with an archive open (its categories): the category «Nuova spesa» starts with and the
-// one proposed for a new list. «Nessuna» (dashed icon, as «Nessun fondo»): the forms start from «Nessuna categoria».
-// The fields open also without categories, with «Nessuna» alone (19 December, on request: a greyed field read as broken).
+// Settings section, shown only with an archive open (its categories): the category "Nuova spesa" starts with and the
+// one proposed for a new list. "Nessuna" (dashed icon, as "Nessun fondo"): the forms start from "Nessuna categoria".
+// The fields open also without categories, with "Nessuna" alone (19 December, on request: a greyed field read as broken).
 export function PreferredCategoriesCard({ categories, value, onChange }: {
   categories: readonly Category[]; value: PreferredCategories; onChange: (value: Partial<PreferredCategories>) => void;
 }) {

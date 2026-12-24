@@ -29,9 +29,9 @@ import { useEasterEgg, type EggPhase } from './useEasterEgg';
 // The creator's profile and the repository of the app (user's request, 26 November).
 export const creatorName = 'alexiomagnus';
 export const creatorUrl = `https://github.com/${creatorName}`;
-// «Codice sorgente»: the offer of the source required by the AGPL-3.0 (section 13) to whoever uses the site.
+// "Codice sorgente": the offer of the source required by the AGPL-3.0 (section 13) to whoever uses the site.
 export const repositoryUrl = `${creatorUrl}/Nummo`;
-// «Contribuisci»: GitHub's page to open a pull request; «Segnala problema»: a new issue.
+// "Contribuisci": GitHub's page to open a pull request; "Segnala problema": a new issue.
 export const contributeUrl = `${repositoryUrl}/compare`;
 export const reportIssueUrl = `${repositoryUrl}/issues/new`;
 // The creator's GitHub picture, copied into the site (public/images, 192×192): no request to GitHub to show it.
@@ -41,9 +41,9 @@ const creatorPicture = '/images/creator.jpg';
 // outside the site opens outside).
 const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel: 'noopener noreferrer' } }) as object;
 
-// «Info» (account menu, last page; 26 November, on request, after the «Informazioni» page of another app): a hero with the
+// "Info" (account menu, last page; 26 November, on request, after the "Informazioni" page of another app): a hero with the
 // version (only in the Android app, which knows it: the browser and the installed web app show the mark instead), the
-// public guide «Cos'è Nummo» (in place of the page; Back returns), the creator with the GitHub picture, and links to
+// public guide "Cos'è Nummo" (in place of the page; Back returns), the creator with the GitHub picture, and links to
 // contribute or report a problem. No data.
 export type InfoView = 'page' | 'document' | 'game';
 export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => void } = {}) {
@@ -55,8 +55,8 @@ export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => 
   const version = useMemo(() => androidAppVersion(), []);
   useScrollToTopOn(doc);
   useBackLayer(open, backLevels.detail, () => setDoc(null));
-  // The page header drops «Fatto» while a document is open (27 November, on request): «Torna indietro» is the only way back.
-  // The game replaces the whole header with its own title and «Fatto» (24 December, on request). Before the paint: no header flashes.
+  // The page header drops "Fatto" while a document is open (27 November, on request): "Torna indietro" is the only way back.
+  // The game replaces the whole header with its own title and "Fatto" (24 December, on request). Before the paint: no header flashes.
   const view: InfoView = doc === 'game' ? 'game' : doc ? 'document' : 'page';
   useLayoutEffect(() => { onViewChange?.(view); return () => onViewChange?.('page'); }, [view, onViewChange]);
   if (doc) return (
@@ -101,9 +101,9 @@ export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => 
   );
 }
 
-// «Aggiornamenti» (27 November, on request; only in the Android app, which has a version to compare): «Controlla
-// aggiornamenti» asks GitHub at once (the automatic check waits 24 hours between two) and opens «Aggiornamento disponibile» or
-// says the app is up to date; «Note di rilascio» shows the notes of the last releases.
+// "Aggiornamenti" (27 November, on request; only in the Android app, which has a version to compare): "Controlla
+// aggiornamenti" asks GitHub at once (the automatic check waits 24 hours between two) and opens "Aggiornamento disponibile" or
+// says the app is up to date; "Note di rilascio" shows the notes of the last releases.
 function Updates() {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -185,7 +185,7 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
     <View style={[styles.hero, styles.held, { backgroundColor: colors.primaryContainer }]} {...handlers}
       {...({ role: 'region', 'aria-label': version ? t("Nummo, versione {p0}", { p0: version.name }) : 'Nummo' } as object)}>
       {/* Two soft discs behind the content, in the main colour (decoration only), slowly drifting. */}
-      {/* The animation chosen in Settings → Aspetto: the discs for «Cerchi», the canvas ones in miniature, nothing for «Nessuna». */}
+      {/* The animation chosen in Settings → Aspetto: the discs for "Cerchi", the canvas ones in miniature, nothing for "Nessuna". */}
       {background === 'circles' && intensity > 0 && <>
         <View pointerEvents="none" {...({ dataSet: { orb: '1' } } as object)} style={[styles.disc, styles.discLarge, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
         <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />

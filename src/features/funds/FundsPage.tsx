@@ -63,7 +63,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const { funds, movements } = remote;
   const sources = useMemo(() => ({ funds, movements, expenses }), [funds, movements, expenses]);
   // A fund with expenses (subscriptions too) or movements is never deleted (it is archived): the delete dialog says why, with
-  // «Chiudi» only (22 November, user's request). Checked again at the confirmation on the latest data (the dialog keeps the
+  // "Chiudi" only (22 November, user's request). Checked again at the confirmation on the latest data (the dialog keeps the
   // action seen when it opened, so a ref).
   const usageText = (fundId: string, archived = false): string | undefined => {
     const spent = expenses.filter((e) => e.fund_id === fundId).length;
@@ -263,7 +263,7 @@ function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, on
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  // Phones: «Aggiungi» and «Trasferisci» side by side (one on its own row takes it all).
+  // Phones: "Aggiungi" and "Trasferisci" side by side (one on its own row takes it all).
   actionsCompact: { alignItems: 'stretch' },
   halfRow: { flexGrow: 1, flexBasis: 0 },
   actionsTablet: { gap: spacing.xs },
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   // Heading above the fund cards, as written; the root's gap is wider than the title needs to its cards.
   listTitle: { paddingHorizontal: spacing.sm, marginBottom: -spacing.sm },
   // The same box as the grouped rows of the other pages (ListGroup: dialog corner, level-1 fill, 1 px outline), so the cards and
-  // «Tutte le operazioni» read as one family (user's request, 27 November).
+  // "Tutte le operazioni" read as one family (user's request, 27 November).
   card: { borderRadius: radius.group, overflow: 'hidden' },
   cardPress: { padding: spacing.lg, gap: spacing.md },
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

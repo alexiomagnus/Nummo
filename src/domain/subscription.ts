@@ -11,13 +11,13 @@ export const subscriptionStatuses = ['active', 'cancelled'] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 export type StatusChange = Readonly<{ date: string; status: SubscriptionStatus }>;
 export const statusLabels: Record<SubscriptionStatus, string> = { active: 'Attivo', cancelled: 'Annullato' };
-// «In pausa» was removed on 30 November (on request: only cancelling and reactivating). Stored records and backups may still
+// "In pausa" was removed on 30 November (on request: only cancelling and reactivating). Stored records and backups may still
 // say 'paused'; it has always counted no payments, like a cancellation, so every reader maps it to 'cancelled'.
 const legacyPaused = 'paused';
 
 // Mirrored by firestore.rules. 8 until 22 November (when the Rules checked each entry); since the field is one compact
 // string checked by a single regex, the count no longer weighs on the expression budget: 40 (about 20 pause/resume
-// cycles; user's request after «Troppe variazioni di stato»), then 1000 the same day (about 500 cycles, a bound no real
+// cycles; user's request after "Troppe variazioni di stato"), then 1000 the same day (about 500 cycles, a bound no real
 // subscription reaches; user's request). The Rules check the shape with a regex and the count with `split`: a counted
 // repetition of 1000 around the date's `{4}` is refused by RE2 (nested counts above 1000), whatever the emulator accepts.
 export const maxStatusChanges = 1000;

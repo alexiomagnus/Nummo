@@ -640,7 +640,7 @@ test('esercenti locali: un record corrotto blocca lettura ed esportazione', asyn
 test('passaggio tra modalità: le predefinite di entrambi gli archivi si allineano per nome, si aggiunge solo ciò che manca', async () => {
   const { store: from } = open();
   const { store: to } = open();
-  // Both archives seeded their own «Alimentari» (different IDs); the source also has a category of its own.
+  // Both archives seeded their own "Alimentari" (different IDs); the source also has a category of its own.
   const [fromFood, toFood, travel] = [randomUUID(), randomUUID(), randomUUID()];
   await from.saveCategory(fromFood, 'Alimentari', 'cart');
   await from.saveCategory(travel, 'Viaggi', null);
@@ -743,7 +743,7 @@ test('esercenti: rinomina, unione con un esercente esistente ed eliminazione che
   assert.ok(makeBackup(saved), 'archivio ancora esportabile');
 });
 
-test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da soli, tutti con «Elimina tutte le spese»; backup v12', async () => {
+test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da soli, tutti con "Elimina tutte le spese"; backup v12', async () => {
   const { store } = open();
   const receipts = latest(store.watchReceipts);
   const scanned = { merchant: 'Conad', total_minor: 2475, date: today, items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' as const };
@@ -770,7 +770,7 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   await tick();
   assert.deepEqual(receipts.state.value!.records, []);
   assert.equal((await store.exportSnapshot()).expenses.length, 2, 'la spesa resta');
-  // Deleting the expense takes its receipt; «Elimina tutte le spese» takes all of them.
+  // Deleting the expense takes its receipt; "Elimina tutte le spese" takes all of them.
   const saved = (await other.store.exportSnapshot()).expenses.find((e) => e.id === first.expense_id)!;
   await other.store.removeExpense(saved);
   assert.deepEqual((await other.store.exportSnapshot()).receipts, []);

@@ -1,5 +1,5 @@
-// Link that opens «Nuova spesa» with some fields already filled (`#nuova?importo=12,50&descrizione=Bar`), for an automation
-// of the phone after a payment (iPhone Shortcuts, Tasker…). It only proposes: the user checks the fields and presses «Salva»,
+// Link that opens "Nuova spesa" with some fields already filled (`#nuova?importo=12,50&descrizione=Bar`), for an automation
+// of the phone after a payment (iPhone Shortcuts, Tasker…). It only proposes: the user checks the fields and presses "Salva",
 // with the usual validation; nothing is ever saved from a link. Pure rules: reading the address, normalising the values and
 // matching category and fund by name. Nothing leaves the device.
 import { normalizeCategoryName, type Category } from './category.ts';
@@ -32,9 +32,9 @@ export function readPrefillHash(hash: string): PrefillLink | null {
   return { values, unknown };
 }
 
-// An amount as a payment app or a shortcut writes it: «12,50», «12.50», «€ 12,50», «1.234,56», «1,234.56», «1.234».
+// An amount as a payment app or a shortcut writes it: "12,50", "12.50", "€ 12,50", "1.234,56", "1,234.56", "1.234".
 // Currency signs and spaces go; with two kinds of separator the last one is the decimal one; one kind repeated, or one
-// followed by exactly three digits, separates thousands. The result is written as the field writes it («1234,56»).
+// followed by exactly three digits, separates thousands. The result is written as the field writes it ("1234,56").
 export function normalizeAmount(input: string): string | null {
   const text = input.replace(/€|eur(?:o)?/giu, '').replace(/[\s  ']/gu, '');
   if (!/^\d[\d.,]*$/.test(text)) return null;
@@ -47,7 +47,7 @@ export function normalizeAmount(input: string): string | null {
     const tail = text.slice(last + 1);
     const decimal = kinds.size === 2 || (separators.length === 1 && tail.length !== 3);
     if (decimal) { whole = text.slice(0, last); decimals = tail; }
-    // Thousands only in groups of three («12,345,6» is not an amount).
+    // Thousands only in groups of three ("12,345,6" is not an amount).
     if (/[.,]/.test(whole) && !/^\d{1,3}(?:[.,]\d{3})+$/.test(whole)) return null;
     whole = whole.replace(/[.,]/g, '');
   }
@@ -55,7 +55,7 @@ export function normalizeAmount(input: string): string | null {
   return parseAmountMinor(amount) === null ? null : amount;
 }
 
-// «2026-11-24», «24/11/2026», «24-11-2026», «24.11.2026»: a civil date that exists; limits (not before 2000, not in the
+// "2026-11-24", "24/11/2026", "24-11-2026", "24.11.2026": a civil date that exists; limits (not before 2000, not in the
 // future…) stay with the validation on save, which explains them.
 export function normalizeDate(input: string): string | null {
   const text = input.trim();
@@ -68,7 +68,7 @@ const nameKey = (name: string) => normalizeCategoryName(name).toLowerCase();
 const text = (value: string) => value.normalize('NFC').trim().replace(/\s+/gu, ' ');
 
 // The fields to fill. Category and fund are found by name (any case and spacing), among the existing categories and the funds
-// that can pay a new expense; «nessuno»/«nessun fondo» = «Nessun fondo». Description and merchant stop at the field's limit,
+// that can pay a new expense; "nessuno"/"nessun fondo" = "Nessun fondo". Description and merchant stop at the field's limit,
 // as typing does. Values that cannot be used are left out (the field keeps what it had) and counted in `ignored`.
 export function resolvePrefill(link: PrefillLink, categories: readonly Pick<Category, 'id' | 'label'>[],
   funds: readonly Pick<Fund, 'id' | 'name'>[]): Prefill {

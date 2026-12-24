@@ -1,7 +1,7 @@
 import { iconRamp, type IconHue } from '../../theme/iconPalette.ts';
 
 // The six abstract profile pictures of the Standard mode (user's request, 22 November): drawn for Nummo only, not
-// category icons; «Moduli» and «Prisma» redrawn the same day as «Girandola» and «Pietre» (a face, «Sorriso», and «Onde» tried and dropped). Pure: the SVG markup is built here from the shared icon palette (`theme/iconPalette.ts`), so the
+// category icons; "Moduli" and "Prisma" redrawn the same day as "Girandola" and "Pietre" (a face, "Sorriso", and "Onde" tried and dropped). Pure: the SVG markup is built here from the shared icon palette (`theme/iconPalette.ts`), so the
 // colours come from the design system and follow the light and dark theme. Square 100×100 with a full background;
 // the shapes stay within ~36 of the centre, so they read whole in the round button and at 32–48 px.
 //

@@ -12,7 +12,7 @@ type Options = {
   categories: readonly Category[];
   // Funds a template may use (active ones); none = the fund field is not shown.
   fundChoices: readonly FundChoice[];
-  // Saved merchants ranked by use: the suggestions of «Esercente».
+  // Saved merchants ranked by use: the suggestions of "Esercente".
   merchants: readonly RankedMerchant[];
   // Editing: the template to start from; absent = a new one, starting from today.
   initial?: TemplateRecord;
@@ -24,8 +24,8 @@ type Options = {
 // the caller, so the page and the edit dialog (fields in its scroll area, buttons outside) can share it.
 export function useTemplateForm({ categories, fundChoices, merchants, initial, onSubmit }: Options) {
   const funds = fundChoices.map((choice) => choice.fund);
-  // «Nessun fondo» is an explicit choice, like in the expense form; an edited template without a fund already made it.
-  // A new template starts on «Nessun fondo» (27 November, on request: the fund is not compulsory, so nothing has to be chosen).
+  // "Nessun fondo" is an explicit choice, like in the expense form; an edited template without a fund already made it.
+  // A new template starts on "Nessun fondo" (27 November, on request: the fund is not compulsory, so nothing has to be chosen).
   const blank = (): TemplateDraft => ({ ...newTemplateDraft(), fundId: noFund });
   const start = (): TemplateDraft => {
     if (!initial) return blank();
@@ -42,7 +42,7 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
   };
   const submit = () => {
     // No date field (22 November, on request): the stored `date` (still required by the data and the Rules) is the day of
-    // the save, and «Nuova spesa» never takes it from a template.
+    // the save, and "Nuova spesa" never takes it from a template.
     const result = validateTemplateDraft({ ...draft, date: todayInRome(), fundId: draft.fundId === noFund ? '' : draft.fundId }, categories, funds, { fundChosen: draft.fundId !== '' });
     if (!result.ok) { setErrors(result.errors); return; }
     if (onSubmit(result.data) && !initial) { setDraft(blank()); setErrors({}); setFormKey((key) => key + 1); }
@@ -51,7 +51,7 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
 }
 export type TemplateFormState = ReturnType<typeof useTemplateForm>;
 
-// The fields of a template: the very same ones as «Nuova spesa» (amount on the first row, description, merchant, category
+// The fields of a template: the very same ones as "Nuova spesa" (amount on the first row, description, merchant, category
 // with the fund beside it or below it on phones), minus the date (22 November, on request) and the repeat: a recurring expense already repeats by
 // itself. Only the merchant may stay empty (the amount is required since 21 November, on request).
 export function TemplateFields({ form, disabled, dense, editor }: { form: TemplateFormState; disabled?: boolean; dense?: boolean; editor?: boolean }) {

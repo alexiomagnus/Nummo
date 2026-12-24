@@ -7,7 +7,7 @@ import { FundAvatar, NoFundAvatar } from './FundAvatar';
 // What the expense form needs to know about a fund: what remains of this month's budget (no balance is shown since
 // 16 November 2026).
 export type FundChoice = Readonly<{ fund: Fund; remaining: number | null }>;
-// Explicit «no fund» choice.
+// Explicit "no fund" choice.
 export { noFund };
 
 // Fund paying the expense. Shown only when at least one fund exists, so the form is unchanged for those who do not use
@@ -18,14 +18,14 @@ export function FundField({ choices, value, error, disabled, onChange }: {
   const { t } = useI18n();
   const selected = choices.find((choice) => choice.fund.id === value);
   const options = [
-    // «Nessun fondo» first, like «Nessuna categoria» (user's request, 26 November).
+    // "Nessun fondo" first, like "Nessuna categoria" (user's request, 26 November).
     { value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={24} /> },
     ...choices.map(({ fund }) => ({ value: fund.id, label: fund.archived ? t("{p0} (archiviato)", { p0: fund.name }) : fund.name, icon: <FundAvatar fund={fund} size={24} /> })),
   ];
   return (
     <View>
       <SelectField panel whole label={t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
-      {/* No budget line under the field: «Budget residuo del mese» and «Budget del mese superato» were removed on request (17 November). */}
+      {/* No budget line under the field: "Budget residuo del mese" and "Budget del mese superato" were removed on request (17 November). */}
     </View>
   );
 }

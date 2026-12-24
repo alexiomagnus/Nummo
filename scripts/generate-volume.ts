@@ -1,4 +1,4 @@
-// Synthetic volume backups for the performance checks (docs/avvio-prestazioni.md, «Volumi»). Fictional data only:
+// Synthetic volume backups for the performance checks (docs/avvio-prestazioni.md, "Volumi"). Fictional data only:
 // categories, funds, merchants, lists and receipts come from docs/testing/nummo-collaudo-volume-v12.json; one-off
 // expenses are cloned from its own, with new stable IDs and dates spread back from `today` (about 10 per day), so
 // every size has a realistic month density. The recurring series are kept as they are.

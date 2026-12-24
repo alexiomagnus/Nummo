@@ -58,8 +58,8 @@ export function FrequencyField({ value, current, next, firstDate, tomorrow, pend
 }
 
 // The frequency is edited on a screen of its own (user's request, 26 November: the series editor was crowded), opened by the row of
-// the next renewal, which ends with an arrow (a row of its own «Frequenza» was tried the same day and removed). The screen holds the
-// choice, the pending switch and the date of the first renewal. Nothing is saved there: the draft stays in the editor and «Salva» applies it.
+// the next renewal, which ends with an arrow (a row of its own "Frequenza" was tried the same day and removed). The screen holds the
+// choice, the pending switch and the date of the first renewal. Nothing is saved there: the draft stays in the editor and "Salva" applies it.
 export function FrequencyEntry({ renewal, ...props }: Props & { renewal: { date: string; amount: number } }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);

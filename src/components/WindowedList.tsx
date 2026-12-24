@@ -25,7 +25,7 @@ const step = 8;
 
 // A long list inside a scrolling area (ListScrollView, a page) that draws only the rows near the visible band: the rest is
 // two empty boxes as tall as the rows they stand for, measured once drawn (estimated before). The scroll area, the rows and
-// their look are unchanged. With 3 769 rows (Analisi, «Altre categorie», 29 November 2026) the full list took 18 s of a
+// their look are unchanged. With 3 769 rows (Analisi, "Altre categorie", 29 November 2026) the full list took 18 s of a
 // throttled phone CPU and 68 000 DOM nodes; this one draws two screens of rows whatever the length (docs/avvio-prestazioni.md).
 // Rows not drawn are not in the page: the browser's find and a screen reader's list count see the drawn ones only, which is
 // why the pages using it state the number of rows themselves.

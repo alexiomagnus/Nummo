@@ -55,7 +55,7 @@ type Props = {
 
 const fillTransition = transition(['transform'], 400);
 
-// «Liste della spesa»: overview of the lists (active first, archived on demand) or one list as a checklist.
+// "Liste della spesa": overview of the lists (active first, archived on demand) or one list as a checklist.
 // The page draws its own header, so the open list's name is the page title.
 export const ListsPage = memo(ListsPageView);
 
@@ -467,7 +467,7 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
       </StateLayerPressable>
       <View style={[styles.itemEnd, !editable && styles.itemEndReadOnly]}>
         {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
-        {/* Deletes at once, without a confirmation, as «Elimina» did in the product's dialog (23 December, on request: trash beside the pencil). */}
+        {/* Deletes at once, without a confirmation, as "Elimina" did in the product's dialog (23 December, on request: trash beside the pencil). */}
         {editable && <View style={styles.itemActions}>
           <IconButton style={styles.itemAction} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)} icon={pencilIcon} />
           <IconButton style={styles.itemAction} accessibilityLabel={t("Elimina {p0}", { p0: item.name })} onPress={() => onDelete(item)} icon={trashIcon} />
@@ -533,7 +533,7 @@ const styles = StyleSheet.create({
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 0 },
   start: { alignSelf: 'flex-start' },
-  // «Elimina le liste archiviate» as wide as the section on phones (user's request, 26 November).
+  // "Elimina le liste archiviate" as wide as the section on phones (user's request, 26 November).
   full: { alignSelf: 'stretch' },
   // Room between the last archived card and the red button (27 November, on request: they touched).
   archivedDelete: { marginTop: spacing.md },

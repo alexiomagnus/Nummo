@@ -36,7 +36,7 @@ import { AdvancedStorage } from './StorageSection';
 
 const demo = backendMode === 'emulator';
 const configMissing = missingFirebaseConfig.length > 0;
-// A cloud build has no project of its own: Advanced starts from «Collega il tuo Firebase».
+// A cloud build has no project of its own: Advanced starts from "Collega il tuo Firebase".
 const projectMissing = !configMissing && activeFirebaseConfig === null;
 const ready = !configMissing && !projectMissing;
 if (ready) warmUpServices();
@@ -63,17 +63,17 @@ function ConnectFirst({ target, onLeave }: { target: ComponentProps<typeof Fireb
   );
 }
 
-// «Avanzata»: the user's own Firebase project (BYOF), Google sign-in, Firestore. Unchanged flow.
+// "Avanzata": the user's own Firebase project (BYOF), Google sign-in, Firestore. Unchanged flow.
 export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode, preferences, onChangePreferences }: ModeProps) {
   const { t } = useI18n();
   const theme = useTheme();
-  // Signed out, Settings replaces the sign-in screen until «Fatto».
+  // Signed out, Settings replaces the sign-in screen until "Fatto".
   const [settingsOpen, setSettingsOpen] = useState(false);
-  // «Collega il tuo Firebase» replaces the sign-in screen (or the private-Nummo screen) until «Annulla».
+  // "Collega il tuo Firebase" replaces the sign-in screen (or the private-Nummo screen) until "Annulla".
   const [connectOpen, setConnectOpen] = useState(false);
   const [nativeClient] = useState(androidGoogleClientId);
   const connectTarget = !inAndroidApp() || (customFirebaseTarget === 'cloud' && nativeClient) ? customFirebaseTarget : null;
-  // Back closes them as «Fatto» and «Annulla» do (Settings first when both are open: it was opened last).
+  // Back closes them as "Fatto" and "Annulla" do (Settings first when both are open: it was opened last).
   useBackLayer(settingsOpen, backLevels.page, () => setSettingsOpen(false));
   useBackLayer(connectOpen, backLevels.page, () => setConnectOpen(false));
   // Account menu pages (Settings, Notifications, Categories, import/export): each request (a counter) opens its page in the workspace.
@@ -86,9 +86,9 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const [merchantsRequest, setMerchantsRequest] = useState(0);
   const [infoRequest, setInfoRequest] = useState(0);
   const session = useSession(ready);
-  // «Esci» goes back to the first screen (Standard / Avanzata), not to the sign-in screen (user's request, 21 November).
+  // "Esci" goes back to the first screen (Standard / Avanzata), not to the sign-in screen (user's request, 21 November).
   const signOut = () => { if (session.status === 'signed-in') session.signOut(() => onChangeMode(null)); };
-  // App lock, signed in: «Non riesco a sbloccare» signs out (the data need Google again) and turns the lock off afterwards.
+  // App lock, signed in: "Non riesco a sbloccare" signs out (the data need Google again) and turns the lock off afterwards.
   useLockRecovery(session.status === 'signed-in' ? () => session.signOut(() => { disableAppLock(); onChangeMode(null); }) : null);
   const storageNote = t(demo || firestoreEmulator
     ? 'Spese e categorie negli emulatori locali Firestore.'
@@ -127,11 +127,11 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
     else if (session.status === 'signed-out' || projectMissing) writeSessionHint(null);
   }, [session.status]);
   const signedIn = session.status === 'signed-in';
-  // A Google account that is not the owner gets a clear screen instead of a workspace full of «access denied».
+  // A Google account that is not the owner gets a clear screen instead of a workspace full of "access denied".
   // Checked alongside the workspace (the owner's startup does not wait for it); only a refusal changes the screen.
   const uid = signedIn ? session.user.uid : null;
   const [access, setAccess] = useState<{ uid: string; value: OwnerAccess; attempt: number } | null>(null);
-  // «Controlla di nuovo» (connected project, owner not set yet) repeats the check.
+  // "Controlla di nuovo" (connected project, owner not set yet) repeats the check.
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     if (uid === null) return;
@@ -143,7 +143,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const checking = denied && access.attempt !== attempt;
   const showStartup = (session.status === 'loading' && hint !== null) || (signedIn && !denied && releasedUid !== session.user.uid);
 
-  // One fixed list of slots: the placeholder keeps its place from «loading» to «signed in».
+  // One fixed list of slots: the placeholder keeps its place from "loading" to "signed in".
   return (
     <>
       {signedIn && session.error && !denied ? (

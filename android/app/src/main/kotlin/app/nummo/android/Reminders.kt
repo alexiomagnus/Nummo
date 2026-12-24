@@ -19,7 +19,7 @@ import java.time.Instant
 // the page computes (src/domain/pushSchedule.ts: backup, summary, renewal, budget; times and dates only, never amounts or names)
 // are scheduled here with Android's alarms and shown as local notifications. Same rules as the push service
 // (push-service/service.ts): a summary or renewal already shown for that period or date is not shown again, the backup
-// reminder repeats every 7/14/30 days until the page cancels it, «Ricordamelo tra 3 giorni» moves it three days ahead.
+// reminder repeats every 7/14/30 days until the page cancels it, "Ricordamelo tra 3 giorni" moves it three days ahead.
 // Same words as public/sw.js, in the language the page sends. Everything lives in this app's private preferences.
 object Reminders {
     private const val store = "reminders"
@@ -123,7 +123,7 @@ object Reminders {
         return value
     }
 
-    // «Invia notifica di prova» (shown now) and «Prova con Nummo chiusa» (after a delay, through an alarm).
+    // "Invia notifica di prova" (shown now) and "Prova con Nummo chiusa" (after a delay, through an alarm).
     fun test(context: Context, lang: String, delaySeconds: Int) {
         prefs(context).edit().putString("lang", if (lang == "en") "en" else "it").apply()
         if (delaySeconds <= 0) {
@@ -186,7 +186,7 @@ object Reminders {
         editor.remove("job_$kind").apply()
     }
 
-    // «Ricordamelo tra 3 giorni»: the page reads the postponement at its next start (as from the service worker).
+    // "Ricordamelo tra 3 giorni": the page reads the postponement at its next start (as from the service worker).
     fun snooze(context: Context) {
         context.getSystemService(NotificationManager::class.java).cancel(kinds.indexOf("backup") + 1)
         val now = System.currentTimeMillis()
@@ -230,7 +230,7 @@ object Reminders {
         return if (lang == "it") "$number $month" else "$month $number"
     }
 
-    // Italian elides the article before a day read with a vowel (uno, otto, undici): «dall’8», «all’1», «l’11» (as public/sw.js).
+    // Italian elides the article before a day read with a vowel (uno, otto, undici): "dall’8", "all’1", "l’11" (as public/sw.js).
     private fun elided(date: String): Boolean = date.substring(8, 10).toInt() in setOf(1, 8, 11)
 
     private fun show(context: Context, job: Job) {
@@ -267,7 +267,7 @@ object Reminders {
     }
 }
 
-// Alarms and the «snooze» action of a backup reminder.
+// Alarms and the "snooze" action of a backup reminder.
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {

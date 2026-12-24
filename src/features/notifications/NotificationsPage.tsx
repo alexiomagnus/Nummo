@@ -20,7 +20,7 @@ import type { PushState } from './usePushNotifications';
 
 const icon = (shape: string) => ({ size, color }: { size: number; color: string }) => <SvgIcon shape={shape} size={size} color={color} />;
 
-// Test buttons («Invia notifica di prova», «Prova con Nummo chiusa»): hidden since 21 November on request, kept for
+// Test buttons ("Invia notifica di prova", "Prova con Nummo chiusa"): hidden since 21 November on request, kept for
 // debugging. Set to true to show them again; the hook (localTest/remoteTest), the service API /v1/test and the
 // translations are unchanged.
 const pushTests: boolean = false;
@@ -43,7 +43,7 @@ function SystemNotifications({ push }: { push: PushState }) {
   };
   let body;
   if (support === 'unsupported') body = line(t("Questo browser non supporta le notifiche di sistema."));
-  else if (support === 'needs-install') body = line(t("Su iPhone e iPad le notifiche arrivano solo se aggiungi Nummo alla schermata Home: tocca Condividi, poi «Aggiungi alla schermata Home», e apri Nummo da lì."));
+  else if (support === 'needs-install') body = line(t("Su iPhone e iPad le notifiche arrivano solo se aggiungi Nummo alla schermata Home: tocca Condividi, poi Aggiungi alla schermata Home, e apri Nummo da lì."));
   else if (support === 'unconfigured') body = line(t("Le notifiche di sistema non sono configurate in questa installazione di Nummo."));
   else if (status === null) body = line(t("Controllo in corso…"));
   else if (status === 'denied') {
@@ -80,7 +80,7 @@ function SystemNotifications({ push }: { push: PushState }) {
   );
 }
 
-// Italian elides the article before a day read with a vowel (uno, otto, undici): «Dall’8 nov… all’1 dic…», as public/sw.js.
+// Italian elides the article before a day read with a vowel (uno, otto, undici): "Dall’8 nov… all’1 dic…", as public/sw.js.
 const elided = (date: string) => [1, 8, 11].includes(Number(date.slice(8, 10)));
 
 // The summary of the period of a tapped notification, computed now from the data on screen.
@@ -123,7 +123,7 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
   const choice = custom ? null : timeChoiceOf(hour);
   const labels: Record<TimeChoice, string> = { morning: t("Mattina"), lunch: t("Pranzo"), evening: t("Sera") };
   const time = (value: number) => formatHour(value, timeFormat);
-  // The zone is named only when it is not the device's own (a chosen one): the usual case stays a plain «alle 9:00».
+  // The zone is named only when it is not the device's own (a chosen one): the usual case stays a plain "alle 9:00".
   const zoneNote = timeZone !== autoTimeZone && timeZone !== deviceTimeZone() ? timeZoneCity(timeZone) : null;
   // Switching it off goes back to a quick choice: the morning one if the hour is not already one of the three.
   const toggleCustom = (on: boolean) => { setCustom(on); if (!on && timeChoiceOf(hour) === null) onChange(reminderPresets.morning); };

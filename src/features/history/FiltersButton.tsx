@@ -15,9 +15,9 @@ import { transition } from '../../theme/motion';
 import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
-// «Filtri» button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on («Filtri | n») or the panel is
+// "Filtri" button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on ("Filtri | n") or the panel is
 // open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
-// so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for «Aggiungi»).
+// so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for "Aggiungi").
 export function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const haptic = useHaptics();
@@ -61,7 +61,7 @@ export function EmptyHistoryResults({ message, hint, search = false }: { message
   return <EmptyNote icon={search ? iconShapes.search : iconShapes.list} title={message} text={hint} />;
 }
 
-// «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.
+// "Azzera filtri" under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.
 function ResetFiltersButton({ active, onReset }: { active: number; onReset: () => void }) {
   const { t } = useI18n();
   if (active === 0) return null;
@@ -71,7 +71,7 @@ function ResetFiltersButton({ active, onReset }: { active: number; onReset: () =
   );
 }
 
-// The rows opened by «Filtri» in Spese, Abbonamenti and Analisi: the height opens and closes with a fade, so what is below slides
+// The rows opened by "Filtri" in Spese, Abbonamenti and Analisi: the height opens and closes with a fade, so what is below slides
 // instead of jumping (23 December, on request). The space above the rows is inside, so it opens and closes with them: the parent
 // must not add a gap between the card and the panel.
 export function FiltersPanel({ open, active, onReset, children }: { open: boolean; active: number; onReset: () => void; children: ReactNode }) {
@@ -85,7 +85,7 @@ export function FiltersPanel({ open, active, onReset, children }: { open: boolea
   );
 }
 
-// The search and «Filtri» in a glass card (4 December, on request), as the filters of Analisi. The outlined field takes its fill and its label
+// The search and "Filtri" in a glass card (4 December, on request), as the filters of Analisi. The outlined field takes its fill and its label
 // notch from the card's colour, as inside a ListGroup.
 export function SearchCard({ children }: { children: ReactNode }) {
   const { colors } = useTheme();

@@ -23,7 +23,7 @@ const labelOf = (selected: string, today: string, locale: string) =>
 
 const headlineFormat = (locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-// Outlined read-only field showing the chosen date («Oggi», «Ieri» or the date); opens the modal date picker.
+// Outlined read-only field showing the chosen date ("Oggi", "Ieri" or the date); opens the modal date picker.
 // An empty `value` means today (resolved at save time), as in the draft.
 // `name` overrides the accessible name of the field (default: the expense date).
 export function DateField({ value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
@@ -73,7 +73,7 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
     <Portal>
       <Dialog detents opensHalf fitPeek visible={visible} onDismiss={onDismiss} style={styles.dialog} label={t("Seleziona data")}>
         {/* Full screen (from medium): the chosen date is the title beside Back, so the whole month fits the panel without scrolling
-            (user's request, 24 November: the last week was cut under «OK»). */}
+            (user's request, 24 November: the last week was cut under "OK"). */}
         {!sheet && <Dialog.Title><Text variant="titleLarge" style={styles.headlineText}>{headlineFormat(locale).format(new Date(`${picked}T00:00:00Z`))}</Text></Dialog.Title>}
         <Dialog.ScrollArea style={styles.scrollArea}>
           <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={desktop && styles.fill}>
@@ -89,7 +89,7 @@ function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfi
           </ScrollView>
         </Dialog.ScrollArea>
         <Dialog.Actions style={dialogActionsRow}>
-          {/* Smaller than the other dialogs' actions (user's request, 21 November); «OK» keeps a minimum width all the same
+          {/* Smaller than the other dialogs' actions (user's request, 21 November); "OK" keeps a minimum width all the same
               (17 November: it was 37 dp wide). */}
           <CancelButton small onPress={onDismiss}>{t("Annulla")}</CancelButton>
           {confirm}
@@ -174,7 +174,7 @@ const styles = StyleSheet.create({
   // the weeks share the height left under the month bar and the weekdays (rows of 48 dp had left the lower half empty), and
   // the circle of a day is as large as its cell allows, up to 64 dp.
   fill: { flexGrow: 1, minHeight: 0 },
-  // The strip above «OK» stays free (24 December, on request): about a row where there is room, nothing in low windows, so the
+  // The strip above "OK" stays free (24 December, on request): about a row where there is room, nothing in low windows, so the
   // month never scrolls because of it.
   desktopRest: { flexGrow: 3, flexBasis: 0, minHeight: 0 },
   desktopWeekdays: { flexGrow: 0 },

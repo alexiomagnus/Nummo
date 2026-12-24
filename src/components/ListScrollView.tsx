@@ -1,13 +1,16 @@
-import type { ComponentProps } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { useRef, type ComponentProps } from 'react';
+import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { FastScrollbar } from './FastScrollbar';
 
 type Props = Pick<ComponentProps<typeof ScrollView>, 'children' | 'contentContainerStyle'>;
 
 export function ListScrollView({ children, contentContainerStyle }: Props) {
+  const scroller = useRef<ScrollViewInstance>(null);
   return <View style={styles.area}>
-    <ScrollView {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={contentContainerStyle}>
+    <ScrollView ref={scroller} {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={contentContainerStyle}>
       {children}
     </ScrollView>
+    <FastScrollbar scroller={scroller} />
   </View>;
 }
 

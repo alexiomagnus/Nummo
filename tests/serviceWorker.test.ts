@@ -61,7 +61,7 @@ test('service worker: testi in italiano e inglese, nome di Nummo, niente immagin
   assert.equal(backup!.title, 'Backup reminder');
   assert.deepEqual(JSON.parse(JSON.stringify(backup!.options.actions.map((a: { title: string }) => a.title))), ['Remind me in 3 days']);
   // An unreadable message still shows something (browsers require it), without inventing content. No title repeats
-  // «Nummo»: the system already names the app in the header.
+  // "Nummo": the system already names the app in the header.
   assert.equal(other!.title, 'Nuovo avviso');
   assert.ok(sw.shown.every((shown) => !shown.title.includes('Nummo')));
   assert.equal(other!.options.body, 'Tocca per aprire Nummo.');
@@ -99,7 +99,7 @@ test('service worker: il tocco apre Nummo sulla notifica, o riusa la finestra gi
   assert.deepEqual(open.windows[1]!.messages, []);
 });
 
-test('service worker: «Ricordamelo tra 3 giorni» avvisa il servizio push senza aprire l’app', async () => {
+test('service worker: "Ricordamelo tra 3 giorni" avvisa il servizio push senza aprire l’app', async () => {
   const sw = load();
   await sw.dispatch('notificationclick', { action: 'snooze', notification: { data: { kind: 'backup' }, close: () => {} } });
   assert.deepEqual(sw.opened, []);
@@ -192,7 +192,7 @@ test('service worker: un solo indirizzo per la pagina offline e per le notifiche
   assert.equal(serviceWorkerUrl({ url: 'https://push.example/', key: 'BKEY' }), '/sw.js?push=https%3A%2F%2Fpush.example%2F&key=BKEY');
 });
 
-test('service worker: articolo eliso davanti a 1, 8 e 11 («dall’8», «all’1», «l’11»), solo in italiano', async () => {
+test('service worker: articolo eliso davanti a 1, 8 e 11 ("dall’8", "all’1", "l’11"), solo in italiano', async () => {
   const sw = load();
   await sw.dispatch('push', push({ kind: 'summary', lang: 'it', from: '2026-11-08', to: '2026-12-01' }));
   await sw.dispatch('push', push({ kind: 'summary', lang: 'it', from: '2026-11-01', to: '2026-11-11' }));

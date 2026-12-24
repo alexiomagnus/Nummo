@@ -43,7 +43,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
   const sheet = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const shutter = useRef<HTMLButtonElement>(null);
-  // Opening (on «Scatta foto»): the layer fades in while the sheet rises from the bottom, as the screens of the app do; nothing with reduced motion.
+  // Opening (on "Scatta foto"): the layer fades in while the sheet rises from the bottom, as the screens of the app do; nothing with reduced motion.
   useLayoutEffect(() => {
     if (!animate || !layer.current?.animate) return;
     const easing = `cubic-bezier(${motion.enter.join(', ')})`;

@@ -151,8 +151,8 @@ export function PriceChangeField({ next, shownAmount, typed, scope, changes, sta
   const amount = parseAmountMinor(typed);
   const changed = amount !== null && amount !== shownAmount;
   const scheduled = changes.filter((change) => change.index >= next.index);
-  // The next renewal and its price are in NextRenewalRow, at the top of the «Rinnovi» group: here only what there is to choose or
-  // review (user's request, 24 November: the bottom of «Modifica serie» was not tidy), nothing when there is nothing.
+  // The next renewal and its price are in NextRenewalRow, at the top of the "Rinnovi" group: here only what there is to choose or
+  // review (user's request, 24 November: the bottom of "Modifica serie" was not tidy), nothing when there is nothing.
   if (!(changed && next.index > 0) && scheduled.length === 0) return null;
   return (
     <View style={styles.group}>
@@ -182,8 +182,8 @@ export function PriceChangeField({ next, shownAmount, typed, scope, changes, sta
   );
 }
 
-// The next renewal of a series at a glance, at the top of the «Rinnovi» group of «Modifica serie»: calendar tile, «Prossimo rinnovo»
-// and its date, the price on the right (user's request, 24 November, in place of a small line «Prossimo rinnovo (date): price»).
+// The next renewal of a series at a glance, at the top of the "Rinnovi" group of "Modifica serie": calendar tile, "Prossimo rinnovo"
+// and its date, the price on the right (user's request, 24 November, in place of a small line "Prossimo rinnovo (date): price").
 // `onPress`: the row opens the frequency screen (user's request, 26 November), so it ends with an arrow that says it can be pressed.
 export function NextRenewalRow({ date, amount, onPress, disabled }: { date: string; amount: number; onPress?: () => void; disabled?: boolean }) {
   const { t, locale, formatAmount } = useI18n();

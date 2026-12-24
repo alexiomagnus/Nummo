@@ -23,24 +23,24 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
 - **Un unico servizio per Standard e Avanzata**: non dipende da Firebase. In Standard non serve alcun account; in
   Avanzata non serve configurare nulla nel progetto Firebase personale.
 - **Testi generici, mai inventati.** Il messaggio porta solo tipo e date; il testo lo scrive `public/sw.js`:
-  - Riepilogo: «Riepilogo spese pronto — Il riepilogo dal 9 novembre al 15 novembre è pronto. Tocca per vederlo.» Il riepilogo
+  - Riepilogo: "Riepilogo spese pronto — Il riepilogo dal 9 novembre al 15 novembre è pronto. Tocca per vederlo." Il riepilogo
     vero (totale, numero, categoria principale, abbonamenti esclusi) è calcolato **all'apertura**, sui dati attuali.
-  - Backup (solo Standard): «I dati di Nummo sono cambiati dall'ultimo backup.» È vero per costruzione:
+  - Backup (solo Standard): "I dati di Nummo sono cambiati dall'ultimo backup." È vero per costruzione:
     in Standard i dati cambiano solo con l'app aperta, e ogni cambio o backup scaricato ricalcola l'orario.
 - **Regole mantenute**: riepilogo all’ora scelta del giorno dopo la fine del periodo di calendario
   (settimana lunedì–domenica, blocchi di 14 giorni dal 1° gennaio 2024, mese), solo se il periodo contiene già almeno
   una spesa singola (abbonamenti esclusi), mai per periodi conclusi prima dell'attivazione. Promemoria backup
   quando è passato l'intervallo dall'ultimo backup (o dall'attivazione) e i dati sono cambiati, ripetuto a
-  ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull’orologio del fuso configurato, predefinito 9:00; fuso e formato 24/12 ore in Impostazioni, orario in Notifiche. Il fuso automatico usa quello del dispositivo con ripiego Europe/Rome e le date civili dei periodi restano di Roma); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. «Ricordamelo tra 3 giorni» c'è sia sulla
+  ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull’orologio del fuso configurato, predefinito 9:00; fuso e formato 24/12 ore in Impostazioni, orario in Notifiche. Il fuso automatico usa quello del dispositivo con ripiego Europe/Rome e le date civili dei periodi restano di Roma); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. "Ricordamelo tra 3 giorni" c'è sia sulla
   notifica (dove il sistema mostra le azioni: Chrome desktop/Android) sia nella pagina Notifiche. Lì il promemoria con le azioni è una riserva: compare solo se le notifiche di sistema non sono attive, se il servizio push non risponde o dopo il tocco sulla notifica del backup. Il backup conta al
   download del backup completo, senza conferma (dal 15 novembre).
-  - Rinnovo (entrambe le modalità, dal 15 novembre): «Rinnovo in arrivo — Un abbonamento si rinnova il 18 novembre. Tocca per
-    vedere i rinnovi.» Il tocco apre Uscite → Abbonamenti. Orario: l'ora scelta del giorno prima del primo rinnovo di un abbonamento
+  - Rinnovo (entrambe le modalità, dal 15 novembre): "Rinnovo in arrivo — Un abbonamento si rinnova il 18 novembre. Tocca per
+    vedere i rinnovi." Il tocco apre Uscite → Abbonamenti. Orario: l'ora scelta del giorno prima del primo rinnovo di un abbonamento
     attivo (`renewalJob`, finestra di 45 giorni); un rinnovo il cui promemoria è già passato si salta. Il servizio tiene un solo
     promemoria `renewal` alla volta (chiave `renewal:AAAA-MM-GG`, mai consegnato due volte): il successivo viene programmato
     quando l'app invia di nuovo gli orari. Quando si aggiunge un tipo di promemoria, il Worker deve accettarlo prima del rilascio del client, perché una versione precedente può rifiutare l’intero elenco.
-  - Budget (entrambe le modalità, dal 24 dicembre): «Budget superato — Hai superato il budget mensile di un fondo. Tocca per vedere i
-    fondi.» Il tocco apre Fondi. Vale per i fondi attivi e il mese in corso, oltre il limite e non al suo raggiungimento
+  - Budget (entrambe le modalità, dal 24 dicembre): "Budget superato — Hai superato il budget mensile di un fondo. Tocca per vedere i
+    fondi." Il tocco apre Fondi. Vale per i fondi attivi e il mese in corso, oltre il limite e non al suo raggiungimento
     (`budgetJob`). Se il budget è già superato parte subito, a qualsiasi ora. Se lo supererà un rinnovo previsto, arriva quel giorno
     all'ora scelta. La chiave `budget:AAAA-MM:N` contiene solo il mese e quanti fondi superano il budget. Nello stesso mese un nuovo avviso
     arriva solo se N aumenta. Gli APK fino alla 1.0.6 ignorano questo tipo.
@@ -55,14 +55,14 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   e cambia pagina da sola, senza ricaricare (bozze e stato restano); solo se il messaggio non si può consegnare la finestra
   va all'indirizzo `data.url` della notifica (`/?notifica=…&dal=…&al=…`, sempre dell'origine di Nummo), senza finestre
   se ne apre una nuova lì. Uguale su telefono e computer (24 novembre).
-- **Forma della notifica** (24 novembre, su richiesta): il titolo non ripete mai «Nummo», che il sistema mostra già
-  nell'intestazione (il ripiego per un messaggio illeggibile è «Nuovo avviso»); `badge` = `/icons/badge-96.png`
+- **Forma della notifica** (24 novembre, su richiesta): il titolo non ripete mai "Nummo", che il sistema mostra già
+  nell'intestazione (il ripiego per un messaggio illeggibile è "Nuovo avviso"); `badge` = `/icons/badge-96.png`
   (silhouette bianca su trasparente, per la barra di stato di Android); `icon` resta di proposito un PNG trasparente
   (con l'icona dell'app Android la ripeterebbe a destra del testo, senza `icon` Chrome disegna un cerchio grigio con
   l'iniziale: scelta confermata il 24 novembre); `tag` per tipo, `renotify` solo per le prove (un promemoria
   aggiornato sostituisce il precedente in silenzio), `timestamp`, `data` = `{ kind, from, to, url }`. Un push che non è
-  JSON si legge come testo: il nome di un tipo («backup») vale quel tipo, il resto mostra il testo generico.
-- **Suffisso del dominio**: Chrome e le WebAPK aggiungono «• dominio» all'intestazione delle notifiche Web Push, per
+  JSON si legge come testo: il nome di un tipo ("backup") vale quel tipo, il resto mostra il testo generico.
+- **Suffisso del dominio**: Chrome e le WebAPK aggiungono "• dominio" all'intestazione delle notifiche Web Push, per
   sicurezza dell'origine; la pagina non può toglierlo. Lo toglierebbe solo la delega delle notifiche di una Trusted Web
   Activity (app Android TWA verificata con `/.well-known/assetlinks.json`). L'app di `android/` **non** è una TWA
   (WebView con notifiche locali proprie, già senza suffisso). Il modello con i segnaposto aggiunto il 24 novembre è stato
@@ -129,7 +129,7 @@ prima richiesta.
    EXPO_PUBLIC_NUMMO_PUSH_URL=https://nummo-push.<account>.workers.dev
    EXPO_PUBLIC_NUMMO_PUSH_KEY=<chiave pubblica VAPID>
    ```
-   `build:cloud` le accetta solo insieme, in https e non locali; senza di esse la pagina dice «non configurate».
+   `build:cloud` le accetta solo insieme, in https e non locali; senza di esse la pagina dice "non configurate".
 4. `npm run deploy:hosting` (con la tua autorizzazione) per pubblicare il sito con `sw.js`.
 
 Le chiavi VAPID non vanno cambiate: con una chiave nuova ogni dispositivo deve riattivare le notifiche (l'app lo fa
@@ -139,10 +139,10 @@ da sola alla riattivazione, sostituendo la vecchia sottoscrizione).
 
 - **Pulsanti nascosti dal 21 novembre 2026:** per mostrarli di nuovo durante il debugging impostare `pushTests = true` in
   `src/features/notifications/NotificationsPage.tsx` (hook, API `/v1/test` e testi invariati).
-- **Aspetto**: Notifiche → «Invia notifica di prova». È una vera notifica di sistema, mostrata dal service worker,
+- **Aspetto**: Notifiche → "Invia notifica di prova". È una vera notifica di sistema, mostrata dal service worker,
   ma **non passa dal servizio push**: prova solo permesso e aspetto.
-- **Consegna ad app chiusa**: «Prova con Nummo chiusa», poi chiudi Nummo (su telefono anche dall'elenco delle app
-  recenti). Entro circa un minuto arriva «Notifica push di prova — Arrivata dal servizio di notifiche». Solo questa
+- **Consegna ad app chiusa**: "Prova con Nummo chiusa", poi chiudi Nummo (su telefono anche dall'elenco delle app
+  recenti). Entro circa un minuto arriva "Notifica push di prova — Arrivata dal servizio di notifiche". Solo questa
   prova certifica la ricezione ad app chiusa sul dispositivo.
 - Sul computer, in locale: `node push-service/local.ts` (chiavi in `push-service/.local/`, ignorate), poi una build
   con `EXPO_PUBLIC_NUMMO_PUSH_URL=http://127.0.0.1:8790` e la chiave stampata, servita su `http://localhost:8091`
@@ -153,12 +153,12 @@ da sola alla riattivazione, sostituendo la vecchia sottoscrizione).
 | Piattaforma | Stato |
 | --- | --- |
 | Chrome/Edge desktop (Windows, Linux, macOS) | Supportato; ad app chiusa serve il browser in esecuzione (anche in background). |
-| Brave (desktop) | Supportato dopo aver attivato «Use Google services for push messaging» in `brave://settings/privacy` e riavviato il browser; altrimenti l'iscrizione fallisce («Il browser non è riuscito a iscriversi…»). Verificato dall'utente il 14 novembre 2026. |
-| Chrome Android | Supportato, anche senza installazione; azione «Ricordamelo tra 3 giorni» sulla notifica. |
+| Brave (desktop) | Supportato dopo aver attivato "Use Google services for push messaging" in `brave://settings/privacy` e riavviato il browser; altrimenti l'iscrizione fallisce ("Il browser non è riuscito a iscriversi…"). Verificato dall'utente il 14 novembre 2026. |
+| Chrome Android | Supportato, anche senza installazione; azione "Ricordamelo tra 3 giorni" sulla notifica. |
 | Firefox desktop/Android | Supportato (servizio Mozilla); il permesso va chiesto da un gesto, come fa la pagina. |
 | Safari macOS 16+ | Supportato (servizio Apple); azioni sulla notifica non mostrate. |
 | iPhone/iPad (iOS/iPadOS 16.4+) | **Solo con Nummo aggiunta alla schermata Home** e aperta da lì; la pagina lo spiega. Azioni non mostrate. |
-| Browser senza Push API, finestre private di alcuni browser | La pagina dice «non supporta»; nessun avviso (nessun ripiego in-app dalla fase 2). |
+| Browser senza Push API, finestre private di alcuni browser | La pagina dice "non supporta"; nessun avviso (nessun ripiego in-app dalla fase 2). |
 
 ## Verifiche eseguite (14 novembre 2026)
 
@@ -179,6 +179,6 @@ da sola alla riattivazione, sostituendo la vecchia sottoscrizione).
 
 ## Fase 2: rimozione degli avvisi in-app — eseguita il 15 novembre 2026
 
-Eseguita su richiesta dell'utente («voglio solo le notifiche del sistema operativo»), con queste scelte:
-«Hai salvato il backup?» è stato **eliminato** (non spostato): il download del backup completo conta come backup; gli
+Eseguita su richiesta dell'utente ("voglio solo le notifiche del sistema operativo"), con queste scelte:
+"Hai salvato il backup?" è stato **eliminato** (non spostato): il download del backup completo conta come backup; gli
 ascoltatori `focus`/`visibilitychange` restano per aggiornare lo stato della pagina Notifiche.

@@ -10,7 +10,7 @@ import { dateTimeFormat } from '../../i18n/translate';
 import { radius, spacing } from '../../theme/tokens';
 import { ReleaseNotes } from './ReleaseNotes';
 
-// «Note di rilascio» (Info, 27 November, on request): the last releases of the Android app, newest first, each a tonal card
+// "Note di rilascio" (Info, 27 November, on request): the last releases of the Android app, newest first, each a tonal card
 // with its version, its date and its notes; the installed one is marked. Read-only: Back closes it.
 const shownReleases = 5;
 

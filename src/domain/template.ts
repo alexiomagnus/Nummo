@@ -1,4 +1,4 @@
-// Templates (pure, no SDK): saved presets for «Nuova spesa». A template holds what the form fills in at once: amount
+// Templates (pure, no SDK): saved presets for "Nuova spesa". A template holds what the form fills in at once: amount
 // (required by the form since 21 November, on request; older templates may have none), date, description, merchant (optional), category and fund. Never the repeat: a recurring expense already
 // repeats by itself. Removed on 16 November 2026 and reintroduced on 21 November on request; the merchant came with the
 // reintroduction. It is only a name: a merchant is created together with the expense saved from the form, never by a
@@ -21,14 +21,14 @@ export type TemplateData = Readonly<{
   // Civil date (Europe/Rome) the form is filled with.
   date: string;
   category_id: string;
-  // null = «Nessun fondo».
+  // null = "Nessun fondo".
   fund_id: string | null;
-  // Name typed in «Esercente» (normalised, at most 60 characters); null = none. Templates saved before 21 November have none.
+  // Name typed in "Esercente" (normalised, at most 60 characters); null = none. Templates saved before 21 November have none.
   merchant: string | null;
 }>;
 export type TemplateRecord = Readonly<TemplateData & { id: string; created_at: string }>;
 
-// What the editor holds while typing; the fund is '' until chosen when funds exist, and `noFund` («Nessun fondo») is an
+// What the editor holds while typing; the fund is '' until chosen when funds exist, and `noFund` ("Nessun fondo") is an
 // explicit choice resolved by the caller.
 export type TemplateDraft = { description: string; amount: string; date: string; categoryId: string; fundId: string; merchant: string };
 export type TemplateErrors = Partial<Record<keyof TemplateDraft, string>>;
@@ -44,7 +44,7 @@ export function draftOfTemplate(template: TemplateData): TemplateDraft {
 
 // Amount and merchant are optional in a template (the amount only in those saved before 21 November): one without them
 // leaves the field alone, so a value typed by hand is kept. A value the previous template put there and still untouched is
-// taken back instead (23 November, on request): «Pieno» (Q8) then «Caffè» (no merchant) must not give a coffee at Q8.
+// taken back instead (23 November, on request): "Pieno" (Q8) then "Caffè" (no merchant) must not give a coffee at Q8.
 // `fill`: what this template put in, to compare with on the next choice; a field edited since then no longer matches.
 export type TemplateFill = Readonly<{ amount?: string; merchant?: string }>;
 type OptionalFields = { amount: string; merchant: string };
@@ -66,7 +66,7 @@ export function templateOptionalFields(template: TemplateData, current: Readonly
 }
 
 // `funds`: the funds the template may use (active ones); `fundChosen` is false while funds exist and none (nor
-// «Nessun fondo») has been picked yet, like in the new-expense form.
+// "Nessun fondo") has been picked yet, like in the new-expense form.
 export function validateTemplateDraft(draft: TemplateDraft, categories: readonly Category[], funds: readonly { id: string }[],
   options: { fundChosen: boolean; now?: Date }): TemplateValidation {
   const errors: TemplateErrors = {};

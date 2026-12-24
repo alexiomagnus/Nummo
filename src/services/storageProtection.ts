@@ -1,4 +1,4 @@
-// Protection of the device archive («Standard» mode): asks the browser to keep this site's data when space runs low
+// Protection of the device archive ("Standard" mode): asks the browser to keep this site's data when space runs low
 // (`navigator.storage.persist`). It lowers the risk of eviction; it is not a backup and guarantees nothing more.
 // The request is made only once the archive holds data, and at most once every `retryDays` days: some browsers
 // (Firefox) show a prompt, others decide on their own and may agree later. No setting for the user.

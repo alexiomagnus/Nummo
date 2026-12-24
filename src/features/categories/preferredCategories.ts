@@ -1,4 +1,4 @@
-// Preferred categories, chosen in Settings: the one «Nuova spesa» starts with and the one proposed for a new list.
+// Preferred categories, chosen in Settings: the one "Nuova spesa" starts with and the one proposed for a new list.
 // The legacy browser preference is read for migration. Forms ignore categories that no longer exist.
 export type PreferredCategories = { expense: string; list: string };
 export const noPreferredCategories: PreferredCategories = { expense: '', list: '' };

@@ -65,7 +65,7 @@ const themeOptions: { value: ThemeChoice; label: string; shape: string }[] = [
   { value: 'system', label: 'Sistema', shape: iconShapes.smartphone }, { value: 'light', label: 'Chiaro', shape: iconShapes.sun },
   { value: 'dark', label: 'Scuro', shape: iconShapes.moon },
 ];
-// «Material You» only where the phone gives its palettes (Android app 0.3.11+), first and the default there (27 November).
+// "Material You" only where the phone gives its palettes (Android app 0.3.11+), first and the default there (27 November).
 // A function, not a constant: the palettes are read in App.tsx after the imports have run, so a module-level check was always false
 // (the option never showed in the app 0.3.11–0.3.13).
 const colorModeOptions = (): { value: ColorMode; label: string; shape: string }[] => [
@@ -88,19 +88,19 @@ const iconPreview: CategoryIcon[] = ['cart', 'popcorn', 'shirt', 'train'];
 const backgroundIcons: Record<Background, string> = { circles: iconShapes.circle, rings: iconShapes.rings, space: iconShapes.sparkles,
   snow: iconShapes.snow, particles: iconShapes.particles, none: iconShapes.eyeOff };
 
-// The pages the app can open on: the four destinations of the navigation and the «Nuova spesa» form (the default).
+// The pages the app can open on: the four destinations of the navigation and the "Nuova spesa" form (the default).
 const startPageLabels: Record<StartPage, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste' };
 const startPageIcons: Record<StartPage, string> = { expense: iconShapes.plus, list: iconShapes.list, dashboard: iconShapes.chart, funds: iconShapes.wallet, lists: iconShapes.checklist };
 
 export function SettingsPage({ preferences, dark, onChange, onReset, onDone, archiveSections, onResetArchive, profile, lockPin = false }: Props) {
-  // «Ripristina predefiniti» brings back the defaults of everything on this page (user's request, 21 November): the
+  // "Ripristina predefiniti" brings back the defaults of everything on this page (user's request, 21 November): the
   // preferences, the profile picture and, with an archive open, its preferred categories and fund. The receipt scan moved to
-  // «Lista scansioni» (26 November, on request) and is no longer reset from here.
+  // "Lista scansioni" (26 November, on request) and is no longer reset from here.
   // The app lock is the exception: only its delay goes back to the default, since turning it off asks for the fingerprint.
-  // Scale and app icon change the whole interface at once: the choice waits for «Applica» (or «Reimposta»), as in Morphe (28 November,
+  // Scale and app icon change the whole interface at once: the choice waits for "Applica" (or "Reimposta"), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
   const [scalePending, setScalePending] = useState<number | null>(null);
-  // The background intensity and the icon style wait for «Applica» too (user's request, 29 November).
+  // The background intensity and the icon style wait for "Applica" too (user's request, 29 November).
   const [intensityPending, setIntensityPending] = useState<number | null>(null);
   const [stylePending, setStylePending] = useState<typeof preferences.iconStyle | null>(null);
   const resetAll = () => { onReset(); resetAppLockDelay(); if (profile) saveProfileImage(noProfileImage, profile.scope); onResetArchive?.(); };
@@ -114,7 +114,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   return (
     <View style={styles.root}>
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
-      {/* The grouped rows of «Lista scansioni» and «Info» (user's request, 27 November), one column at every size: each setting is a
+      {/* The grouped rows of "Lista scansioni" and "Info" (user's request, 27 November), one column at every size: each setting is a
           row with a tonal tile and its choices under it. */}
       {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
@@ -236,9 +236,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
-        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile in Uscite, Analisi e nelle pagine del menu account.")}
+        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono.")}
           value={preferences.listJumpEnabled} onChange={(listJumpEnabled) => onChange({ listJumpEnabled })} /></>}
-        {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
+        {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
           value={preferences.drawerToggle} onChange={(drawerToggle) => onChange({ drawerToggle })} /></>}
         {/* Only in the Android app: never in the browser (23 November, on request). */}
@@ -259,7 +259,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
       </ListGroup>
-      {/* «Nascondi» (user's request, 29 November): the switches that show or hide a list of what is already saved. */}
+      {/* "Nascondi" (user's request, 29 November): the switches that show or hide a list of what is already saved. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
         <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
           value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
@@ -279,9 +279,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   );
 }
 
-// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in «Lista scansioni»).
+// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in "Lista scansioni").
 // The launcher icons of the app (the current one read from the app, the choice made through it): three tiles with a preview.
-// «Reimposta» / «Applica» under a setting that waits for confirmation: two pills of the same width, as in Morphe.
+// "Reimposta" / "Applica" under a setting that waits for confirmation: two pills of the same width, as in Morphe.
 function ApplyBar({ onReset, onApply }: { onReset: () => void; onApply: () => void }) {
   const { t } = useI18n();
   return (

@@ -48,7 +48,7 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
         <WindowedList items={payments} keyOf={paymentKey} estimate={paymentEstimate} gap={groupGap} label={t("Storico dei pagamenti")} renderItem={renderPayment} />
       </View>
     </ListScrollView></AppDialog.ScrollArea>
-    {/* No «Chiudi»: the screen's Back closes it (user's request, 23 November). */}
+    {/* No "Chiudi": the screen's Back closes it (user's request, 23 November). */}
   </AppDialog></Portal>;
 }
 

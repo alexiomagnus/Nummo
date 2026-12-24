@@ -37,7 +37,7 @@ export function DetailScreen<T>({ value, cardId, label, backLabel, onClose, chil
 }
 
 // Entry animation of the big icon tile of a screen (see `heroIconSpring`): the tile, then the glyph in it. Once, on opening;
-// nothing with reduced motion. Shared by the details and by «Prossimo mese».
+// nothing with reduced motion. Shared by the details and by "Prossimo mese".
 export function useHeroIconEntry() {
   const reduced = useReducedMotion();
   const tile = useRef<ComponentRef<typeof View>>(null);
@@ -131,7 +131,7 @@ export function InfoRow({ icon, label, value, action }: { icon: ReactNode; label
 
 // The details in two columns (the subscription's detail, so that it fits one page on a phone): cells side by side in pairs,
 // a `wide` cell on a row of its own; a cell with `onPress` is a button with a chevron (the payment history).
-// `accent`: the cell in the tonal secondary colour, as «Scansiona acquisto» (the payment history, which opens a screen of the same colour).
+// `accent`: the cell in the tonal secondary colour, as "Scansiona acquisto" (the payment history, which opens a screen of the same colour).
 export type GridCell = { key: string; icon: ReactNode; label: string; value: string; wide?: boolean; accent?: boolean; onPress?: () => void; accessibilityLabel?: string };
 export function InfoGrid({ cells }: { cells: readonly GridCell[] }) {
   const { colors } = useTheme();
@@ -168,7 +168,7 @@ export function InfoGrid({ cells }: { cells: readonly GridCell[] }) {
   );
 }
 
-// The page's one primary action (Modifica): full width, pill-shaped, as «Salva» in Nuova spesa.
+// The page's one primary action (Modifica): full width, pill-shaped, as "Salva" in Nuova spesa.
 export function PrimaryAction({ label, accessibilityLabel, icon, onPress, style }: { label: string; accessibilityLabel?: string; icon: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
   return (
     <View style={[styles.actions, style]}>
@@ -179,11 +179,11 @@ export function PrimaryAction({ label, accessibilityLabel, icon, onPress, style 
   );
 }
 
-// The half-width actions under «Modifica» (subscription and fund details): as tall as it outside (user's request, 24 November).
+// The half-width actions under "Modifica" (subscription and fund details): as tall as it outside (user's request, 24 November).
 // An outlined button draws its 1 dp border around the content, so its content is 2 shorter.
 export const secondaryActionContent = { minHeight: layout.controlHeight } as const;
-// From medium the actions of a detail share one row in equal parts (user's request, 24 November: «per risparmiare spazio, almeno su
-// desktop»): `line` around them, `part` on each (also on the inner row of the half-width ones, with `flex` = how many it holds).
+// From medium the actions of a detail share one row in equal parts (user's request, 24 November: "per risparmiare spazio, almeno su
+// desktop"): `line` around them, `part` on each (also on the inner row of the half-width ones, with `flex` = how many it holds).
 export const detailActions = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.md },
   part: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },

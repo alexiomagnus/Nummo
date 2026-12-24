@@ -34,7 +34,7 @@ test('dashboard: grafico e periodi sopravvivono al salvataggio e alla rilettura'
       assert.deepEqual(parsePreferences(JSON.stringify(saved)), saved);
     }
   }
-  // «Ultimi 6 mesi» was removed on 15 November: a saved choice falls back to the default period.
+  // "Ultimi 6 mesi" was removed on 15 November: a saved choice falls back to the default period.
   assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'previous-month' })).dashboardPeriod, 'month', 'Mese scorso salvato da versioni precedenti');
   assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'quarter' })).dashboardPeriod, 'month', 'Ultimi 3 mesi tolto dal selettore');
   assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, dashboardPeriod: 'year' })).dashboardPeriod, 'calendar-year', 'Ultimi 12 mesi tolto dal selettore');
@@ -86,7 +86,7 @@ test('dashboard: andamento visibile di base, scelta booleana conservata, valori 
   assert.deepEqual(parsePreferences(JSON.stringify(saved)), saved);
 });
 
-test('budget sempre visibili: la vecchia scelta «showGeneralBudget» salvata viene ignorata', () => {
+test('budget sempre visibili: la vecchia scelta "showGeneralBudget" salvata viene ignorata', () => {
   const parsed = parsePreferences('{"showGeneralBudget":false,"dashboardTrend":false}');
   assert.equal('showGeneralBudget' in parsed, false);
   assert.equal(parsed.dashboardTrend, false);
@@ -105,7 +105,7 @@ test('fondi archiviati: visibili di base, solo booleani accettati, scelta conser
   assert.equal(defaultPreferences.showArchivedFunds, true);
   assert.equal(parsePreferences('{"showArchivedLists":false}').showArchivedFunds, true); // preferenze salvate prima della scelta
   assert.equal(parsePreferences('{"showArchivedFunds":false}').showArchivedFunds, false);
-  // «Filtra per fondo» was removed (the filter is always there): a saved value is ignored.
+  // "Filtra per fondo" was removed (the filter is always there): a saved value is ignored.
   assert.equal('showFundFilter' in parsePreferences('{"showFundFilter":false}'), false);
   for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showArchivedFunds":${bad}}`).showArchivedFunds, true);
   assert.equal(defaultPreferences.showCancelledSubscriptions, true);
@@ -129,19 +129,19 @@ test('preferenze: l’anello dell’avatar non è più una preferenza, un valore
   assert.equal('avatarRing' in parsePreferences('{"avatarRing":true}'), false);
 });
 
-test('preferenze: «Material You» predefinito dal 27 novembre (senza i colori di sistema vale «Palette»), una scelta salvata resta', () => {
+test('preferenze: "Material You" predefinito dal 27 novembre (senza i colori di sistema vale "Palette"), una scelta salvata resta', () => {
   assert.equal(defaultPreferences.colorMode, 'system');
   assert.equal(parsePreferences('{}').colorMode, 'system');
   assert.equal(parsePreferences('{"colorMode":"palette"}').colorMode, 'palette');
   assert.equal(parsePreferences('{"colorMode":"mono"}').colorMode, 'mono');
 });
 
-test('«Apri a metà schermo» tolto: un valore salvato si ignora', () => {
+test('"Apri a metà schermo" tolto: un valore salvato si ignora', () => {
   assert.equal('halfScreens' in defaultPreferences, false);
   assert.equal('halfScreens' in parsePreferences(JSON.stringify({ halfScreens: true })), false);
 });
 
-test('animazione dello sfondo: sei scelte, «Particelle» di base, il vecchio interruttore spento vale «Nessuna»', async () => {
+test('animazione dello sfondo: sei scelte, "Particelle" di base, il vecchio interruttore spento vale "Nessuna"', async () => {
   const { parseBackground, backgrounds } = await import('../src/theme/background.ts');
   assert.deepEqual(backgrounds, ['particles', 'rings', 'circles', 'space', 'snow', 'none']);
   assert.equal(parseBackground(undefined, undefined), 'particles');
@@ -174,7 +174,7 @@ test('intensità dello sfondo: valore predefinito, zero persistito e input inval
   assert.equal(parsePreferences('{"backgroundIntensity":"25"}').backgroundIntensity, 40);
 });
 
-test('Material You: palette di sistema validate, schema dai toni, senza palette vale «Palette» con «Grigio»', async () => {
+test('Material You: palette di sistema validate, schema dai toni, senza palette vale "Palette" con "Grigio"', async () => {
   const { androidSystemColors, systemPaletteNames, systemToneKeys } = await import('../src/services/androidApp.ts');
   const { buildScheme, accentSwatches, setSystemColors, hasSystemColors, contrastRatio } = await import('../src/theme/palette.ts');
   const tones = Object.fromEntries(systemToneKeys.map((key, i) => [key, `#${(i * 20).toString(16).padStart(2, '0').repeat(3)}`]));
@@ -184,7 +184,7 @@ test('Material You: palette di sistema validate, schema dai toni, senza palette 
   assert.equal(androidSystemColors(bridge('')), null);
   assert.equal(androidSystemColors(bridge(JSON.stringify({ ...palettes, a1: { ...tones, 500: 'red' } }))), null);
   assert.equal(androidSystemColors({}), null);
-  // Without system palettes «Material You» is «Palette» and keeps the accent the user picked (28 November: it was forced to
+  // Without system palettes "Material You" is "Palette" and keeps the accent the user picked (28 November: it was forced to
   // graphite, so every dot was grey and choosing a colour did nothing).
   assert.deepEqual(buildScheme('mint', 'system', true), buildScheme('mint', 'palette', true));
   assert.deepEqual(accentSwatches('mint', 'system', true), accentSwatches('mint', 'palette', true));

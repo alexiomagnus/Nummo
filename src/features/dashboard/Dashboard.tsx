@@ -59,11 +59,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // categories are on the first screen instead of below a half-visible donut.
   const wide = size === 'expanded';
   // The period bar joins the total only when the row also holds a readable month and the total on one line; at 1024 dp with the
-  // navigation open it took «Di…» (19 December, on request), and it stays on its own row as on tablets.
+  // navigation open it took "Di…" (19 December, on request), and it stays on its own row as on tablets.
   const [metricWidth, setMetricWidth] = useState<number | null>(null);
   const inlineStepper = wide && (metricWidth === null || metricWidth >= inlineStepperFrom);
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
-  // The «Fondo» filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
+  // The "Fondo" filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
   const [filtersOpen, setFiltersOpen] = useState(false);
   // Steps back from the current week, month or year (0 = the current one; never forward), reset when the period changes.
@@ -74,7 +74,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const occurrences = useMemo(() => filterByFund(all, fundFilter), [all, fundFilter]);
   const [detail, setDetail] = useState<{ title: string; items: readonly Occurrence[] } | null>(null);
   const steppable = isSteppablePeriod(period);
-  // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the number on «Filtri» and the reach of «Azzera filtri».
+  // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the number on "Filtri" and the reach of "Azzera filtri".
   const activeFilters = (fundFilter !== allFunds ? 1 : 0) + (period !== defaultPreferences.dashboardPeriod ? 1 : 0);
   const source = useMemo(() => breakdown(occurrences, categories, period, todayInRome(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);
@@ -213,7 +213,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
       <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
-      {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
+      {/* The hint and "Mostra transazioni" take the same box, so the space before the legend is the same in both states. */}
       <View style={[styles.donutAction, wide && styles.donutActionWide]}>
         {active !== null ? <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>
           : <Text variant="bodyMedium" style={[muted, styles.donutHintBelow]}>{donutHint}</Text>}
@@ -229,7 +229,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
 const inlineStepperFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
-// Height left out of the donut's size for the hint or «Mostra transazioni» under it.
+// Height left out of the donut's size for the hint or "Mostra transazioni" under it.
 const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
 // On desktop the donut takes 85% of the height of a full legend, less its caption (23 December, on request: at full height it was too
 // large), whatever the number of categories (24 December, on request: with few of them it shrank).
@@ -263,7 +263,7 @@ const styles = StyleSheet.create({
   chartSwitch: { flexDirection: 'row', flexShrink: 0 },
 });
 
-// «< periodo >» bar of Analisi for the week, the month and the year (4 December, on request): back through the periods that hold data,
+// "< periodo >" bar of Analisi for the week, the month and the year (4 December, on request): back through the periods that hold data,
 // never past the current one.
 function PeriodStepper({ period, offset, onOffset, occurrences }: { period: Period; offset: number; onOffset: (offset: number) => void; occurrences: readonly Occurrence[] }) {
   const { t, formatDate } = useI18n();
@@ -272,7 +272,7 @@ function PeriodStepper({ period, offset, onOffset, occurrences }: { period: Peri
   const from = buckets[0]!.from;
   const to = buckets[buckets.length - 1]!.to;
   const earliest = useMemo(() => occurrences.reduce((min, item) => (item.date < min ? item.date : min), today), [occurrences, today]);
-  // The week fits the title without the year («23 – 29 nov», «30 nov – 6 dic»); the year goes in the line under it.
+  // The week fits the title without the year ("23 – 29 nov", "30 nov – 6 dic"); the year goes in the line under it.
   const sameMonth = from.slice(0, 7) === to.slice(0, 7);
   const title = period === 'week' ? `${sameMonth ? String(Number(from.slice(8))) : formatDate(from, { day: 'numeric', month: 'short' })} – ${formatDate(to, { day: 'numeric', month: 'short' })}`
     : period === 'month' ? formatDate(from, { month: 'long', year: 'numeric' }) : from.slice(0, 4);

@@ -7,10 +7,10 @@ import { AnchoredMenu, type MenuAnchor } from './Overlay';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
-// Without `signedIn` there is no account (Standard mode, data on this device): the menu keeps only its pages. «Esci» is not in
-// the menu any more (27 November, on request): it is in «Archiviazione e backup», Advanced mode.
+// Without `signedIn` there is no account (Standard mode, data on this device): the menu keeps only its pages. "Esci" is not in
+// the menu any more (27 November, on request): it is in "Archiviazione e backup", Advanced mode.
 // `avatar`: the picture chosen in Settings, drawn instead of the person glyph and the Google photo; with it the menu says
-// nothing about the Google photo (loading, missing, «Riprova foto»). `ring`: the colour of a ring around the picture, the
+// nothing about the Google photo (loading, missing, "Riprova foto"). `ring`: the colour of a ring around the picture, the
 // mark of the Advanced mode (22 November; never in the Standard mode; colour chosen in Settings, the main one by default).
 type Props = { email: string | null; photoURL: string | null; avatar?: ReactNode; ring?: string; signedIn?: boolean; onOpenSettings: () => void; onOpenNotifications: () => void; onOpenCategories: () => void; onOpenTemplates: () => void; onOpenReceipts: () => void; onOpenBackup: () => void; onOpenMerchants: () => void; onOpenInfo: () => void };
 
@@ -80,7 +80,7 @@ export function AccountMenu({ email, photoURL, avatar, ring, signedIn = false, o
       <Menu.Item title={t("Archiviazione e backup")} style={styles.item}
         leadingIcon={({ size, color }) => <SvgIcon shape={iconShapes.database} size={size} color={color} />}
         onPress={() => { setOpen(false); onOpenBackup(); }} />
-      {/* The merchants learned for the «Esercente» suggestions (22 November, on request). */}
+      {/* The merchants learned for the "Esercente" suggestions (22 November, on request). */}
       <Menu.Item title={t("Esercenti")} style={styles.item}
         leadingIcon={({ size, color }) => <SvgIcon shape={iconShapes.store} size={size} color={color} />}
         onPress={() => { setOpen(false); onOpenMerchants(); }} />

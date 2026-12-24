@@ -26,7 +26,7 @@ test('riattivazione con nuovo giorno: il giorno scelto è il primo pagamento, po
   assert.deepEqual(dates(after, '2026-05-17'), ['2026-01-05', '2026-02-05', '2026-03-05']);
 });
 
-test('riattivazione «come prima»: stesso calendario, pagamenti dal giorno dopo', () => {
+test('riattivazione "come prima": stesso calendario, pagamenti dal giorno dopo', () => {
   const entry = series();
   const result = applyReactivation(entry, '2026-05-18', false);
   assert.ok(result.ok);

@@ -10,7 +10,7 @@ export type NotificationFrequency = (typeof notificationFrequencies)[number];
 export const notificationFrequencyLabels: Record<NotificationFrequency, string> = {
   weekly: 'Ogni settimana', biweekly: 'Ogni 14 giorni', monthly: 'Ogni mese',
 };
-// «Ricordamelo dopo» on the backup reminder.
+// "Ricordamelo dopo" on the backup reminder.
 const backupSnoozeDays = 3;
 
 // Preferences, one set per browser (`nummo.notifications.v1`): one switch per reminder, no main switch.
@@ -27,7 +27,7 @@ export type NotificationPreferences = Readonly<{
   reminderHour: number;
 }>;
 export const reminderHourRange = { min: 7, max: 22 } as const;
-// Quick choices of the Notifications page; any hour in the range is allowed («Altra»).
+// Quick choices of the Notifications page; any hour in the range is allowed ("Altra").
 export const reminderPresets = { morning: 9, lunch: 13, evening: 19 } as const;
 export const notificationPreferencesKey = 'nummo.notifications.v1';
 export const defaultNotificationPreferences: NotificationPreferences = {

@@ -1,7 +1,7 @@
 import { setPageScale } from './viewport.ts';
 
-// «Scala dell'interfaccia» (27 November 2026, on request, after Morphe): the whole page drawn larger or smaller, like Android's
-// «display size». Done with the viewport meta tag, so the layout width (and with it window sizes, size classes, menus, the
+// "Scala dell'interfaccia" (27 November 2026, on request, after Morphe): the whole page drawn larger or smaller, like Android's
+// "display size". Done with the viewport meta tag, so the layout width (and with it window sizes, size classes, menus, the
 // visual viewport) simply becomes the real width divided by the scale: no CSS zoom, no per-component scaling. It works where the
 // browser honours the tag (phones, tablets, the Android app 0.3.14+, whose WebView uses the wide viewport); a desktop browser
 // ignores it (it has its own zoom), so the setting is offered only on touch devices.

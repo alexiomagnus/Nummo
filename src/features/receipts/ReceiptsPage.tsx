@@ -32,7 +32,7 @@ type Props = {
 // The expense a receipt belongs to (same ID), with its category; undefined when it is no longer there.
 type Linked = { description: string; category?: Category } | undefined;
 
-// «Lista scansioni» (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
+// "Lista scansioni" (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
 // Settings, and every receipt read by a scan and saved with its expense, newest first. A tap opens what was read; a receipt
 // can be removed on its own (the expense stays). No photo: it was never kept.
 export function ReceiptsPage({ remote, expenses, categories }: Props) {
@@ -54,11 +54,11 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const subtitle = (r: ScannedReceipt) => [r.date ? formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : t("Data non letta"),
     ...(r.items.length > 0 ? [count(r.items.length)] : [])].join(' · ');
   return (
-    // The AI card's two actions share one width from medium (they did in Settings, with «Ripristina predefiniti»).
+    // The AI card's two actions share one width from medium (they did in Settings, with "Ripristina predefiniti").
     <SameWidthGroup>
     <ListGrid>
       <ReceiptAiCard />
-      {/* The same grouped rows as «Info» (27 November, on request). */}
+      {/* The same grouped rows as "Info" (27 November, on request). */}
       <ListGroup icon={iconShapes.receipt} label={t("Acquisti scansionati")}>
         {/* The note about what is kept (the data read, never the photo) is gone (27 November, on request); only an error is shown here. */}
         {remote.error && <RowBody><HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText></RowBody>}
@@ -125,7 +125,7 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
     <DetailHero largeIconTile icon={linked?.category?.icon ?? null} title={title} amount={receipt.total_minor !== null ? formatAmount(receipt.total_minor) : t("Totale non letto")}
       muted={receipt.total_minor === null} />
     <InfoGroup rows={rows} />
-    {/* Red pill, as every labelled «Elimina»: only the receipt goes, the expense stays. */}
+    {/* Red pill, as every labelled "Elimina": only the receipt goes, the expense stays. */}
     <DangerButton style={styles.remove} accessibilityLabel={t("Elimina la scansione di {p0}", { p0: title })} onPress={() => setConfirm(true)}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />}>{t("Elimina scansione")}</DangerButton>
     <DeleteDialog visible={confirm} name={title} title={t("Eliminare questa scansione?")}

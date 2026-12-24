@@ -27,7 +27,7 @@ test('etichette: grandi complete, medie nome/importo, basse almeno il nome, minu
 });
 
 test('etichette: parole mai spezzate; nome a capo solo tra parole, altrimenti nessun testo (legenda e dettagli lo mostrano)', () => {
-  // «Alimentari» does not fit 40 px even at 11 px: blank, never «Alime/ntari».
+  // "Alimentari" does not fit 40 px even at 11 px: blank, never "Alime/ntari".
   assert.deepEqual(blockLabelPlan(40, 60, text, measure).name, []);
   const wrapped = blockLabelPlan(110, 90, { ...text, name: 'Casa e bollette' }, measure);
   assert.ok(wrapped.name.length === 2);

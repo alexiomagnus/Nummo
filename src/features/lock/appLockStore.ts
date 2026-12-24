@@ -36,13 +36,13 @@ export function disableAppLock() {
   unlockApp();
 }
 
-// The Advanced mode, signed in, offers «Esci» as the way out (signing in again with Google is the proof); elsewhere the
+// The Advanced mode, signed in, offers "Esci" as the way out (signing in again with Google is the proof); elsewhere the
 // lock screen offers to turn the lock off after a confirmation.
 export function setLockRecovery(recovery: (() => void) | null) {
   if (state.recovery !== recovery) set({ recovery });
 }
 
-// «Ripristina predefiniti»: the delay only (the lock itself is turned off with the fingerprint, never by a reset).
+// "Ripristina predefiniti": the delay only (the lock itself is turned off with the fingerprint, never by a reset).
 export function resetAppLockDelay() {
   if (state.settings.delay !== defaultLockDelay) saveAppLock({ ...state.settings, delay: defaultLockDelay });
 }

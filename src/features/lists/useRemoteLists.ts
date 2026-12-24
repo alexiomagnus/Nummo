@@ -50,7 +50,7 @@ export function useRemoteLists(backend: DataStore) {
     },
     updateList,
     removeList: (list: SyncedList) => run(() => backend.removeList(list, itemsFor(list.id))),
-    // «Elimina le liste archiviate» (22 November): the same deletion, one list (with its products) at a time; the SDK queues
+    // "Elimina le liste archiviate" (22 November): the same deletion, one list (with its products) at a time; the SDK queues
     // and retries each. Stops at the first refusal. Returns how many were removed.
     removeLists: (some: readonly SyncedList[]) => {
       let removed = 0;

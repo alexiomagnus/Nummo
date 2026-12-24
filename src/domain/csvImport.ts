@@ -8,7 +8,7 @@ import { expensePolicy, isValidDate, todayInRome } from './policy.ts';
 import type { ImportData } from './backup.ts';
 
 // Import of the CSV that Nummo itself exports, or a similar table (user's request, 27 November 2026; until then the CSV was
-// consultation only). Only single expenses come out of it: every row is one payment, whatever its «Ricorrenza» (a series
+// consultation only). Only single expenses come out of it: every row is one payment, whatever its "Ricorrenza" (a series
 // exported as one row per occurrence comes back as that many single expenses, at the price each had). Categories are matched
 // by name to the saved ones (a new name makes a new category without an icon), funds by name to the saved ones (an unknown
 // fund is left out: a fund needs more than a name), merchants by their key. IDs and creation times are derived from the row,
@@ -85,7 +85,7 @@ export function csvDate(value: string): string | null {
   return date && isValidDate(date) ? date : null;
 }
 
-// «1.234,56», «1234,56», «1234.56», with or without € and spaces; never a negative or zero amount.
+// "1.234,56", "1234,56", "1234.56", with or without € and spaces; never a negative or zero amount.
 export function csvAmountMinor(value: string): number | null {
   const text = value.trim().replace(/^(?:€|EUR)\s*|\s*(?:€|EUR)$/iu, '').trim();
   if (/^\d{1,3}(?:(?:\.\d{3})+,\d{1,2}|(?:\.\d{3}){2,})$/.test(text)) return parseAmountMinor(text.replaceAll('.', ''));

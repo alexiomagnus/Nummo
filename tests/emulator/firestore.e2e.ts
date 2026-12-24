@@ -17,12 +17,12 @@ import { maxCalendarChanges } from '../../src/domain/recurrence.ts';
 import { maxSkippedPayments } from '../../src/domain/skippedPayments.ts';
 import { fundPolicy } from '../../src/domain/funds.ts';
 
-// Status history of `count` entries of the longest kind («YYYY-MM-DD:cancelled»), on increasing past days: with 1000,
+// Status history of `count` entries of the longest kind ("YYYY-MM-DD:cancelled"), on increasing past days: with 1000,
 // exactly the 20999 characters the Rules accept (size and regex both at their limit).
 const statusHistory = (count: number, status: string) => Array.from({ length: count }, (_, i) =>
   `${new Date(Date.UTC(2000, 0, 1 + i)).toISOString().slice(0, 10)}:${status}`).join(';');
 const longestStatuses = (count: number) => statusHistory(count, 'cancelled');
-// The shortest kind («YYYY-MM-DD:active»): 1001 of them stay under 20999 characters, so only the regex count refuses them.
+// The shortest kind ("YYYY-MM-DD:active"): 1001 of them stay under 20999 characters, so only the regex count refuses them.
 const shortestStatuses = (count: number) => statusHistory(count, 'active');
 // Fund schedules of `count` monthly entries of the longest kind, from 2016-01: with 120, exactly 2519 and 1919 characters.
 const scheduleMonth = (i: number) => `${2016 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
@@ -74,7 +74,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(getDocsFromServer(collection(otherProject.db, 'users', uid, 'expenses')));
       await denied(getDocFromServer(doc(owner.db, 'operations', 'anything')));
     });
-    await t.test('controllo del proprietario: schermata «privato» solo per gli altri account', async () => {
+    await t.test('controllo del proprietario: schermata "privato" solo per gli altri account', async () => {
       assert.equal(await checkOwnerAccess(owner.db, uid), 'owner');
       assert.equal(await checkOwnerAccess(intruder.db, intruder.auth.currentUser!.uid), 'denied');
       assert.equal(await checkOwnerAccess(anonymous.db, 'nessuno'), 'denied');
@@ -340,7 +340,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.equal((await owner.store.previewImport({ ...file, budget: different })).merge.conflicts.some((c) => c.kind === 'budget'), true);
       await assert.rejects(owner.store.importRecords([], [], 'merge', [], [], [], different), /Importazione bloccata/);
       assert.deepEqual((await owner.store.exportSnapshot()).budget, next, 'nothing was written');
-      // Merge fills an empty budget; replace makes it equal to the file (and to «none» when the file has none).
+      // Merge fills an empty budget; replace makes it equal to the file (and to "none" when the file has none).
       await deleteDoc(budgetRef);
       await owner.store.importRecords([], [], 'merge', [], [], [], different);
       assert.deepEqual((await owner.store.exportSnapshot()).budget, different);
@@ -666,7 +666,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await assert.rejects(owner.store.assignFund([before], id), /altra sessione/);
       const after = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === orphan.expense_id)!;
       assert.deepEqual([after.fund_id, after.revision, after.amount_minor, after.created_at], [other, 2, before.amount_minor, before.created_at]);
-      // Back to «no fund» from the editor: the stored field is removed.
+      // Back to "no fund" from the editor: the stored field is removed.
       const { id: _i, created_at: _c, revision: _r, updated_at: _u, ...afterData } = after;
       await owner.store.updateExpense(after, { ...afterData, fund_id: null });
       assert.ok(!('fund_id' in (await getDocFromServer(ref(orphan.expense_id))).data()!));

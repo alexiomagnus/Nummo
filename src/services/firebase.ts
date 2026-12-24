@@ -74,7 +74,7 @@ export async function signInWithGoogle(): Promise<void> {
   await signInWithPopup(getServices().auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
 }
 // Signs out after the pending writes. With the on-disk cache (EXPO_PUBLIC_FIRESTORE_CACHE=persistent) it then stops
-// Firestore and deletes that cache, so the account's data does not stay in the browser after «Esci». A stopped
+// Firestore and deletes that cache, so the account's data does not stay in the browser after "Esci". A stopped
 // Firestore cannot start again in this page: `true` = the caller must reload it. Another tab can keep the cache
 // open and leave deletion pending. In that case logout proceeds and the next page warns about the cache.
 export async function signOutUser(): Promise<boolean> {

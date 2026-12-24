@@ -37,7 +37,7 @@ export type ExpenseData = Readonly<{
   price_changes: readonly PriceChange[];
   // Pause/cancel/resume history of a series (see subscription.ts); always empty for one-off expenses.
   status_changes: readonly StatusChange[];
-  // Fund that pays it (every occurrence of a series); null = «Senza fondo» (expenses saved before funds existed).
+  // Fund that pays it (every occurrence of a series); null = "Senza fondo" (expenses saved before funds existed).
   fund_id: string | null;
   // Shopping list registered by this expense (one-off only) and the names of the products actually bought, copied at
   // registration so the expense stays complete even if the list changes or is deleted. null / [] for every other expense.
@@ -90,7 +90,7 @@ export function amountInputFits(input: string): boolean {
   return whole.replace(/\D/g, '').length <= amountWholeDigits && rest.join('').replace(/\D/g, '').length <= 2;
 }
 
-// Typing the decimal separator after the whole digits adds the two decimals, «12,» → «12,00» (30 November, on request); the field selects them
+// Typing the decimal separator after the whole digits adds the two decimals, "12," → "12,00" (30 November, on request); the field selects them
 // so the next digits replace them. Only when the separator is the last character just typed and the text had none before; `inserted` tells the caller.
 export function padDecimals(previous: string, next: string): { text: string; inserted: boolean } {
   const typed = /^\d+[,.]$/.test(next) && !/[,.]/.test(previous) && next.length === previous.length + 1;
@@ -206,7 +206,7 @@ export function currentPrice(expense: Pick<ExpenseData, 'amount_minor' | 'expens
 // The savable fields of a stored record (drops id, timestamps and Firestore bookkeeping).
 export function dataOf(record: ExpenseData): ExpenseData {
   const { amount_minor, currency, description, category_id, expense_date, recurrence, price_changes, status_changes, source, schema_version } = record;
-  // Records read before funds existed may lack the field: they are «Senza fondo».
+  // Records read before funds existed may lack the field: they are "Senza fondo".
   const fund_id = record.fund_id ?? null;
   // Likewise expenses saved before shopping lists existed have no list.
   const list_id = record.list_id ?? null;

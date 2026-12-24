@@ -26,22 +26,22 @@ type Props = {
   error: string | null;
   // Opens the expense's detail screen (ExpenseDetail, drawn by the workspace above the list).
   onOpen?: (expenseId: string) => void;
-  // Expenses that registered a shopping list → the products bought (marked «Lista spesa», listed in the details).
+  // Expenses that registered a shopping list → the products bought (marked "Lista spesa", listed in the details).
   listItems?: ReadonlyMap<string, readonly string[]>;
   // Merchant name of each expense (by expense ID); expenses without one have no entry.
   merchantNames?: ReadonlyMap<string, string>;
-  // Expenses written on this device and not yet confirmed by the server (Advanced mode, offline): «In attesa di invio».
+  // Expenses written on this device and not yet confirmed by the server (Advanced mode, offline): "In attesa di invio".
   pendingIds?: ReadonlySet<string>;
-  // The page's «Fondo» filter, handed over so that on phones it lives in the «Filtri» panel with Categoria (28 November, on
+  // The page's "Fondo" filter, handed over so that on phones it lives in the "Filtri" panel with Categoria (28 November, on
   // request); `fundSummary` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
   fundSummary?: { label: string; icon: ReactElement };
   monthLimits: { first: Month; last: Month };
-  // Shown instead of «Nessuna spesa.» when the list is empty because of the fund filter (source text, translated here).
+  // Shown instead of "Nessuna spesa." when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
-  // Month shown by the «< mese >» bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
+  // Month shown by the "< mese >" bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
   month: Month; onMonth: (month: Month) => void; today: string;
-  // Puts the page's Fondo filter back to «Tutti i fondi» (for «Azzera filtri» of the panel).
+  // Puts the page's Fondo filter back to "Tutti i fondi" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
 };
 
@@ -104,7 +104,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}
         icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
   );
-  // The same choices as rows of one group (the «Filtri» panel of the phones, 4 December, on request): icon, title, current choice.
+  // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
       row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
@@ -182,7 +182,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       )}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
         estimate={rowEstimate} renderItem={renderRow} /> : occurrences.length === 0
-          ? <EmptyHistoryResults message={t(emptyLabel ?? "Nessuna spesa.")} hint={t(emptyLabel ? "Cambia i filtri o registra una nuova spesa." : "Registra la prima con «Nuova spesa».")} />
+          ? <EmptyHistoryResults message={t(emptyLabel ?? "Nessuna spesa.")} hint={t(emptyLabel ? "Cambia i filtri o registra una nuova spesa." : "Registra la prima con Nuova spesa.")} />
           : searching || filter !== ALL ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t("Prova con altre parole o cambia i filtri.")} />
             : <EmptyHistoryResults message={t("Nessuna spesa in questo mese.")} hint={t("Scegli un altro mese o registra una nuova spesa.")} />}
       {results.length > visibleCount && <View style={styles.empty}>
@@ -221,7 +221,7 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
   </View>;
   const marks = listMark && pendingMark ? <View style={styles.marks}>{listMark}{pendingMark}</View> : listMark || pendingMark;
   // Merchant beside the date, in the accent colour with the shop icon, so it reads apart from the date; one line,
-  // a long name ends with «…» (whole in the detail screen).
+  // a long name ends with "…" (whole in the detail screen).
   const merchantMark = merchant && <View style={styles.merchantMark}>
     <SvgIcon shape={iconShapes.store} size={14} color={theme.colors.primary} />
     <Text variant="labelMedium" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.primary }]}>{merchant}</Text>

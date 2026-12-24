@@ -18,7 +18,7 @@ import { PaymentsDialog } from './PaymentsDialog';
 import { StatusDialog } from './StatusDialog';
 import { StatusBadge, subscriptionCardId } from './SubscriptionList';
 
-// Detail screen of one subscription (recurring series) of the Spese page, «Abbonamenti» view (23 November, on request:
+// Detail screen of one subscription (recurring series) of the Spese page, "Abbonamenti" view (23 November, on request:
 // the same screen as the expenses, in place of the details opened inside the card). Shell and Back in
 // DetailScreen.tsx. The actions of the old details live here: payment history (a dialog, a payment can be removed there),
 // Modifica, cancel and resume (both ask for the day first).
@@ -50,7 +50,7 @@ export function SubscriptionDetail({ value, onClose, ...actions }: { value: Subs
 function SubscriptionContent({ summary, category, fund, merchant, canChange, today, onEdit, onSetStatus, onRemovePayment }: SubscriptionDetailValue & Actions) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors, dark } = useTheme();
-  // Label and icon of «Annulla» in the ink of the «Elimina» buttons in the dark theme (user's request, 26 November); in the light one
+  // Label and icon of "Annulla" in the ink of the "Elimina" buttons in the dark theme (user's request, 26 November); in the light one
   // that ink is white, so the error colour stays.
   const cancelInk = useDangerColors().ink;
   const muted = colors.onSurfaceVariant;
@@ -69,7 +69,7 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   const icon = (shape: string) => <SvgIcon shape={shape} size={26} color={muted} />;
   const paid = payments.length === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: payments.length });
   // Two columns so that the whole detail fits one phone screen (user's request, 23 November); the payments and their total
-  // are one row that opens the history (it replaces the separate «Storico dei pagamenti» button).
+  // are one row that opens the history (it replaces the separate "Storico dei pagamenti" button).
   const cells: GridCell[] = [
     // In the palette's colour (user's request, 23 November), like the history screen it opens.
     { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} | ${formatAmount(total)}`,
@@ -90,11 +90,11 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
     </DetailHero>
     <InfoGrid cells={cells} />
     <View style={styles.actions}>
-      {/* From medium «Modifica» and the status actions in one row, equal parts (user's request, 24 November). */}
+      {/* From medium "Modifica" and the status actions in one row, equal parts (user's request, 24 November). */}
       <View style={compact ? styles.actions : detailActions.line}>
       <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: entry.description })} icon={iconShapes.pencil} onPress={() => onEdit(entry.id)}
         style={!compact && detailActions.part} />
-      {/* One status action: «Annulla abbonamento» while active, «Riattiva» (it asks the day) once cancelled. */}
+      {/* One status action: "Annulla abbonamento" while active, "Riattiva" (it asks the day) once cancelled. */}
       <View style={[styles.statusRow, !compact && detailActions.part]}>
         {status === 'active' ? <Button mode="outlined" textColor={dark ? cancelInk : colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange}
           accessibilityLabel={t("Annulla abbonamento")} icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}
@@ -118,6 +118,6 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   actions: { gap: spacing.sm },
   statusRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  // Pill-shaped like «Modifica» above them (user's request, 24 November).
+  // Pill-shaped like "Modifica" above them (user's request, 24 November).
   half: { flexGrow: 1, flexBasis: 140, borderRadius: radius.pill },
 });

@@ -141,7 +141,7 @@ test('JSON: validazione rigorosa — duplicati, importi, date, UUID, formato dat
   for (const count of [3, 10, 15, 20, 30, 101]) {
     assert.equal(parseBackup({ ...value, expenses: [], categories: many(count) }).categories.length, count);
   }
-  // Icons deleted before 14 November (here the old default of Trasporti and «medicina») are valid again: a backup that uses
+  // Icons deleted before 14 November (here the old default of Trasporti and "medicina") are valid again: a backup that uses
   // them is read, not refused. An ID that never existed still is (`rocket` above).
   for (const icon of ['bus', 'pill', 'star']) {
     assert.equal(parseBackup({ ...value, categories: [{ ...categories[0], icon }] }).categories[0]!.icon, icon);

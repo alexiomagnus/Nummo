@@ -17,7 +17,7 @@ import { springEasing } from '../../theme/themeTransition';
 import { BudgetMeter } from './BudgetMeter';
 import { FundAvatar } from './FundAvatar';
 
-// Screen of one fund (23 November, on request: «fai diventare schermi anche le schede dei fondi»), in place of the summary
+// Screen of one fund (23 November, on request: "fai diventare schermi anche le schede dei fondi"), in place of the summary
 // opened inside the card and of the card's own buttons. The same screen layer as the expenses (components/ScreenLayer.tsx):
 // it slides up from the bottom and back down. The month starts as the current one and changes with the arrows on this screen; the
 // figures are the same as before (the month's summary, never a list of expenses or movements, no balance).
@@ -34,7 +34,7 @@ export type FundDetailProps = {
   currentMonth: string;
   onMonthChange: (month: string) => void;
   isDefault: boolean;
-  // The fund holds money (opening balance, monthly recharge or a transfer, `hasBalanceData`): only then the month has a «Totale».
+  // The fund holds money (opening balance, monthly recharge or a transfer, `hasBalanceData`): only then the month has a "Totale".
   hasBalance: boolean;
   canWrite: boolean;
   onClose: () => void;
@@ -48,7 +48,7 @@ export function FundDetail(props: FundDetailProps) {
   const { t } = useI18n();
   const { fund } = props.item;
   const actionsRef = useRef<ComponentRef<typeof View>>(null);
-  // «Modifica» and «Archivia» stay pinned under the scroll area, so they never need a scroll to be reached (user's request, 29 November).
+  // "Modifica" and "Archivia" stay pinned under the scroll area, so they never need a scroll to be reached (user's request, 29 November).
   return <Portal><ScreenLayer key={fund.id} label={t("Dettagli di {p0}", { p0: fund.name })}
     backLabel={t("Torna ai fondi")} onBack={props.onClose} onEscape={props.onClose} footer={<FundActions {...props} actionsRef={actionsRef} />}>
     <FundContent {...props} actionsRef={actionsRef} />
@@ -69,7 +69,7 @@ function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: 
             onDelete={remove.onDelete} /></View>
         </> : <>
           <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: fund.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />
-          {/* «Aggiungi denaro» is no longer here (user's request, 25 November): money is added from the page's «Aggiungi». */}
+          {/* "Aggiungi denaro" is no longer here (user's request, 25 November): money is added from the page's "Aggiungi". */}
           <View style={[styles.row, detailActions.part]}>
             <Button mode="outlined" disabled={!canWrite} style={styles.half} contentStyle={outlinedActionContent} onPress={() => onArchive(true)}
               icon={({ size, color }) => <SvgIcon shape={iconShapes.archive} size={size} color={color} />}>{t("Archivia")}</Button>
@@ -86,7 +86,7 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const monthLabel = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
-  // Archiving or restoring changes the screen in place (the «Archiviato» mark, the actions): a soft transition instead of a jump (user's
+  // Archiving or restoring changes the screen in place (the "Archiviato" mark, the actions): a soft transition instead of a jump (user's
   // request, 25 November): the avatar settles from a little smaller, the marks and the new actions come in from below, on the spring of
   // the detail icons. Nothing at the opening, nothing with reduced motion.
   const reduced = useReducedMotion();
@@ -118,7 +118,7 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const spentNow = forecast ? item.forecastSpent : item.spent;
   const muted = { color: colors.onSurfaceVariant };
   const positive = positiveColor(colors);
-  // The month in a few totals, always the same rows: money in «+» in green, money out «−» in red, a zero plain and muted.
+  // The month in a few totals, always the same rows: money in "+" in green, money out "−" in red, a zero plain and muted.
   const total = (key: string, label: string, value: number, tone: 'in' | 'out') => {
     const sign = value === 0 ? '' : tone === 'in' ? '+' : '−';
     const color = value === 0 ? colors.onSurfaceVariant : tone === 'in' ? positive : colors.error;
@@ -129,7 +129,7 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
       </View>
     );
   };
-  // «Totale» (user's request, 27 November): what came in this month (opening balance in the fund's first month, entrata, recharge,
+  // "Totale" (user's request, 27 November): what came in this month (opening balance in the fund's first month, entrata, recharge,
   // transfers received) minus what went out (subscriptions, expenses, transfers sent); a loss reads red. Only for a fund with money.
   const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn;
   const net = received - (spentNow + item.transfersOut);
@@ -143,7 +143,7 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
           <Text variant="bodyMedium" style={muted}>{forecast ? t("previsti") : t("speso nel mese")}</Text>
         </View>
       </View>
-      {/* Month arrows (moved here from the page, user's request): past months and forecasts of this fund. «Oggi» comes back. */}
+      {/* Month arrows (moved here from the page, user's request): past months and forecasts of this fund. "Oggi" comes back. */}
       <View style={styles.monthBar}>
         <IconButton size={20} disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => onMonthChange(addMonths(month, -1))}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
@@ -222,6 +222,6 @@ const styles = StyleSheet.create({
   number: { fontVariant: ['tabular-nums'] },
   actions: { gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  // Pill-shaped like «Modifica» above them, as in the subscription's detail (user's request, 24 November).
+  // Pill-shaped like "Modifica" above them, as in the subscription's detail (user's request, 24 November).
   half: { flexGrow: 1, flexBasis: 100, minWidth: 0, borderRadius: radius.pill },
 });

@@ -306,7 +306,7 @@ type Sources = Readonly<{
 }>;
 
 type Owners = Readonly<{ funds: readonly Fund[]; byFund: ReadonlyMap<string, Sources['expenses']>; orphans: Sources['expenses'] }>;
-// The expenses of each fund, and those of no (known) fund («Senza fondo»), grouped once per archive: every figure of the Funds
+// The expenses of each fund, and those of no (known) fund ("Senza fondo"), grouped once per archive: every figure of the Funds
 // page and of the forms reads them, once per fund and up to three times per fund (29 November 2026: with 7 500 expenses and
 // 8 funds each figure scanned the whole archive again, ~60 ms per overview on a computer, 330 ms with 50 000). Kept only while
 // the same expense array is in use (a WeakMap entry, collected with it), recomputed when the funds change.
@@ -484,7 +484,7 @@ type MonthOverview = Readonly<{
   closing: number;
   // Budgets of the month (non-archived funds that have one) and what those funds spent against them.
   budget: number | null; budgetSpent: number; remaining: number | null; state: BudgetState;
-  // All paid spending of the month (every fund and «Senza fondo»), and forecast renewals for the rest of it.
+  // All paid spending of the month (every fund and "Senza fondo"), and forecast renewals for the rest of it.
   spent: number; forecastSpent: number;
   // Income of the month: recharges received + money added by hand (transfers excluded).
   income: number; forecastIncome: number;
@@ -552,7 +552,7 @@ export const sameBudgets = (a: readonly BudgetChange[], b: readonly BudgetChange
   a.length === b.length && a.every((change, i) => change.month === b[i]!.month && change.amount_minor === b[i]!.amount_minor);
 
 type GeneralBudgetMonth = Readonly<{ budget: number | null; spent: number; remaining: number | null; state: BudgetState }>;
-// All spending of the month (every fund and «Senza fondo») against the general budget; future months use the forecast.
+// All spending of the month (every fund and "Senza fondo") against the general budget; future months use the forecast.
 export function generalBudgetMonth(budgets: readonly BudgetChange[], overview: Pick<MonthOverview, 'month' | 'kind' | 'spent' | 'forecastSpent'>): GeneralBudgetMonth {
   const budget = generalBudgetFor(budgets, overview.month);
   const spent = overview.kind === 'future' ? overview.forecastSpent : overview.spent;
@@ -597,8 +597,8 @@ export function fundFromForm(record: FundData | undefined,
     budgets, budget_exceptions: record.budget_exceptions, archived: record.archived };
 }
 
-// Explicit «no fund» choice of the expense form, and the fund it starts with: the one chosen, else the default fund if it is
-// still available, else «no fund». Funds are optional (issue #7), so having funds never forces an extra choice.
+// Explicit "no fund" choice of the expense form, and the fund it starts with: the one chosen, else the default fund if it is
+// still available, else "no fund". Funds are optional (issue #7), so having funds never forces an extra choice.
 export const noFund = 'none';
 export function resolveFund(chosen: string, choices: readonly { fund: { id: string } }[], defaultFundId = ''): string {
   if (chosen) return chosen;

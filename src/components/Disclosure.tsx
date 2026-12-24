@@ -11,13 +11,13 @@ import { usePresence } from './Overlay';
 const enter = transitions([['opacity', motion.short], ['transform', motion.medium, motion.enter]]);
 const exit = transitions([['opacity', motion.fade, motion.exitEasing], ['transform', motion.fade, motion.exitEasing]]);
 
-// `grow` (28 November, on request: «più smooth»): the height opens and closes too, with the same curves, so what is below slides instead of
+// `grow` (28 November, on request: "più smooth"): the height opens and closes too, with the same curves, so what is below slides instead of
 // jumping when the content unmounts. A grid row going from 0fr to 1fr (CSS only, no measuring); the content is clipped while it moves.
 const growEnter = transitions([['grid-template-rows', motion.medium, motion.enter], ['opacity', motion.short], ['transform', motion.medium, motion.enter]]);
 const growExit = transitions([['grid-template-rows', motion.fade, motion.exitEasing], ['opacity', motion.fade, motion.exitEasing], ['transform', motion.fade, motion.exitEasing]]);
-// `gentle`: for a tall content (the «Filtri» rows). On the `enter` curve half of the height opened in the first frame, a jump again;
+// `gentle`: for a tall content (the "Filtri" rows). On the `enter` curve half of the height opened in the first frame, a jump again;
 // here the height eases at both ends and the close takes longer. Slower and with a softer start since later the same day (on request:
-// «leggermente più smooth»): the standard curve still covered most of the height in the first third of the time.
+// "leggermente più smooth"): the standard curve still covered most of the height in the first third of the time.
 const gentle = { enter: 400, exit: 280, easing: [0.4, 0, 0.2, 1] } as const;
 const gentleEnter = transitions([['grid-template-rows', gentle.enter, gentle.easing], ['opacity', motion.long, gentle.easing], ['transform', gentle.enter, gentle.easing]]);
 const gentleExit = transitions([['grid-template-rows', gentle.exit, gentle.easing], ['opacity', motion.exit, gentle.easing], ['transform', gentle.exit, gentle.easing]]);

@@ -1,4 +1,4 @@
-// The animation behind the glass (27 November, on request, after Morphe's «Animazione dello sfondo»): pure choices, the drawing is in
+// The animation behind the glass (27 November, on request, after Morphe's "Animazione dello sfondo"): pure choices, the drawing is in
 // components/Orbs.tsx. `circles` is the first one (the large soft circles), `none` a plain background (the glass stays).
 export const backgrounds = ['particles', 'rings', 'circles', 'space', 'snow', 'none'] as const;
 export type Background = (typeof backgrounds)[number];
@@ -22,7 +22,7 @@ export function parseBackgroundIntensity(value: unknown): number {
 }
 
 // While a page enters (AppShell) the animated background holds still: its frames would compete with the new page's first paint
-// and its entry animation (Pixel 8, 20 December: docs/avvio-prestazioni.md, «Cambio pagina»). Canvas (Orbs) and circles
+// and its entry animation (Pixel 8, 20 December: docs/avvio-prestazioni.md, "Cambio pagina"). Canvas (Orbs) and circles
 // (`data-orb` in GlobalStyle) pause while the document carries the attribute. Each caller releases its own pause, once; the
 // attribute goes when the last one is released, so overlapping entries never resume the background early.
 export const backgroundPausedAttribute = 'data-background-paused';

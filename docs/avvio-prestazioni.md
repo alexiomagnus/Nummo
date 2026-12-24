@@ -10,8 +10,8 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
 
 1. splash Android (sfondo `background_color` `#0F1511` dal manifest, icona del manifest);
 2. pagina vuota con lo sfondo statico dell'HTML (schema Menta, **diverso** da quello scelto dall'utente);
-3. intestazione con indicatore «Caricamento della sessione» (guscio della schermata di accesso, senza navigazione);
-4. cambio di guscio: titolo, barra di navigazione e indicatore «Caricamento dei dati», modulo invisibile;
+3. intestazione con indicatore "Caricamento della sessione" (guscio della schermata di accesso, senza navigazione);
+4. cambio di guscio: titolo, barra di navigazione e indicatore "Caricamento dei dati", modulo invisibile;
 5. modulo completo.
 
 ## Cause
@@ -19,7 +19,7 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
 | Causa | Stato | Controllabile dall'app |
 | --- | --- | --- |
 | Sfondo dell'HTML fisso (Menta) ≠ tema/accento scelti: due cambi di colore prima del contenuto | **Confermata** (3 fotogrammi, `bgColours` 2) | Sì |
-| Il primo render mostrava solo guscio + spinner; il modulo arrivava dopo sessione e dati (≈ 1 s di schermate «vuote» in emulazione) | **Confermata** | Sì |
+| Il primo render mostrava solo guscio + spinner; il modulo arrivava dopo sessione e dati (≈ 1 s di schermate "vuote" in emulazione) | **Confermata** | Sì |
 | `SafeAreaProvider` non rende i figli finché un effetto non ha misurato i margini (un commit in più) | **Confermata** nel sorgente e nei tempi | Sì |
 | Il ripristino della sessione salvata attende una richiesta di rete (`reloadAndSetCurrentUserOrClear`; due se il token è scaduto) | **Confermata** nel codice dell'SDK; il costo reale dipende dalla rete | Solo mascherabile (segnaposto) |
 | Su browser mobili l'SDK Auth inizializza subito il resolver del popup (script gapi + iframe) e **solo dopo** ripristina la sessione | **Confermata** nel codice (`_shouldInitProactively`) e nelle richieste di rete emulate; il ritardo su rete reale non è misurato | Sì, con cautela (vedi sotto) |
@@ -27,17 +27,17 @@ Riprodotta in emulazione, identica alla segnalazione dal Pixel 8:
 | Attesa dei primi snapshot Firestore (connessione + token) | Confermata, inevitabile | No, solo mascherabile |
 | Bundle unico da 2,2 MB (437 KB con Brotli) | Pesava solo all'avvio a freddo dopo un deploy; da riapertura la cache HTTP lo serviva in ≈ 10 ms | Corretto in seguito: [Avanzata in un file separato](#caricamento-separato-di-avanzata) |
 | Splash Android: colore e icona statici del manifest | Confermata | No: il manifest non segue tema/accento; dal 26 novembre 2026 sfondo `#0F1115` (prima `#0F1511`); la barra di navigazione dell’app installata usa invece `theme_color` `#121212` |
-| Ripresa dell'app già in memoria da «Recenti» | Gestita da Android/Chrome | No: nessun avvio da rifare |
+| Ripresa dell'app già in memoria da "Recenti" | Gestita da Android/Chrome | No: nessun avvio da rifare |
 
 ## Correzioni
 
 - **Sfondo coerente dal primo fotogramma:** `GlobalStyle` salva in `nummo.boot-theme.v1` lo sfondo di entrambi gli schemi
   (chiaro/scuro) della tinta scelta; lo script inline `nummo-boot` di `public/index.html` lo applica prima del bundle
-  (con tema «sistema» sceglie in base al dispositivo) e aggiorna `theme-color`. Valori non validi o storage negato: restano i colori statici.
+  (con tema "sistema" sceglie in base al dispositivo) e aggiorna `theme-color`. Valori non validi o storage negato: restano i colori statici.
 - **Segnaposto `StartupWorkspace`:** se l'ultima visita era una sessione, mentre Auth ripristina l'utente e finché
-  `DataWorkspace` non è pronto (stesso rilascio di prima: dati pronti, errore o 4 s) viene mostrata la pagina «Nuova spesa»
-  con lo stesso guscio e lo stesso modulo a campi disabilitati, in un contenitore `inert` e `aria-hidden`. Non legge né scrive
-  nulla. Un solo elemento resta al suo posto da «caricamento» a «connesso» (campi già misurati, nessun lampo senza etichette).
+  `DataWorkspace` non è pronto (dati pronti, errore o 4 s) vengono mostrati lo stesso guscio, il titolo della pagina iniziale e
+  l'indicatore di caricamento, in un contenitore `inert`. Non legge né scrive nulla. Fino al 9 novembre conteneva anche il modulo
+  a campi disabilitati, a cui si riferiscono le misure sotto.
 - **Indizio di sessione** (`nummo.session.hint.v1` = `cloud|local`, scritto a login, cancellato a logout/sessione assente):
   decide il segnaposto e le connessioni anticipate. **Non concede accesso e non contiene identità**: la schermata reale
   richiede sempre Firebase Auth.
@@ -60,7 +60,7 @@ Nessun ritardo artificiale, animazione aggiunta o cache applicativa. Rules, sche
 ## Misure (emulazione)
 
 Mediana di 9 esecuzioni, Chromium 412×915 (DPR 2,625, UA Android), tema scuro/ambra, utente salvato, build di produzione
-`emulator` servita con Brotli e cache come Hosting. «A freddo» = cache HTTP vuota; «a caldo» = bundle in cache.
+`emulator` servita con Brotli e cache come Hosting. "A freddo" = cache HTTP vuota; "a caldo" = bundle in cache.
 Reti: `4g` = 40 ms RTT, 8 Mbit/s; `slow4g` = 150 ms, 1,6 Mbit/s. Valori in ms dall'inizio della navigazione.
 
 | Condizione | Fase | Prima | Dopo |
@@ -75,12 +75,12 @@ Reti: `4g` = 40 ms RTT, 8 Mbit/s; `slow4g` = 150 ms, 1,6 Mbit/s. Valori in ms da
 | | a freddo: modulo visibile / pronto | 5562 / 5562 | **4270** / **5408** |
 | Tutte | colori di sfondo distinti prima del contenuto | 2 | **1** |
 
-«Modulo visibile» = primo fotogramma con il modulo (prima: reale, dopo: segnaposto); «pronto» = modulo reale, dati caricati, segnaposto rimosso.
+"Modulo visibile" = primo fotogramma con il modulo (prima: reale, dopo: segnaposto); "pronto" = modulo reale, dati caricati, segnaposto rimosso.
 
 Letture oneste dei numeri:
 
 - Il primo contenuto utile arriva **500–1300 ms prima**; le schermate intermedie senza modulo scompaiono.
-- Il tempo «pronto» migliora con CPU ×2 (−115/−170 ms), è **alla pari** con CPU ×4 a caldo e migliora di 140–235 ms a freddo.
+- Il tempo "pronto" migliora con CPU ×2 (−115/−170 ms), è **alla pari** con CPU ×4 a caldo e migliora di 140–235 ms a freddo.
 - Il primo commit è più pesante (renderizza il modulo): `reactMounted` e il primo paint di testo arrivano **più tardi** di 100–300 ms
   in emulazione (a caldo CPU ×4: 289 → 593 ms), ma con contenuto completo al posto di un guscio vuoto.
 - La rimozione dell'attesa di gapi non compare in questa tabella con rete veloce; è visibile nelle richieste (nessuna `api.js`/iframe
@@ -106,16 +106,16 @@ Build `cloud` pubblicata solo con autorizzazione (`deploy:hosting -- --channel a
 
 1. Installare la PWA dall'anteprima, accedere una volta e chiudere l'app dai Recenti.
 2. Collegare il telefono (debug USB), aprire `chrome://inspect/#devices` sul computer, ispezionare la PWA e registrare in **Performance**
-   (con «Screenshots») l'apertura dalla Home: avvio a freddo (app chiusa), riapertura dopo > 1 h (token scaduto), con rete 4G e Wi-Fi.
+   (con "Screenshots") l'apertura dalla Home: avvio a freddo (app chiusa), riapertura dopo > 1 h (token scaduto), con rete 4G e Wi-Fi.
 3. Confrontare: colore dello sfondo all'uscita della splash, presenza di schermate senza modulo, tempo fino al modulo con campi,
-   tempo fino ad «Sincronizzato», richieste di rete prima del primo `accounts:lookup` (non devono comparire `api.js` né iframe).
-4. Provare il login dopo «Esci» e con sessione scaduta: il popup Google deve aprirsi al primo tocco; annotare un eventuale
+   tempo fino ad "Sincronizzato", richieste di rete prima del primo `accounts:lookup` (non devono comparire `api.js` né iframe).
+4. Provare il login dopo "Esci" e con sessione scaduta: il popup Google deve aprirsi al primo tocco; annotare un eventuale
    `auth/popup-blocked`.
 5. Registrare il video dello schermo come nella segnalazione originale e confrontarlo con quello precedente.
 
-Per la WebView, usare anche l'APK di debug sullo stesso telefono e una build demo su loopback via `adb reverse tcp:8095 tcp:8095`. Importare la fixture sintetica prima delle misure. Dopo aver aperto l'app online, togliere l'accesso al server, arrestare l'app e riaprirla. Verificare la pagina offline, ridare accesso al server e controllare che «Riprova» riapra l'archivio. Premere Home e riaprire per verificare la conservazione della pagina. In Info provare la finestra di aggiornamento con una risposta di prova, senza installare un APK da quella risposta. In Uscite registrare l'apertura e lo scorrimento con 1.400 spese del mese, annotando WebView, refresh del display e rete.
+Per la WebView, usare anche l'APK di debug sullo stesso telefono e una build demo su loopback via `adb reverse tcp:8095 tcp:8095`. Importare la fixture sintetica prima delle misure. Dopo aver aperto l'app online, togliere l'accesso al server, arrestare l'app e riaprirla. Verificare la pagina offline, ridare accesso al server e controllare che "Riprova" riapra l'archivio. Premere Home e riaprire per verificare la conservazione della pagina. In Info provare la finestra di aggiornamento con una risposta di prova, senza installare un APK da quella risposta. In Uscite registrare l'apertura e lo scorrimento con 1.400 spese del mese, annotando WebView, refresh del display e rete.
 
-Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conservato la pagina. La WebView ha mostrato l'avviso con una release sintetica. Dopo l'arresto senza server si è aperta la pagina offline e «Riprova» ha riaperto l'archivio con 1.400 record. Un'apertura di Uscite ha richiesto circa 1,0 s fino alle prime righe, con 940 nodi DOM. Lo scorrimento programmato ha mostrato pause nell'emulatore. Per stimare fluidità, RAM e batteria serve il telefono fisico.
+Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conservato la pagina. La WebView ha mostrato l'avviso con una release sintetica. Dopo l'arresto senza server si è aperta la pagina offline e "Riprova" ha riaperto l'archivio con 1.400 record. Un'apertura di Uscite ha richiesto circa 1,0 s fino alle prime righe, con 940 nodi DOM. Lo scorrimento programmato ha mostrato pause nell'emulatore. Per stimare fluidità, RAM e batteria serve il telefono fisico.
 
 ## Limiti rimasti
 
@@ -131,10 +131,10 @@ Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conse
 ## Issue #4 e #5 — verifica del 10 novembre 2026 (emulazione)
 
 **Causa trovata e corretta (#5, lato app).** Misura con fotogrammi a ogni cambio di stato (`measure-startup.mjs --snap`, CPU ×4,
-4g, tema chiaro, 412×915): nel segnaposto `StartupWorkspace` il titolo «Nuova spesa» e l'indicatore comparivano **a metà
+4g, tema chiaro, 412×915): nel segnaposto `StartupWorkspace` il titolo "Nuova spesa" e l'indicatore comparivano **a metà
 schermo**, perché su smartphone `AppShell` centra verticalmente le pagine corte di Nuova spesa e il segnaposto non aveva l'area
 del modulo che nella pagina reale occupa l'altezza. All'arrivo dei dati il titolo saltava di ≈ 350 px verso l'alto: uno
-sfarfallio visibile proprio nel momento descritto dalla segnalazione («interfaccia caricata, poi di nuovo un cambio»). Ora il
+sfarfallio visibile proprio nel momento descritto dalla segnalazione ("interfaccia caricata, poi di nuovo un cambio"). Ora il
 segnaposto ha la stessa struttura della pagina reale (area che cresce, indicatore sovrapposto in alto): titolo e indicatore restano
 fermi dal segnaposto al modulo. Sequenza misurata dopo la correzione: sfondo del tema (≈ 110 ms) → guscio con titolo in alto e
 indicatore (≈ 620 ms) → stessa pagina con intestazione completa (≈ 1040 ms) → modulo (≈ 1380 ms); un solo colore di sfondo,
@@ -142,17 +142,17 @@ nessun ricaricamento, nessun logo centrale disegnato dalla pagina. Emulazione, n
 
 **Cosa resta di piattaforma (non correggibile dalla pagina).**
 - La splash con il logo è di Android/Chrome (manifest: `background_color` `#0F1115` + icona). Su Android 12+ può comparire prima la
-  splash di sistema (icona del launcher) e poi quella della WebAPK; Chrome la dissolve sopra la pagina già dipinta: è il «logo
-  sovrapposto». Con tema chiaro il passaggio splash scura → pagina chiara resta visibile.
+  splash di sistema (icona del launcher) e poi quella della WebAPK; Chrome la dissolve sopra la pagina già dipinta: è il "logo
+  sovrapposto". Con tema chiaro il passaggio splash scura → pagina chiara resta visibile.
 - App Android (APK, Android 12+): splash propria con il logo che si disegna in 700 ms (`splash_logo_animated.xml`), sfondo bianco e
-  «n» nera col tema chiaro, `#0F1115` e «n» chiara col tema scuro. La pagina comunica «Tema» con `setThemeMode` del ponte e Kotlin
+  "n" nera col tema chiaro, `#0F1115` e "n" chiara col tema scuro. La pagina comunica "Tema" con `setThemeMode` del ponte e Kotlin
   lo salva con `UiModeManager.setApplicationNightMode`, perché la splash compare prima del codice dell'app. Vale dall'avvio
-  successivo; con «Sistema» segue Android. `uiMode` in `configChanges` evita che il cambio di tema ricrei l'activity e ricarichi
+  successivo; con "Sistema" segue Android. `uiMode` in `configChanges` evita che il cambio di tema ricrei l'activity e ricarichi
   la pagina. Se la pagina è pronta prima, `finishSplash` attende la fine del disegno, poi dissolve in 180 ms anche `iconView`, che non segue
   l'opacità della splash. Su Android 11 cambia solo lo sfondo, secondo il tema di sistema. Gli APK fino alla 1.0.0 ignorano il metodo.
 - #4: la barra di navigazione dell'app installata usa solo il `theme_color` del manifest salvato nella WebAPK (`#121212`, scuro in
   entrambi i temi). Un tema chiaro con barra chiara **non è ottenibile** dalla pagina; nessun workaround
-  introdotto. Il criterio «tema chiaro: sfondo chiaro» della issue va dichiarato non realizzabile.
+  introdotto. Il criterio "tema chiaro: sfondo chiaro" della issue va dichiarato non realizzabile.
 
 **Prove necessarie sul Pixel 8 (prima della chiusura, con autorizzazione al deploy).**
 1. Pubblicare il sito (o un canale di anteprima) con questa correzione; su `chrome://webapks` controllare data di aggiornamento e
@@ -222,7 +222,7 @@ Procedura: `node --experimental-strip-types scripts/generate-volume.ts DIR`, bui
 
 Cause trovate e correzioni:
 
-- «Mostra transazioni» di «Altre categorie» montava tutte le righe: con 3.769 righe 18,3 s di thread principale (script 12,8 s, stili 3,0 s, layout 2,4 s), 68.774 nodi, heap 249 MB, pause di scorrimento fino a 1,3 s. Ora `WindowedList` ([Interfaccia](interfaccia.md#aspetto-controlli-e-feedback)), anche per Storico dei pagamenti e Tutte le operazioni.
+- "Mostra transazioni" di "Altre categorie" montava tutte le righe: con 3.769 righe 18,3 s di thread principale (script 12,8 s, stili 3,0 s, layout 2,4 s), 68.774 nodi, heap 249 MB, pause di scorrimento fino a 1,3 s. Ora `WindowedList` ([Interfaccia](interfaccia.md#aspetto-controlli-e-feedback)), anche per Storico dei pagamenti e Tutte le operazioni.
 - L'import rifiutava file oltre 5 MB, cioè backup di Nummo oltre circa 8.000 spese. Ora 64 MB.
 - `fundMonth` rifaceva per ogni fondo, fino a tre volte, il raggruppamento di tutte le spese, l'espansione della storia e l'ordinamento delle voci. Ora raggruppamento ed espansione una volta per archivio e giorno (`WeakMap` legate agli array) e somme senza ordinare.
 - `rankMerchants` ricalcolava data e peso per ogni spesa: ora una volta per data.
@@ -253,7 +253,7 @@ Limiti rimasti:
 
 Confronto sullo stesso backup sintetico da 10.000 spese, in Standard, Chromium headless 412×915, CPU 4×. Tre aperture
 per build, da `dbafe33` alla versione con righe a finestra. La prima pagina mantiene 50 risultati e disegna 24 schede
-nel viewport di prova. Si mantengono intestazioni mensili, conteggi e «Mostra altre spese».
+nel viewport di prova. Si mantengono intestazioni mensili, conteggi e "Mostra altre spese".
 
 | Misura Uscite | Prima | Con finestra |
 | --- | ---: | ---: |

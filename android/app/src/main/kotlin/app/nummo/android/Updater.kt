@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
 // 3. check that it is this app (same package), newer than the installed one and signed with the same key: Android would
 //    refuse it anyway at install time, but the user then learns it before being asked anything;
 // 4. hand it to Android's PackageInstaller, which always asks the user to confirm (USER_ACTION_REQUIRED: never silent).
-// Installing needs the «install unknown apps» permission for Nummo (REQUEST_INSTALL_PACKAGES), granted by the user in
+// Installing needs the "install unknown apps" permission for Nummo (REQUEST_INSTALL_PACKAGES), granted by the user in
 // Android's settings (MainActivity.allowUpdateInstalls). Data stay: an update keeps the app's storage (WebView, IndexedDB).
 object Updater {
     private const val maxBytes = 100L * 1024 * 1024
@@ -158,7 +158,7 @@ object Updater {
         }
     } catch (_: IOException) { throw Failure("network") }
 
-    // The `.apk.sha256` asset: the first 64-hex token (`sha256sum` format: «hash  name»), at most a few hundred bytes.
+    // The `.apk.sha256` asset: the first 64-hex token (`sha256sum` format: "hash  name"), at most a few hundred bytes.
     private fun readHash(url: String): String {
         val connection = open(url)
         try {

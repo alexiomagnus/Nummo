@@ -1,9 +1,9 @@
-// Pages visited before the current one, for Android/browser Back (user's request, 22 November: «exactly one step back»,
-// not always to «Nuova spesa»). Presentation state only, never saved: it starts empty at every launch.
+// Pages visited before the current one, for Android/browser Back (user's request, 22 November: "exactly one step back",
+// not always to "Nuova spesa"). Presentation state only, never saved: it starts empty at every launch.
 //
-// Each navigation to a different page adds the page being left; Back goes to the last one and drops it. «Fatto» of an
+// Each navigation to a different page adds the page being left; Back goes to the last one and drops it. "Fatto" of an
 // account page goes back to the page it was opened from as a step back (see `done`), never adding the account page.
-// The trail is capped: the oldest steps are forgotten, and Back from a page with an empty trail goes to «Nuova spesa»
+// The trail is capped: the oldest steps are forgotten, and Back from a page with an empty trail goes to "Nuova spesa"
 // (the start), from where Back leaves the app.
 
 export const maxTrail = 20;
@@ -23,7 +23,7 @@ export function stepBack<T>(trail: Trail<T>, current: T, start: T): { to: T; tra
   return current === start ? null : { to: start, trail };
 }
 
-// «Fatto» of an account page: back to the page it was opened from, dropping the account pages visited since (Impostazioni →
+// "Fatto" of an account page: back to the page it was opened from, dropping the account pages visited since (Impostazioni →
 // Categorie → Fatto: Back afterwards must not reopen them). A plain visit when that page is no longer in the trail.
 export function done<T>(trail: Trail<T>, current: T, returnTo: T): { to: T; trail: Trail<T> } {
   const at = trail.lastIndexOf(returnTo);

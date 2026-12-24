@@ -5,13 +5,12 @@ ogni voce si implementa solo su richiesta, una alla volta.
 
 ## Da fare
 
-### Un unico Firebase per tutti gli utenti — soluzione «c» (proposta il 15 novembre 2026)
+### Un unico Firebase per tutti gli utenti — soluzione "c" (proposta il 15 novembre 2026)
 
-- Oggi l'Avanzata è BYOF: chi apre il sito pubblicato entra nel progetto del proprietario e, se non è il proprietario,
-  vede la schermata «Questo Nummo è privato». Con la soluzione «c» chiunque accede con Google e ha il proprio spazio
-  nello stesso progetto.
-- Tecnicamente piccola: i dati sono già in `users/{uid}`; le Rules passerebbero da «solo l'UID in `config/owner`» a
-  «ognuno solo il proprio `uid`» (ripensare `config/owner`, nomi categoria, budget, test emulatori).
+- Oggi l'Avanzata è BYOF: il sito pubblicato non contiene un progetto Firebase e ognuno collega il proprio. Con la soluzione
+  "c" chiunque accederebbe con Google e avrebbe il proprio spazio in un unico progetto, da reinserire nella build.
+- Tecnicamente piccola: i dati sono già in `users/{uid}`; le Rules passerebbero da "solo l'UID in `config/owner`" a
+  "ognuno solo il proprio `uid`" (ripensare `config/owner`, nomi categoria, budget, test emulatori).
 - Prima della scelta tecnica, decisioni di prodotto: si diventa responsabili dei dati altrui (privacy/GDPR,
   informativa, cancellazione account ed esportazione), quote e costi Firebase con molti utenti, abusi e limiti,
   registrazioni aperte o su invito (oggi la Guida non deve presentare l'app come aperta a registrazioni), rapporto con

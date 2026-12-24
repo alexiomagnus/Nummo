@@ -8,7 +8,7 @@ import { useSizeClass } from '../theme/useSizeClass';
 
 // One h1 per screen; the top app bar only carries branding. `action` is a secondary,
 // screen-level action aligned to the title row. No subtitle: the title says it.
-// On a phone a long title (e.g. «Archiviazione e backup») is set smaller, so that it does not take most of the screen;
+// On a phone a long title (e.g. "Archiviazione e backup") is set smaller, so that it does not take most of the screen;
 // `small` asks for that size anyway.
 export function PageHeader({ title, action, style, small = false }: { title: string; small?: boolean; action?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const compact = useSizeClass() === 'compact';
@@ -20,7 +20,7 @@ export function PageHeader({ title, action, style, small = false }: { title: str
   );
 }
 
-// «Nuova lista» and «Nuovo fondo» on the title row, at every size (balanced compact padding on phones); the title wraps before the
+// "Nuova lista" and "Nuovo fondo" on the title row, at every size (balanced compact padding on phones); the title wraps before the
 // button shrinks, so nothing overflows at 320 px.
 export function HeaderCreateButton({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
   const compact = useSizeClass() === 'compact';
@@ -33,7 +33,7 @@ export function HeaderCreateButton({ label, disabled, onPress }: { label: string
 
 const styles = StyleSheet.create({
   create: { flexShrink: 0 },
-  // A little larger than the standard button (every width): 52 dp, 15/600 label (between the standard 48 dp and «Salva»).
+  // A little larger than the standard button (every width): 52 dp, 15/600 label (between the standard 48 dp and "Salva").
   createContent: { minHeight: layout.minTouch },
   createLabel: { fontSize: 15, fontWeight: '600', letterSpacing: 0.1 },
   title: { fontSize: 34, lineHeight: 42, fontWeight: '700', letterSpacing: -0.3, flexShrink: 1 },

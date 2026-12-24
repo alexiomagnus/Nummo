@@ -41,7 +41,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
          scrollbar-width/color are set: reset them here. Firefox keeps the thin standard bar, clipped by the corners. */
       /* With a mouse or touchpad (any pointer but a coarse one), Chromium draws the standard bar (scrollbar-width/color) with arrow buttons at both ends: the WebKit
          bar below has none (user's request, 21 November: a cleaner bar), the same thin thumb, transparent track, and in
-         dialogs the same «only while scrolling». Touch screens keep the overlay bar; Firefox keeps the standard thin one. */
+         dialogs the same "only while scrolling". Touch screens keep the overlay bar; Firefox keeps the standard thin one. */
       @supports selector(::-webkit-scrollbar) {
         @media not (pointer: coarse) {
           *, [role='dialog'] *, [role='dialog'] [${scrollingAttribute}] { scrollbar-width: auto; scrollbar-color: auto; }
@@ -103,7 +103,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
         input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
         /* Every icon is an <img> (SvgIcon). A long press on it opened Chrome
-           Android's image menu («svg>.bin», Copia/Scarica immagine: 22 November, user's request). The touch goes to the
+           Android's image menu ("svg>.bin", Copia/Scarica immagine: 22 November, user's request). The touch goes to the
            container instead (the pressable around it still gets it); no image is ever meant to be saved from the page. */
         img { pointer-events: none; -webkit-user-drag: none; }
         /* No pinch zoom on the page (user's request, 17 November): only panning. Element rules (touch-action: none
@@ -130,7 +130,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
          floating label: the page colour on the page, the card's colour in a card (ListGroup), the panel's or the sheet's
          colour there, so the notch always matches. */
       /* Cards of a list (ListRow outlined, data-glass-item: Spese, Abbonamenti): consecutive cards form one group, broken by
-         anything else (a month heading, «Carica altre»), so the outer corners of each run are large and the inner ones small.
+         anything else (a month heading, "Carica altre"), so the outer corners of each run are large and the inner ones small.
          The spacers of a WindowedList stand for rows not drawn: they never break a run. */
       [data-glass-item] { border-radius: ${radius.groupInner}px !important; }
       [data-glass-item]:first-child, :not([data-glass-item]):not([data-list-spacer]) + [data-glass-item] {
@@ -139,7 +139,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [data-glass-item]:last-child, [data-glass-item]:has(+ :not([data-glass-item]):not([data-list-spacer])) {
         border-bottom-left-radius: ${radius.group}px !important; border-bottom-right-radius: ${radius.group}px !important;
       }
-      /* «Scala dell'interfaccia» (ScaleSlider): a pill bar filled up to the handle, a vertical handle on a real range input. */
+      /* "Scala dell'interfaccia" (ScaleSlider): a pill bar filled up to the handle, a vertical handle on a real range input. */
       input[data-scale-slider] { -webkit-appearance: none; appearance: none; width: 100%; height: 40px; margin: 0; background: transparent; outline: none; cursor: pointer; }
       input[data-scale-slider]::-webkit-slider-runnable-track { height: 20px; border-radius: 10px;
         background: linear-gradient(to right, var(--on) 0, var(--on) var(--fill), var(--off) var(--fill), var(--off) 100%); }

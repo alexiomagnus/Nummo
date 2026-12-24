@@ -25,7 +25,7 @@ type Props = {
 type When = 'today' | 'date';
 const previewLimit = 5;
 
-// «From when?» for a cancellation, or the day of a reactivation. Today is the normal case; a past date corrects a pause or cancellation that
+// "From when?" for a cancellation, or the day of a reactivation. Today is the normal case; a past date corrects a pause or cancellation that
 // was forgotten: the payments dated after it stop being counted, and the dialog lists them before anything is saved.
 // Earlier changes are never touched, so the date cannot precede the last one (nor the start of the subscription).
 export function StatusDialog({ summary, status, today, onConfirm, close }: Props) {
@@ -45,7 +45,7 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
   const from = when === 'today' && !resume ? today : effective;
   const reactivation = useMemo(() => resume ? applyReactivation(entry, from, restart) : null, [resume, entry, from, restart]);
   const next = useMemo(() => resume ? (reactivation?.ok ? reactivation.status_changes : null) : setStatus(changes, status, from), [resume, reactivation, changes, status, from]);
-  // Why it is refused: the two cases have different remedies (22 November: one message said «too many» for both).
+  // Why it is refused: the two cases have different remedies (22 November: one message said "too many" for both).
   const future = from > today;
   const problem = future ? 'future' : next ? null : resume ? (reactivation && !reactivation.ok ? reactivation.error : null) : statusChangeProblem(changes, status, from);
   const removed = useMemo(() => next && !resume && when === 'date' ? paymentsRemoved(entry, next, today) : [], [next, when, resume, entry, today]);
@@ -96,14 +96,14 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
                 <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Spariscono dallo storico, dalle spese e dai totali.")}</Text>
               </View>)}
           </>}
-          {problem && <HelperText type="error" accessibilityRole="alert">{problem === 'future' ? t("Annullato oggi: per riattivare oggi scegli «Come prima».")
+          {problem && <HelperText type="error" accessibilityRole="alert">{problem === 'future' ? t("Annullato oggi: per riattivare oggi scegli Come prima.")
             : problem === 'too-many' || problem === 'calendar'
             ? t("Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo.")
             : t("Questo abbonamento ha già un cambio di stato dopo questa data: scegline una dal {p0} in poi.", { p0: formatDate(minDate) })}</HelperText>}
         </ScrollView>
       </Dialog.ScrollArea>
       <Dialog.Actions style={dialogActionsRow}>
-        {/* No «Indietro»: the sheet closes with its handle, a tap above it or Back (user's request, 23 November). */}
+        {/* No "Indietro": the sheet closes with its handle, a tap above it or Back (user's request, 23 November). */}
         <ConfirmButton disabled={busy || !next || future} loading={busy}
           buttonColor={cancel ? danger.fill : undefined} textColor={cancel ? danger.ink : undefined} onPress={() => void submit()}>{title}</ConfirmButton>
       </Dialog.Actions>

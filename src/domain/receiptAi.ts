@@ -4,14 +4,14 @@
 // and reaches this module just to build one request. Never in Firestore, backups, logs or URLs.
 import type { Category } from './category.ts';
 
-// The «API compatibile OpenAI» provider and the local OCR were removed on 21 November (user's request): a saved
+// The "API compatibile OpenAI" provider and the local OCR were removed on 21 November (user's request): a saved
 // `compatible` provider reads as no provider chosen, and its key (kept by destination) is simply never used again.
 // Order of the Settings choices (user's request, 21 November): Claude, OpenAI (ChatGPT), Gemini.
 export const aiProviders = ['claude', 'openai', 'gemini'] as const;
 export type AiProvider = (typeof aiProviders)[number];
 export const aiProviderLabels: Readonly<Record<AiProvider, string>> = { openai: 'OpenAI', gemini: 'Google Gemini', claude: 'Claude' };
 
-// `enabled`: the receipt scan is on (Scan list switch): only then «Scansiona acquisto» appears in the new-expense form.
+// `enabled`: the receipt scan is on (Scan list switch): only then "Scansiona acquisto" appears in the new-expense form.
 // `provider`: 'none' until a service is chosen. `consent`: the destination (see `aiDestination`) the user agreed to send
 // receipt pictures to; '' = never asked.
 export type AiSettings = Readonly<{ enabled: boolean; provider: AiProvider | 'none'; model: string; consent: string }>;
@@ -177,7 +177,7 @@ export function readAiAnswer(provider: AiProvider, status: number, body: unknown
   return answer;
 }
 
-// ── List of the models offered by a provider (Settings, «Modello») ──────────────────────────────────────────────────
+// ── List of the models offered by a provider (Settings, "Modello") ──────────────────────────────────────────────────
 // Asked with the user's key as soon as it is typed: it only says which models exist, no picture leaves the device.
 
 export type AiModelsRequest = Readonly<{ url: string; init: { method: 'GET'; headers: Record<string, string> } }>;
@@ -200,7 +200,7 @@ const openAiOther = /embedding|whisper|tts|dall-e|moderation|audio|realtime|tran
 
 // Gemini lists every model the key can call with generateContent: image, speech and music generators, robotics, open
 // Gemma models, previews, aliases and codenames (dozens on the free tier). For reading a receipt only the stable
-// multimodal families are useful: «gemini-<version>-flash-lite | flash | pro», optionally with a «-001» edition. Of each
+// multimodal families are useful: "gemini-<version>-flash-lite | flash | pro", optionally with a "-001" edition. Of each
 // family only the newest versions are kept (2 flash-lite, 2 flash, 1 pro), plus the recommended models when listed.
 const geminiStable = /^gemini-(\d+(?:\.\d+)?)-(flash-lite|flash|pro)(?:-\d{3})?$/;
 const geminiKept: Readonly<Record<string, number>> = { 'flash-lite': 2, flash: 2, pro: 1 };
@@ -212,7 +212,7 @@ export function curateGeminiModels(names: readonly string[]): string[] {
     if (!match) continue;
     const [, version, family] = match as unknown as [string, string, string];
     const versions = families.get(family) ?? new Map<string, string>();
-    // One name per version: the plain one («gemini-2.0-flash») over an edition («gemini-2.0-flash-001»).
+    // One name per version: the plain one ("gemini-2.0-flash") over an edition ("gemini-2.0-flash-001").
     const known = versions.get(version);
     if (!known || name.length < known.length) versions.set(version, name);
     families.set(family, versions);
@@ -225,7 +225,7 @@ export function curateGeminiModels(names: readonly string[]): string[] {
   return kept;
 }
 
-// OpenAI snapshots («gpt-4o-2024-08-06») and previews repeat a model already listed under its own name.
+// OpenAI snapshots ("gpt-4o-2024-08-06") and previews repeat a model already listed under its own name.
 const openAiSnapshot = /-\d{4}-\d{2}-\d{2}$|preview|latest/;
 
 // The model names of a provider answer, cleaned, without duplicates, sorted; throws a source-language error.
@@ -271,7 +271,7 @@ const recommendedModels: Readonly<Record<AiProvider, readonly string[]>> = {
   claude: ['claude-haiku-4-5', 'claude-sonnet-4-6'],
 };
 
-// The first recommended model present in the list: its exact name, else its dated edition («claude-haiku-4-5-20251001»).
+// The first recommended model present in the list: its exact name, else its dated edition ("claude-haiku-4-5-20251001").
 export function recommendedModel(provider: AiProvider, models: readonly string[]): string | null {
   for (const name of recommendedModels[provider]) {
     if (models.includes(name)) return name;
