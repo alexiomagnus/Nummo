@@ -78,7 +78,7 @@ test('audit CSV: rifiuta una cella finale senza chiusura', () => {
   assert.deepEqual(csvToImport(multiline, empty, today).skipped.map((row) => row.line), [5]);
 });
 
-test('audit rilievo aperto: oltre MAX_SAFE_INTEGER il totale mensile perde centesimi', { todo: 'Il totale usa Number senza controllo sull’intervallo aggregato.' }, () => {
+test('audit rischio accettato (R3): oltre MAX_SAFE_INTEGER il totale mensile perde centesimi', { todo: 'Il totale usa Number senza controllo sull’intervallo aggregato.' }, () => {
   const { data } = csvToImport(header + '2026-11-01;Massimo;999999999,99', empty, today);
   const [item] = expandOccurrences(data.expenses, today);
   const count = 90_073;
