@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { afterReveal, themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
+import { afterReveal, nightModeDelay, themeAim, themeChoiceLayer, themeChoiceTop, themeRevealAttribute, themeSwitchAttribute, themeTopAttribute } from './themeTransition';
 import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -32,7 +32,11 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       /* Light ↔ dark switch (themeTransition.ts): the new page is revealed by a circle animated from script, never
          cross-faded; while it is snapshotted, colour transitions are off so it already has its final colours. */
       ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-      [${themeSwitchAttribute}] *, [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
+      ::view-transition-old(${themeChoiceLayer}), ::view-transition-old(${themeChoiceTop}) { display: none; }
+      ::view-transition-group(${themeChoiceLayer}), ::view-transition-new(${themeChoiceLayer}), ::view-transition-group(${themeChoiceTop}), ::view-transition-new(${themeChoiceTop}) { animation: none; mix-blend-mode: normal; }
+      ::view-transition-group(${themeChoiceTop}) { z-index: 1; }
+      [data-theme-choice]:has([${themeTopAttribute}]) [data-theme-tiles] { visibility: visible !important; }
+      [${themeSwitchAttribute}] :not([data-theme-choice] *), [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
       [role='dialog'] * { scrollbar-color: transparent transparent; }
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
       [data-screen-part='root'] { overflow: hidden; overflow: clip; }
@@ -195,7 +199,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     try { localStorage.setItem(bootThemeKey, JSON.stringify(makeBootTheme({ theme: mode, accent, colorMode, amoled }))); } catch { /* storage denied */ }
   }, [mode, accent, colorMode, amoled]);
   // After the circle: Android answers with a change of configuration that froze it for 170 ms just after its start (Pixel 8, 24 December).
-  useEffect(() => afterReveal(document, () => setAndroidThemeMode(mode)), [mode]);
+  // And a little later, when the AMOLED row has moved and no other choice has followed.
+  useEffect(() => {
+    if (themeAim(document) === null) { setAndroidThemeMode(mode); return undefined; }
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const cancel = afterReveal(document, () => { timer = setTimeout(() => setAndroidThemeMode(mode), nightModeDelay); });
+    return () => { cancel(); clearTimeout(timer); };
+  }, [mode]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     // Height and top of the visible part of the page: #root (index.html) and the lock screen cover exactly that area.

@@ -1,5 +1,5 @@
 import { ListTotalModePicker } from '../lists/ListDialogs';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -16,7 +16,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { accentLabels, accentSwatches, accents, hasSystemColors, type ColorMode } from '../../theme/palette';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
-import { startPages, type FontChoice, type Preferences, type StartPage, type ThemeChoice } from './preferences';
+import { startPages, type FontChoice, type Preferences, type StartPage } from './preferences';
 import type { TimeFormat } from '../../domain/timeFormat';
 import { deviceTimeZone } from '../../domain/pushSchedule';
 import { autoTimeZone, timeZoneChoices } from '../../domain/timeZones';
@@ -27,7 +27,8 @@ import { Logo } from '../../components/Logo';
 import { PixelReceipt } from '../../components/PixelReceipt';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
-import { themeControl } from '../../theme/themeTransition';
+import { afterReveal } from '../../theme/themeTransition';
+import { ThemePicker } from './ThemePicker';
 import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
 import { hasHaptics } from '../../theme/haptics';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -62,10 +63,6 @@ type Props = {
   lockPin?: boolean;
 };
 
-const themeOptions: { value: ThemeChoice; label: string; shape: string }[] = [
-  { value: 'system', label: 'Sistema', shape: iconShapes.smartphone }, { value: 'light', label: 'Chiaro', shape: iconShapes.sun },
-  { value: 'dark', label: 'Scuro', shape: iconShapes.moon },
-];
 // "Material You" only where the phone gives its palettes (Android app 0.3.11+), first and the default there (27 November).
 // A function, not a constant: the palettes are read in App.tsx after the imports have run, so a module-level check was always false
 // (the option never showed in the app 0.3.11–0.3.13).
@@ -100,6 +97,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   // The app lock is the exception: only its delay goes back to the default, since turning it off asks for the fingerprint.
   // Scale and app icon change the whole interface at once: the choice waits for "Applica" (or "Reimposta"), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
+  const [amoledShown, setAmoledShown] = useState(dark);
+  useEffect(() => afterReveal(document, () => setAmoledShown(dark)), [dark]);
   const [scalePending, setScalePending] = useState<number | null>(null);
   // The background intensity and the icon style wait for "Applica" too (user's request, 29 November).
   const [intensityPending, setIntensityPending] = useState<number | null>(null);
@@ -148,12 +147,14 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       </ListGroup>}
       <ListGroup icon={iconShapes.palette} label={t("Aspetto")}>
         <OptionRow icon={iconShapes.moon} title={t("Tema")}>
-          <View {...themeControl}><ChoiceChips label={t("Tema")} options={themeOptions.map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.theme} onChange={(value) => value && onChange({ theme: value })} /></View>
+          <ThemePicker preferences={preferences} dark={dark} onChange={(theme) => onChange({ theme })} />
         </OptionRow>
         <RowDivider />
-        {/* Always there, off in the light theme: coming and going it moved the rows below inside the theme's circle (24 December). */}
-        <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
-          disabled={!dark} value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
+        {/* Only with the dark theme. It opens and closes once the theme's circle has finished: inside it, it moved the rows below. */}
+        <Disclosure grow gentle open={amoledShown} appear={false}>
+          <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
+            value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
+        </Disclosure>
         <RowDivider />
         <MenuSelect panel whole label={t("Animazione dello sfondo")} icon={iconShapes.sparkles} value={preferences.background}
           row={{ title: t("Animazione dello sfondo"), icon: backgroundIcons[preferences.background] }}

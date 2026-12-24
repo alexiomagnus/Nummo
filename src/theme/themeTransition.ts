@@ -90,7 +90,7 @@ export const themeRevealAttribute = 'data-theme-revealing';
 // visible; a third press sends it out again. `starting`: the browser is still taking the snapshots; `ending`: the circle has
 // arrived and the snapshots are about to go.
 // `back`: the last choice is the one drawn on the page the reveal started from, so the circle may close over that picture.
-type Reveal = { readonly to: boolean; readonly shown: string | undefined; aim: boolean; back: boolean; request: (() => void) | null; phase: 'starting' | 'moving' | 'ending'; steer: () => void };
+type Reveal = { readonly to: boolean; readonly shown: string | undefined; readonly lifted: boolean; aim: boolean; back: boolean; request: (() => void) | null; phase: 'starting' | 'moving' | 'ending'; steer: () => void };
 const reveals = new WeakMap<Document, Reveal>();
 
 // The look (dark or not) the reveal in progress is heading to; null without one. While the circle goes back it differs from the
@@ -123,6 +123,9 @@ function runWaiting(doc: Document): void {
   tasks.forEach((task) => task());
 }
 
+// From the end of the circle to the night mode sent to Android (GlobalStyle), whose answer is then believed (App).
+export const nightModeDelay = 600;
+
 // Marks what changes the theme (the top-bar button, "Tema" in Settings): its buttons still answer during a reveal.
 export const themeControl = { dataSet: { themeControl: 'true' } } as object;
 
@@ -133,11 +136,43 @@ function forwardPress(event: MouseEvent): void {
   if (event.target !== doc.documentElement) return;
   const under = [...doc.querySelectorAll<HTMLElement>('[data-theme-control] :is(button, [role="button"], [role="radio"])')].find((control) => {
     const { left, right, top, bottom } = control.getBoundingClientRect();
-    return right > left && event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom && !control.closest('[inert]');
+    return right > left && event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom && !control.closest('[inert], [aria-hidden="true"]');
   });
   // The next circle starts from the focused control: `click` alone would leave it on the previous one.
   under?.focus({ preventScroll: true });
   under?.click();
+}
+
+// The "Tema" choice in Settings (ThemePicker). During a reveal it is a layer of its own, live above the two pages: it answers each press at
+// once, while in a picture the selection could only change after the circle (24 December, on request). Only when nothing covers it: the
+// layer would be drawn above the bars too.
+export const themeChoice = { dataSet: { themeControl: 'true', themeChoice: 'true' } } as object;
+export const themeChoiceLayer = 'theme-choice';
+export const themeChoiceTop = 'theme-choice-top';
+export const themeTopAttribute = 'data-theme-top';
+// Its tiles exist in both looks, each a layer of the transition: those of the new one on top, clipped by the page's own circle. Clipped
+// inside the page instead, they made the WebView draw it again in blocks, with pieces of the other look in between.
+type Lifted = { origin: Point; top: boolean; raise: () => void; drop: () => void };
+function liftChoice(doc: Document, dark: boolean, origin: Point): Lifted | null {
+  const choice = [...doc.querySelectorAll?.<HTMLElement>('[data-theme-choice]') ?? []].find((element) => element.getBoundingClientRect().width > 0);
+  if (!choice) return null;
+  const { left, right, top, bottom } = choice.getBoundingClientRect();
+  const middle = (top + bottom) / 2;
+  const free = [[left + 24, top + 2], [right - 24, top + 2], [left + 24, middle], [right - 24, middle], [left + 24, bottom - 2], [right - 24, bottom - 2]]
+    .every(([x, y]) => { const hit = doc.elementFromPoint(x!, y!); return hit !== null && choice.contains(hit); });
+  if (!free) return null;
+  const tilesOf = (look: boolean) => choice.querySelector<HTMLElement>(`[data-theme-tiles="${look ? 'dark' : 'light'}"]`);
+  const above = tilesOf(dark);
+  const below = tilesOf(!dark) ?? choice;
+  below.style.setProperty('view-transition-name', themeChoiceLayer);
+  return { origin: { x: origin.x - left, y: origin.y - top }, top: above !== null,
+    // Once the old page is pictured: earlier, both looks would show at once.
+    raise: () => { above?.style.setProperty('view-transition-name', themeChoiceTop); above?.setAttribute(themeTopAttribute, ''); },
+    drop: () => {
+      below.style.removeProperty('view-transition-name');
+      above?.style.removeProperty('view-transition-name');
+      above?.removeAttribute(themeTopAttribute);
+    } };
 }
 
 // Runs `apply` (which must commit synchronously: flushSync) inside a view transition revealed from `origin`. `dark`: the look
@@ -147,7 +182,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   const current = reveals.get(doc);
   if (current) {
     current.aim = options.dark;
-    current.back = options.choice === undefined || options.choice === current.shown;
+    current.back = current.lifted || options.choice === undefined || options.choice === current.shown;
     current.request = apply;
     current.steer();
     return;
@@ -178,6 +213,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   let from = 0;
   let circle: Animation | null = null;
   let hold: Animation | null = null;
+  let tilesCircle: Animation | null = null;
   let chromeTimer: ReturnType<typeof setTimeout> | undefined;
   const takeRequest = () => { const request = reveal.request; reveal.request = null; return request; };
   const arrive = () => {
@@ -191,13 +227,20 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   };
   const move = (next: 0 | 1, timing: { duration: number; easing: string }) => {
     const previous = circle;
+    const previousTiles = tilesCircle;
     if (previous) from += (target - from) * (previous.effect?.getComputedTiming().progress ?? 1);
     target = next;
     // `both`: once closed, the circle stays closed until the old theme is on the page.
     circle = root.animate({ clipPath: [`circle(${from * radius}px at ${at})`, `circle(${target * radius}px at ${at})`] },
       { ...timing, fill: 'both', pseudoElement: layer });
     circle.onfinish = arrive;
+    if (lifted?.top) {
+      const here = `${lifted.origin.x}px ${lifted.origin.y}px`;
+      tilesCircle = root.animate({ clipPath: [`circle(${from * radius}px at ${here})`, `circle(${target * radius}px at ${here})`] },
+        { ...timing, fill: 'both', pseudoElement: `::view-transition-new(${themeChoiceTop})` });
+    }
     if (previous) { previous.onfinish = null; previous.cancel(); }
+    previousTiles?.cancel();
     clearTimeout(chromeTimer);
   };
   // Once steered the bars follow the circle frame by frame, both ways: they show the page that is under the top edge.
@@ -212,8 +255,9 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     };
     step();
   };
+  const lifted = liftChoice(doc, options.dark, origin);
   let rushing = false;
-  const reveal: Reveal = { to: options.dark, shown: options.shown?.(), aim: options.dark, back: true, request: null, phase: 'starting', steer: () => {
+  const reveal: Reveal = { to: options.dark, shown: options.shown?.(), lifted: lifted !== null, aim: options.dark, back: true, request: null, phase: 'starting', steer: () => {
     if (reveal.phase !== 'moving') return;
     const same = reveal.aim === reveal.to;
     const next = same || !reveal.back ? 1 : 0;
@@ -233,9 +277,10 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   let transition: ViewTransition;
   try {
     // A wave still running is a layer of its own in the pictures (waveTheme): gone from the new page, the browser fades it out.
-    transition = start.call(doc, () => { doc.querySelectorAll?.('[data-theme-wave]').forEach((wave) => wave.remove()); apply(); });
+    transition = start.call(doc, () => { doc.querySelectorAll?.('[data-theme-wave]').forEach((wave) => wave.remove()); lifted?.raise(); apply(); });
   } catch {
     reveals.delete(doc);
+    lifted?.drop();
     doc.removeEventListener('click', forwardPress, true);
     root.removeAttribute(themeSwitchAttribute);
     root.removeAttribute(themeRevealAttribute);
@@ -255,6 +300,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     hold.pause();
     move(1, { duration: spring.duration, easing });
     root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', fill: 'both', pseudoElement: layer });
+    if (lifted?.top) root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', fill: 'both', pseudoElement: `::view-transition-new(${themeChoiceTop})` });
     chromeTimer = setTimeout(() => releaseChrome.show(doc, true), chromeAt);
     // Asked for again before the circle existed: it closes from zero, so nothing of the new theme is ever seen.
     if (reveal.request) reveal.steer();
@@ -262,10 +308,12 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   transition.finished.catch(() => undefined).finally(() => {
     clearTimeout(chromeTimer);
     circle?.cancel();
+    tilesCircle?.cancel();
     hold?.cancel();
     const ended = reveal.phase === 'ending';
     const look = ended && target === 0 ? !reveal.to : reveal.to;
     reveals.delete(doc);
+    lifted?.drop();
     doc.removeEventListener('click', forwardPress, true);
     root.removeAttribute(themeSwitchAttribute);
     root.removeAttribute(themeRevealAttribute);
@@ -280,6 +328,17 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   });
 }
 
+// Fades out the waves still running; true when there were some. A reveal started over one would freeze it while the pictures are taken.
+export const waveFade = 90;
+export function fadeWaves(doc: Document): boolean {
+  const waves = [...doc.querySelectorAll<HTMLElement>('[data-theme-wave]')];
+  waves.forEach((wave) => {
+    wave.style.setProperty('view-transition-name', 'none');
+    wave.animate({ opacity: [1, 0] }, { duration: waveFade, fill: 'both' }).finished.catch(() => undefined).finally(() => wave.remove());
+  });
+  return waves.length > 0;
+}
+
 // A choice of theme that keeps the same look ("Sistema" on a device already in that theme): two equal pages would make the reveal
 // invisible, so a soft tinted wave takes its place, from the same control, with the same spring and time (24 December, on request).
 // Transform and opacity only.
@@ -292,11 +351,7 @@ export function waveTheme(doc: Document, color: string, options: { reducedMotion
   const layer = doc.createElement('div');
   layer.setAttribute('aria-hidden', 'true');
   layer.dataset.themeWave = 'true';
-  // The name must be unique: only the newest wave has it, an older one fades out quickly.
-  doc.querySelectorAll<HTMLElement>('[data-theme-wave]').forEach((previous) => {
-    previous.style.setProperty('view-transition-name', 'none');
-    previous.animate({ opacity: [1, 0] }, { duration: 150, fill: 'both' }).finished.catch(() => undefined).finally(() => previous.remove());
-  });
+  fadeWaves(doc);
   layer.style.setProperty('view-transition-name', 'theme-wave');
   Object.assign(layer.style, { position: 'fixed', inset: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '2147483647' });
   const wave = doc.createElement('div');

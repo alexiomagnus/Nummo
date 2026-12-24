@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { afterReveal, switchTheme, themeAim, themeControl, waveTheme } from './src/theme/themeTransition';
+import { afterReveal, fadeWaves, nightModeDelay, switchTheme, themeAim, themeControl, waveFade, waveTheme } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidBridge, androidSystemColors } from './src/services/androidApp';
@@ -85,23 +85,30 @@ export default function App() {
   // Read when a change is applied: the reveal may apply it later than the press.
   const savedTheme = useRef(preferences.theme);
   savedTheme.current = preferences.theme;
+  // A wave about to start, or a circle waiting for a wave to fade: the next choice replaces it.
+  const pendingMotion = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // During a reveal the circle goes back only to the theme drawn on the old page; the top-bar button always does (`toggle`).
   const changePreferences = useCallback((change: Partial<Preferences>, toggle = false) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
     const nextDark = theme === 'system' ? (androidBridge() ? phoneDark.current : null) ?? systemDark : theme === 'dark';
+    clearTimeout(pendingMotion.current);
     // During a reveal every choice of theme goes through it, also one that keeps the look of the page under the circle.
     if (nextDark === dark && themeAim(document) === null) {
       if (theme === 'system') setSystemDark(nextDark);
       updatePreferences(change);
-      // In the Android app the phone's theme may be about to arrive with a circle of its own, which replaces the wave.
+      // A little later: a quick second choice leaves no half wave, and the phone's theme may be about to arrive with its own circle.
       const wave = () => waveTheme(document, waveColor, { reducedMotion: reduceMotion });
-      if (theme !== preferences.theme) { if (theme === 'system' && androidBridge()) setTimeout(wave, 150); else wave(); }
+      if (theme !== preferences.theme) pendingMotion.current = setTimeout(wave, 150);
     }
     // A theme already on the page (pressed back and forth during the reveal) is not drawn again: it would drop frames of the circle.
-    else switchTheme(document, () => {
-      if (savedTheme.current !== theme) flushSync(() => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); });
-    }, { reducedMotion: reduceMotion, dark: nextDark, choice: toggle ? undefined : theme, shown: () => savedTheme.current });
+    else {
+      const reveal = () => switchTheme(document, () => {
+        if (savedTheme.current !== theme) flushSync(() => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); });
+      }, { reducedMotion: reduceMotion, dark: nextDark, choice: toggle ? undefined : theme, shown: () => savedTheme.current });
+      if (themeAim(document) === null && fadeWaves(document)) pendingMotion.current = setTimeout(reveal, waveFade);
+      else reveal();
+    }
   }, [dark, systemDark, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // The device's theme differs from the one on the page. A change just reported is revealed at once; right after a choice of
   // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
@@ -117,7 +124,9 @@ export default function App() {
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (!androidBridge()) timer = setTimeout(believe, reported ? 0 : 300);
-    const cancel = androidBridge() ? afterReveal(document, () => { timer = setTimeout(believe, 500); }) : undefined;
+    // Never confirmed yet and just reported: the answer to this choice, no circle was opened for it.
+    const wait = phoneDark.current === null && reported ? 0 : themeAim(document) === null ? 500 : nightModeDelay + 600;
+    const cancel = androidBridge() ? afterReveal(document, () => { timer = setTimeout(believe, wait); }) : undefined;
     return () => { cancel?.(); clearTimeout(timer); };
   }, [schemeDark, systemDark, preferences.theme, reduceMotion]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.

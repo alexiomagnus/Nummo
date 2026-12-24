@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { motion, spacing } from '../theme/tokens';
 import { transitions } from '../theme/motion';
@@ -27,7 +27,9 @@ export function Disclosure({ open, children, style, grow = false, appear = true,
   const presence = usePresence(open, soft ? gentle.exit : motion.fade, animate);
   // `appear` false: what is open from the start is simply there (the navigation entries), only later changes move.
   const { mounted } = presence;
-  const shown = presence.shown || (!appear && open);
+  const [first, setFirst] = useState(!appear && open);
+  if (first && !open) setFirst(false);
+  const shown = presence.shown || (first && open);
   if (!mounted) return null;
   if (grow) {
     return (

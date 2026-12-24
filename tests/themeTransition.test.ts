@@ -170,6 +170,29 @@ test('cambio tema: una scelta diversa da quella della vecchia pagina finisce in 
   assert.equal(themeAim(fake.doc), true, 'il cerchio di "Scuro" è in corso');
 });
 
+test('cambio tema: con i riquadri di "Tema" vivi sopra il cerchio, ogni scelta opposta lo fa tornare indietro; coperti, no', async () => {
+  for (const covered of [false, true]) {
+    const fake = fakeDocument({ viewTransitions: true });
+    const names: string[] = [];
+    const choice = { getBoundingClientRect: () => ({ left: 20, right: 390, top: 400, bottom: 464, width: 370, height: 64 }), contains: (hit: unknown) => hit === choice, querySelector: () => null,
+      style: { setProperty: (_: string, value: string) => names.push(value), removeProperty: () => names.push('') } };
+    Object.assign(fake.doc, { querySelectorAll: (selector: string) => selector === '[data-theme-choice]' ? [choice] : [], elementFromPoint: () => covered ? {} : choice });
+    let saved = 'system';
+    const ask = (value: string, dark: boolean) => switchTheme(fake.doc, () => { saved = value; }, { reducedMotion: false, dark, choice: value, shown: () => saved });
+    ask('light', false);
+    fake.ready();
+    await tick();
+    fake.players[1]!.progress = 0.5;
+    ask('dark', true);
+    assert.equal(radiusOf(fake.animations.at(-1))[1] === 0, !covered);
+    fake.players.at(-1)!.onfinish!();
+    fake.finish();
+    await tick();
+    assert.equal(saved, 'dark');
+    assert.deepEqual(names, covered ? [] : ['theme-choice', '']);
+  }
+});
+
 test('cambio tema: "Sistema" con lo stesso aspetto si applica subito, senza girare il cerchio', async () => {
   const fake = fakeDocument({ viewTransitions: true });
   const applied: string[] = [];
