@@ -3,6 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
+import { Disclosure } from '../../components/Disclosure';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -12,6 +14,7 @@ import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { openExternal } from '../../services/browserLinks';
 import { androidGoogleClientId } from '../../services/androidApp';
 import { Section } from './Guide';
+import { useSizeClass } from '../../theme/useSizeClass';
 import { copyText, firebaseConsoleUrl, rulesUrl, switchFirebase } from './firebaseConnection';
 
 const copyIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />;
@@ -37,31 +40,41 @@ function useCopy() {
   };
 }
 
-// One numbered step: a short title, where to go in the console, what to do there and, when useful, why it is needed. The reason
-// is a quiet note beside the instructions when there is room, under them on a phone (24 December, on request: too much text in
-// one column). A line separates each step from the one before.
-function Step({ index, title, where, children, why }: { index: number; title: string; where?: string; children?: ReactNode; why?: string }) {
+// One numbered step: a short title, where to go in the console, what to do there and, when useful, why it is needed.
+// `opens` (24 December, on request: six steps all open were a wall of text with empty areas): the row opens and closes the
+// instructions, so the whole path is visible at a glance. Steps are independent: opening one never moves the row just tapped.
+// Without it the step is always open. The text is aligned with the title only where there is width to spare.
+function Step({ index, title, where, children, why, opens }: { index: number; title: string; where?: string; children?: ReactNode; why?: string; opens?: 'open' | 'closed' }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const wide = useSizeClass() !== 'compact';
+  const [open, setOpen] = useState(opens !== 'closed');
   const muted = { color: colors.onSurfaceVariant };
+  const head = <>
+    <View style={[styles.badge, { backgroundColor: open ? colors.primary : colors.primaryContainer }]}>
+      <Text variant="labelLarge" style={{ color: open ? colors.onPrimary : colors.onPrimaryContainer }}>{index}</Text>
+    </View>
+    <View style={styles.stepTitle}>
+      <Text variant="titleMedium" style={styles.strong}>{title}</Text>
+      {where && <Text variant="bodyMedium" style={{ color: colors.primary }}>{where}</Text>}
+    </View>
+    {opens && <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onSurfaceVariant} />}
+  </>;
+  const body = (children || why) && (
+    <View style={[styles.stepBody, wide && styles.stepBodyWide]}>
+      {children}
+      {why && <Text variant="bodyMedium" style={muted}><Text variant="bodyMedium" style={[styles.strong, muted]}>{t("Perché serve:")}</Text> {why}</Text>}
+    </View>
+  );
   return (
-    <View style={[styles.step, index > 1 && [styles.divided, { borderTopColor: colors.outlineVariant }]]} role="listitem">
-      <View style={styles.stepHead}>
-        <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]}>
-          <Text variant="labelLarge" style={{ color: colors.onPrimaryContainer }}>{index}</Text>
-        </View>
-        <View style={styles.stepTitle}>
-          <Text variant="titleMedium" style={styles.strong} accessibilityRole="header" aria-level={3}>{title}</Text>
-          {where && <Text variant="bodyMedium" style={{ color: colors.primary }}>{where}</Text>}
-        </View>
+    <View style={index > 1 && [styles.divided, { borderTopColor: colors.outlineVariant }]} role="listitem">
+      <View role="heading" aria-level={3}>
+        {opens
+          ? <StateLayerPressable layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-expanded={open}
+            onPress={() => setOpen(!open)} style={[styles.stepHead, styles.stepButton]}>{head}</StateLayerPressable>
+          : <View style={styles.stepHead}>{head}</View>}
       </View>
-      {(children || why) && <View style={styles.stepBody}>
-        <View style={styles.stepMain}>{children}</View>
-        {why && <View style={styles.stepWhy}>
-          <Text variant="labelLarge" style={muted}>{t("Perché serve:")}</Text>
-          <Text variant="bodyMedium" style={muted}>{why.charAt(0).toUpperCase() + why.slice(1)}</Text>
-        </View>}
-      </View>}
+      {opens ? <Disclosure grow open={open} appear={false}>{body}</Disclosure> : body}
     </View>
   );
 }
@@ -166,7 +179,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           {t("Con un progetto Firebase tuo, le spese si salvano nel tuo account Google e le ritrovi su ogni dispositivo. Solo tu puoi aprirle.")}</Text>
       </View>
       {connected && (
-        <Section title={t("Progetto collegato")} style={styles.roomy}>
+        <Section title={t("Progetto collegato")} style={styles.connected}>
           <Text variant="bodyMedium">{t(nativeClient ? "Questa app usa il tuo progetto {p0}." : "Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
           {site && <View style={styles.start}>
             <Button mode="outlined" disabled={busy} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
@@ -199,16 +212,16 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           </View>
         </Section>
       </View>
-      <Section title={t("Nella Console Firebase")} style={styles.roomy}>
+      <Section title={t("Nella Console Firebase")} style={styles.stepsCard}>
         <View role="list" style={styles.steps}>
-          <Step index={1} title={t("Crea il progetto")}>
+          <Step index={1} opens="open" title={t("Crea il progetto")}>
             <Line>{t("Premi «Crea un progetto» (Create a project) e dagli un nome, per esempio «nummo-tuonome». Google Analytics non serve: puoi disattivarlo.")}</Line>
           </Step>
-          <Step index={2} title={t("Attiva l'accesso con Google")} where={t("Authentication → Metodo di accesso (Sign-in method)")}
+          <Step index={2} opens="closed" title={t("Attiva l'accesso con Google")} where={t("Authentication → Metodo di accesso (Sign-in method)")}
             why={t("entri in Nummo con il tuo account Google.")}>
             <Line>{t("Apri Authentication dal menu a sinistra e premi «Inizia» (Get started). Scegli Google, attivalo, seleziona la tua email come email di assistenza e premi «Salva» (Save).")}</Line>
           </Step>
-          <Step index={3} title={t(nativeClient ? "Autorizza Nummo per l’accesso Android" : "Autorizza questo indirizzo")}
+          <Step index={3} opens="closed" title={t(nativeClient ? "Autorizza Nummo per l’accesso Android" : "Autorizza questo indirizzo")}
             where={t(nativeClient ? "Authentication → Metodo di accesso (Sign-in method) → Google" : "Authentication → Impostazioni (Settings) → Domini autorizzati (Authorized domains)")}
             why={nativeClient ? t("il tuo progetto deve accettare il client OAuth pubblico dell’app Android.") : t("il tuo progetto accetta l'accesso con Google solo dagli indirizzi che autorizzi tu. Senza questo passaggio compare «Questo indirizzo non è tra i domini autorizzati del progetto Firebase». Autorizzarlo vuol dire fidarsi della versione di Nummo pubblicata qui.")}>
             {nativeClient ? <>
@@ -218,15 +231,15 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
             </> : <Line>{t("Premi «Aggiungi dominio» (Add domain) e incolla:")}</Line>}
             <CopyValue label={t("indirizzo")} value={host} />
           </Step>
-          <Step index={4} title={t("Crea il database")} where="Firestore Database" why={t("è dove si salvano le tue spese.")}>
+          <Step index={4} opens="closed" title={t("Crea il database")} where="Firestore Database" why={t("è dove si salvano le tue spese.")}>
             <Line>{t("Aprilo dal menu a sinistra e premi «Crea database» (Create database). Scegli una località in Europa: non si può cambiare dopo. Poi scegli la modalità di produzione (production mode), non quella di prova.")}</Line>
           </Step>
-          <Step index={5} title={t("Pubblica le regole di Nummo")} where={t("Firestore Database → Regole (Rules)")}
+          <Step index={5} opens="closed" title={t("Pubblica le regole di Nummo")} where={t("Firestore Database → Regole (Rules)")}
             why={t("le regole fanno entrare solo te e controllano che i dati salvati siano corretti.")}>
             <Line>{t("Cancella tutto il testo che c'è, incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
             <RulesActions />
           </Step>
-          <Step index={6} title={t("Registra l'app web e copia la configurazione")} where={t("Panoramica del progetto (Project Overview)")}
+          <Step index={6} opens="closed" title={t("Registra l'app web e copia la configurazione")} where={t("Panoramica del progetto (Project Overview)")}
             why={t("dice a Nummo qual è il tuo progetto. Questi valori non sono una password: i dati li proteggono il tuo accesso Google e le regole di Nummo.")}>
             <Line>{t("Premi l'icona </> (Web). Scrivi un nome qualsiasi, lascia non spuntato «Configura anche Firebase Hosting» e premi «Registra app» (Register app).")}</Line>
             <Line>{t("Firebase mostra un blocco che inizia con «const firebaseConfig = {»: copialo tutto, graffe comprese, e incollalo qui sotto.")}</Line>
@@ -244,8 +257,8 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
         <Text variant="bodyMedium" style={muted}>
           {t(nativeClient ? "La configurazione resta salvata in questa app. Dopo il collegamento accedi con Google. La prima volta manca solo un ultimo passaggio: te lo indica Nummo." : "La configurazione resta salvata in questo browser. Dopo il collegamento accedi con Google. La prima volta manca solo un ultimo passaggio: te lo indica Nummo.")}</Text>
         <View style={styles.actions}>
-          <Button mode="contained" disabled={busy || text.trim() === ''} loading={busy} onPress={connect} contentStyle={styles.button}>{t("Collega")}</Button>
-          <Button mode="outlined" disabled={busy} onPress={onCancel} contentStyle={styles.button}>{t("Annulla")}</Button>
+          <Button mode="contained" disabled={busy || text.trim() === ''} loading={busy} onPress={connect} style={styles.action} contentStyle={styles.button}>{t("Collega")}</Button>
+          <Button mode="outlined" disabled={busy} onPress={onCancel} style={styles.action} contentStyle={styles.button}>{t("Annulla")}</Button>
         </View>
       </Section>
     </View>
@@ -274,7 +287,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
         <Text variant="bodyMedium" style={muted}>
           {t("Nummo non può farlo da solo: le regole impediscono a chiunque di nominarsi proprietario, così nessun altro può farlo al posto tuo.")}</Text>
       </View>
-      <Section title={t("Nella Console Firebase")} style={styles.roomy}>
+      <Section title={t("Nella Console Firebase")} style={styles.stepsCard}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Controlla le regole")}>
             <Line>{t("Se non l'hai già fatto, in Firestore Database → «Regole» (Rules) incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
@@ -294,9 +307,9 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
           {t("Se non funziona: controlla che l'ID documento sia esattamente «owner», che il tipo del campo sia string e che il valore non abbia spazi. Se il proprietario è già un altro account, esci e accedi con quello.")}</Text>
         {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
         <View style={styles.actions}>
-          <Button mode="contained" disabled={busy || checking} loading={checking} onPress={onCheck} contentStyle={styles.button}>{t("Controlla di nuovo")}</Button>
-          <Button mode="outlined" disabled={busy} onPress={onChangeProject} contentStyle={styles.button}>{t("Cambia progetto Firebase")}</Button>
-          <Button mode="text" disabled={busy} onPress={onSignOut} contentStyle={styles.button}>{t("Esci")}</Button>
+          <Button mode="contained" disabled={busy || checking} loading={checking} onPress={onCheck} style={styles.action} contentStyle={styles.button}>{t("Controlla di nuovo")}</Button>
+          <Button mode="outlined" disabled={busy} onPress={onChangeProject} style={styles.action} contentStyle={styles.button}>{t("Cambia progetto Firebase")}</Button>
+          <Button mode="text" disabled={busy} onPress={onSignOut} style={styles.action} contentStyle={styles.button}>{t("Esci")}</Button>
         </View>
       </Section>
     </View>
@@ -316,15 +329,18 @@ const styles = StyleSheet.create({
   roomy: { gap: spacing.lg, padding: spacing.xl },
   // The buttons of the two cards sit on the same line.
   bottom: { alignSelf: 'flex-start', marginTop: 'auto' },
-  steps: { gap: spacing.xl },
-  step: { gap: spacing.md },
-  divided: { borderTopWidth: 1, paddingTop: spacing.xl },
-  stepHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  // One line when it fits: the title, then the project.
+  connected: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.lg, rowGap: spacing.xs, paddingHorizontal: spacing.xl },
+  stepsCard: { gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.md },
+  steps: {},
+  divided: { borderTopWidth: 1 },
+  stepHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 64, paddingVertical: spacing.md },
+  // The highlight reaches a little beyond the text, which stays aligned with the card.
+  stepButton: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm },
   badge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  stepTitle: { flex: 1, minWidth: 0, gap: 2, paddingTop: spacing.xs },
-  stepBody: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xxl, rowGap: spacing.md },
-  stepMain: { flexGrow: 2, flexShrink: 1, flexBasis: 400, minWidth: 0, gap: spacing.md },
-  stepWhy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0, gap: 2 },
+  stepTitle: { flex: 1, minWidth: 0 },
+  stepBody: { gap: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.lg },
+  stepBodyWide: { paddingLeft: 32 + spacing.md },
   strong: { fontWeight: '700' },
   bullets: { gap: spacing.md },
   bullet: { flexDirection: 'row', gap: spacing.sm },
@@ -334,7 +350,9 @@ const styles = StyleSheet.create({
   valueActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
   code: { minHeight: 140 },
   helper: { paddingHorizontal: 0 },
-  actions: { gap: spacing.sm, marginTop: spacing.sm },
+  // Side by side when they fit.
+  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  action: { flexGrow: 1, flexBasis: 220 },
   button: { minHeight: 48 },
   start: { alignSelf: 'flex-start' },
 });
