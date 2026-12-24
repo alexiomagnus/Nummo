@@ -2,12 +2,12 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `5a991b8` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
+- **Produzione** (`nummo-6b6e2`): Hosting `745e074` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
 - **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser, anche dopo S5.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: typecheck, 706 test, build, emulatore 37/37, hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
+- **Verifiche correnti**: typecheck, 707 test e build su `745e074`; emulatore 37/37, hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
 
 ## Funzioni da ricollaudare
 
