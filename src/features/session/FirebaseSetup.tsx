@@ -3,7 +3,6 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
-import { Card } from '../../components/Card';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -12,6 +11,7 @@ import { parseFirebaseConfig, sameFirebaseProject, type CustomFirebaseTarget } f
 import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { openExternal } from '../../services/browserLinks';
 import { androidGoogleClientId } from '../../services/androidApp';
+import { Section } from './Guide';
 import { copyText, firebaseConsoleUrl, rulesUrl, switchFirebase } from './firebaseConnection';
 
 const copyIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />;
@@ -43,8 +43,8 @@ function Step({ index, title, where, children, why }: { index: number; title: st
   const { colors } = useTheme();
   return (
     <View style={styles.step} role="listitem">
-      <View style={[styles.badge, { backgroundColor: colors.secondaryContainer }]}>
-        <Text variant="labelLarge" style={{ color: colors.onSecondaryContainer }}>{index}</Text>
+      <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]}>
+        <Text variant="labelLarge" style={{ color: colors.onPrimaryContainer }}>{index}</Text>
       </View>
       <View style={styles.stepBody}>
         <Text variant="titleSmall" accessibilityRole="header" aria-level={3}>{title}</Text>
@@ -58,9 +58,9 @@ function Step({ index, title, where, children, why }: { index: number; title: st
 }
 
 // A paragraph of a step (instructions in the words of the Firebase console).
-function Line({ children, muted = false }: { children: ReactNode; muted?: boolean }) {
+function Line({ children, muted = false, color }: { children: ReactNode; muted?: boolean; color?: string }) {
   const { colors } = useTheme();
-  return <Text variant="bodyMedium" style={muted ? { color: colors.onSurfaceVariant } : undefined}>{children}</Text>;
+  return <Text variant="bodyMedium" style={color ? { color } : muted ? { color: colors.onSurfaceVariant } : undefined}>{children}</Text>;
 }
 
 // A value to type elsewhere (domain, collection, UID): shown in full, selectable, with a copy button. `caption`: what
@@ -92,12 +92,13 @@ function RulesActions() {
   );
 }
 
-function Bullet({ children }: { children: ReactNode }) {
+// `color`: the text colour on the filled card.
+function Bullet({ children, color }: { children: ReactNode; color?: string }) {
   const { colors } = useTheme();
   return (
     <View style={styles.bullet} role="listitem">
-      <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>•</Text>
-      <Text variant="bodyMedium" style={styles.bulletText}>{children}</Text>
+      <Text variant="bodyMedium" aria-hidden style={{ color: color ?? colors.onSurfaceVariant }}>•</Text>
+      <Text variant="bodyMedium" style={[styles.bulletText, color ? { color } : undefined]}>{children}</Text>
     </View>
   );
 }
@@ -115,11 +116,13 @@ const configFieldId = 'firebase-config';
 
 // «Collega il tuo Firebase»: a shortcut for a project already set up, then six short steps in the Firebase console. Copying the
 // configuration is the last one, so that the field and «Collega» follow it. Console names in Italian with the English ones in
-// brackets: the console may be in either language. Saved in this browser only; the page reloads on the new project.
+// brackets: the console may be in either language. The look of the first screens (24 December, on request): the shortcut is the
+// filled card, beside the glass card of who starts from zero. Saved in this browser only; the page reloads on the new project.
 export function FirebaseConnect({ target, connected, site, signedIn, onCancel }: ConnectProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const muted = { color: colors.onSurfaceVariant };
+  const onFilled = colors.onPrimaryContainer;
   const [text, setText] = useState('');
   const [error, setError] = useState<{ message: string; fields?: string } | null>(null);
   const [busy, setBusy] = useState(false);
@@ -140,42 +143,45 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
     <View style={[styles.wrap, styles.withBack]}>
       <BackButton disabled={busy} onPress={onCancel} />
       <View style={styles.intro}>
-        <Text variant="headlineMedium" accessibilityRole="header" aria-level={1}>{t("Collega il tuo Firebase")}</Text>
+        <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Collega il tuo Firebase")}</Text>
         <Text variant="bodyLarge" style={muted}>
           {t("Con un progetto Firebase tuo, le spese si salvano nel tuo account Google e le ritrovi su ogni dispositivo. Solo tu puoi aprirle.")}</Text>
       </View>
       {connected && (
-        <Card title={t("Progetto collegato")}>
+        <Section title={t("Progetto collegato")}>
           <Text variant="bodyMedium">{t(nativeClient ? "Questa app usa il tuo progetto {p0}." : "Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
           {site && <View style={styles.start}>
             <Button mode="outlined" disabled={busy} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
           </View>}
-        </Card>
+        </Section>
       )}
-      <Card title={t("Hai già configurato tutto?")}>
-        <Line>{t("Non rifare i passaggi: ti basta incollare la configurazione.")}</Line>
-        <View role="list" style={styles.bullets}>
-          <Bullet>{t("Nella Console Firebase apri il tuo progetto: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Bullet>
-          <Bullet>{t("Copia il blocco firebaseConfig dell'app Web, incollalo in fondo a questa pagina e premi «Collega».")}</Bullet>
-          <Bullet>{t("Accedi con lo stesso account Google.")}</Bullet>
+      <View style={styles.choices}>
+        <View role="region" aria-label={t("Hai già configurato tutto?")} style={[styles.filled, styles.choice, { backgroundColor: colors.primaryContainer }]}>
+          <Text variant="titleMedium" style={[styles.strong, { color: onFilled }]} accessibilityRole="header" aria-level={2}>{t("Hai già configurato tutto?")}</Text>
+          <Line color={onFilled}>{t("Non rifare i passaggi: ti basta incollare la configurazione.")}</Line>
+          <View role="list" style={styles.bullets}>
+            <Bullet color={onFilled}>{t("Nella Console Firebase apri il tuo progetto: ingranaggio → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Bullet>
+            <Bullet color={onFilled}>{t("Copia il blocco firebaseConfig dell'app Web, incollalo in fondo a questa pagina e premi «Collega».")}</Bullet>
+            <Bullet color={onFilled}>{t("Accedi con lo stesso account Google.")}</Bullet>
+          </View>
+          <Line color={onFilled}>{t(nativeClient ? "Se è la prima volta che usi il progetto da questa app, controlla anche il passaggio 3." : "Se è la prima volta che usi il progetto da questo indirizzo, controlla anche il passaggio 3.")}</Line>
+          <View style={styles.bottom}>
+            <Button mode="contained" disabled={busy} onPress={() => document.getElementById(configFieldId)?.focus()}>{t("Incolla la configurazione")}</Button>
+          </View>
         </View>
-        <Line muted>{t(nativeClient ? "Se è la prima volta che usi il progetto da questa app, controlla anche il passaggio 3." : "Se è la prima volta che usi il progetto da questo indirizzo, controlla anche il passaggio 3.")}</Line>
-        <View style={styles.start}>
-          <Button mode="contained-tonal" disabled={busy} onPress={() => document.getElementById(configFieldId)?.focus()}>{t("Incolla la configurazione")}</Button>
-        </View>
-      </Card>
-      <Card title={t("È la prima volta?")}>
-        <View role="list" style={styles.bullets}>
-          <Bullet>{t("Ti servono un account Google e circa 10 minuti.")}</Bullet>
-          <Bullet>{t("Basta il piano gratuito di Firebase («Spark»): non serve una carta di credito.")}</Bullet>
-          <Bullet>{t("Le spese della modalità Standard restano su questo dispositivo: dopo il collegamento le porti nel tuo Firebase da Archiviazione e backup.")}</Bullet>
-          <Bullet>{t(nativeClient ? "Apri la Console Firebase nel browser e torna a Nummo per incollare la configurazione." : "Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
-        </View>
-        <View style={styles.start}>
-          <Button mode="contained-tonal" onPress={() => openExternal(firebaseConsoleUrl)}>{t("Apri la Console Firebase")}</Button>
-        </View>
-      </Card>
-      <Card title={t("Nella Console Firebase")}>
+        <Section title={t("È la prima volta?")} style={styles.choice}>
+          <View role="list" style={styles.bullets}>
+            <Bullet>{t("Ti servono un account Google e circa 10 minuti.")}</Bullet>
+            <Bullet>{t("Basta il piano gratuito di Firebase («Spark»): non serve una carta di credito.")}</Bullet>
+            <Bullet>{t("Le spese della modalità Standard restano su questo dispositivo: dopo il collegamento le porti nel tuo Firebase da Archiviazione e backup.")}</Bullet>
+            <Bullet>{t(nativeClient ? "Apri la Console Firebase nel browser e torna a Nummo per incollare la configurazione." : "Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
+          </View>
+          <View style={styles.bottom}>
+            <Button mode="outlined" onPress={() => openExternal(firebaseConsoleUrl)}>{t("Apri la Console Firebase")}</Button>
+          </View>
+        </Section>
+      </View>
+      <Section title={t("Nella Console Firebase")}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Crea il progetto")}>
             <Line>{t("Premi «Crea un progetto» (Create a project) e dagli un nome, per esempio «nummo-tuonome». Google Analytics non serve: puoi disattivarlo.")}</Line>
@@ -209,8 +215,8 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
             <Line muted>{t("Se l'hai chiuso: ingranaggio accanto a «Panoramica del progetto» → Impostazioni progetto (Project settings) → Le tue app (Your apps).")}</Line>
           </Step>
         </View>
-      </Card>
-      <Card title={t("Incolla e collega")}>
+      </Section>
+      <Section title={t("Incolla e collega")}>
         <TextInput nativeID={configFieldId} mode="outlined" outlineStyle={inputOutline} multiline numberOfLines={6} value={text} disabled={busy} error={error !== null && error.fields !== undefined}
           label={t("firebaseConfig")} accessibilityLabel={t("Configurazione del progetto Firebase")}
           placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  appId: "…"\n};'}
@@ -223,7 +229,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           <Button mode="contained" disabled={busy || text.trim() === ''} loading={busy} onPress={connect} contentStyle={styles.button}>{t("Collega")}</Button>
           <Button mode="outlined" disabled={busy} onPress={onCancel} contentStyle={styles.button}>{t("Annulla")}</Button>
         </View>
-      </Card>
+      </Section>
     </View>
   );
 }
@@ -242,7 +248,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
   return (
     <View style={styles.wrap}>
       <View style={styles.intro}>
-        <Text variant="headlineMedium" accessibilityRole="header" aria-level={1}>{t("Ultimo passaggio")}</Text>
+        <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Ultimo passaggio")}</Text>
         <Text variant="bodyLarge" style={muted}>
           {email
             ? t("Indica nel progetto {p0} che l'account {p1} è il proprietario di questo Nummo.", { p0: project, p1: email })
@@ -250,7 +256,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
         <Text variant="bodyMedium" style={muted}>
           {t("Nummo non può farlo da solo: le regole impediscono a chiunque di nominarsi proprietario, così nessun altro può farlo al posto tuo.")}</Text>
       </View>
-      <Card title={t("Nella Console Firebase")}>
+      <Section title={t("Nella Console Firebase")}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Controlla le regole")}>
             <Line>{t("Se non l'hai già fatto, in Firestore Database → «Regole» (Rules) incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
@@ -274,16 +280,23 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
           <Button mode="outlined" disabled={busy} onPress={onChangeProject} contentStyle={styles.button}>{t("Cambia progetto Firebase")}</Button>
           <Button mode="text" disabled={busy} onPress={onSignOut} contentStyle={styles.button}>{t("Esci")}</Button>
         </View>
-      </Card>
+      </Section>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 640, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
+  wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.lg, paddingTop: spacing.xl },
   // With «Torna indietro» on top, as in the guide: the button takes the place of the top padding.
   withBack: { paddingTop: 0 },
-  intro: { gap: spacing.xs },
+  intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  title: { fontWeight: '700', letterSpacing: -0.3 },
+  // Side by side when both fit, as Standard and Advanced on the mode choice.
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
+  choice: { flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0 },
+  filled: { gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
+  // The buttons of the two cards sit on the same line.
+  bottom: { alignSelf: 'flex-start', marginTop: 'auto' },
   steps: { gap: spacing.lg },
   step: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },

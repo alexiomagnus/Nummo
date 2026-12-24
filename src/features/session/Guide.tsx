@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import type { ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
@@ -10,10 +10,10 @@ import { radius, spacing } from '../../theme/tokens';
 // Public introduction, shown on the mode choice and sign-in screens. Static text only: no data access and no
 // dependency on the session. Every statement below describes something the app does today. Wording rule: short,
 // plain sentences an average user understands at once (no technical terms unless they are named in the interface).
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children, style }: { title: string; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
-    <View role="region" aria-label={title} style={[styles.section, glassSurface(colors)]}>
+    <View role="region" aria-label={title} style={[styles.section, glassSurface(colors), style]}>
       <Text variant="titleMedium" style={[styles.heading, { color: colors.primary }]} accessibilityRole="header" aria-level={2}>{title}</Text>
       {children}
     </View>
