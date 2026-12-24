@@ -22,9 +22,9 @@ import { UpdateDialog } from '../update/UpdateDialog';
 import { useAppUpdate, type UpdateCheck } from '../update/useAppUpdate';
 import type { AppRelease } from '../../domain/appUpdate';
 import { Spinner } from '../../components/Spinner';
-import { EggBurst } from './EggBurst';
+import { EggTiles } from './EggTiles';
 import { Minesweeper } from './Minesweeper';
-import { holdDuration, useEasterEgg, type EggPhase } from './useEasterEgg';
+import { useEasterEgg, type EggPhase } from './useEasterEgg';
 
 // The creator's profile and the repository of the app (user's request, 26 November).
 export const creatorName = 'alexiomagnus';
@@ -147,13 +147,12 @@ function checkText(t: ReturnType<typeof useI18n>['t'], check: UpdateCheck, insta
 }
 
 // The big card at the top: the version in large figures, its first number in the main colour (Android app), or the mark.
-// Held for three seconds it opens the easter egg (useEasterEgg): the content grows and trembles meanwhile, then bursts.
+// Held for three seconds it opens the easter egg (useEasterEgg): cells cover the card meanwhile, then a wave clears them (EggTiles).
 function Hero({ version, onEgg }: { version: { name: string; code: number } | null; onEgg: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const { phase, handlers } = useEasterEgg(onEgg);
-  const done = phase === 'burst' || phase === 'unlocked';
+  const { phase, handlers, point } = useEasterEgg(onEgg);
   const ink = colors.onPrimaryContainer;
   const { kind: background, intensity } = useBackgroundAnimation();
   const [first, ...rest] = version ? version.name.split('.') : [];
@@ -189,9 +188,9 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
         <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
       </>}
       <MotionBackdrop ink={ink} />
-      {done && !reduceMotion && <EggBurst />}
+      {!reduceMotion && <EggTiles phase={phase} point={point} />}
       <Animated.View style={figures}>
-        <View style={[styles.mark, heldTransition(phase), !reduceMotion && phase === 'holding' && tremble]}>
+        <View style={[styles.mark, !reduceMotion && markStyle(phase)]}>
         {version
           ? <Text style={[styles.version, { color: ink }]} aria-hidden numberOfLines={1} adjustsFontSizeToFit>
               <Text style={{ color: colors.primary }}>{first}</Text>{rest.length > 0 ? `.${rest.join('.')}` : ''}
@@ -214,18 +213,13 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
   );
 }
 
-// While held the mark grows slowly for the whole time; it springs up at the burst and goes back at once when let go.
-const heldTransition = (phase: EggPhase) => ({
-  transform: [{ scale: phase === 'holding' ? 1.22 : phase === 'idle' ? 1 : 1.3 }],
+// The mark sinks a little under the finger, like a pressed key, and turns once on itself when the hold is complete.
+const markStyle = (phase: EggPhase) => ({
+  transform: [{ perspective: 600 }, { scale: phase === 'holding' ? 0.9 : 1 }, { rotateY: phase === 'burst' || phase === 'unlocked' ? '360deg' : '0deg' }],
   transitionProperty: 'transform',
-  transitionDuration: phase === 'holding' ? `${holdDuration}ms` : '400ms',
-  transitionTimingFunction: phase === 'holding' ? 'linear' : 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+  transitionDuration: phase === 'holding' ? '300ms' : phase === 'idle' ? '200ms' : '900ms',
+  transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
 }) as ViewStyle;
-// `rotate` on its own, so that it adds to the growing scale.
-const tremble = {
-  animationKeyframes: { '0%': { rotate: '0deg' }, '25%': { rotate: '-3deg' }, '75%': { rotate: '3deg' }, '100%': { rotate: '0deg' } },
-  animationDuration: '180ms', animationDelay: '700ms', animationIterationCount: 'infinite',
-} as unknown as ViewStyle;
 
 function Group({ label, icon, children }: { label: string; icon: string; children: ReactNode }) {
   return <ListGroup label={label} icon={icon}>{children}</ListGroup>;

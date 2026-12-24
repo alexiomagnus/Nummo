@@ -3,7 +3,7 @@ import type { GestureResponderEvent } from 'react-native';
 import { useHaptics } from '../../components/Haptics';
 import { useReducedMotion } from '../../theme/useSizeClass';
 
-// The easter egg of the Info page (24 December, on request): the Nummo card held for three seconds bursts and opens Campo
+// The easter egg of the Info page (24 December, on request): the Nummo card held for three seconds opens Campo
 // minato. The first time in this browser it also says «Easter egg sbloccato!».
 export const holdDuration = 3000;
 const moveSlop = 12;
@@ -20,6 +20,8 @@ export function useEasterEgg(onOpen: () => void) {
   const [phase, setPhase] = useState<EggPhase>('idle');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
+  // Where the press started, for the animation.
+  const point = useRef({ x: 0, y: 0 });
   const latest = useRef(onOpen);
   latest.current = onOpen;
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -43,7 +45,7 @@ export function useEasterEgg(onOpen: () => void) {
     onPointerDown: (event: GestureResponderEvent) => {
       const { clientX, clientY, button, isPrimary } = pointer(event);
       if (phase !== 'idle' || button !== 0 || !isPrimary) return;
-      origin.current = { x: clientX, y: clientY };
+      origin.current = point.current = { x: clientX, y: clientY };
       setPhase('holding');
       timer.current = setTimeout(finish, holdDuration);
     },
@@ -55,5 +57,5 @@ export function useEasterEgg(onOpen: () => void) {
     // The browser's own long press (selection, menu) must not interrupt the hold.
     onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
   } as object;
-  return { phase, handlers };
+  return { phase, handlers, point };
 }
