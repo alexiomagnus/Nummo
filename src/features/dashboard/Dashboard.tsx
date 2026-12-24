@@ -7,6 +7,7 @@ import { chartTypes, type ChartType, type DashboardPreferences } from '../settin
 import { useHaptics } from '../../components/Haptics';
 import { Card } from '../../components/Card';
 import { MenuSelect } from '../../components/MenuSelect';
+import { EmptyNote } from '../../components/EmptyNote';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { glassSurface } from '../../theme/theme';
@@ -170,7 +171,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 
       </View>
 
-      {source.count === 0 ? <Text variant="bodyMedium" style={muted}>{t('Nessuna spesa in questo periodo.')}</Text> :
+      {source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
         <Card>
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} blockCounts={blockCounts} categories={categories} colors={colors}

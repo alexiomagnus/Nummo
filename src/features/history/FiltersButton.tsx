@@ -3,9 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { GlassCardTheme } from '../../components/GlassCardTheme';
 import { glassSurface } from '../../theme/theme';
-import { ListGroup, StatusRow } from '../../components/ActionList';
+import { ListGroup } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { Disclosure } from '../../components/Disclosure';
+import { EmptyNote } from '../../components/EmptyNote';
 import { useHaptics } from '../../components/Haptics';
 import { Reveal } from '../../components/Reveal';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -54,8 +55,10 @@ export function FilterSummary({ entries }: { entries: readonly (readonly [string
   );
 }
 
-export function EmptyHistoryResults({ message }: { message: string }) {
-  return <ListGroup><StatusRow icon={iconShapes.search} title={message} /></ListGroup>;
+// Nothing to list in Uscite, as in Analisi (24 December, on request, in place of a plain row): why, and what to do about it.
+// `search`: there is something, but not for this search.
+export function EmptyHistoryResults({ message, hint, search = false }: { message: string; hint: string; search?: boolean }) {
+  return <EmptyNote icon={search ? iconShapes.search : iconShapes.list} title={message} text={hint} />;
 }
 
 // «Azzera filtri» under the rows of the filters panel: shown only while a filter is on, puts every choice back to its default.

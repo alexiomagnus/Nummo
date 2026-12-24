@@ -2,6 +2,7 @@ import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useStat
 import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
 import { EmptyNote } from '../../components/EmptyNote';
+import { StartCard } from '../../components/StartCard';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
@@ -127,12 +128,9 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
       <PageHeader title={t("Liste")} style={styles.overviewHeader} action={<HeaderCreateButton label={t("Nuova lista")} onPress={newList} />} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
-      {remote.ready && remote.lists.length === 0 && <View style={[styles.empty, glassSurface(colors)]}>
-        <SvgIcon shape={iconShapes.checklist} size={32} color={colors.primary} />
-        <Text variant="titleMedium">{t("Nessuna lista")}</Text>
-        <Text variant="bodyMedium" style={muted}>{t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")}</Text>
-        <Button mode="contained-tonal" onPress={newList} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Crea la prima lista")}</Button>
-      </View>}
+      {remote.ready && remote.lists.length === 0 && <StartCard icon={iconShapes.checklist} title={t("Nessuna lista")}
+        text={t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")}
+        action={t("Crea la prima lista")} onPress={newList} />}
       {active.length > 0 && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>{active.map(card)}</View>}
       {remote.ready && remote.lists.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.checklist} title={t("Nessuna lista attiva.")} />}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
@@ -528,7 +526,6 @@ const styles = StyleSheet.create({
   // List cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
   loading: { alignItems: 'center', padding: spacing.xxl },
-  empty: { borderRadius: radius.group, padding: spacing.xl, gap: spacing.sm, alignItems: 'flex-start' },
   // The box of the grouped rows (dialog corner, level-1 fill, 1 px outline), like the fund cards (user's request, 27 November).
   cardBox: { borderRadius: radius.group, overflow: 'hidden' },
   card: { padding: spacing.lg, gap: spacing.md },

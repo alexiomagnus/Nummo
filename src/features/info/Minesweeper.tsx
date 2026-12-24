@@ -1,9 +1,10 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { ConfirmButton } from '../../components/Button';
 import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
+import { useOverlayMotion } from '../../components/Overlay';
 import { PageHeader } from '../../components/PageHeader';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -11,7 +12,8 @@ import { minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefiel
 import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
 import { glassOf, glassSurface } from '../../theme/theme';
-import { radius, spacing } from '../../theme/tokens';
+import { bezier, transition } from '../../theme/motion';
+import { motion, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
 const holdToFlag = 400;
@@ -48,9 +50,9 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
     : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
   return (
-    <View role="article" aria-label={t("Campo minato")} style={styles.root}>
+    <View role="article" aria-label={t("Campo minato")} style={styles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <PageHeader title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
-      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols) + spacing.lg * 2 + 2) }]}>
+      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols) + spacing.lg * 2 + 2) }, cardTransition]}>
         <SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
           { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} />
         <View style={styles.status}>
@@ -59,7 +61,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
             { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
           <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
         </View>
-        <Board field={field} onAct={act} onFlag={flag} />
+        <Board level={level} field={field} onAct={act} onFlag={flag} />
         {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
         {touch && <SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
           { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} />}
@@ -68,6 +70,8 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
     </View>
   );
 }
+
+const cardTransition = transition(['max-width'], motion.long);
 
 function Figure({ icon, value, label }: { icon: string; value: string; label: string }) {
   const { colors } = useTheme();
@@ -80,7 +84,7 @@ function Figure({ icon, value, label }: { icon: string; value: string; label: st
 }
 
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
-function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
+function Board({ level, field, onAct, onFlag }: { level: MinefieldLevel; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors, dark } = theme;
@@ -93,6 +97,26 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
   const release = () => { if (press.current) clearTimeout(press.current.timer); press.current = null; };
   useEffect(() => release, []);
   const { cols, rows, status } = field;
+  // Another difficulty (24 December, on request): the field grows or shrinks to its new height, with the card's width, while its
+  // cells fade in from the top left corner. Not at the first opening, which has the page's own entrance.
+  const frame = useRef<HTMLDivElement>(null);
+  const shown = useRef({ level, height: 0 });
+  const animate = useOverlayMotion();
+  useLayoutEffect(() => {
+    const node = frame.current, board = grid.current;
+    if (!node || !board) return undefined;
+    const before = shown.current;
+    // The final height, whatever the width of the card is during its transition.
+    const width = Math.min(boardWidth(cols), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
+    const height = ((width - cellGap * (cols - 1)) / cols + cellGap) * rows - cellGap;
+    shown.current = { level, height };
+    if (before.level === level || !animate) return undefined;
+    const easing = bezier(motion.easing);
+    const running = [node.animate([{ height: `${before.height}px`, overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }], { duration: motion.long, easing }),
+      ...Array.from(board.querySelectorAll('[data-cell]'), (cell, i) => cell.animate([{ opacity: 0, transform: 'scale(0.85)' }, { opacity: 1, transform: 'none' }],
+        { duration: 220, delay: ((i % cols) / cols + Math.floor(i / cols) / rows) * 90, easing, fill: 'backwards' }))];
+    return () => running.forEach((animation) => animation.cancel());
+  }, [level, cols, rows, animate]);
   const current = Math.min(cursor, cols * rows - 1);
   const indexOf = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-cell]') : null;
@@ -121,6 +145,7 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
   const numbers = useMemo(() => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`), [dark]);
   const ended = status === 'won' || status === 'lost';
   return (
+    <div ref={frame} style={{ display: 'flex', flexDirection: 'column' }}>
     <div ref={grid} role="grid" aria-label={t("Campo minato")} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
       onKeyDown={key} onContextMenu={(event) => {
         event.preventDefault();
@@ -153,6 +178,7 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
               : kind === 'mine' ? colors.onSurface : numbers[count - 1] ?? colors.onSurface} />;
         })}
       </div>)}
+    </div>
     </div>
   );
 }

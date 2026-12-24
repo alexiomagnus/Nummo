@@ -181,11 +181,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         </Text>
       )}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
-        estimate={rowEstimate} renderItem={renderRow} /> : <EmptyHistoryResults message={t(
-          occurrences.length === 0 ? emptyLabel ?? "Nessuna spesa."
-            : searching || filter !== ALL ? "Nessun risultato."
-              : "Nessuna spesa in questo mese."
-        )} />}
+        estimate={rowEstimate} renderItem={renderRow} /> : occurrences.length === 0
+          ? <EmptyHistoryResults message={t(emptyLabel ?? "Nessuna spesa.")} hint={t(emptyLabel ? "Cambia i filtri o registra una nuova spesa." : "Registra la prima con «Nuova spesa».")} />
+          : searching || filter !== ALL ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t("Prova con altre parole o cambia i filtri.")} />
+            : <EmptyHistoryResults message={t("Nessuna spesa in questo mese.")} hint={t("Scegli un altro mese o registra una nuova spesa.")} />}
       {results.length > visibleCount && <View style={styles.empty}>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
           {t("Mostrate {p0} di {p1} spese", { p0: visibleCount, p1: results.length })}

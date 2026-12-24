@@ -5,6 +5,7 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { EmptyNote } from '../../components/EmptyNote';
+import { StartCard } from '../../components/StartCard';
 import { QuietToggle } from '../../components/ActionList';
 import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
@@ -112,7 +113,9 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {/* No fund, or every fund archived (24 December, on request): said first, under the title. */}
       {remote.ready && active.length === 0 && (funds.length === 0
-        ? <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo")} text={t("I fondi sono facoltativi: Nummo funziona normalmente anche senza.")} />
+        ? <StartCard icon={iconShapes.wallet} title={t("Nessun fondo")}
+          text={t("Dividi il denaro in fondi, per esempio casa o vacanze, e assegna a ciascuno le sue spese. Sono facoltativi: Nummo funziona anche senza.")}
+          action={t("Crea il tuo primo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
         : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* Short visible labels keep the actions on one row; accessible names stay complete. */}

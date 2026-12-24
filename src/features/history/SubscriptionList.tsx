@@ -123,8 +123,10 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       {monthSection}
       {filtersBar}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {subscriptions.length === 0 ? <EmptyHistoryResults message={t(allSeries.length === 0 ? emptyLabel ?? "Nessun abbonamento."
-        : found.length > 0 ? "Nessun abbonamento attivo." : "Nessun abbonamento corrisponde alla ricerca.")} /> : <View role="list">
+      {subscriptions.length === 0 ? allSeries.length > 0 && found.length === 0
+        ? <EmptyHistoryResults search message={t("Nessun abbonamento corrisponde alla ricerca.")} hint={t("Prova con altre parole o cambia i filtri.")} />
+        : <EmptyHistoryResults message={t(allSeries.length === 0 ? emptyLabel ?? "Nessun abbonamento." : "Nessun abbonamento attivo.")}
+          hint={t(allSeries.length === 0 && emptyLabel ? "Cambia i filtri o registra un nuovo abbonamento." : "Per aggiungerne uno, attiva «Abbonamento» in «Nuova spesa».")} /> : <View role="list">
         {subscriptions.map((summary) => (
           <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
             formatDate={formatDate} onOpen={onOpen} />

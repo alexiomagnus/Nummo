@@ -4,7 +4,7 @@ import { motion } from './tokens.ts';
 // Web CSS transitions for state changes (colour, opacity, transform). RN Web compiles `transition*` styles to CSS, so they
 // run on the compositor/browser rather than the JS thread; the global `prefers-reduced-motion` rule in GlobalStyle
 // shortens them to ~0. The cast is needed because React Native's own style types do not declare these web-only props.
-const bezier = (curve: readonly number[]) => `cubic-bezier(${curve.join(', ')})`;
+export const bezier = (curve: readonly number[]) => `cubic-bezier(${curve.join(', ')})`;
 const cssEasing = bezier(motion.easing);
 
 export function transition(properties: readonly string[], duration: number = motion.short): ViewStyle {
