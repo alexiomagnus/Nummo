@@ -208,11 +208,11 @@ Da "Archiviazione e backup" (menu account) puoi esportare e importare i dati:
 
 - **Esporta transazioni (CSV)**: tabella per consultare e analizzare le spese, una riga per ogni occorrenza fino a oggi
   (un abbonamento compare una volta per rinnovo, al prezzo di quel rinnovo). Colonne: Data, Descrizione, Categoria,
-  Importo, Valuta, Ricorrenza. UTF-8 con BOM, separatore `;` e virgola decimale (formato italiano); se il foglio è in
+  Importo, Valuta, Ricorrenza, Fondo, Esercente. UTF-8 con BOM, separatore `;` e virgola decimale (formato italiano); se il foglio è in
   un'altra lingua, importa il file scegliendo `;` come separatore. I testi che iniziano con `=`, `+`, `-`, `@` hanno un
   apostrofo iniziale contro le formule. Il CSV serve per consultare i movimenti o importarli come spese singole. Per recuperare l’intero archivio usa il JSON.
-- **Scarica backup (JSON)**: tutte le spese, categorie e ricorrenze con gli ID e i prezzi programmati, senza UID,
-  progetto o altri dati dell'account. Il file ha formato e versione (`nummo-backup`, `version`). È l'unico formato di ripristino.
+- **Scarica backup (JSON)**: spese e abbonamenti con prezzi programmati, categorie, fondi e movimenti, liste, esercenti, template,
+  dati degli scontrini (senza foto) e budget generale storico. Conserva gli ID ed esclude UID, progetto e altri dati dell'account. Il file ha formato e versione (`nummo-backup`, `version`). È l'unico formato di ripristino.
 
 **Importa backup (JSON)** legge file fino a 64 MB (circa 100.000 spese), valida ogni elemento (un solo errore rifiuta l'intero file), confronta
 il contenuto con i dati salvati sul server e mostra un riepilogo: elementi nel backup, da aggiungere, già presenti e
