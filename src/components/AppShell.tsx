@@ -240,7 +240,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // `data-panel-scroll` lets GlobalStyle stop its track a corner radius short of both ends.
   // A row cut by the bottom edge stays as it is, plain and usable: the fade that hinted at more below (21 November)
   // was removed on 26 November, on request, on every size.
-  // `pageScroll` only names the page scroller for the manual checks (scripts/check-keyboard.mjs).
+  // `pageScroll` names the page scroller: for WindowedList, also while its overflow is locked below, and for scripts/check-keyboard.mjs.
   // Fields and focus brought into view (keyboard, Tab) stop below the floating top bar and above the floating navigation.
   useLayoutEffect(() => {
     const node = (scroller.current as unknown as { getScrollableNode?: () => HTMLElement } | null)?.getScrollableNode?.();

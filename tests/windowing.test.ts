@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rowOffsets, visibleRange } from '../src/components/windowing.ts';
+import { rowOffsets, scrollAreaOf, visibleRange } from '../src/components/windowing.ts';
 
 const keys = (count: number) => Array.from({ length: count }, (_, index) => `row-${index}`);
 
@@ -39,4 +39,17 @@ test('lista a finestra: 50 000 righe, posizioni in un passaggio e ricerca binari
   assert.ok(offsets.starts[range.start]! <= offsets.total / 2 - 900 + 80);
   // Generous bound (a computer does it in a few ms): the work must not grow with what is drawn.
   assert.ok(performance.now() - started < 500);
+});
+
+test('lista a finestra: il contenitore della pagina vale anche con lo scorrimento bloccato', () => {
+  type Node = { parentElement: Node | null; overflow: string; hasAttribute: (name: string) => boolean };
+  const node = (parentElement: Node | null, overflow: string, page = false): Node => ({ parentElement, overflow, hasAttribute: (name) => page && name === 'data-page-scroll' });
+  const overflowOf = (value: Node) => value.overflow;
+  // Desktop, coming from a page that fits: AppShell keeps the panel's overflow hidden until the taller page is measured.
+  const locked = node(node(null, 'hidden'), 'hidden', true);
+  assert.equal(scrollAreaOf(node(node(locked, 'visible'), 'visible'), overflowOf), locked);
+  // A screen with its own scroll area inside the page wins; without any area the window scrolls.
+  const screen = node(locked, 'auto');
+  assert.equal(scrollAreaOf(node(node(screen, 'hidden'), 'visible'), overflowOf), screen);
+  assert.equal(scrollAreaOf(node(node(null, 'hidden'), 'visible'), overflowOf), null);
 });

@@ -2,7 +2,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Com
 import { flushSync } from 'react-dom';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { registerScrollWindow } from './scrollToRendered';
-import { rowOffsets, visibleRange, type RowOffsets } from './windowing';
+import { rowOffsets, scrollAreaOf, visibleRange, type RowOffsets } from './windowing';
 
 type Props<T> = {
   items: readonly T[];
@@ -70,7 +70,7 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
   useLayoutEffect(() => {
     const element = node();
     if (!element) return;
-    const scroller = scrollParent(element);
+    const scroller = scrollAreaOf(element, (node) => getComputedStyle(node).overflowY);
     let frame = 0;
     let width = element.offsetWidth;
     const schedule = () => {
@@ -106,7 +106,7 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
   useLayoutEffect(() => {
     const element = node();
     if (!element) return;
-    const scroller = scrollParent(element);
+    const scroller = scrollAreaOf(element, (node) => getComputedStyle(node).overflowY);
     prepare(scroller, scroller?.scrollTop)?.commit();
   }, [prepare, offsets]);
 
@@ -150,11 +150,3 @@ type Render = (item: unknown, index: number) => ReactNode;
 const Row = memo(function Row({ item, index, render }: { item: unknown; index: number; render: Render }) {
   return <>{render(item, index)}</>;
 });
-
-function scrollParent(element: HTMLElement): HTMLElement | null {
-  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
-    const overflow = getComputedStyle(parent).overflowY;
-    if (overflow === 'auto' || overflow === 'scroll') return parent;
-  }
-  return null;
-}

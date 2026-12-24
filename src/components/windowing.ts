@@ -36,3 +36,14 @@ export function visibleRange(offsets: RowOffsets, count: number, top: number, bo
   const end = Math.min(count, Math.max(rowAt(offsets, count, to) + 1, start + minimum));
   return { start, end };
 }
+
+type ScrollNode<T> = { parentElement: T | null; hasAttribute(name: string): boolean };
+// The area that scrolls a list. The page's own scroller (`data-page-scroll`, AppShell) counts even while its overflow is hidden: on
+// desktop it is locked as long as the page fits, which is the case when a list mounts coming from a short page. Taken for a
+// page without a scroller, the list listened to the window and never drew the rows below (24 December, user's report).
+export function scrollAreaOf<T extends ScrollNode<T>>(element: T, overflowOf: (node: T) => string): T | null {
+  for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+    if (parent.hasAttribute('data-page-scroll') || /^(auto|scroll)$/.test(overflowOf(parent))) return parent;
+  }
+  return null;
+}
