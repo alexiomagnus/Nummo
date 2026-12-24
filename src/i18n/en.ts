@@ -944,6 +944,7 @@ export const english: Readonly<Record<string, string>> = {
   "Copiato.": "Copied.",
   "Copia {p0}": "Copy {p0}",
   "Copia": "Copy",
+  "Regole di Nummo": "Nummo's rules",
   "Copia le regole": "Copy the rules",
   "Apri il file": "Open the file",
   "Questo progetto è già collegato.": "This project is already connected.",

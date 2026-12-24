@@ -37,22 +37,31 @@ function useCopy() {
   };
 }
 
-// One numbered step: a short title, where to go in the console, what to do there and, when useful, why it is needed.
+// One numbered step: a short title, where to go in the console, what to do there and, when useful, why it is needed. The reason
+// is a quiet note beside the instructions when there is room, under them on a phone (24 December, on request: too much text in
+// one column). A line separates each step from the one before.
 function Step({ index, title, where, children, why }: { index: number; title: string; where?: string; children?: ReactNode; why?: string }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const muted = { color: colors.onSurfaceVariant };
   return (
-    <View style={styles.step} role="listitem">
-      <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]}>
-        <Text variant="labelLarge" style={{ color: colors.onPrimaryContainer }}>{index}</Text>
+    <View style={[styles.step, index > 1 && [styles.divided, { borderTopColor: colors.outlineVariant }]]} role="listitem">
+      <View style={styles.stepHead}>
+        <View style={[styles.badge, { backgroundColor: colors.primaryContainer }]}>
+          <Text variant="labelLarge" style={{ color: colors.onPrimaryContainer }}>{index}</Text>
+        </View>
+        <View style={styles.stepTitle}>
+          <Text variant="titleMedium" style={styles.strong} accessibilityRole="header" aria-level={3}>{title}</Text>
+          {where && <Text variant="bodyMedium" style={{ color: colors.primary }}>{where}</Text>}
+        </View>
       </View>
-      <View style={styles.stepBody}>
-        <Text variant="titleSmall" accessibilityRole="header" aria-level={3}>{title}</Text>
-        {where && <Text variant="bodyMedium" style={styles.strong}>{where}</Text>}
-        {children}
-        {why && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
-          <Text variant="bodySmall" style={[styles.strong, { color: colors.onSurfaceVariant }]}>{t("Perché serve:")}</Text> {why}</Text>}
-      </View>
+      {(children || why) && <View style={styles.stepBody}>
+        <View style={styles.stepMain}>{children}</View>
+        {why && <View style={styles.stepWhy}>
+          <Text variant="labelLarge" style={muted}>{t("Perché serve:")}</Text>
+          <Text variant="bodyMedium" style={muted}>{why.charAt(0).toUpperCase() + why.slice(1)}</Text>
+        </View>}
+      </View>}
     </View>
   );
 }
@@ -63,20 +72,29 @@ function Line({ children, muted = false, color }: { children: ReactNode; muted?:
   return <Text variant="bodyMedium" style={color ? { color } : muted ? { color: colors.onSurfaceVariant } : undefined}>{children}</Text>;
 }
 
+// Something to take to the console, with its actions on the same row (under it when they do not fit).
+function ValueRow({ value, caption, selectable = false, children }: { value: string; caption?: string; selectable?: boolean; children: ReactNode }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.value, { backgroundColor: colors.surfaceVariant }]}>
+      <View style={styles.valueText}>
+        {caption && <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{caption}</Text>}
+        <Text variant="bodyMedium" selectable={selectable} style={{ color: colors.onSurface }}>{value}</Text>
+      </View>
+      <View style={styles.valueActions}>{children}</View>
+    </View>
+  );
+}
+
 // A value to type elsewhere (domain, collection, UID): shown in full, selectable, with a copy button. `caption`: what
 // the value is, when the step asks for several.
 function CopyValue({ label, value, caption }: { label: string; value: string; caption?: string }) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const copy = useCopy();
   return (
-    <View style={[styles.value, { backgroundColor: colors.surfaceVariant }]}>
-      <View style={styles.valueText}>
-        {caption && <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{caption}</Text>}
-        <Text variant="bodyMedium" selectable style={{ color: colors.onSurfaceVariant }}>{value}</Text>
-      </View>
+    <ValueRow value={value} caption={caption} selectable>
       <Button mode="text" compact icon={copyIcon} accessibilityLabel={t("Copia {p0}", { p0: label })} onPress={() => copy(value)}>{t("Copia")}</Button>
-    </View>
+    </ValueRow>
   );
 }
 
@@ -85,10 +103,10 @@ function RulesActions() {
   const rules = useRulesText();
   const copy = useCopy();
   return (
-    <View style={styles.inline}>
-      <Button mode="outlined" compact icon={copyIcon} onPress={() => copy(rules)}>{t("Copia le regole")}</Button>
+    <ValueRow value={t("Regole di Nummo")}>
       <Button mode="text" compact onPress={() => openExternal(rulesUrl())}>{t("Apri il file")}</Button>
-    </View>
+      <Button mode="text" compact icon={copyIcon} accessibilityLabel={t("Copia le regole")} onPress={() => copy(rules)}>{t("Copia")}</Button>
+    </ValueRow>
   );
 }
 
@@ -148,7 +166,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           {t("Con un progetto Firebase tuo, le spese si salvano nel tuo account Google e le ritrovi su ogni dispositivo. Solo tu puoi aprirle.")}</Text>
       </View>
       {connected && (
-        <Section title={t("Progetto collegato")}>
+        <Section title={t("Progetto collegato")} style={styles.roomy}>
           <Text variant="bodyMedium">{t(nativeClient ? "Questa app usa il tuo progetto {p0}." : "Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
           {site && <View style={styles.start}>
             <Button mode="outlined" disabled={busy} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
@@ -169,7 +187,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
             <Button mode="contained" disabled={busy} onPress={() => document.getElementById(configFieldId)?.focus()}>{t("Incolla la configurazione")}</Button>
           </View>
         </View>
-        <Section title={t("È la prima volta?")} style={styles.choice}>
+        <Section title={t("È la prima volta?")} style={[styles.roomy, styles.choice]}>
           <View role="list" style={styles.bullets}>
             <Bullet>{t("Ti servono un account Google e circa 10 minuti.")}</Bullet>
             <Bullet>{t("Basta il piano gratuito di Firebase («Spark»): non serve una carta di credito.")}</Bullet>
@@ -181,7 +199,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           </View>
         </Section>
       </View>
-      <Section title={t("Nella Console Firebase")}>
+      <Section title={t("Nella Console Firebase")} style={styles.roomy}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Crea il progetto")}>
             <Line>{t("Premi «Crea un progetto» (Create a project) e dagli un nome, per esempio «nummo-tuonome». Google Analytics non serve: puoi disattivarlo.")}</Line>
@@ -216,7 +234,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           </Step>
         </View>
       </Section>
-      <Section title={t("Incolla e collega")}>
+      <Section title={t("Incolla e collega")} style={styles.roomy}>
         <TextInput nativeID={configFieldId} mode="outlined" outlineStyle={inputOutline} multiline numberOfLines={6} value={text} disabled={busy} error={error !== null && error.fields !== undefined}
           label={t("firebaseConfig")} accessibilityLabel={t("Configurazione del progetto Firebase")}
           placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  appId: "…"\n};'}
@@ -256,7 +274,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
         <Text variant="bodyMedium" style={muted}>
           {t("Nummo non può farlo da solo: le regole impediscono a chiunque di nominarsi proprietario, così nessun altro può farlo al posto tuo.")}</Text>
       </View>
-      <Section title={t("Nella Console Firebase")}>
+      <Section title={t("Nella Console Firebase")} style={styles.roomy}>
         <View role="list" style={styles.steps}>
           <Step index={1} title={t("Controlla le regole")}>
             <Line>{t("Se non l'hai già fatto, in Firestore Database → «Regole» (Rules) incolla le regole di Nummo e premi «Pubblica» (Publish).")}</Line>
@@ -289,25 +307,31 @@ const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.lg, paddingTop: spacing.xl },
   // With «Torna indietro» on top, as in the guide: the button takes the place of the top padding.
   withBack: { paddingTop: 0 },
-  intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  intro: { gap: spacing.sm, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },
   // Side by side when both fit, as Standard and Advanced on the mode choice.
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   choice: { flexGrow: 1, flexShrink: 1, flexBasis: 320, minWidth: 0 },
-  filled: { gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
+  filled: { borderRadius: radius.group, gap: spacing.lg, padding: spacing.xl },
+  roomy: { gap: spacing.lg, padding: spacing.xl },
   // The buttons of the two cards sit on the same line.
   bottom: { alignSelf: 'flex-start', marginTop: 'auto' },
-  steps: { gap: spacing.lg },
-  step: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  badge: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  stepBody: { flex: 1, minWidth: 0, gap: spacing.sm, paddingTop: 2 },
+  steps: { gap: spacing.xl },
+  step: { gap: spacing.md },
+  divided: { borderTopWidth: 1, paddingTop: spacing.xl },
+  stepHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
+  badge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  stepTitle: { flex: 1, minWidth: 0, gap: 2, paddingTop: spacing.xs },
+  stepBody: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.xxl, rowGap: spacing.md },
+  stepMain: { flexGrow: 2, flexShrink: 1, flexBasis: 400, minWidth: 0, gap: spacing.md },
+  stepWhy: { flexGrow: 1, flexShrink: 1, flexBasis: 220, minWidth: 0, gap: 2 },
   strong: { fontWeight: '700' },
-  bullets: { gap: spacing.sm },
+  bullets: { gap: spacing.md },
   bullet: { flexDirection: 'row', gap: spacing.sm },
   bulletText: { flex: 1, minWidth: 0 },
-  value: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.tile, paddingLeft: spacing.md, paddingVertical: 2 },
-  valueText: { flex: 1, minWidth: 0, paddingVertical: spacing.xs },
-  inline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  value: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, borderRadius: radius.tile, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.xs },
+  valueText: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0, paddingVertical: spacing.xs },
+  valueActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
   code: { minHeight: 140 },
   helper: { paddingHorizontal: 0 },
   actions: { gap: spacing.sm, marginTop: spacing.sm },
