@@ -2,17 +2,16 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `f0492b6` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
-- **Android**: Latest `android-v1.0.14` (versionCode 53) del 24 dicembre, asset `Nummo-1.0.14.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `79b8c40f…0cae` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `4458611` pubblicato il 24 dicembre e verificato (17 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
+- **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti** su `f0492b6`: typecheck, 704 test, build demo. Emulatore 37/37 e hybrid 11/11 su `59212c0`. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
+- **Verifiche correnti** su `4458611`: typecheck e 705 test. Emulatore 37/37 e hybrid 11/11 su `59212c0`. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
 
 ## Funzioni da ricollaudare
 
-- **Non pubblicati**: menu a tutta larghezza, cerchio del tema rifatto, icona più grande (APK).
-- Novità di `f0492b6` e 1.0.14: pannello account, scelte e fotocamera animate, provati in Chromium IT/EN. Separatore "•", icona "Pixel art" ridotta e splash da 900 ms non provati a vista. Resta il telefono.
+- Novità 1.0.14 e 1.0.15: menu a tutta larghezza, cerchio del tema, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
 - Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di "Scansiona acquisto" pubblicato in `2e521f0`. Restano telefono e provider reale.
@@ -23,7 +22,7 @@
 ## Attività aperte
 
 - Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
-- Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.14: nessuna prova sul telefono o in emulatore Android.
+- Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.15: nessuna prova sul telefono o in emulatore Android.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti. Fasi e misure in [App Android e tastiera](docs/android-tastiera.md).
 - Audit: aperti R3, S5, R6, concorrenza di R5 e nuova scansione delle dipendenze (S7).
 - Valutare un contatto email nell'informativa.
