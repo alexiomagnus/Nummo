@@ -1,14 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Foreground of the "Pixel art" launcher icon (id "original", 24 December, on request): the pixel receipt of docs/design/app-icons-8bit/27-notturno.svg,
-     inside the 66 dp safe zone. Same shapes as src/components/PixelReceipt.tsx. -->
+<!-- Foreground of the "Pixel art" launcher icon (id "original", 24 December, on request): a small, plain pixel receipt,
+     well inside the 66 dp safe zone. Same shapes as src/components/PixelReceipt.tsx. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="60"
     android:viewportHeight="60">
-    <path android:fillColor="#CFCFC8" android:pathData="M21,17H39V43H38V42H36V43H34V42H32V43H30V42H28V43H26V42H24V43H22V42H21Z" />
-    <path android:fillColor="#FAFAF7" android:pathData="M21,18H38V42H36V43H34V42H32V43H30V42H28V43H26V42H24V43H22V42H21Z" />
-    <path android:fillColor="#171717" android:pathData="M24,20H27V32H24ZM29,20H32V21H34V22H35V24H36V32H33V25H32V24H29Z" />
-    <path android:fillColor="#A9A294" android:pathData="M23,34H31V35H23ZM23,36H29V37H23ZM23,38H32V39H23Z" />
-    <path android:fillColor="#4FAE88" android:pathData="M34,34H37V35H34ZM34,36H37V37H34ZM34,38H37V39H34Z" />
+    <path android:fillColor="#FAFAF7" android:pathData="M23,20H37V40H35V39H33V40H31V39H29V40H27V39H25V40H23Z" />
+    <path android:fillColor="#171717" android:pathData="M26,23H28V31H26ZM29,23H32V24H33V25H34V31H32V26H31V25H29Z" />
+    <path android:fillColor="#A9A294" android:pathData="M26,34H34V35H26Z" />
 </vector>

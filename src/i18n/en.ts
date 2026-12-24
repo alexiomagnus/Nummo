@@ -943,7 +943,6 @@ export const english: Readonly<Record<string, string>> = {
   "Controllo in corso…": "Checking…",
   "Le notifiche sono bloccate per questo sito. Per attivarle consenti le notifiche nelle impostazioni del browser, poi torna qui.": "Notifications are blocked for this site. To turn them on, allow notifications in the browser settings, then come back here.",
   "Attiva notifiche di sistema": "Turn on system notifications",
-  "Attive su questo dispositivo: arrivano anche con Nummo chiusa.": "On for this device: they arrive even when Nummo is closed.",
   "Il servizio delle notifiche non risponde: gli orari dei promemoria verranno aggiornati più tardi.": "The notification service is not responding: reminder times will be updated later.",
   "Impossibile mostrare la notifica di prova.": "Cannot show the test notification.",
   "Invia notifica di prova": "Send test notification",

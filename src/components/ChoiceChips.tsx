@@ -2,7 +2,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { shapeMorph } from '../theme/motion';
+import { choiceLabel, shapeMorph } from '../theme/motion';
 import { glassOf } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
@@ -34,7 +34,7 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
       {options.map((option, index) => {
         const selected = option.value === value;
         const color = selected ? colors.onPrimaryContainer : colors.onSurface;
-        const corners = selected ? { borderRadius: radius.pill } : {
+        const corners = selected ? { borderRadius: chipPill } : {
           borderTopLeftRadius: index === 0 ? radius.group : radius.groupInner, borderBottomLeftRadius: index === 0 ? radius.group : radius.groupInner,
           borderTopRightRadius: index === last ? radius.group : radius.groupInner, borderBottomRightRadius: index === last ? radius.group : radius.groupInner,
         };
@@ -47,13 +47,16 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
               ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
               : { backgroundColor: glass.glass, borderColor: glass.glassBorder }, shapeMorph]}>
             {option.shape ? <SvgIcon shape={option.shape} size={24} color={color} /> : option.icon}
-            <Text variant="labelLarge" style={[styles.label, { color, fontWeight: selected ? '700' : '500' }]}>{option.label}</Text>
+            <Text variant="labelLarge" style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
           </StateLayerPressable>
         );
       })}
     </View>
   );
 }
+
+// Fully round up to 80 dp of height, and near enough to the other corners for the morph to be seen (motion.ts).
+const chipPill = 40;
 
 const styles = StyleSheet.create({
   list: { flexDirection: 'row', gap: groupGap },

@@ -44,7 +44,8 @@ il primo fotogramma resta `start_background`), `ic_launcher_foreground.xml` senz
 pixel art nero, bianco e menta con la "n" del logo, scelto fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27). Griglia di 32 pixel in
 `src/components/PixelReceipt.tsx` (anteprima) e in `ic_launcher_original_*.xml` (un pixel = 1,8 dp, dentro la zona sicura di 66 dp), con un proprio
 livello monocromatico. Dalla 1.0.9 il fondo è `#171717` pieno, senza righe né ombra (su richiesta). ID `original` e alias `.IconOriginal` restano: rinominarli toglierebbe l'app dal launcher a chi la usa. Con un APK
-precedente la scelta "Pixel art" mostra ancora la vecchia icona (serve un nuovo APK).
+precedente la scelta "Pixel art" mostra ancora la vecchia icona (serve un nuovo APK). Lo stesso giorno, su richiesta, lo scontrino diventa più piccolo e
+minimale (14 × 20 pixel invece di 18 × 26): solo carta, "n" e una riga, senza ombra né menta. Dopo la 1.0.13: nel launcher arriva con il prossimo APK.
 
 ## Asset e scopi
 

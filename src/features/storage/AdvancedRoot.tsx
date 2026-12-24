@@ -27,7 +27,7 @@ import { FirebaseConnect, OwnerSetup } from '../session/FirebaseSetup';
 import { switchFirebase } from '../session/firebaseConnection';
 import { PublicPageView, SignIn, goHome, usePublicPage } from '../session/SignIn';
 import { useSession } from '../session/useSession';
-import { ProfileAvatar, accountAvatarSize } from '../settings/ProfileImageCard';
+import { ProfileAvatar } from '../settings/ProfileImageCard';
 import { useProfileImage } from '../settings/useProfileImage';
 import { DataWorkspace, startSection, type StorageSlot } from '../workspace/Workspace';
 import { SettingsButton, StartupCover, type ModeProps } from './ModeChrome';
@@ -111,8 +111,8 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const advancedSettings = (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) =>
     renderSettings(onDone, archiveSections, onResetArchive, session.status === 'signed-in' ? { scope: session.user.uid, googlePhoto: session.user.photoURL } : undefined);
   const account = session.status === 'signed-in'
-    ? <AccountMenu key={`${session.user.uid}:${session.user.photoURL ?? ''}`} email={session.user.email} photoURL={session.user.photoURL} ring={ringColor} signedIn
-      avatar={chosenAvatar.kind === 'none' ? undefined : <ProfileAvatar image={chosenAvatar} size={accountAvatarSize} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
+    ? <AccountMenu key={`${session.user.uid}:${session.user.photoURL ?? ''}`} name={session.user.name} email={session.user.email} photoURL={session.user.photoURL} ring={ringColor} signedIn
+      avatar={chosenAvatar.kind === 'none' ? undefined : (size) => <ProfileAvatar image={chosenAvatar} size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
       onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)}
       onOpenBackup={openBackup} onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} /> : null;
 

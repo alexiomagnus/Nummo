@@ -43,13 +43,20 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
   const sheet = useRef<HTMLDivElement>(null);
   const flash = useRef<HTMLDivElement>(null);
   const shutter = useRef<HTMLButtonElement>(null);
-  // Opening (on "Scatta foto"): the layer fades in while the sheet rises from the bottom, as the screens of the app do; nothing with reduced motion.
+  const hint = useRef<HTMLDivElement>(null);
+  const controls = useRef<HTMLDivElement>(null);
+  // Opening (on "Scatta foto"; softer since 24 December, on request): the layer fades in while the sheet rises the whole way from the
+  // bottom edge, then title and controls appear. Opacity and transform only, so the camera starting on the main thread cannot
+  // make it stutter; the blurred controls stay out while the sheet moves. Nothing with reduced motion.
   useLayoutEffect(() => {
     if (!animate || !layer.current?.animate) return;
     const easing = `cubic-bezier(${motion.enter.join(', ')})`;
-    layer.current.animate({ opacity: [0, 1] }, { duration: motion.medium, easing, fill: 'backwards' });
-    band.current?.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, { duration: motion.long, easing, fill: 'backwards' });
-    sheet.current?.animate({ transform: ['translateY(32%)', 'none'] }, { duration: motion.long + 100, easing, fill: 'backwards' });
+    layer.current.animate({ opacity: [0, 1] }, { duration: motion.medium, easing: 'ease-out', fill: 'backwards' });
+    sheet.current?.animate({ transform: ['translateY(100%)', 'none'] }, { duration: openingMs, easing, fill: 'backwards' });
+    const late = { duration: motion.long, delay: openingMs / 2, easing, fill: 'backwards' } as const;
+    band.current?.animate({ opacity: [0, 1], transform: ['translateY(-8px)', 'none'] }, late);
+    hint.current?.animate({ opacity: [0, 1] }, late);
+    controls.current?.animate({ opacity: [0, 1], transform: ['translateY(16px)', 'none'] }, late);
   }, [animate]);
   // The shot: the shutter presses in and the picture flashes white for a moment, then the photo is taken.
   const shoot = () => {
@@ -83,15 +90,15 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
         {/* Hidden until the first frame plays, with an empty poster: before that the Android WebView paints its default poster
             (a grey play button) over the sheet (user's report, 24 November). */}
         <video ref={videoRef} autoPlay playsInline muted poster={blankPoster} onPlaying={() => setPlaying(true)}
-          aria-label={t("Anteprima della fotocamera")} style={playing ? styles.video : { ...styles.video, opacity: 0 }} />
-        <div style={styles.hintRow} aria-live="polite">
+          aria-label={t("Anteprima della fotocamera")} style={{ ...styles.video, opacity: playing ? 1 : 0, transform: playing || !animate ? 'none' : 'scale(1.04)' }} />
+        <div ref={hint} style={styles.hintRow} aria-live="polite">
           <div style={styles.hint}>
             <Text variant="bodySmall" style={{ color: c.onMedia, textAlign: 'center' }}>
               {busy ? t("Sto preparando la foto…") : ready ? t("Inquadra tutto il documento e assicurati che sia leggibile.") : t("Avvio della fotocamera…")}</Text>
           </div>
         </div>
         <div ref={flash} aria-hidden="true" style={styles.flash} />
-        <div style={styles.controls}>
+        <div ref={controls} style={styles.controls}>
           <RoundButton ref={back} label={t("Torna indietro")} onPress={onClose} style={styles.control}>
             <SvgIcon shape={iconShapes.chevronLeft} size={26} color={c.onMedia} />
           </RoundButton>
@@ -107,6 +114,9 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
     host,
   );
 }
+
+// The rise of the sheet over the whole height.
+const openingMs = 520;
 
 // A 1×1 transparent GIF: replaces the WebView's default video poster.
 const blankPoster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
@@ -127,7 +137,9 @@ const styles = {
     padding: '16px calc(20px + env(safe-area-inset-right, 0px)) 16px calc(20px + env(safe-area-inset-left, 0px))' },
   sheet: { position: 'relative', flex: '1 1 auto', minHeight: 0, backgroundColor: c.sheet, overflow: 'hidden',
     borderTopLeftRadius: radius.dialog, borderTopRightRadius: radius.dialog },
-  video: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block' },
+  video: { position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', display: 'block',
+    // The first frame fades in over the dark sheet instead of popping up.
+    transition: `opacity ${motion.long + 100}ms ease-out, transform ${motion.long + 200}ms cubic-bezier(${motion.enter.join(', ')})` },
   // Centred in a full-width row (not `left: 50%`, which would leave the badge half the width and wrap it on three lines).
   hintRow: { position: 'absolute', top: 24, left: 16, right: 16, display: 'flex', justifyContent: 'center', pointerEvents: 'none' },
   hint: { maxWidth: 480, boxSizing: 'border-box', padding: '8px 14px', borderRadius: radius.pill, backgroundColor: c.badge, ...blur(10) },

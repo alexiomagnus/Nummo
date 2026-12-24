@@ -61,8 +61,8 @@ export type ProfileScope = Readonly<{ scope: string; googlePhoto: string | null 
 export const localProfileScope = 'local';
 
 // The picture of the Standard mode's account button.
-export function StandardAvatar() {
-  return <ProfileAvatar image={useProfileImage(localProfileScope)} size={accountAvatarSize} />;
+export function StandardAvatar({ size = accountAvatarSize }: { size?: number }) {
+  return <ProfileAvatar image={useProfileImage(localProfileScope)} size={size} />;
 }
 
 // Settings card, both modes (the Advanced one since 22 November, on request): there "nothing chosen" is the Google photo.

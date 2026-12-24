@@ -32,9 +32,13 @@ export const fillTransition = transition(['background-color', 'border-color', 'c
 // left two half-selected items, or the new label colour on the old fill, when switching quickly (21 November).
 export const selectionFill = transition(['opacity']);
 
-// Connected choices (segments, chips): the fill switches at once like `selectionFill`, the corners morph from the small inner
-// corner to a pill on the selected one (M3 Expressive shape morph, as in Morphe).
-export const shapeMorph = transitions([['border-radius', motion.medium], ['opacity', motion.short]]);
+// Connected choices (segments, chips): fill, outline and corners change together, from the small inner corner to a pill on the
+// selected one (M3 Expressive shape morph, as in Morphe). The fill used to switch at once (24 December, on request: smooth).
+// The pill's radius must stay close to half the height: from `radius.pill` the visible part of the morph lasts a few ms.
+const choiceDuration = motion.long;
+export const shapeMorph = transitions([['border-radius', choiceDuration], ['background-color', choiceDuration], ['border-color', choiceDuration], ['opacity', motion.short]]);
+// The label of a choice: colour and weight (the font is variable) with the fill.
+export const choiceLabel = transition(['color', 'font-weight'], choiceDuration);
 
 // Quicker fade for state layers so press feedback feels immediate (hover and release still ease out).
 export const layerTransition = transition(['opacity'], 100);

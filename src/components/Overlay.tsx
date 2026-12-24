@@ -6,7 +6,7 @@ import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { glassOf } from '../theme/theme';
 import { motion, radius, spacing } from '../theme/tokens';
-import { useReducedMotion } from '../theme/useSizeClass';
+import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { initialFocusAllowed } from '../theme/viewport';
 import { backLevels } from '../theme/backStack';
 import { useBackLayer } from './BackNavigation';
@@ -237,6 +237,53 @@ export function BottomSheet({ visible, onDismiss, title, children }: { visible: 
   );
 }
 
+const topEnter = transitions([['transform', motion.long + 120, motion.enter]]);
+const topExit = transitions([['transform', motion.exit, motion.exitEasing]]);
+const cornerEnter = transitions([['opacity', motion.short], ['transform', motion.long, motion.enter]]);
+const cornerExit = transitions([['opacity', motion.short, motion.exitEasing], ['transform', motion.short, motion.exitEasing]]);
+const cornerWidth = 400;
+
+// Panel of the top bar (the account menu, 24 December, on request). On phones it comes down from the top edge over a scrim, the
+// whole width, and goes back up with a tap outside, Back, or its handle dragged up. From medium up it is a card that
+// grows from the corner under its trigger.
+export function TopPanel({ visible, onDismiss, anchor, label, children }: { visible: boolean; onDismiss: () => void; anchor: MenuAnchor; label: string; children: ReactNode }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const animate = useOverlayMotion();
+  const compact = useSizeClass() === 'compact';
+  const { mounted, shown } = usePresence(visible, motion.exit, animate);
+  const container = useRef<ComponentRef<typeof View>>(null);
+  const [nodes, setNodes] = useState<SheetNodes>({});
+  const panelRef = useCallback((node: unknown) => { container.current = node as ComponentRef<typeof View>; setNodes((n) => ({ ...n, sheet: domNode(node) })); }, []);
+  const handleRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, header: domNode(node) })), []);
+  const scrimRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, scrim: domNode(node) })), []);
+  const insets = useInsets();
+  const screen = useWindowDimensions();
+  useEscape(visible, onDismiss);
+  useFocusHandoff(visible, shown, container);
+  useSheetDrag(visible && compact, nodes, onDismiss, -1);
+  if (!mounted) return null;
+  const top = anchor.y + anchor.height + spacing.xs;
+  const place: ViewStyle = compact
+    ? { top: 0, left: 0, right: 0, maxHeight: `max(0px, 100% - ${insets.bottom + spacing.xxxl}px)` as DimensionValue, paddingTop: insets.top,
+      borderBottomLeftRadius: radius.dialog, borderBottomRightRadius: radius.dialog, transform: [{ translateY: shown ? 0 : '-100%' }] }
+    : { top, right: Math.max(insets.right + spacing.sm, screen.width - anchor.x - anchor.width), width: cornerWidth,
+      maxHeight: `max(0px, 100% - ${top + insets.bottom + spacing.lg}px)` as DimensionValue, borderRadius: radius.dialog, borderWidth: 1,
+      borderColor: glassOf(colors).glassBorder, opacity: shown ? 1 : 0, transformOrigin: 'top right',
+      transform: [{ translateY: shown ? 0 : -spacing.sm }, { scale: shown ? 1 : 0.9 }] };
+  const move = compact ? (shown ? topEnter : topExit) : shown ? cornerEnter : cornerExit;
+  return (
+    <Portal>
+      <Scrim ref={scrimRef} visible={visible} shown={shown} color={compact ? colors.backdrop : undefined} label={t('Chiudi menu')} onPress={onDismiss} />
+      <View ref={panelRef} role="dialog" aria-modal aria-label={label} pointerEvents={visible ? 'auto' : 'none'}
+        style={[styles.topPanel, { backgroundColor: colors.elevation.level1 }, place, move]}>
+        <ScrollView style={styles.topPanelScroll} contentContainerStyle={[styles.topPanelContent, !compact && styles.topPanelContentCorner]}>{children}</ScrollView>
+        {compact && <View ref={handleRef} style={styles.topPanelHandle}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>}
+      </View>
+    </Portal>
+  );
+}
+
 type SheetNodes = { sheet?: HTMLElement | null; header?: HTMLElement | null; list?: HTMLElement | null; scrim?: HTMLElement | null };
 
 // RN Web refs are DOM elements; a ScrollView ref may instead expose its scrollable node.
@@ -249,28 +296,31 @@ function domNode(node: unknown): HTMLElement | null {
 
 // While dragged the sheet follows the finger downwards without transition and the scrim fades with the distance; on
 // release it closes from where it is (the exit transition continues from that offset) or settles back with its own
-// transition. Two entry points share it: the header with DOM pointer events (touch and mouse, `touch-action: none`) and
+// transition. `direction` -1: a panel hanging from the top edge, dragged upwards (TopPanel). Two entry points share it: the header with DOM pointer events (touch and mouse, `touch-action: none`) and
 // the list with touch events, so a native scroll keeps working: the list only hands a gesture to the sheet when it
 // started at its top and moved down (`sheetGestureOwner`). With reduced motion the global CSS rule makes both instant.
-function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNodes, onDismiss: () => void) {
+function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNodes, onDismiss: () => void, direction: 1 | -1 = 1) {
   const latest = useRef(onDismiss);
   latest.current = onDismiss;
   useEffect(() => {
     if (!active || !sheet) return;
     let drag: { y: number; samples: DragSample[]; transform: string; duration: string; scrimOpacity: string; scrimDuration: string } | null = null;
     let offset = 0;
-    const begin = (y: number, time: number) => {
+    // Positions are taken along the closing direction: every distance below is positive towards the edge.
+    const begin = (clientY: number, time: number) => {
+      const y = clientY * direction;
       drag = { y, samples: [{ t: time, y }], transform: sheet.style.transform, duration: sheet.style.transitionDuration,
         scrimOpacity: scrim?.style.opacity ?? '', scrimDuration: scrim?.style.transitionDuration ?? '' };
       offset = 0;
     };
-    const follow = (y: number, time: number) => {
+    const follow = (clientY: number, time: number) => {
       if (!drag) return;
+      const y = clientY * direction;
       offset = Math.max(0, y - drag.y);
       drag.samples.push({ t: time, y });
       if (drag.samples.length > 32) drag.samples.shift();
       sheet.style.transitionDuration = '0ms';
-      sheet.style.transform = `translateY(${offset}px)`;
+      sheet.style.transform = `translateY(${offset * direction}px)`;
       if (scrim) {
         scrim.style.transitionDuration = '0ms';
         scrim.style.opacity = String(Math.max(0, 1 - offset / Math.max(1, sheet.offsetHeight)));
@@ -367,7 +417,7 @@ function useSheetDrag(active: boolean, { sheet, header, list, scrim }: SheetNode
       cleanups.forEach((cleanup) => cleanup());
       if (drag) finish(performance.now(), false);
     };
-  }, [active, sheet, header, list, scrim]);
+  }, [active, sheet, header, list, scrim, direction]);
 }
 
 const styles = StyleSheet.create({
@@ -381,6 +431,12 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 0, alignSelf: 'center', width: '100%', maxWidth: 640,
     borderTopLeftRadius: radius.dialog, borderTopRightRadius: radius.dialog, overflow: 'hidden',
   },
+  topPanel: { position: 'absolute', overflow: 'hidden' },
+  topPanelScroll: { flexGrow: 0, flexShrink: 1 },
+  topPanelContent: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl, gap: spacing.xl },
+  topPanelContentCorner: { paddingTop: spacing.xl, paddingBottom: spacing.xl },
+  // A tall strip, so the thin handle is easy to catch.
+  topPanelHandle: { height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', cursor: 'grab' } as object,
   // Same 16 dp inset as the edge-to-edge rows' content, so the title lines up with the icons and labels below.
   sheetHeader: { alignItems: 'center', paddingTop: spacing.lg, paddingBottom: spacing.sm, paddingHorizontal: spacing.lg, gap: spacing.lg },
   handle: { width: 32, height: 4, borderRadius: 2, opacity: 0.4 },

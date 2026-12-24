@@ -43,9 +43,9 @@ export const getDatabase = (): Firestore => getServices().db;
 export function warmUpServices(): void {
   try { getServices(); } catch { /* reported when the session is watched */ }
 }
-export type SessionUser = Readonly<{ uid: string; email: string | null; photoURL: string | null }>;
+export type SessionUser = Readonly<{ uid: string; name: string | null; email: string | null; photoURL: string | null }>;
 const toSessionUser = (user: User | null): SessionUser | null => user && {
-  uid: user.uid, email: user.email,
+  uid: user.uid, name: user.displayName?.trim() || null, email: user.email,
   photoURL: profilePhotoURL(user),
 };
 export function watchSession(listener: (user: SessionUser | null) => void): () => void {

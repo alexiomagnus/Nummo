@@ -27,6 +27,7 @@ import { Logo } from '../../components/Logo';
 import { PixelReceipt } from '../../components/PixelReceipt';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
+import { themeControl } from '../../theme/themeTransition';
 import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
 import { hasHaptics } from '../../theme/haptics';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -147,7 +148,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       </ListGroup>}
       <ListGroup icon={iconShapes.palette} label={t("Aspetto")}>
         <OptionRow icon={iconShapes.moon} title={t("Tema")}>
-          <ChoiceChips label={t("Tema")} options={themeOptions.map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.theme} onChange={(value) => value && onChange({ theme: value })} />
+          <View {...themeControl}><ChoiceChips label={t("Tema")} options={themeOptions.map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.theme} onChange={(value) => value && onChange({ theme: value })} /></View>
         </OptionRow>
         <RowDivider />
         <Disclosure grow open={dark} appear={false}>

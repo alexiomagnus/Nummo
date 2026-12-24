@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { shapeMorph } from '../theme/motion';
+import { choiceLabel, shapeMorph } from '../theme/motion';
 import { glassOf } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
@@ -47,7 +47,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
       {options.map((option, index) => {
         const selected = option.value === value;
         const color = selected ? colors.onPrimaryContainer : colors.onSurface;
-        const corners = selected ? { borderRadius: radius.pill } : {
+        const corners = selected ? { borderRadius: radius.group } : {
           borderTopLeftRadius: index === 0 ? radius.group : radius.groupInner, borderBottomLeftRadius: index === 0 ? radius.group : radius.groupInner,
           borderTopRightRadius: index === last ? radius.group : radius.groupInner, borderBottomRightRadius: index === last ? radius.group : radius.groupInner,
         };
@@ -58,7 +58,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
             style={[styles.segment, corners, { paddingHorizontal: padding },
               selected ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
                 : { backgroundColor: glass.glass, borderColor: error ? colors.error : glass.glassBorder }, shapeMorph]}>
-            <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color, fontWeight: selected ? '700' : '500' }]}>{option.label}</Text>
+            <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
             {/* Natural width of the label (bold, the widest state), out of the layout and invisible; +2 because onLayout rounds. */}
             <View aria-hidden style={styles.clip} pointerEvents="none">
               <Text variant="labelLarge" style={[styles.clone, { fontWeight: '700' }]}

@@ -25,7 +25,7 @@ const icon = (shape: string) => ({ size, color }: { size: number; color: string 
 // translations are unchanged.
 const pushTests: boolean = false;
 
-// System notifications of this browser: one plain status line and only the actions that make sense in that state.
+// System notifications of this browser: shown only when they are off, blocked or in trouble, with the actions that make sense in that state.
 function SystemNotifications({ push }: { push: PushState }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -64,8 +64,9 @@ function SystemNotifications({ push }: { push: PushState }) {
       <Button mode="contained-tonal" icon={icon(iconShapes.bell)} loading={busy} disabled={busy} onPress={() => void push.enable()}>{t("Attiva notifiche di sistema")}</Button>
     </View>
   </>;
+  // Everything works: nothing to say or to do here, so no section (24 December, on request).
+  else if (!failure && !pushTests) return null;
   else body = <>
-    {line(t("Attive su questo dispositivo: arrivano anche con Nummo chiusa."))}
     {failure && line(t("Il servizio delle notifiche non risponde: gli orari dei promemoria verranno aggiornati più tardi."), true)}
     {pushTests && <View style={styles.actions}>
       <Button mode="contained-tonal" disabled={busy} onPress={() => void push.localTest().then((ok) => { if (!ok) notify(t("Impossibile mostrare la notifica di prova."), 'error'); })}>{t("Invia notifica di prova")}</Button>

@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { switchTheme, waveTheme } from './src/theme/themeTransition';
+import { switchTheme, themeAim, themeControl, waveTheme } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidSystemColors } from './src/services/androidApp';
@@ -77,12 +77,14 @@ export default function App() {
   const waveColor = theme.colors.primary;
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
-    const nextDark = theme === undefined ? dark : theme === 'system' ? systemScheme === 'dark' : theme === 'dark';
-    if (nextDark === dark) {
+    if (theme === undefined) { updatePreferences(change); return; }
+    const nextDark = theme === 'system' ? systemScheme === 'dark' : theme === 'dark';
+    // During a reveal every choice of theme goes through it, also one that keeps the look of the page under the circle.
+    if (nextDark === dark && themeAim(document) === null) {
       updatePreferences(change);
-      if (theme !== undefined && theme !== preferences.theme) waveTheme(document, waveColor, { reducedMotion: reduceMotion });
+      if (theme !== preferences.theme) waveTheme(document, waveColor, { reducedMotion: reduceMotion });
     }
-    else switchTheme(document, () => flushSync(() => updatePreferences(change)), { reducedMotion: reduceMotion });
+    else switchTheme(document, () => flushSync(() => updatePreferences(change)), { reducedMotion: reduceMotion, dark: nextDark });
   }, [dark, systemScheme, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.
   const [safeArea] = useState(initialSafeAreaMetrics);
@@ -95,7 +97,7 @@ export default function App() {
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
             <GlobalStyle mode={preferences.theme} accent={accent} colorMode={colorMode} amoled={amoled} />
-            <Root dark={dark} onToggleTheme={() => changePreferences({ theme: dark ? 'light' : 'dark' })}
+            <Root dark={dark} onToggleTheme={() => changePreferences({ theme: (themeAim(document) ?? dark) ? 'light' : 'dark' })}
               preferences={preferences} onChangePreferences={changePreferences} onResetPreferences={resetPreferences} />
             {/* Android app only: once a day, "Aggiornamento disponibile" when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />
@@ -136,8 +138,8 @@ function Root(props: RootProps) {
   useEffect(() => { if (startMode && !readStorageMode()) writeStorageMode(startMode); }, []);
   const changeMode = (next: StorageMode | null) => { writeStorageMode(next); setMode(next); };
   const themeToggle = (
-    <IconButton size={24} style={styles.touch} icon={({ size, color }) => <ThemeIcon dark={dark} size={size} color={color} />}
-      onPress={onToggleTheme} accessibilityLabel={dark ? t("Attiva tema chiaro") : t("Attiva tema scuro")} />
+    <View {...themeControl}><IconButton size={24} style={styles.touch} icon={({ size, color }) => <ThemeIcon dark={dark} size={size} color={color} />}
+      onPress={onToggleTheme} accessibilityLabel={dark ? t("Attiva tema chiaro") : t("Attiva tema scuro")} /></View>
   );
   const renderSettings = (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void, profile?: ProfileScope) => <SettingsPage preferences={preferences} dark={dark} onChange={onChangePreferences}
     onReset={onResetPreferences} onDone={onDone} archiveSections={archiveSections} onResetArchive={onResetArchive}
@@ -236,7 +238,7 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
   const [infoRequest, setInfoRequest] = useState(0);
   const [released, setReleased] = useState(false);
   const openBackup = () => setBackupRequest((n) => n + 1);
-  const menu = <AccountMenu email={null} photoURL={null} avatar={<StandardAvatar />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
+  const menu = <AccountMenu email={null} photoURL={null} avatar={(size) => <StandardAvatar size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
     onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)} onOpenBackup={openBackup}
     onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} />;
   return (

@@ -340,7 +340,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>{pointerFine ? [chooseImage, takePhoto] : [takePhoto, chooseImage]}</View>;
     body = <>
       {setupProblem && notice(setupProblem, 'setup')}
-      <View style={[styles.pickCard, short && styles.pickCardShort, glassSurface(colors), pointerFine && [styles.dropArea, { borderColor: colors.outline }],
+      <View style={[styles.pickCard, short && styles.pickCardShort, glassSurface(colors), styles.dropArea, { borderColor: colors.outline },
         dropping && { borderColor: colors.primary, backgroundColor: `${colors.primary}1F` }]}>
         {/* The mouse can press anywhere in the area; keyboard and screen readers use the button inside, which does the same. */}
         {pointerFine && <StateLayerPressable aria-hidden focusable={false} tabIndex={-1} disabled={preparing} layerColor={colors.onSurface} radius={radius.group}
