@@ -7,7 +7,7 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser, anche dopo S5.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: typecheck, 713 test e build su `29718d3`; emulatore 37/37, hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
+- **Verifiche correnti**: typecheck, 713 test, emulatore 40/40 e build su `29718d3`; hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
 
 ## Funzioni da ricollaudare
 
