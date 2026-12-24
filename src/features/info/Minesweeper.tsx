@@ -1,9 +1,10 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { BackButton } from '../../components/BackButton';
 import { ConfirmButton } from '../../components/Button';
+import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
+import { PageHeader } from '../../components/PageHeader';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefield, type MinefieldLevel } from '../../domain/minesweeper';
@@ -17,7 +18,9 @@ const holdToFlag = 400;
 const moveSlop = 10;
 const maxCell = 44;
 const cellGap = 3;
-// Chart colours of the numbers 1–8, distinct between neighbours in both themes.
+const minCard = 480;
+const boardWidth = (cols: number) => cols * (maxCell + cellGap) - cellGap;
+// Chart colours of the numbers 1–8, distinct between neighbours in both themes (darkened on the light one, to read as text).
 const numberSlots = [0, 2, 1, 6, 4, 8, 3, 7];
 
 // The game of the easter egg. Nothing is saved: leaving the page ends it.
@@ -40,36 +43,38 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   useEffect(() => { if (field.status === 'won' || field.status === 'lost') haptic(); }, [field.status, haptic]);
   const flag = useCallback((index: number) => { haptic(); setField((now) => toggleFlag(now, index)); }, [haptic]);
   const act = useCallback((index: number) => setField((now) => (mode === 'flag' && !now.open[index] ? toggleFlag(now, index) : reveal(now, index))), [mode]);
-  const muted = { color: colors.onSurfaceVariant };
+  const ended = field.status === 'won' || field.status === 'lost';
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
-    : mode === 'flag' ? t("Tocca una casella per mettere o togliere la bandierina.") : touch ? t("Tocca per scoprire, tieni premuto per la bandierina.") : t("Clic per scoprire, clic destro per la bandierina.");
+    : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
   return (
     <View role="article" aria-label={t("Campo minato")} style={styles.root}>
-      <BackButton onPress={onBack} />
-      <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Campo minato")}</Text>
-      <View style={styles.controls}>
+      <PageHeader title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
+      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols) + spacing.lg * 2 + 2) }]}>
         <SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
           { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} />
-        <SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
-          { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} />
-      </View>
-      <View style={[styles.card, glassSurface(colors)]}>
         <View style={styles.status}>
-          <View style={styles.figure} role="group" aria-label={t("Mine rimaste: {p0}", { p0: minesLeft(field) })}>
-            <SvgIcon shape={iconShapes.flag} size={20} color={colors.primary} />
-            <Text variant="titleMedium" style={styles.number}>{minesLeft(field)}</Text>
-          </View>
-          <View style={styles.figure} role="group" aria-label={t("Tempo: {p0}", { p0: time })}>
-            <SvgIcon shape={iconShapes.clock} size={20} color={colors.primary} />
-            <Text variant="titleMedium" style={styles.number}>{time}</Text>
-          </View>
+          <Figure icon={iconShapes.flag} value={String(minesLeft(field))} label={t("Mine rimaste: {p0}", { p0: minesLeft(field) })} />
+          <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[styles.message, ended && styles.number,
+            { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
+          <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
         </View>
         <Board field={field} onAct={act} onFlag={flag} />
-        <Text variant={field.status === 'won' || field.status === 'lost' ? 'titleMedium' : 'bodyMedium'} role="status"
-          style={[styles.message, field.status === 'won' ? { color: colors.primary } : field.status === 'lost' ? { color: colors.error } : muted]}>{message}</Text>
+        {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
+        {touch && <SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
+          { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} />}
         <ConfirmButton style={styles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>
       </View>
+    </View>
+  );
+}
+
+function Figure({ icon, value, label }: { icon: string; value: string; label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View role="group" aria-label={label} style={[styles.figure, { backgroundColor: colors.secondaryContainer }]}>
+      <SvgIcon shape={icon} size={18} color={colors.onSecondaryContainer} />
+      <Text variant="titleSmall" style={[styles.number, { color: colors.onSecondaryContainer }]}>{value}</Text>
     </View>
   );
 }
@@ -113,7 +118,7 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
     setCursor(next);
     grid.current?.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
   };
-  const numbers = useMemo(() => numberSlots.map((slot) => paletteColor(slot, dark)), [dark]);
+  const numbers = useMemo(() => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`), [dark]);
   const ended = status === 'won' || status === 'lost';
   return (
     <div ref={grid} role="grid" aria-label={t("Campo minato")} onPointerDown={down} onPointerMove={move} onPointerUp={release} onPointerCancel={release}
@@ -130,7 +135,7 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
         if (consumed.current) { consumed.current = false; return; }
         onAct(index);
       }}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap, width: '100%', maxWidth: cols * (maxCell + cellGap) - cellGap,
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap, width: '100%', maxWidth: boardWidth(cols),
         alignSelf: 'center', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', fontFamily: theme.fonts.titleMedium.fontFamily } as CSSProperties}>
       {Array.from({ length: rows }, (_, row) => <div key={row} role="row" style={{ display: 'contents' }}>
         {Array.from({ length: cols }, (_unused, col) => {
@@ -142,9 +147,9 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
             : kind === 'closed' ? t("coperta") : count ? String(count) : t("vuota");
           return <Cell key={col} index={index} kind={kind} count={count} tabbable={index === current}
             label={t("Riga {p0}, colonna {p1}: {p2}", { p0: row + 1, p1: col + 1, p2: label })}
-            fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.secondaryContainer : glass.glass}
+            fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.primaryContainer : glass.glass}
             border={kind === 'open' ? glass.glassBorder : 'transparent'}
-            ink={kind === 'exploded' ? colors.onErrorContainer : kind === 'wrong' ? colors.error : kind === 'flag' ? colors.onSecondaryContainer
+            ink={kind === 'exploded' ? colors.onErrorContainer : kind === 'wrong' ? colors.error : kind === 'flag' ? colors.onPrimaryContainer
               : kind === 'mine' ? colors.onSurface : numbers[count - 1] ?? colors.onSurface} />;
         })}
       </div>)}
@@ -153,11 +158,13 @@ function Board({ field, onAct, onFlag }: { field: Minefield; onAct: (index: numb
 }
 
 type CellProps = { index: number; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
+// Covered cells look like keys: a light upper edge and a darker lower one.
+const raised = 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18)';
 const Cell = memo(function Cell({ index, kind, count, tabbable, label, fill, border, ink }: CellProps) {
   const shape = kind === 'flag' || kind === 'wrong' ? iconShapes.flag : kind === 'mine' || kind === 'exploded' ? iconShapes.mine : null;
   return (
-    <button type="button" role="gridcell" data-cell={index} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
-      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: radius.groupInner, background: fill, color: ink, cursor: 'pointer',
+    <button type="button" role="gridcell" data-cell={index} data-kind={kind} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
+      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: 1,
         transition: 'background-color 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
       {shape ? <SvgIcon shape={shape} size={20} color={ink} /> : count > 0 ? count : null}
@@ -167,12 +174,11 @@ const Cell = memo(function Cell({ index, kind, count, tabbable, label, fill, bor
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
-  title: { fontWeight: '700' },
-  controls: { gap: spacing.md, width: '100%', maxWidth: 480 },
-  card: { borderRadius: radius.group, padding: spacing.md, gap: spacing.lg },
-  status: { flexDirection: 'row', justifyContent: 'center', gap: spacing.xxl },
-  figure: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  card: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.lg, width: '100%', alignSelf: 'center' },
+  // Two lines of the hint fit: the field never moves when the message changes.
+  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48 },
+  figure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2, height: 36, minWidth: 68, paddingHorizontal: spacing.md, borderRadius: radius.pill },
   number: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  message: { textAlign: 'center' },
+  message: { textAlign: 'center', flex: 1, minWidth: 0 },
   again: { alignSelf: 'center' },
 });

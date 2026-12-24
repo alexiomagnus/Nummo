@@ -38,7 +38,7 @@ import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
 import { rankDescriptions } from '../../domain/description';
 import { rankMerchants, type RankedMerchant } from '../../domain/merchant';
 import { MerchantsPage } from '../merchants/MerchantsPage';
-import { InfoPage } from '../info/InfoPage';
+import { InfoPage, type InfoView } from '../info/InfoPage';
 import { ExpenseList } from '../history/ExpenseList';
 import { ExpenseDetail, type ExpenseDetailValue } from '../history/ExpenseDetail';
 import { SubscriptionDetail, type SubscriptionDetailValue } from '../history/SubscriptionDetail';
@@ -313,8 +313,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const closeDetail = useCallback(() => setDetailId(null), []);
   const detailItem = useMemo(() => detailId ? oneOff.find((item) => item.expenseId === detailId) ?? null : null, [detailId, oneOff]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
-  // The guide opened inside «Info» has its own «Torna indietro»: «Fatto» goes away while it is shown.
-  const [infoGuide, setInfoGuide] = useState(false);
+  // A text opened inside «Info» has its own «Torna indietro»: «Fatto» goes away while it is shown. The game draws its whole header.
+  const [infoView, setInfoView] = useState<InfoView>('page');
   const openSeries = useCallback((id: string) => setSeriesId(id), []);
   const closeSeries = useCallback(() => setSeriesId(null), []);
   // Only the change itself is written (see subscription.ts). Confirmed by the server transaction.
@@ -496,8 +496,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
-    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && <PageHeader title={heading}
-      action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && !infoGuide) || section === 'notifications' ? (
+    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
+      action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}
     {!!store.recovery?.length && (
@@ -553,7 +553,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
       onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
     {section === 'receipts' && !starting && <ReceiptsPage remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
-    {section === 'info' && <InfoPage onGuideChange={setInfoGuide} />}
+    {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}
     {section === 'categories' && !starting && <>
       <CategorySettings categories={categoryState.categories} error={categoryState.error} ready={categoryState.ready && online}

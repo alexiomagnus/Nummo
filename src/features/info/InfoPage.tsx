@@ -1,6 +1,6 @@
 import { CreatorCredit } from '../../components/CreatorCredit';
 import { useScrollToTopOn } from '../../components/AppShell';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
@@ -45,7 +45,8 @@ const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel:
 // version (only in the Android app, which knows it: the browser and the installed web app show the mark instead), the
 // public guide «Cos'è Nummo» (in place of the page; Back returns), the creator with the GitHub picture, and links to
 // contribute or report a problem. No data.
-export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) => void } = {}) {
+export type InfoView = 'page' | 'document' | 'game';
+export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => void } = {}) {
   const { t } = useI18n();
   const { colors } = useTheme();
   // The guide, the terms, the privacy notice or the game of the easter egg, shown in place of the page.
@@ -55,7 +56,9 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
   useScrollToTopOn(doc);
   useBackLayer(open, backLevels.detail, () => setDoc(null));
   // The page header drops «Fatto» while a document is open (27 November, on request): «Torna indietro» is the only way back.
-  useEffect(() => { onGuideChange?.(open); return () => onGuideChange?.(false); }, [open, onGuideChange]);
+  // The game replaces the whole header with its own title and «Fatto» (24 December, on request). Before the paint: no header flashes.
+  const view: InfoView = doc === 'game' ? 'game' : doc ? 'document' : 'page';
+  useLayoutEffect(() => { onViewChange?.(view); return () => onViewChange?.('page'); }, [view, onViewChange]);
   if (doc) return (
     <View key={doc} {...({ dataSet: { infoDocument: 'true' } } as object)}>
       {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'game' ? <Minesweeper onBack={() => setDoc(null)} />

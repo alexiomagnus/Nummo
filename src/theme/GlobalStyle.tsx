@@ -154,6 +154,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
           animation: nummo-info-document 280ms cubic-bezier(0.2, 0, 0, 1);
         }
       }
+      @media (hover: hover) {
+        [data-kind='closed']:hover { filter: brightness(1.15); }
+      }
       @keyframes nummo-info-document {
         from { opacity: 0; transform: translateY(10px); }
         to { opacity: 1; transform: translateY(0); }
