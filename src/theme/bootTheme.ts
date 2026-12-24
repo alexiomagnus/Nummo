@@ -58,18 +58,27 @@ export function overrideDocumentChrome(doc: Document, background: string, dark: 
 // circle reaches it, but the bars (theme-color: Chrome's address bar, the installed app's status bar; the Android app's
 // status and navigation bars) switched at once: a new-coloured bar above an old-coloured page. While held, the last
 // colour asked for waits; `release` applies it. A newer hold supersedes an older one, whose release then does nothing
-// (its colour is stale).
+// (its colour is stale). `show` paints the bars of either page while the hold lasts: the circle can go back and forth.
 let chromeHold: { pending: (() => void) | null } | null = null;
-export function holdDocumentChrome(): () => void {
+export type ChromeHold = (() => void) & { show: (doc: Document, next: boolean) => void };
+export function holdDocumentChrome(): ChromeHold {
   const hold: { pending: (() => void) | null } = { pending: null };
   chromeHold = hold;
-  return () => {
+  const before = chromeOverrides.at(-1) ?? pageChrome;
+  let shown = false;
+  const show = (doc: Document, next: boolean) => {
+    if (chromeHold !== hold || next === shown) return;
+    shown = next;
+    if (next) hold.pending?.();
+    else if (before) paintChrome(doc, before);
+  };
+  return Object.assign(() => {
     if (chromeHold !== hold) return;
     chromeHold = null;
     const apply = hold.pending;
     hold.pending = null;
     apply?.();
-  };
+  }, { show });
 }
 
 export function makeBootTheme(preferences: { theme: BootTheme['mode']; accent: Accent; colorMode: ColorMode; amoled?: boolean }): BootTheme {

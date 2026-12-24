@@ -96,6 +96,8 @@ export const themeAim = (doc: Document): boolean | null => reveals.get(doc)?.aim
 // A circle sent back, or out again, moves at once from where it is. It never replays the opening backwards: the spring's long
 // tail made the answer 200 ms late, and a reversal at time zero jumps to the end (a flash of the whole new page).
 export const steerEasing = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+// Closing keeps its speed to the end: a slow tail left an invisible circle, and the choice pressed was drawn a quarter of a second late.
+export const closeEasing = 'cubic-bezier(0.25, 0.1, 0.65, 0.85)';
 export const steerDuration = (from: number, target: 0 | 1): number => Math.round(200 + 260 * Math.abs(target - from));
 
 // Marks what changes the theme (the top-bar button, "Tema" in Settings): its buttons still answer during a reveal.
@@ -141,6 +143,8 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   // they then always match the page under them. With one colour for both bars (theme-color, the Android app), the bottom
   // one changes a little before the circle gets there; it used to change at the very start for both.
   const releaseChrome = holdDocumentChrome();
+  const cover = topEdgeCover(origin, width, radius);
+  doc.querySelectorAll?.('[data-theme-wave]').forEach((wave) => wave.remove());
   const at = `${origin.x}px ${origin.y}px`;
   const layer = '::view-transition-new(root)';
   // Where the circle is going and where it started from, as fractions of the radius.
@@ -168,15 +172,27 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
       { ...timing, fill: 'both', pseudoElement: layer });
     circle.onfinish = arrive;
     if (previous) { previous.onfinish = null; previous.cancel(); }
-    // While the circle goes back the bars wait for its end.
     clearTimeout(chromeTimer);
+  };
+  // Once steered the bars follow the circle frame by frame, both ways: they show the page that is under the top edge.
+  let following = false;
+  const followChrome = () => {
+    if (following || !view.requestAnimationFrame) return;
+    following = true;
+    const step = () => {
+      if (reveal.phase !== 'moving') return;
+      releaseChrome.show(doc, from + (target - from) * (circle?.effect?.getComputedTiming().progress ?? 1) >= cover);
+      view.requestAnimationFrame(step);
+    };
+    step();
   };
   const reveal: Reveal = { to: options.dark, aim: options.dark, request: null, phase: 'starting', steer: () => {
     if (reveal.phase !== 'moving') return;
     const next = reveal.aim === reveal.to ? 1 : 0;
     if (next !== target) {
       const progress = circle?.effect?.getComputedTiming().progress ?? 1;
-      move(next, { duration: steerDuration(from + (target - from) * progress, next), easing: steerEasing });
+      move(next, { duration: steerDuration(from + (target - from) * progress, next), easing: next === 0 ? closeEasing : steerEasing });
+      followChrome();
     }
     // Same look as the page under the circle ("Sistema" after "Scuro"): nothing visible changes, no need to wait.
     if (next === 1) takeRequest()?.();
@@ -197,7 +213,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   }
   const spring = themeRevealTiming();
   const easing = view.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : 'cubic-bezier(0.05, 0.7, 0.1, 1)';
-  const chromeAt = springTimeAt(themeRevealSpring, topEdgeCover(origin, width, radius), spring.duration);
+  const chromeAt = springTimeAt(themeRevealSpring, cover, spring.duration);
   transition.ready.then(() => {
     root.removeAttribute(themeSwitchAttribute);
     reveal.phase = 'moving';
@@ -206,7 +222,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     hold.pause();
     move(1, { duration: spring.duration, easing });
     root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', fill: 'both', pseudoElement: layer });
-    chromeTimer = setTimeout(releaseChrome, chromeAt);
+    chromeTimer = setTimeout(() => releaseChrome.show(doc, true), chromeAt);
     // Asked for again before the circle existed: it closes from zero, so nothing of the new theme is ever seen.
     if (reveal.request) reveal.steer();
   }, () => { root.removeAttribute(themeSwitchAttribute); releaseChrome(); });
@@ -235,7 +251,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
 // Transform and opacity only.
 export function waveTheme(doc: Document, color: string, options: { reducedMotion: boolean }): void {
   const view = doc.defaultView;
-  if (!view || options.reducedMotion || !doc.body?.animate) return;
+  if (!view || options.reducedMotion || !doc.body?.animate || reveals.has(doc)) return;
   const focused = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement.getBoundingClientRect() : null;
   const origin = revealOrigin(focused, view.innerWidth, view.innerHeight);
   const radius = revealRadius(origin, view.innerWidth, view.innerHeight);

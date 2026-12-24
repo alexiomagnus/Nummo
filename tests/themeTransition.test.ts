@@ -216,6 +216,23 @@ test('cambio tema: le barre del sistema aspettano il cerchio, la pagina no; una 
   assert.equal(meta.content, '#FAFAFA');
 });
 
+test('cambio tema: durante la presa le barre passano da una pagina all’altra, avanti e indietro', () => {
+  const { doc, meta } = chromeDocument();
+  holdDocumentChrome()();
+  applyDocumentTheme(doc, '#101411', true);
+  const hold = holdDocumentChrome();
+  applyDocumentTheme(doc, '#FFFFFF', false);
+  hold.show(doc, true);
+  assert.equal(meta.content, '#FFFFFF');
+  hold.show(doc, false);
+  assert.equal(meta.content, '#101411', 'il cerchio è tornato sotto il bordo in alto');
+  applyDocumentTheme(doc, '#101411', true);
+  hold();
+  assert.equal(meta.content, '#101411');
+  hold.show(doc, false);
+  assert.equal(meta.content, '#101411', 'presa finita: nessun effetto');
+});
+
 test('cambio tema: il bordo in alto è coperto presto dal pulsante in alto, alla fine dal centro', () => {
   const width = 412;
   const fromButton = { x: 364, y: 32 };

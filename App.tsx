@@ -20,7 +20,7 @@ import { usePreferences } from './src/features/settings/usePreferences';
 import { switchTheme, themeAim, themeControl, waveTheme } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
-import { androidSystemColors } from './src/services/androidApp';
+import { androidBridge, androidSystemColors } from './src/services/androidApp';
 import { OrbsProvider } from './src/components/Orbs';
 import { goHome, leaveGuide } from './src/features/session/SignIn';
 import { readSessionHint } from './src/services/sessionHint';
@@ -66,7 +66,11 @@ export default function App() {
   const reduceMotion = useReducedMotion();
   const desktop = useSizeClass() === 'expanded';
   const [preferences, updatePreferences, resetPreferences] = usePreferences();
-  const dark = preferences.theme === 'system' ? systemScheme === 'dark' : preferences.theme === 'dark';
+  // In the Android app the scheme follows Nummo's own theme (setThemeMode), so with "Chiaro" the phone looks light whatever it is:
+  // its real theme arrives only after "Sistema" is chosen. `systemDark` is the one on the page; a different one is revealed below.
+  const schemeDark = systemScheme === 'dark';
+  const [systemDark, setSystemDark] = useState(schemeDark);
+  const dark = preferences.theme === 'system' ? systemDark : preferences.theme === 'dark';
   const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
   const backgroundAnimation = useMemo(() => ({ kind: background, intensity: backgroundIntensity }), [background, backgroundIntensity]);
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
@@ -81,15 +85,30 @@ export default function App() {
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
-    const nextDark = theme === 'system' ? systemScheme === 'dark' : theme === 'dark';
+    const nextDark = theme === 'system' ? systemDark : theme === 'dark';
     // During a reveal every choice of theme goes through it, also one that keeps the look of the page under the circle.
     if (nextDark === dark && themeAim(document) === null) {
       updatePreferences(change);
-      if (theme !== preferences.theme) waveTheme(document, waveColor, { reducedMotion: reduceMotion });
+      // In the Android app the phone's theme may be about to arrive with a circle of its own, which replaces the wave.
+      const wave = () => waveTheme(document, waveColor, { reducedMotion: reduceMotion });
+      if (theme !== preferences.theme) { if (theme === 'system' && androidBridge()) setTimeout(wave, 150); else wave(); }
     }
     // A theme already on the page (pressed back and forth during the reveal) is not drawn again: it would drop frames of the circle.
-    else switchTheme(document, () => { if (savedTheme.current !== theme) flushSync(() => updatePreferences(change)); }, { reducedMotion: reduceMotion, dark: nextDark });
-  }, [dark, systemScheme, reduceMotion, updatePreferences, preferences.theme, waveColor]);
+    else switchTheme(document, () => {
+      if (savedTheme.current !== theme) flushSync(() => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); });
+    }, { reducedMotion: reduceMotion, dark: nextDark });
+  }, [dark, systemDark, reduceMotion, updatePreferences, preferences.theme, waveColor]);
+  // The device's theme differs from the one on the page. A change just reported is revealed at once; right after a choice of
+  // "Sistema" the report may still be on its way, so an old value waits before it is believed.
+  const lastScheme = useRef(schemeDark);
+  useEffect(() => {
+    const reported = lastScheme.current !== schemeDark;
+    lastScheme.current = schemeDark;
+    if (schemeDark === systemDark) return;
+    if (preferences.theme !== 'system') { setSystemDark(schemeDark); return; }
+    const timer = setTimeout(() => switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark }), reported ? 0 : 300);
+    return () => clearTimeout(timer);
+  }, [schemeDark, systemDark, preferences.theme, reduceMotion]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.
   const [safeArea] = useState(initialSafeAreaMetrics);
   return (
