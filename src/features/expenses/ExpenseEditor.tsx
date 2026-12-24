@@ -19,6 +19,7 @@ import { ExpenseFields } from './ExpenseFields';
 import { NextRenewalRow, PriceChangeField } from './PriceSchedule';
 import { FrequencyEntry } from './FrequencyField';
 import type { ExpenseStore } from './expenseStore';
+import { sameDraft } from '../../services/expenseDraft';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
 import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
@@ -38,6 +39,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
     trial: Boolean(record.first_payment_date), firstPaymentDate: record.first_payment_date ?? '',
     fundId: record.fund_id && fundChoices.some((c) => c.fund.id === record.fund_id) ? record.fund_id : fundChoices.length ? noFund : '',
     merchant: merchants.find((m) => m.id === record.merchant_id)?.name ?? '' });
+  const [opened] = useState(draft);
   // A merchant not loaded (yet) shows an empty field: unless the field is edited, the expense keeps the one it has.
   const [merchantTouched, setMerchantTouched] = useState(false);
   const [changes, setChanges] = useState<readonly PriceChange[]>(record.price_changes);
@@ -61,6 +63,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
   const calendar = preview.ok ? preview.calendar_changes : savedCalendar;
   const recurrence = (preview.ok ? preview.recurrence : record.recurrence) ?? (isRecurrence(draft.recurrence) ? draft.recurrence : record.recurrence);
   const next = series && draft.repeat && recurrence ? nextRenewal(draft.trial ? draft.firstPaymentDate : record.expense_date, recurrence, today, calendar) : null;
+  const unsaved = !sameDraft(draft, opened) || changes !== record.price_changes || frequencyEdit !== null;
   const save = async () => {
     if (busy || deleting || !store.update) return;
     const funds = fundChoices.map((choice) => choice.fund);
@@ -84,7 +87,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
       ...(applied.data.recurrence && record.skipped_payments?.length ? { skipped_payments: record.skipped_payments } : {}) };
     try { if (await store.update(record, data, keepMerchant ? null : result.merchant)) close(); } finally { setBusy(false); }
   };
-  return <Portal><Dialog visible onDismiss={() => { if (!busy && !deleting) close(); }}>
+  return <Portal><Dialog visible unsaved={unsaved && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
     <Dialog.Title>{record.recurrence ? t("Modifica serie") : t("Modifica spesa")}</Dialog.Title>
     <View style={[{ paddingHorizontal: spacing.xl }, styles.content]}>
       {/* The denser fields of the editors (as TemplateEditor): a two-line description. A description grown to fill the screen was

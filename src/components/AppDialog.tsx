@@ -1,7 +1,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type DimensionValue, type LayoutChangeEvent, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
-import { Dialog, Surface, ThemeProvider, useTheme } from 'react-native-paper';
+import { Dialog, Portal, Surface, Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { dialogColor } from '../theme/theme';
@@ -10,7 +10,7 @@ import { Scrim, useEscape, useFocusHandoff, useOverlayMotion, usePresence } from
 import { FastScrollbar } from './FastScrollbar';
 import { ScreenLayer, type ScreenTone } from './ScreenLayer';
 import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
-import { CancelButton, dialogActionPair } from './Button';
+import { CancelButton, ConfirmButton, dialogActionPair, useDangerColors } from './Button';
 import { ScreenActionsContext } from './screenActions';
 import { flushSync } from 'react-dom';
 import { androidImeTransitionsOn, currentImeTarget, subscribeAndroidIme } from '../services/androidApp';
@@ -37,6 +37,9 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   // With `detents`: always open in peek (Template), or a peek that shows all the content (the date picker). See ScreenLayer.
   opensHalf?: boolean;
   fitPeek?: boolean | 'shrink';
+  // The form differs from what it opened with: every way out of a full screen (Back, Escape, the system Back) asks before losing it
+  // (audit of 24 December). Not for sheets and panels, already dragged away when they ask to close.
+  unsaved?: boolean;
   children: ReactNode;
 };
 
@@ -57,8 +60,9 @@ function AppDialogRoot(props: Props) {
 // Editors and content panels as screens: Title goes into the top bar beside Back, the other blocks (Content, ScrollArea)
 // fill the screen. Form actions follow the fields in the same scroller, filling the screen when content is short.
 // Back, Escape and the system Back dismiss it, unless `dismissable` is false (an operation running).
-function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, children }: Props) {
+function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, unsaved = false, children }: Props) {
   const { t } = useI18n();
+  const [asking, setAsking] = useState(false);
   // A sheet only on phones; from medium every screen fills the content panel (user's request, 24 November: Nuova lista and the
   // "from when?" of a subscription as a sheet in the middle of a desktop page did not please).
   const compact = useSizeClass() === 'compact';
@@ -87,11 +91,17 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
   });
   // Forms use one scroll surface for fields and actions. Dedicated list/read-only scroll areas keep their own layout.
   const formScroll = !blocks.some((block) => isValidElement(block) && block.type === ScrollArea);
-  const dismiss = () => { if (dismissable && onDismiss) onDismiss(); };
+  // False when it stays open, so Back keeps its layer.
+  const dismiss = (): boolean => {
+    if (!dismissable || !onDismiss) return false;
+    if (unsaved) { setAsking(true); return false; }
+    onDismiss();
+    return true;
+  };
   const scroller = useRef<ScrollViewInstance>(null);
   const floor = useFormFloor(formScroll && !sheet);
-  return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={dismiss} backDisabled={!dismissable}
-    onEscape={() => { if (!dismissable || !onDismiss) return false; onDismiss(); }} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
+  return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={() => { dismiss(); }} backDisabled={!dismissable}
+    onEscape={dismiss} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
       {formScroll ? <><ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
         {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={[screenStyles.formContent, floor.minHeight !== undefined && { minHeight: floor.minHeight }]}>
@@ -100,9 +110,33 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
       </ScrollView>
       {/* Panels and sheets are dragged from anywhere: no bar there. */}
       {!sheet && !detents && <FastScrollbar scroller={scroller} />}</> : <>{blocks}{footers}</>}
+      <DiscardDialog visible={asking} onKeep={() => setAsking(false)} onDiscard={() => { setAsking(false); onDismiss?.(); }} />
     </View>
   </ScreenLayer>;
 }
+
+// "Continua" first: it takes the focus, and Back or Escape here return to the form.
+function DiscardDialog({ visible, onKeep, onDiscard }: { visible: boolean; onKeep: () => void; onDiscard: () => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const danger = useDangerColors();
+  const title = t("Scartare le modifiche?");
+  return <Portal><AlertDialog visible={visible} onDismiss={onKeep} label={title} style={{ maxWidth: 400 }}>
+    <View style={discardStyles.body}>
+      <Text variant="titleLarge" accessibilityRole="header">{title}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche non salvate andranno perse.")}</Text>
+      <View style={discardStyles.actions}>
+        <CancelButton onPress={onKeep} style={discardStyles.pill}>{t("Continua a modificare")}</CancelButton>
+        <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} onPress={onDiscard} style={discardStyles.pill}>{t("Scarta")}</ConfirmButton>
+      </View>
+    </View>
+  </AlertDialog></Portal>;
+}
+const discardStyles = StyleSheet.create({
+  body: { paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
+  actions: { gap: spacing.md, paddingTop: spacing.sm },
+  pill: { borderRadius: radius.pill },
+});
 
 // While the virtual keyboard shortens a full-screen form, its content keeps the height it had before (nextFormFloor): the
 // actions anchored at the bottom stay where they were, under the keyboard and reachable by scrolling, instead of rising

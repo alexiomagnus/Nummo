@@ -12,6 +12,7 @@ import { layout, radius, spacing } from '../../theme/tokens';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
+import { isEmptyDraft, readExpenseDraft, writeExpenseDraft } from '../../services/expenseDraft';
 import { ExpenseFields, type BaseField } from './ExpenseFields';
 import type { ExpenseStore } from './expenseStore';
 import { PromoField } from './PriceSchedule';
@@ -33,6 +34,8 @@ import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 // `fundChoices`: funds that can pay a new expense (active ones); none = the fund field is not shown.
 // Categories are created only in the Categories page, never from this form.
 type Props = {
+  // The archive (`local` or the UID): the unsaved form is kept on this device for it.
+  scope: string;
   categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; defaultFundId?: string;
   // Preferred category from Settings: used while the draft has none of its own (also after each save).
   defaultCategoryId?: string;
@@ -53,7 +56,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
+function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const size = useSizeClass();
@@ -67,18 +70,21 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const { submission } = store;
   // Templates are supplied when the feature is enabled, including an empty list.
   const templateShown = templates !== undefined;
-  const [draft, setDraft] = useState<ExpenseDraft>(() => newDraft());
+  // The form left unsaved when the app was closed, said above the fields until it is saved or cleared.
+  const [restored] = useState(() => readExpenseDraft(scope));
+  const [recovered, setRecovered] = useState(restored !== null);
+  const [draft, setDraft] = useState<ExpenseDraft>(() => restored?.draft ?? newDraft());
   const [errors, setErrors] = useState<FieldErrors>({});
   // Remounts the fields after a saved expense, so the "Altra data" field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
   const [scanning, setScanning] = useState(false);
   // What the last applied scan read: saved with the expense as its receipt ("Lista scansioni") when "Salva" is pressed, and
   // forgotten once the form is cleared (saved expense, "Nessun template") or replaced by the next scan.
-  const [scanned, setScanned] = useState<ScannedReceiptData | null>(null);
+  const [scanned, setScanned] = useState<ScannedReceiptData | null>(restored?.scanned ?? null);
   // The template the form was filled from (shown in its field until saved); the fields stay editable afterwards.
-  const [templateId, setTemplateId] = useState('');
+  const [templateId, setTemplateId] = useState(restored?.templateId ?? '');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
-  const [templateFill, setTemplateFill] = useState<TemplateFill>({});
+  const [templateFill, setTemplateFill] = useState<TemplateFill>(restored?.templateFill ?? {});
   // "Scansiona acquisto" exists only once the scan is switched on in Scan list (off by default, 21 November).
   const scanEnabled = useReceiptAi().settings.enabled;
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
@@ -87,19 +93,27 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   const enabled = dataState === 'ready' && !busy;
 
   const notify = useSnackbar();
-  // The draft is cleared only after a verified confirmation (no sending happens here), or once the expense waits on this
-  // device for the server (Advanced mode, offline): the next expense can be written meanwhile, and the message says so.
-  useEffect(() => {
-    if (submission.status !== 'confirmed' && submission.status !== 'queued') return;
-    if (submission.status === 'queued') notify('Spesa in attesa di invio. Tieni aperta Nummo fino alla conferma.', 'info');
+  const clear = () => {
     setDraft(newDraft());
     setErrors({});
     setFormKey((key) => key + 1);
     setTemplateId('');
     setTemplateFill({});
     setScanned(null);
+    setRecovered(false);
+  };
+  // The draft is cleared only after a verified confirmation (no sending happens here), or once the expense waits on this
+  // device for the server (Advanced mode, offline): the next expense can be written meanwhile, and the message says so.
+  useEffect(() => {
+    if (submission.status !== 'confirmed' && submission.status !== 'queued') return;
+    if (submission.status === 'queued') notify('Spesa in attesa di invio. Tieni aperta Nummo fino alla conferma.', 'info');
+    clear();
     store.startNew();
   }, [submission.status]);
+  // Kept while it can still be edited; from "Salva" on only a definitive refusal brings it back (services/expenseDraft.ts).
+  const editable = submission.status === 'draft' || submission.status === 'rejected';
+  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, scanned, templateId, templateFill } : null); },
+    [scope, editable, draft, scanned, templateId, templateFill]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
@@ -123,15 +137,8 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   // as after a saved expense (user's request, 21 November), whether or not it had been filled from a template.
   const applyTemplate = (id: string) => {
     const template = templates?.find((item) => item.id === id);
-    setTemplateId(template ? template.id : '');
-    if (!template) {
-      setTemplateFill({});
-      setScanned(null);
-      setDraft(newDraft());
-      setErrors({});
-      setFormKey((key) => key + 1);
-      return;
-    }
+    if (!template) { clear(); return; }
+    setTemplateId(template.id);
     const filled = draftOfTemplate(template);
     const fundId = template.fund_id === null ? noFund : fundChoices.some((choice) => choice.fund.id === template.fund_id) ? template.fund_id : '';
     const optional = templateOptionalFields(template, { amount: draft.amount, merchant: draft.merchant ?? '' }, templateFill);
@@ -170,6 +177,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
       setErrors({ ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
       return;
     }
+    writeExpenseDraft(scope, null);
     store.submit(result.data, result.merchant, scanned);
   };
 
@@ -198,6 +206,10 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
           repeat pushed "Salva" under the navigation on phones); without the scan, Template takes its place. At every size each
           is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
           saving stays on "Salva". */}
+      {recovered && !isEmptyDraft(draft) && <View role="status" style={styles.recovered}>
+        <Text variant="bodyMedium" style={styles.recoveredText}>{t("Bozza recuperata: non è ancora salvata.")}</Text>
+        <Button mode="text" disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
+      </View>}
       {(scanEnabled || templateShown) && <ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
         style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
         {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
@@ -256,6 +268,8 @@ const styles = StyleSheet.create({
   form: { width: '100%', gap: spacing.md },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md },
+  recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm },
+  recoveredText: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row' },
   compactSubmitGap: { marginTop: spacing.sm },
   scan: { flexDirection: 'row', gap: spacing.md },
