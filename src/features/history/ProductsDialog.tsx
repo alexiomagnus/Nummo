@@ -17,7 +17,7 @@ export function ProductsDialog({ description, products, onClose }: {
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Prodotti acquistati")}</AppDialog.Title>
     <AppDialog.Content>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} | ${count}`}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} • ${count}`}</Text>
     </AppDialog.Content>
     <AppDialog.ScrollArea style={styles.area}><ListScrollView>
       <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti acquistati")}>

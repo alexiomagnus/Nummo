@@ -157,3 +157,23 @@ test('collaudo v12: scontrini scansionati, valori del README', () => {
   assert.throws(() => parseBackup({ ...file, expenses: file.expenses.filter((e: { description: string }) => e.description !== 'V12 Carburante') }),
     /senza la loro spesa/u);
 });
+
+test('prova completa v13: valori del README al 24 dicembre 2026', () => {
+  const raw = text('nummo-prova-completa-v13.json');
+  const file = JSON.parse(raw);
+  const data = parseBackup(file);
+  assert.equal(makeBackup(data, new Date(file.exported_at)) + '\n', raw);
+  const day = '2026-12-24';
+  const all = expandOccurrences(data.expenses, day);
+  const month = (name: string) => sum(all.filter((item) => item.date.startsWith(name)));
+  assert.deepEqual([data.expenses.length, all.length], [109, 123]);
+  assert.deepEqual(['2026-09', '2026-10', '2026-11', '2026-12'].map(month), [81054, 67002, 68198, 75533]);
+  const spent = (name: string) => fundMonth(data, data.funds.find((fund) => fund.name === `Prova • ${name}`)!.id, '2026-12', day)!.spent;
+  assert.deepEqual([spent('Quotidiano'), spent('Tempo libero')], [29406, 11372]);
+  const plan = planImport(data, { expenses: [], categories: [] }, 'merge');
+  assert.deepEqual([plan.addExpenses.length, plan.addCategories.length, plan.addFunds.length, plan.addMovements.length, plan.addLists.length,
+    plan.addMerchants.length, plan.addTemplates.length, plan.addReceipts.length], [109, 9, 4, 2, 4, 6, 3, 2]);
+  assert.deepEqual([plan.conflicts.length, plan.missingCategoryReferences, plan.missingFundReferences], [0, 0, 0]);
+  const again = planImport(data, data, 'merge');
+  assert.deepEqual([again.addExpenses.length, again.conflicts.length], [0, 0]);
+});

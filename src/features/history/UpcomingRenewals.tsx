@@ -54,7 +54,7 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
           {/* The number of payments beside the amount, quieter (user's request, 29 November). */}
           <View style={styles.amountRow}>
             <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
-            <Text variant="bodyMedium" numberOfLines={1} style={[tone, styles.count]}>{'|\u2002'}{count}</Text>
+            <Text variant="bodyMedium" numberOfLines={1} style={[tone, styles.count]}>{'• '}{count}</Text>
           </View>
         </View>
         <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onPrimaryContainer} />
@@ -81,7 +81,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
   ];
   return <>
     <ActivitySummary icon={iconShapes.calendar} title={title} amount={formatAmount(total)}>
-      {count}{'\u2002|\u2002'}{label}
+      {count}{' • '}{label}
     </ActivitySummary>
     {renewals.length === 0 && <EmptyNote icon={iconShapes.receipt} title={empty} />}
     {groups.filter(({ items }) => items.length > 0).map(({ title: groupTitle, icon, items }) => (

@@ -157,8 +157,7 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
   const when = status === 'active' ? (next ? t(inTrial ? 'Primo pagamento {p0}' : 'Prossimo rinnovo {p0}', { p0: formatDate(next.date) }) : '')
     : since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
-  // " | " with an en space on each side (about twice a normal space): a little more room between the two facts (22 November).
-  const subtitle = [frequency, when].filter(Boolean).join('\u2002|\u2002');
+  const subtitle = [frequency, when].filter(Boolean).join(' • ');
   return (
       <ListRow nativeID={subscriptionCardId(entry.id)} outlined dense opens icon={category?.icon ?? null} title={entry.description} subtitle={subtitle}
         meta={<View style={styles.meta}><StatusBadge status={status} inTrial={inTrial} /></View>}

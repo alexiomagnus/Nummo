@@ -1,9 +1,9 @@
 # Backup di collaudo
 
-Nove file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
+Dieci file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
 `dev:demo`) o in un archivio Standard di prova: casi limite (v5), utente medio (v6), pagamenti eliminati (v9), esercenti (v10),
-template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12), volume (v12) e grafici (v13). Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
-`Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`, `Grafici ·`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
+template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12), volume (v12), grafici (v13) e prova completa (v13), il primo da usare per provare l'app. Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
+`Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`, `Grafici ·`, `Prova •`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
 tra file, come "Esselunga" o "Q8", hanno lo stesso nome e si riconoscono come lo stesso esercente).
 
 ## Casi limite (backup v5)
@@ -355,6 +355,18 @@ Contiene 81 spese fittizie da ottobre a dicembre 2026 e 26 categorie con prefiss
 In Analisi, scegliere il periodo mensile e dicembre 2026. Su un archivio vuoto il totale atteso è **1.505,60 €**.
 Controllare "Altre categorie" in Ciambella e Blocchi, "Senza categoria", l’ordine per importo in Barre e il passaggio a novembre.
 Verificati il lettore v13, il totale mensile e il piano di unione ripetuto senza conflitti né nuove spese o categorie.
+
+## Prova completa (backup v13)
+
+Importare [nummo-prova-completa-v13.json](nummo-prova-completa-v13.json) in un archivio di prova. Un po' di tutto, da settembre al
+24 dicembre 2026: 109 spese, 9 categorie, 4 fondi, 2 movimenti, 4 liste, 6 esercenti, 3 template e 2 scontrini, tutti fittizi.
+
+- **Spese:** settembre 810,54 €, ottobre 670,02 €, novembre 681,98 €, dicembre 755,33 € (123 pagamenti al 24 dicembre).
+  Comprende una spesa senza categoria, una descrizione lunga e una con virgolette, `;`, `&` e accenti.
+- **Abbonamenti:** tre rinnovi ancora previsti a dicembre (Lavanderia il 25, Streaming film il 28, Spazio cloud il 30). Palestra annullata,
+  Corso di lingue in prova fino al 14 gennaio, Antivirus passato da mensile ad annuale, Musica con un pagamento eliminato.
+- **Fondi a dicembre:** Quotidiano 294,06 € su 600,00 €, Tempo libero 113,72 € su 120,00 €. Risparmi con ricarica mensile, Vacanze estive archiviato.
+- **Liste:** una registrata, una rapida, una dettagliata con un prodotto senza prezzo, una vuota.
 
 ## Fixture dei test automatici
 

@@ -280,7 +280,7 @@ function PeriodStepper({ period, offset, onOffset, occurrences }: { period: Peri
   const kind = period === 'week' ? (current ? 'Settimana in corso' : 'Settimana conclusa') : period === 'month' ? (current ? 'Mese in corso' : 'Mese concluso')
     : (current ? 'Anno in corso' : 'Anno concluso');
   const year = from.slice(0, 4) === to.slice(0, 4) ? from.slice(0, 4) : `${from.slice(0, 4)}–${to.slice(0, 4)}`;
-  const status = period === 'week' ? `${t(kind)}\u2002|\u2002${year}` : t(kind);
+  const status = period === 'week' ? `${t(kind)} • ${year}` : t(kind);
   return <StepBar title={title} status={status} canPrevious={bucketsFor(period, today, offset - 1)[bucketsFor(period, today, offset - 1).length - 1]!.to >= earliest}
     canNext={!current} onPrevious={() => onOffset(offset - 1)} onNext={() => onOffset(offset + 1)}
     previousLabel={t("Periodo precedente")} nextLabel={t("Periodo successivo")} onToday={current ? undefined : () => onOffset(0)} />;

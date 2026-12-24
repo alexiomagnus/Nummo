@@ -177,7 +177,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       {results.length > 0 && searching && (
         <Text variant="bodyMedium" role="group" style={{ color: theme.colors.onSurfaceVariant }}
           accessibilityLabel={t("Totale: {p0}, {p1}", { p0: amounts.format(resultsTotal / 100), p1: totalCount })}>
-          {totalCount}{'\u2002|\u2002'}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>
+          {totalCount}{' • '}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>
         </Text>
       )}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}

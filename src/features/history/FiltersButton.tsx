@@ -15,7 +15,7 @@ import { transition } from '../../theme/motion';
 import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
-// "Filtri" button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on ("Filtri | n") or the panel is
+// "Filtri" button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on ("Filtri • n") or the panel is
 // open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
 // so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for "Aggiungi").
 export function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
@@ -25,7 +25,7 @@ export function FiltersButton({ active, open, onToggle }: { active: number; open
     <Button mode={active > 0 || open ? 'contained-tonal' : 'outlined'} style={[styles.button, buttonFade]} contentStyle={styles.content}
       aria-expanded={open} accessibilityLabel={open ? t("Nascondi i filtri") : t("Mostra i filtri")}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.filter} size={size} color={color} />} onPress={() => { haptic(); onToggle(); }}>
-      {active > 0 ? t("Filtri\u2002|\u2002{p0}", { p0: active }) : t("Filtri")}
+      {active > 0 ? t("Filtri • {p0}", { p0: active }) : t("Filtri")}
     </Button>
   );
 }
@@ -47,7 +47,7 @@ export function FilterSummary({ entries }: { entries: readonly (readonly [string
             <SvgIcon shape={icon} size={16} color={colors.onSecondaryContainer} />
           </View> : icon}
           <Text variant="bodyMedium" style={[styles.summaryText, !desktop && styles.summaryTextMobile, { color: colors.onSurfaceVariant }]}>
-            <Text style={{ color: colors.onSurface, fontWeight: '600' }}>{label}</Text>{' | '}{value}
+            <Text style={{ color: colors.onSurface, fontWeight: '600' }}>{label}</Text>{' • '}{value}
           </Text>
         </View>
       ))}
