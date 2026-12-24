@@ -22,7 +22,8 @@ const moveSlop = 10;
 const maxCell = 44;
 const cellGap = 3;
 const minCard = 480;
-const boardWidth = (cols: number) => cols * (maxCell + cellGap) - cellGap;
+const minCell = 22;
+const boardWidth = (cols: number, cell: number) => cols * (cell + cellGap) - cellGap;
 // Chart colours of the numbers 1–8, distinct between neighbours in both themes (darkened on the light one, to read as text).
 const numberSlots = [0, 2, 1, 6, 4, 8, 3, 7];
 
@@ -39,6 +40,25 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const [field, setField] = useState<Minefield>(() => newMinefield('easy', wide));
   const [seconds, setSeconds] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
+  // Wide windows: the cells shrink so that the whole game fits the page without scrolling (24 December, on request). `room` is the
+  // height left for the field: the page's scroller less everything else.
+  const [room, setRoom] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const node = frame.current;
+    const page = node?.closest<HTMLElement>('[data-game-page]');
+    const scroller = node?.closest<HTMLElement>('[data-page-scroll]');
+    const content = scroller?.firstElementChild;
+    if (!wide || !node || !page || !scroller || !content) { setRoom(null); return undefined; }
+    const update = () => {
+      const { paddingTop, paddingBottom } = getComputedStyle(content);
+      setRoom(scroller.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - (page.offsetHeight - node.offsetHeight));
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(scroller);
+    return () => observer.disconnect();
+  }, [wide]);
+  const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
   const outgoing = useRef<Outgoing | null>(null);
   const start = (next: MinefieldLevel) => {
     const board = frame.current?.querySelector<HTMLElement>('[role=grid]');
@@ -59,23 +79,28 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
     : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
+  // Beside the difficulty on wide windows, where height is what the field needs.
+  const again = <ConfirmButton style={styles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
   return (
     <View role="article" aria-label={t("Campo minato")} style={styles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <PageHeader title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
-      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols) + spacing.lg * 2 + 2) }, cardTransition]}>
-        <SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
-          { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} />
+      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
+        <View style={styles.levels}>
+          <View style={styles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
+            { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} /></View>
+          {wide && again}
+        </View>
         <View style={styles.status}>
           <Figure icon={iconShapes.flag} value={String(minesLeft(field))} label={t("Mine rimaste: {p0}", { p0: minesLeft(field) })} />
           <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[styles.message, ended && styles.number,
             { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
           <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
         </View>
-        <Board level={level} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
+        <Board cell={cell} level={level} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
         {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
         {touch && <SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
           { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} />}
-        <ConfirmButton style={styles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>
+        {!wide && again}
       </View>
     </View>
   );
@@ -99,7 +124,7 @@ function Figure({ icon, value, label }: { icon: string; value: string; label: st
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
 // The field as it was before a change of difficulty: a copy of its cells and the size on screen.
 type Outgoing = { board: HTMLElement; width: number; height: number };
-function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: MinefieldLevel; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Outgoing | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
+function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: number; level: MinefieldLevel; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Outgoing | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors, dark } = theme;
@@ -121,7 +146,7 @@ function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: Minefi
     outgoing.current = null;
     if (!node || !board || !before || !animate) return undefined;
     // The final size, whatever the width of the card is during its transition.
-    const width = Math.min(boardWidth(cols), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
+    const width = Math.min(boardWidth(cols, cell), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
     const height = ((width - cellGap * (cols - 1)) / cols + cellGap) * rows - cellGap;
     const old = before.board;
     old.inert = true;
@@ -138,7 +163,7 @@ function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: Minefi
     ];
     running[3]!.onfinish = () => old.remove();
     return () => { running.forEach((animation) => animation.cancel()); old.remove(); };
-  }, [level, cols, rows, animate, frame, outgoing]);
+  }, [level, cols, rows, cell, animate, frame, outgoing]);
   const current = Math.min(cursor, cols * rows - 1);
   const indexOf = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-cell]') : null;
@@ -182,7 +207,7 @@ function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: Minefi
         if (consumed.current) { consumed.current = false; return; }
         onAct(index);
       }}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap, width: '100%', maxWidth: boardWidth(cols),
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap, width: '100%', maxWidth: boardWidth(cols, cell),
         alignSelf: 'center', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', fontFamily: theme.fonts.titleMedium.fontFamily } as CSSProperties}>
       {Array.from({ length: rows }, (_, row) => <div key={row} role="row" style={{ display: 'contents' }}>
         {Array.from({ length: cols }, (_unused, col) => {
@@ -192,7 +217,7 @@ function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: Minefi
           const count = kind === 'open' ? minesAround(field, index) : 0;
           const label = kind === 'exploded' || kind === 'mine' ? t("mina") : kind === 'wrong' ? t("bandierina sbagliata") : kind === 'flag' ? t("bandierina")
             : kind === 'closed' ? t("coperta") : count ? String(count) : t("vuota");
-          return <Cell key={col} index={index} kind={kind} count={count} tabbable={index === current}
+          return <Cell key={col} small={cell < 32} index={index} kind={kind} count={count} tabbable={index === current}
             label={t("Riga {p0}, colonna {p1}: {p2}", { p0: row + 1, p1: col + 1, p2: label })}
             fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.primaryContainer : glass.glass}
             border={kind === 'open' ? glass.glassBorder : 'transparent'}
@@ -205,17 +230,17 @@ function Board({ level, frame, outgoing, field, onAct, onFlag }: { level: Minefi
   );
 }
 
-type CellProps = { index: number; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
+type CellProps = { index: number; small: boolean; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
 // Covered cells look like keys: a light upper edge and a darker lower one.
 const raised = 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18)';
-const Cell = memo(function Cell({ index, kind, count, tabbable, label, fill, border, ink }: CellProps) {
+const Cell = memo(function Cell({ index, small, kind, count, tabbable, label, fill, border, ink }: CellProps) {
   const shape = kind === 'flag' || kind === 'wrong' ? iconShapes.flag : kind === 'mine' || kind === 'exploded' ? iconShapes.mine : null;
   return (
     <button type="button" role="gridcell" data-cell={index} data-kind={kind} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
-      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: 18, fontWeight: 700, lineHeight: 1,
+      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: small ? 15 : 18, fontWeight: 700, lineHeight: 1,
         transition: 'background-color 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
-      {shape ? <SvgIcon shape={shape} size={20} color={ink} /> : count > 0 ? count : null}
+      {shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}
     </button>
   );
 });
@@ -229,4 +254,6 @@ const styles = StyleSheet.create({
   number: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   message: { textAlign: 'center', flex: 1, minWidth: 0 },
   again: { alignSelf: 'center' },
+  levels: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  levelChoice: { flex: 1, minWidth: 0 },
 });

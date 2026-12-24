@@ -126,3 +126,29 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   const endReveal = () => root.removeAttribute(themeRevealAttribute);
   transition.finished.catch(() => undefined).finally(() => { root.removeAttribute(themeSwitchAttribute); endReveal(); releaseChrome(); });
 }
+
+// A choice of theme that keeps the same look («Sistema» on a device already in that theme): two equal pages would make the reveal
+// invisible, so a soft tinted wave takes its place, from the same control, with the same spring and time (24 December, on request).
+// Transform and opacity only.
+export function waveTheme(doc: Document, color: string, options: { reducedMotion: boolean }): void {
+  const view = doc.defaultView;
+  if (!view || options.reducedMotion || !doc.body?.animate) return;
+  const focused = doc.activeElement && doc.activeElement !== doc.body ? doc.activeElement.getBoundingClientRect() : null;
+  const origin = revealOrigin(focused, view.innerWidth, view.innerHeight);
+  const radius = revealRadius(origin, view.innerWidth, view.innerHeight);
+  const layer = doc.createElement('div');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.dataset.themeWave = 'true';
+  Object.assign(layer.style, { position: 'fixed', inset: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '2147483647' });
+  const wave = doc.createElement('div');
+  Object.assign(wave.style, { position: 'absolute', left: `${origin.x - radius}px`, top: `${origin.y - radius}px`, width: `${radius * 2}px`, height: `${radius * 2}px`,
+    borderRadius: '50%', background: `radial-gradient(closest-side, transparent 35%, ${color})` });
+  layer.append(wave);
+  doc.querySelectorAll('[data-theme-wave]').forEach((previous) => previous.remove());
+  doc.body.append(layer);
+  const spring = themeRevealTiming();
+  const easing = view.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : 'cubic-bezier(0.05, 0.7, 0.1, 1)';
+  wave.animate({ transform: ['scale(0)', 'scale(1)'] }, { duration: spring.duration, easing, fill: 'both' });
+  wave.animate({ opacity: [0, 0.4, 0] }, { duration: spring.duration * 0.8, easing: 'ease-out', fill: 'both' })
+    .finished.catch(() => undefined).finally(() => layer.remove());
+}

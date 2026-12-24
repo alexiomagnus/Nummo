@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { switchTheme } from './src/theme/themeTransition';
+import { switchTheme, waveTheme } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidSystemColors } from './src/services/androidApp';
@@ -73,13 +73,17 @@ export default function App() {
   useEffect(() => watchUiScale(preferences.uiScale), [preferences.uiScale]);
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);
   // A change that turns light into dark or back (top-bar button, «Tema» in Settings) is revealed by a circle from the
-  // control (themeTransition.ts); every other change, «Sistema» included when it keeps the same look, applies at once.
+  // control (themeTransition.ts); a theme choice that keeps the same look («Sistema») shows a wave; every other change applies at once.
+  const waveColor = theme.colors.primary;
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
     const nextDark = theme === undefined ? dark : theme === 'system' ? systemScheme === 'dark' : theme === 'dark';
-    if (nextDark === dark) updatePreferences(change);
+    if (nextDark === dark) {
+      updatePreferences(change);
+      if (theme !== undefined && theme !== preferences.theme) waveTheme(document, waveColor, { reducedMotion: reduceMotion });
+    }
     else switchTheme(document, () => flushSync(() => updatePreferences(change)), { reducedMotion: reduceMotion });
-  }, [dark, systemScheme, reduceMotion, updatePreferences]);
+  }, [dark, systemScheme, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.
   const [safeArea] = useState(initialSafeAreaMetrics);
   return (
