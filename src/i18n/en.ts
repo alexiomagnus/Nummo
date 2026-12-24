@@ -342,7 +342,7 @@ export const english: Readonly<Record<string, string>> = {
   "Icona della categoria, facoltativa": "Category icon, optional",
   "Icona": "Icon",
   "Aggiungi": "Add",
-  "Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione 'Altre categorie'.": "On the Analysis page, the donut and block charts show up to {p0} entries. Categories with less spending may be grouped in the 'Other categories' section.",
+  "Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione «Altre categorie».": "On the Analysis page, the donut and block charts show up to {p0} entries. Categories with less spending may be grouped in the “Other categories” section.",
   "Cerca categoria": "Search categories",
   "Nessuna categoria.": "No categories.",
   "Ripristina le categorie predefinite": "Restore the default categories",

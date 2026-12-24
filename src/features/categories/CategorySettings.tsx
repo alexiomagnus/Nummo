@@ -145,7 +145,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
           </View>
           <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
-            {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione 'Altre categorie'.", { p0: categoryChartEntryLimit })}
+            {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione «Altre categorie».", { p0: categoryChartEntryLimit })}
           </Text>
         </View>
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
