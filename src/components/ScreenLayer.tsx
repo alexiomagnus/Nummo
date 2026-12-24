@@ -170,7 +170,8 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   }, [tone?.background, compact, sheet, theme.dark]);
 
   useEscape(true, onEscape);
-  useFocusHandoff(true, true, surface, textEntry);
+  // From medium the navigation and the top bar around the screen stay in use (see the render): only the panel is covered.
+  useFocusHandoff(true, true, surface, textEntry, compact ? 'app' : 'panel');
   // Closed together when the app goes to another page (closeAllScreens).
   const latestEscape = useRef(onEscape);
   latestEscape.current = onEscape;
@@ -473,7 +474,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
         request, 25 November; a transparent layer kept them from being pressed from 24 November). */}
     {/* A sheet rides on the Android keyboard while it moves (data-ime-lift, theme/imeTransition.ts), scrim included: the strip it
         leaves at the bottom is under the keyboard. */}
-    <View ref={root} role="dialog" aria-modal aria-label={label} {...{ dataSet: { screenPart: 'root', ...(sheet ? { imeLift: 'true' } : {}) } }}
+    <View ref={root} role="dialog" aria-modal={compact} aria-label={label} {...{ dataSet: { screenPart: 'root', ...(sheet ? { imeLift: 'true' } : {}) } }}
       style={[styles.root, compact ? styles.rootFull : { left: frame.left, top: frame.top, width: frame.width, bottom: frame.bottom }]}>
       {sheet ? <Pressable {...part('scrim')} accessibilityRole="button" accessibilityLabel={backLabel} focusable={false} disabled={backDisabled} onPress={onBack}
         style={[StyleSheet.absoluteFill, styles.sheetScrim, { backgroundColor: colors.backdrop, opacity: scrimOpacity, borderRadius: frameRadius }]} />

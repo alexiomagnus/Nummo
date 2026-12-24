@@ -97,12 +97,12 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
       : 'Cache in memoria: le scritture offline non sopravvivono alla chiusura.');
   const openBackup = () => setBackupRequest((n) => n + 1);
   // The storage section of the backup page: the connected project and the offline cache.
-  const storage = (): StorageSlot => ({ backend, enabled, shown }) => <>
+  const storage = (): StorageSlot => ({ backend, enabled, shown, archive }) => <>
     <AdvancedStorage onChangeMode={onChangeMode}
       onSignOut={session.status === 'signed-in' ? signOut : undefined} signingOut={session.status === 'signed-in' && session.busy}
       project={configMissing ? '' : activeFirebaseConfig?.projectId ?? ''} cache={persistentCache}
       connected={customFirebaseConfig !== null} onDisconnect={() => switchFirebase(null, true)} />
-    <ModeTransfer backend={backend} enabled={enabled} shown={shown} />
+    <ModeTransfer backend={backend} enabled={enabled} shown={shown} archive={archive} />
   </>;
   // The picture chosen for this account in Settings (since 22 November); nothing chosen: the Google photo, as before.
   const chosenAvatar = useProfileImage(session.status === 'signed-in' ? session.user.uid : 'local');

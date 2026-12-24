@@ -101,17 +101,35 @@ export async function downloadBackup(backend: DataStore): Promise<string> {
   if (unsaved) throw new Error(unsaved);
   return at.toISOString();
 }
-type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: CsvOverlap };
+// `at`: the archive the plan was computed on; `reload`: the same file against the archive as it is now. `include`: also the CSV rows
+// that look already saved.
+type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: CsvOverlap; note: string; include: boolean;
+  at: unknown; reload: (include: boolean) => Promise<Preview> };
+// Wait before computing a plan again: a deletion or a sync changes several collections in a row.
+export const planDelay = 300;
 
 // `onBackupDownloaded`: told when a full backup download has started (Standard mode: it resets the backup reminder).
-export function BackupActions({ backend, enabled, onBackupDownloaded }: { backend: DataStore; enabled: boolean; onBackupDownloaded?: (at: string) => void }) {
+// `archive`: a new identity at every change of the archive's data; an open summary is then computed again (audit of 24 December).
+export function BackupActions({ backend, enabled, archive, onBackupDownloaded }: { backend: DataStore; enabled: boolean; archive: unknown; onBackupDownloaded?: (at: string) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
-  const [csvNote, setCsvNote] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
+  const latestArchive = useRef(archive);
+  latestArchive.current = archive;
+  // Out of date until computed again: neither "Unisci" nor "Sostituisci" on figures that are no longer true.
+  const stale = preview !== null && preview.at !== archive;
+  useEffect(() => {
+    if (!preview || !stale || busy) return undefined;
+    let current = true;
+    const timer = setTimeout(() => {
+      preview.reload(preview.include).then((next) => { if (current) setPreview(next); },
+        (reason: unknown) => { if (current) { setPreview(null); setConfirmReplace(false); setStatus(message(reason)); } });
+    }, planDelay);
+    return () => { current = false; clearTimeout(timer); };
+  }, [preview, stale, archive, busy]);
   const [confirmReplace, setConfirmReplace] = useState(false);
   const [confirmWipe, setConfirmWipe] = useState(false);
   // A backup downloaded from the confirmation dialog now open (reset at every opening).
@@ -165,7 +183,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     const node = previewRef.current as unknown;
     if (preview && typeof HTMLElement !== 'undefined' && node instanceof HTMLElement)
       node.scrollIntoView({ block: 'nearest', behavior: reduceMotion ? 'auto' : 'smooth' });
-  }, [preview, reduceMotion]);
+  }, [preview?.file, reduceMotion]);
   const run = async (work: () => Promise<void>) => {
     if (busy) return;
     setBusy(true); setStatus('');
@@ -197,49 +215,56 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
       {savedBefore ? t("Backup scaricato") : t("Scarica backup (JSON)")}</Button>
     {offerError !== '' && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(offerError)}</Text>}
   </View>;
+  const readCsv = async (file: string, text: string, include: boolean): Promise<Preview> => {
+    const at = latestArchive.current;
+    const saved = await backend.exportSnapshot();
+    const result = csvToImport(text, saved);
+    if (result.data.expenses.length === 0) throw new Error(result.skipped.length ? "Nessuna riga del file si può importare." : "Il file non contiene righe.");
+    const notes: string[] = [];
+    if (result.skipped.length) {
+      const first = result.skipped[0]!;
+      notes.push(t("{p0} righe non importate (riga {p1}: {p2})", { p0: result.skipped.length, p1: first.line, p2: t(first.reason) }));
+    }
+    if (result.unknownFunds.length) notes.push(t("Fondi non trovati, spese importate senza fondo: {p0}", { p0: result.unknownFunds.slice(0, 3).join(', ') }));
+    const overlap = csvOverlap(result.data, saved.expenses);
+    if (overlap.edited) notes.push(overlap.edited === 1 ? t("1 spesa già importata e poi modificata resta com’è.")
+      : t("{p0} spese già importate e poi modificate restano come sono.", { p0: overlap.edited }));
+    notes.push(t("Ogni riga diventa una spesa singola, anche se ripetuta."));
+    const data = include ? overlap.all : overlap.fresh;
+    return { file, data, csv: overlap, include, note: notes.join(' '), at, reload: (next) => readCsv(file, text, next), ...await backend.previewImport(data) };
+  };
+  const readBackup = async (file: string, data: ImportData): Promise<Preview> => {
+    const at = latestArchive.current;
+    return { file, data, include: false, note: '', at, reload: () => readBackup(file, data), ...await backend.previewImport(data) };
+  };
   // CSV import (user's request, 27 November): one-off expenses only, merged like a backup (nothing overwritten, no replace).
   const pickCsv = () => {
     const input = document.createElement('input'); input.type = 'file'; // Android files a .csv in Downloads as text/comma-separated-values, and up to APK 1.0.15 its picker greyed it out for any list of
     // types: in the app that type is asked for alone (audit of 24 December).
     input.accept = androidBridge() ? 'text/comma-separated-values' : '.csv,text/csv';
     input.onchange = () => { void run(async () => {
-      setPreview(null); setCsvNote('');
+      setPreview(null);
       const file = input.files?.[0]; if (!file) return;
       if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 64 MB).");
-      const data = await backend.exportSnapshot();
-      const result = csvToImport(await file.text(), data);
-      if (result.data.expenses.length === 0) throw new Error(result.skipped.length ? "Nessuna riga del file si può importare." : "Il file non contiene righe.");
-      const notes: string[] = [];
-      if (result.skipped.length) {
-        const first = result.skipped[0]!;
-        notes.push(t("{p0} righe non importate (riga {p1}: {p2})", { p0: result.skipped.length, p1: first.line, p2: t(first.reason) }));
-      }
-      if (result.unknownFunds.length) notes.push(t("Fondi non trovati, spese importate senza fondo: {p0}", { p0: result.unknownFunds.slice(0, 3).join(', ') }));
-      const overlap = csvOverlap(result.data, data.expenses);
-      if (overlap.edited) notes.push(overlap.edited === 1 ? t("1 spesa già importata e poi modificata resta com’è.")
-        : t("{p0} spese già importate e poi modificate restano come sono.", { p0: overlap.edited }));
-      notes.push(t("Ogni riga diventa una spesa singola, anche se ripetuta."));
-      setCsvNote(notes.join(' '));
-      setPreview({ file: file.name, data: overlap.fresh, csv: overlap, ...await backend.previewImport(overlap.fresh) });
+      setPreview(await readCsv(file.name, await file.text(), false));
     }); }; input.click();
   };
   // The rows that look already saved: left out unless the user asks for them.
   const includeDuplicates = (include: boolean) => run(async () => {
     if (!preview?.csv) return;
     const data = include ? preview.csv.all : preview.csv.fresh;
-    setPreview({ ...preview, data, ...await backend.previewImport(data) });
+    setPreview({ ...preview, include, data, ...await backend.previewImport(data) });
   });
   const pick = () => {
     const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json';
     input.onchange = () => { void run(async () => {
-      setPreview(null); setCsvNote('');
+      setPreview(null);
       const file = input.files?.[0]; if (!file) return;
       if (file.name.toLowerCase().endsWith('.csv')) throw new Error("Per importare un CSV usa Importa transazioni (CSV).");
       if (file.size > maxFileBytes) throw new Error("File troppo grande (massimo 64 MB).");
       let json: unknown;
       try { json = JSON.parse(await file.text()); } catch { throw new Error("Il file non è un backup JSON valido."); }
-      const data = parseBackup(json);
-      setPreview({ file: file.name, data, ...await backend.previewImport(data) });
+      setPreview(await readBackup(file.name, parseBackup(json)));
     }); }; input.click();
   };
   const replace = preview?.replace;
@@ -249,7 +274,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     + replace.removeMovementIds.length + replace.removeListIds.length + replace.removeMerchantIds.length + replace.removeTemplateIds.length + replace.removeReceiptIds.length : 0;
   const written = replace ? replace.addExpenses.length + replace.addCategories.length + replace.addFunds.length
     + replace.addMovements.length + replace.addLists.length + replace.addMerchants.length + replace.addTemplates.length + replace.addReceipts.length : 0;
-  const finish = () => { setPreview(null); setCsvNote(''); notify("Importazione completata."); };
+  const finish = () => { setPreview(null); notify("Importazione completata."); };
   // Two tiles of the page's grid (27 November, on request: the card of loose buttons was redone as grouped rows, like "Info").
   // "Elimina tutte le spese" stays the red pill of every deletion.
   return <>
@@ -269,16 +294,16 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
         <RowDivider />
         <RowBody>
           {preview && <View ref={previewRef}>
-            <ImportPreview source={preview.file} plan={preview.merge} busy={busy} enabled={enabled} onCancel={() => { setPreview(null); setCsvNote(''); }}
+            <ImportPreview source={preview.file} plan={preview.merge} busy={busy || stale} enabled={enabled} onCancel={() => setPreview(null)}
               onMerge={() => void run(async () => {
                 await backend.importRecords(preview.data.expenses, preview.data.categories, 'merge', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts); finish();
               })}
-              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); setOfferError(''); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
+              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || stale || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); setOfferError(''); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
           </View>}
-          {duplicates.length > 0 && <SwitchRow value={preview?.data === preview?.csv?.all} disabled={!enabled || busy}
+          {duplicates.length > 0 && <SwitchRow value={preview?.include ?? false} disabled={!enabled || busy || stale}
             label={duplicates.length === 1 ? t("Aggiungi anche 1 spesa forse già presente") : t("Aggiungi anche {p0} spese forse già presenti", { p0: duplicates.length })}
             supporting={`${t("Stessa data, importo e descrizione:")} ${[...new Set(duplicates)].slice(0, 3).join(' • ')}`} onChange={(value) => void includeDuplicates(value)} />}
-          {preview && csvNote !== '' && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{csvNote}</Text>}
+          {preview && preview.note !== '' && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{preview.note}</Text>}
           {status !== '' && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: theme.colors.error }}>{t(status)}</Text>}
         </RowBody>
       </>}
@@ -294,10 +319,10 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     </ListGroup>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}
-      confirmDisabled={saving || (requireRecovery && !recoveryVerified)}
+      confirmDisabled={saving || stale || (requireRecovery && !recoveryVerified)}
       onDismiss={() => { if (!saving) { setConfirmReplace(false); clearRecovery(); } }}
       onConfirm={async () => {
-        if (!preview || busy || saving || (requireRecovery && (!recovery || !recoveryVerified))) return false;
+        if (!preview || stale || busy || saving || (requireRecovery && (!recovery || !recoveryVerified))) return false;
         setBusy(true); setStatus('');
         try {
           await backend.importRecords(preview.data.expenses, preview.data.categories, 'replace', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts, recovery ?? undefined);

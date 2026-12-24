@@ -1,3 +1,4 @@
+import { coverBehind } from '../../components/modalCover';
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { Text } from 'react-native-paper';
@@ -72,7 +73,8 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
   useEffect(() => {
     const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     back.current?.focus({ preventScroll: true });
-    return () => { if (opener?.isConnected) opener.focus({ preventScroll: true }); };
+    const uncover = layer.current ? coverBehind(layer.current) : undefined;
+    return () => { uncover?.(); if (opener?.isConnected) opener.focus({ preventScroll: true }); };
   }, []);
 
   const host = typeof document === 'undefined' ? null : document.getElementById('root');

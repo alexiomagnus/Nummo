@@ -10,6 +10,7 @@ import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { initialFocusAllowed } from '../theme/viewport';
 import { backLevels } from '../theme/backStack';
 import { useBackLayer } from './BackNavigation';
+import { coverBehind, type CoverScope } from './modalCover';
 import { menuHorizontalBounds, menuVerticalPlacement, recentVelocity, sheetDragOutcome, sheetGestureOwner, type DragSample } from './menuGeometry';
 
 // Shared overlay layer for menus, bottom sheets and dialogs. Every surface stays opaque while it moves: entering, it
@@ -72,13 +73,15 @@ export function useEscape(active: boolean, onEscape: () => boolean | void) {
 // element that had it when the overlay opened (the field), unless the user has meanwhile moved it elsewhere. On
 // touch-first devices a text field is not focused on opening (the overlay itself takes the focus instead), unless the
 // caller asks for it with `textEntry`.
-export function useFocusHandoff(visible: boolean, shown: boolean, container: { current: unknown }, textEntry: boolean | 'touch' = false) {
+export function useFocusHandoff(visible: boolean, shown: boolean, container: { current: unknown }, textEntry: boolean | 'touch' = false, scope: CoverScope = 'app') {
   const opener = useRef<HTMLElement | null>(null);
+  const uncover = useRef<(() => void) | null>(null);
   useEffect(() => {
     if (!visible || typeof document === 'undefined') return;
     const active = document.activeElement;
     opener.current = active instanceof HTMLElement && active !== document.body ? active : null;
     return () => {
+      uncover.current?.(); // an inert element cannot take the focus back
       const node = container.current;
       const now = document.activeElement;
       const inside = node instanceof HTMLElement && now instanceof Node && node.contains(now);
@@ -100,6 +103,14 @@ export function useFocusHandoff(visible: boolean, shown: boolean, container: { c
     if (!node.hasAttribute('tabindex')) { node.setAttribute('tabindex', '-1'); node.style.outline = 'none'; }
     node.focus({ preventScroll: true });
   }, [shown, container, textEntry]);
+  // After the effect above: the focus has already left what is made inert here.
+  useEffect(() => {
+    const node = container.current;
+    if (!shown || !(node instanceof HTMLElement)) return;
+    const release = coverBehind(node, scope);
+    uncover.current = release;
+    return release;
+  }, [shown, container, scope]);
 }
 
 const scrimEnter = transitions([['opacity', motion.medium]]);
