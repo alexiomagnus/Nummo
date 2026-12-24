@@ -2,16 +2,16 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `ed0bbbc` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
+- **Produzione** (`nummo-6b6e2`): Hosting `86544f7` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
 - **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: typecheck, 701 test, build demo sul blocco del tema. Emulatore 37/37 e hybrid 11/11 su `e4c2737`.
+- **Verifiche correnti**: typecheck, 701 test, build demo su `86544f7`. Emulatore 37/37 e hybrid 11/11 su `e4c2737`.
 
 ## Funzioni da ricollaudare
 
-- Tema: scelta bloccata fino a fine dissolvenza, in locale, **non pubblicata**. Chromium IT/EN a 412 e 1280 px. Resta il telefono.
+- Tema: scelta bloccata fino a fine dissolvenza, pubblicata. Chromium IT/EN a 412 e 1280 px. Resta il telefono.
 - Novità 1.0.14 e 1.0.15: menu a tutta larghezza, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
