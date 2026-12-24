@@ -57,11 +57,14 @@ export function revealOrigin(rect: Rect | null, width: number, height: number): 
   return x >= 0 && x <= width && y >= 0 && y <= height ? { x, y } : centre;
 }
 
-// Fraction of the final radius at which the circle covers the whole top edge of the window (where the status bar and the
-// browser's address bar sit): the distance from the origin to the farther top corner.
+// Fraction of the final radius at which the circle is under the icons of the status bar, at both sides of the top edge. Not the very
+// corners: from "Tema" in Settings they are the farthest points, so the icons changed only when the spring had stopped, half a second
+// after the page under them (white on white, seen on a Pixel 8 on 24 December).
+const barIcons = { side: 0.15, middle: 24 };
 export function topEdgeCover(origin: Point, width: number, radius: number): number {
   if (!(radius > 0)) return 0;
-  return Math.min(1, Math.hypot(Math.max(origin.x, width - origin.x), origin.y) / radius);
+  const side = width * barIcons.side;
+  return Math.min(1, Math.hypot(Math.max(origin.x - side, width - side - origin.x), origin.y - barIcons.middle) / radius);
 }
 
 // First time (ms) at which the spring reaches `fraction` of its course, within `duration` (the reveal's whole length).
@@ -99,6 +102,22 @@ export const steerEasing = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 // Closing keeps its speed to the end: a slow tail left an invisible circle, and the choice pressed was drawn a quarter of a second late.
 export const closeEasing = 'cubic-bezier(0.25, 0.1, 0.65, 0.85)';
 export const steerDuration = (from: number, target: 0 | 1): number => Math.round(200 + 260 * Math.abs(target - from));
+
+// Runs `task` once no reveal is in progress: at once, or after the current one. For work that would freeze the circle. Returns the cancel.
+const waiting = new WeakMap<Document, Set<() => void>>();
+export function afterReveal(doc: Document, task: () => void): () => void {
+  if (!reveals.has(doc)) { task(); return () => undefined; }
+  const tasks = waiting.get(doc) ?? new Set<() => void>();
+  waiting.set(doc, tasks);
+  tasks.add(task);
+  return () => { tasks.delete(task); };
+}
+function runWaiting(doc: Document): void {
+  if (reveals.has(doc)) return;
+  const tasks = [...waiting.get(doc) ?? []];
+  waiting.delete(doc);
+  tasks.forEach((task) => task());
+}
 
 // Marks what changes the theme (the top-bar button, "Tema" in Settings): its buttons still answer during a reveal.
 export const themeControl = { dataSet: { themeControl: 'true' } } as object;
@@ -139,7 +158,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   const root = doc.documentElement;
   root.setAttribute(themeSwitchAttribute, '');
   root.setAttribute(themeRevealAttribute, '');
-  // The bars keep the old colour until the circle has covered the top edge of the page (holdDocumentChrome): at the top
+  // The bars keep the old colour until the circle has reached their icons (holdDocumentChrome): at the top
   // they then always match the page under them. With one colour for both bars (theme-color, the Android app), the bottom
   // one changes a little before the circle gets there; it used to change at the very start for both.
   const releaseChrome = holdDocumentChrome();
@@ -209,6 +228,7 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     root.removeAttribute(themeRevealAttribute);
     releaseChrome();
     apply();
+    runWaiting(doc);
     return;
   }
   const spring = themeRevealTiming();
@@ -238,11 +258,12 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     root.removeAttribute(themeRevealAttribute);
     releaseChrome();
     const request = takeRequest();
-    if (!request) return;
+    if (!request) { runWaiting(doc); return; }
     // Pressed while the snapshots were going: a reveal of its own. When the browser dropped the transition (a resize, a hidden
     // page) the last theme asked for is applied as it is.
     if (ended && reveal.aim !== look) switchTheme(doc, request, { ...options, dark: reveal.aim });
     else request();
+    runWaiting(doc);
   });
 }
 

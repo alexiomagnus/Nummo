@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { revealOrigin, revealRadius, themeRevealFade, themeRevealSpring, themeRevealTiming, springTimeAt, springValue, steerDuration, switchTheme, themeAim, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
+import { afterReveal, revealOrigin, revealRadius, themeRevealFade, themeRevealSpring, themeRevealTiming, springTimeAt, springValue, steerDuration, switchTheme, themeAim, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
 import { applyDocumentTheme, holdDocumentChrome } from '../src/theme/bootTheme.ts';
 
 test('cambio tema: molla morbida, parte da 0, senza rimbalzo visibile, si ferma a 1', () => {
@@ -186,6 +186,24 @@ test('cambio tema: premuto mentre la transizione finisce apre un cerchio nuovo',
   assert.equal(themeAim(fake.doc), false, 'un nuovo cerchio è in corso');
 });
 
+test('cambio tema: il lavoro che bloccherebbe il cerchio aspetta la fine, senza cerchio parte subito', async () => {
+  const fake = fakeDocument({ viewTransitions: true });
+  const done: string[] = [];
+  afterReveal(fake.doc, () => done.push('subito'));
+  assert.deepEqual(done, ['subito']);
+  switchTheme(fake.doc, () => { afterReveal(fake.doc, () => done.push('dopo')); }, { reducedMotion: false, dark: true });
+  afterReveal(fake.doc, () => done.push('annullato'))();
+  fake.ready();
+  await tick();
+  assert.deepEqual(done, ['subito'], 'cerchio in corso');
+  fake.finish();
+  await tick();
+  assert.deepEqual(done, ['subito', 'dopo']);
+  const failing = fakeDocument({ viewTransitions: true, throws: true });
+  switchTheme(failing.doc, () => { afterReveal(failing.doc, () => done.push('errore')); }, { reducedMotion: false, dark: true });
+  assert.equal(done.at(-1), 'errore');
+});
+
 // Document for applyDocumentTheme: records the theme-color written to the meta tag.
 function chromeDocument() {
   const style = { colorScheme: '', backgroundColor: '', setProperty: () => {} };
@@ -233,19 +251,19 @@ test('cambio tema: durante la presa le barre passano da una pagina all’altra, 
   assert.equal(meta.content, '#101411', 'presa finita: nessun effetto');
 });
 
-test('cambio tema: il bordo in alto è coperto presto dal pulsante in alto, alla fine dal centro', () => {
+test('cambio tema: le icone della barra di stato cambiano quando il cerchio le raggiunge, non a molla ferma', () => {
   const width = 412;
   const fromButton = { x: 364, y: 32 };
   const fromCentre = { x: 206, y: 457.5 };
   const buttonRadius = revealRadius(fromButton, width, 915);
   const centreRadius = revealRadius(fromCentre, width, 915);
-  assert.ok(Math.abs(topEdgeCover(fromButton, width, buttonRadius) - Math.hypot(364, 32) / buttonRadius) < 1e-9);
+  assert.ok(Math.abs(topEdgeCover(fromButton, width, buttonRadius) - Math.hypot(364 - 0.15 * 412, 8) / buttonRadius) < 1e-9);
   assert.equal(topEdgeCover({ x: 0, y: 0 }, 100, 0), 0);
   const { duration } = themeRevealTiming();
   const early = springTimeAt(themeRevealSpring, topEdgeCover(fromButton, width, buttonRadius), duration);
   const middle = springTimeAt(themeRevealSpring, topEdgeCover(fromCentre, width, centreRadius), duration);
   assert.ok(early > 0 && early < 200, `dal pulsante in alto: presto, non ${early} ms`);
-  assert.equal(middle, duration, 'dal centro gli angoli in alto sono i più lontani: alla fine');
+  assert.ok(middle > 400 && middle < 700, `dal centro, con gli angoli ancora scoperti: non a fine animazione (${duration} ms) ma a ${middle} ms`);
   assert.ok(springValue(themeRevealSpring, early / 1000) >= topEdgeCover(fromButton, width, buttonRadius));
   assert.equal(springTimeAt(themeRevealSpring, 0, duration), 0);
   assert.equal(springTimeAt(themeRevealSpring, 1.5, duration), duration);

@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { switchTheme, themeAim, themeControl, waveTheme } from './src/theme/themeTransition';
+import { afterReveal, switchTheme, themeAim, themeControl, waveTheme } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidBridge, androidSystemColors } from './src/services/androidApp';
@@ -71,6 +71,9 @@ export default function App() {
   const schemeDark = systemScheme === 'dark';
   const [systemDark, setSystemDark] = useState(schemeDark);
   const dark = preferences.theme === 'system' ? systemDark : preferences.theme === 'dark';
+  // The phone's own theme, as last confirmed under "Sistema" (null until then): choosing "Sistema" opens the circle at once instead of
+  // waiting for the phone's answer. A phone that changed in the meantime is corrected by the effect below.
+  const phoneDark = useRef(preferences.theme === 'system' ? schemeDark : null);
   const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
   const backgroundAnimation = useMemo(() => ({ kind: background, intensity: backgroundIntensity }), [background, backgroundIntensity]);
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
@@ -85,9 +88,10 @@ export default function App() {
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
-    const nextDark = theme === 'system' ? systemDark : theme === 'dark';
+    const nextDark = theme === 'system' ? (androidBridge() ? phoneDark.current : null) ?? systemDark : theme === 'dark';
     // During a reveal every choice of theme goes through it, also one that keeps the look of the page under the circle.
     if (nextDark === dark && themeAim(document) === null) {
+      if (theme === 'system') setSystemDark(nextDark);
       updatePreferences(change);
       // In the Android app the phone's theme may be about to arrive with a circle of its own, which replaces the wave.
       const wave = () => waveTheme(document, waveColor, { reducedMotion: reduceMotion });
@@ -99,15 +103,21 @@ export default function App() {
     }, { reducedMotion: reduceMotion, dark: nextDark });
   }, [dark, systemDark, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // The device's theme differs from the one on the page. A change just reported is revealed at once; right after a choice of
-  // "Sistema" the report may still be on its way, so an old value waits before it is believed.
+  // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
+  // circle (GlobalStyle), and a report of the previous choice can still arrive: there every value waits, from the end of the circle.
   const lastScheme = useRef(schemeDark);
   useEffect(() => {
     const reported = lastScheme.current !== schemeDark;
     lastScheme.current = schemeDark;
-    if (schemeDark === systemDark) return;
     if (preferences.theme !== 'system') { setSystemDark(schemeDark); return; }
-    const timer = setTimeout(() => switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark }), reported ? 0 : 300);
-    return () => clearTimeout(timer);
+    const believe = () => {
+      phoneDark.current = schemeDark;
+      if (schemeDark !== systemDark) switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark });
+    };
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (!androidBridge()) timer = setTimeout(believe, reported ? 0 : 300);
+    const cancel = androidBridge() ? afterReveal(document, () => { timer = setTimeout(believe, 500); }) : undefined;
+    return () => { cancel?.(); clearTimeout(timer); };
   }, [schemeDark, systemDark, preferences.theme, reduceMotion]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.
   const [safeArea] = useState(initialSafeAreaMetrics);

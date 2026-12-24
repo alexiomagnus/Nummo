@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
+import { afterReveal, themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -194,7 +194,8 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
   useEffect(() => {
     try { localStorage.setItem(bootThemeKey, JSON.stringify(makeBootTheme({ theme: mode, accent, colorMode, amoled }))); } catch { /* storage denied */ }
   }, [mode, accent, colorMode, amoled]);
-  useEffect(() => setAndroidThemeMode(mode), [mode]);
+  // After the circle: Android answers with a change of configuration that froze it for 170 ms just after its start (Pixel 8, 24 December).
+  useEffect(() => afterReveal(document, () => setAndroidThemeMode(mode)), [mode]);
   useLayoutEffect(() => {
     const root = document.documentElement;
     // Height and top of the visible part of the page: #root (index.html) and the lock screen cover exactly that area.

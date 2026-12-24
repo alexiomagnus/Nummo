@@ -2,7 +2,7 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `e0802a5` pubblicato il 24 dicembre e verificato (17 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
+- **Produzione** (`nummo-6b6e2`): Hosting `e0802a5` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
 - **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
@@ -11,7 +11,7 @@
 
 ## Funzioni da ricollaudare
 
-- "Sistema" nell'app apre il cerchio: provato con app simulata.
+- Tema: cerchio fluido, anche con tocchi rapidi, e icone di stato provati su Pixel 8 (debug). Da pubblicare su Hosting.
 - Novità 1.0.14 e 1.0.15: menu a tutta larghezza, cerchio del tema, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
