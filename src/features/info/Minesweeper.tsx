@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
+import { useHiddenNavigation } from '../../components/AppShell';
 import { ConfirmButton } from '../../components/Button';
 import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
@@ -30,6 +31,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const haptic = useHaptics();
+  useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const [level, setLevel] = useState<MinefieldLevel>('easy');

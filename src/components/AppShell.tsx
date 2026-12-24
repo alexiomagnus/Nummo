@@ -104,6 +104,14 @@ export function useScrollToTopOn(key: unknown) {
   }, [key, toTop]);
 }
 
+// A view that needs the whole phone screen (Campo minato, 24 December, on request) puts the floating navigation away while it is
+// mounted; the page gets its room back. The rail and the drawer of larger windows stay.
+const HideNavigationContext = createContext<(hidden: boolean) => void>(() => undefined);
+export function useHiddenNavigation() {
+  const setHidden = useContext(HideNavigationContext);
+  useLayoutEffect(() => { setHidden(true); return () => setHidden(false); }, [setHidden]);
+}
+
 function useVirtualKeyboard() {
   const [state, setState] = useState<KeyboardState>({ open: false, confirmed: false });
   useEffect(() => {
@@ -197,7 +205,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // Hide on touch, but keep its space until the viewport confirms the keyboard. Removing it on pointerdown would
   // clamp scrollTop near the bottom, shifting another control under the finger before pointerup/click.
   const navMounted = hasNav && size === 'compact';
-  const bottomBar = navMounted && !keyboard;
+  const [navAway, setNavAway] = useState(false);
+  const bottomBar = navMounted && !keyboard && !navAway;
   const nativeIme = useSyncExternalStore(subscribeTopInset, currentAndroidWindowHeight, () => 0) > 0;
   // Compact: floating toolbar (destinations pill + round primary action) in the layout flow, above the bottom inset.
   const barBottom = floatingBarBottomSpace(insets.bottom, spacing.md, iPhone);
@@ -210,8 +219,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   // (docs/avvio-prestazioni.md, «Cambio pagina»). The navigation keeps its room while it is visible and, as before, while the
   // keyboard is not yet confirmed (the target under the finger must not move between press and release).
   const overlayBars = size === 'compact';
-  const navRoom = navMounted && (bottomBar || (keyboard && !keyboardConfirmed));
-  const animatedNavRoom = nativeIme && navMounted
+  const navRoom = navMounted && !navAway && (bottomBar || (keyboard && !keyboardConfirmed));
+  const animatedNavRoom = nativeIme && navMounted && !navAway
     ? `max(0px, ${layout.floatingBar + 2 * spacing.md}px + var(--nummo-navigation-inset, 0px) - var(--nummo-ime-offset, 0) * 1px)` : null;
   const topRoom = layout.topBarHeight + insets.top;
   const padding = size === 'compact' ? spacing.md : size === 'medium' ? spacing.xl : spacing.xxl;
@@ -299,9 +308,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
                 : nativeIme ? bottomInsetSpace(insets.bottom, padding)
                   : padding + (overlayBars ? (navRoom ? barHeight : insets.bottom) : bottomBar ? 0 : insets.bottom) }}>
             <ThemeProvider theme={panelTheme}>
-              <ScrollTopContext.Provider value={scrollToTop}>
+              <ScrollTopContext.Provider value={scrollToTop}><HideNavigationContext.Provider value={setNavAway}>
               <View ref={page} role="main" style={[styles.content, size === 'compact' && { gap: spacing.lg }, compact && fab && selected === fab.target && { justifyContent: 'center' }]}>{children}</View>
-              </ScrollTopContext.Provider>
+              </HideNavigationContext.Provider></ScrollTopContext.Provider>
             </ThemeProvider>
           </ScrollView>
           {!keyboard && <ThemeProvider theme={panelTheme}>
@@ -309,7 +318,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           </ThemeProvider>}
           </View>
         </View>
-        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={!bottomBar} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
+        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={keyboard} away={navAway} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
       </SnackbarProvider>
     </View>
   );
@@ -324,7 +333,7 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
 type Fab<T extends string> = { label: string; icon: string; target: T };
 type NavProps<T extends string> = { destinations: readonly Destination<T>[]; entries: NavEntry<T>[]; selected?: T; onSelect: (value: T) => void; fab?: Fab<T> };
 
-function NavigationBar<T extends string>({ destinations, entries, selected, onSelect, bottomSpace, fab, reserveFab, hidden, reserveSpace, nativeIme }: NavProps<T> & { bottomSpace: number; reserveFab: boolean; hidden: boolean; reserveSpace: boolean; nativeIme: boolean }) {
+function NavigationBar<T extends string>({ destinations, entries, selected, onSelect, bottomSpace, fab, reserveFab, hidden, away, reserveSpace, nativeIme }: NavProps<T> & { bottomSpace: number; reserveFab: boolean; hidden: boolean; away: boolean; reserveSpace: boolean; nativeIme: boolean }) {
   const { t } = useI18n();
   const { colors, fonts } = useTheme();
   const glass = glassOf(colors);
@@ -381,7 +390,8 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   return (
     // A screen opening and the IME may fade at the same time. Separate elements let their opacities compose.
     <View pointerEvents="box-none" {...{ dataSet: { appChrome: 'true' } }} style={styles.floatingChrome}>
-      <View aria-hidden={hidden} {...{ inert: hidden ? true : undefined, dataSet: { imeNavigation: nativeIme ? 'true' : undefined } }} pointerEvents={hidden ? 'none' : 'auto'}
+      <View pointerEvents="box-none" style={[awayTransition, away && styles.away]}>
+      <View aria-hidden={hidden || away} {...{ inert: hidden || away ? true : undefined, dataSet: { imeNavigation: nativeIme ? 'true' : undefined } }} pointerEvents={hidden || away ? 'none' : 'auto'}
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
         style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, !nativeIme && hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
         {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
@@ -425,10 +435,12 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
           </Animated.View>
         )}
       </View>
+      </View>
     </View>
   );
 }
 
+const awayTransition = transitions([['transform', motion.long], ['opacity', motion.medium]]);
 const pillPadding = spacing.xs;
 const pillGap = 0;
 
@@ -692,6 +704,7 @@ const styles = StyleSheet.create({
   floating: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.md, paddingHorizontal: spacing.xs },
   // display: none also removes it from the accessibility tree and the Tab order while the keyboard is open.
   hidden: { display: 'none' },
+  away: { opacity: 0, transform: [{ translateY: layout.floatingBar }] },
   pill: { flex: 1, flexDirection: 'row', alignItems: 'center', height: layout.floatingBar, borderRadius: radius.pill, padding: pillPadding, gap: pillGap },
   pillOutline: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, borderWidth: 1, borderRadius: radius.pill },
   indicator: { position: 'absolute', left: pillPadding, top: pillPadding, height: layout.floatingBar - pillPadding * 2, borderRadius: radius.pill, borderWidth: 1 },
