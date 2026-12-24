@@ -11,8 +11,8 @@
 
 ## Funzioni da ricollaudare
 
-- Tema: cicli rapidi fra le tre scelte provati su Pixel 8 (debug), poi pubblicati.
-- Novità 1.0.14 e 1.0.15: menu a tutta larghezza, cerchio del tema, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
+- Tema: cicli rapidi fra le tre scelte provati su Pixel 8 (debug). Dissolvenza da pubblicare.
+- Novità 1.0.14 e 1.0.15: menu a tutta larghezza, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
 - Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di "Scansiona acquisto" pubblicato in `2e521f0`. Restano telefono e provider reale.

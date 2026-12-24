@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { afterReveal, fadeWaves, nightModeDelay, switchTheme, themeAim, themeControl, waveFade, waveTheme } from './src/theme/themeTransition';
+import { afterReveal, nightModeDelay, switchTheme, themeAim, themeControl, themeSettle } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidBridge, androidSystemColors } from './src/services/androidApp';
@@ -67,11 +67,11 @@ export default function App() {
   const desktop = useSizeClass() === 'expanded';
   const [preferences, updatePreferences, resetPreferences] = usePreferences();
   // In the Android app the scheme follows Nummo's own theme (setThemeMode), so with "Chiaro" the phone looks light whatever it is:
-  // its real theme arrives only after "Sistema" is chosen. `systemDark` is the one on the page; a different one is revealed below.
+  // its real theme arrives only after "Sistema" is chosen. `systemDark` is the one on the page; a different one is shown below.
   const schemeDark = systemScheme === 'dark';
   const [systemDark, setSystemDark] = useState(schemeDark);
   const dark = preferences.theme === 'system' ? systemDark : preferences.theme === 'dark';
-  // The phone's own theme, as last confirmed under "Sistema" (null until then): choosing "Sistema" opens the circle at once instead of
+  // The phone's own theme, as last confirmed under "Sistema" (null until then): choosing "Sistema" changes the page at once instead of
   // waiting for the phone's answer. A phone that changed in the meantime is corrected by the effect below.
   const phoneDark = useRef(preferences.theme === 'system' ? schemeDark : null);
   const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
@@ -79,40 +79,29 @@ export default function App() {
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
   useEffect(() => watchUiScale(preferences.uiScale), [preferences.uiScale]);
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);
-  // A change that turns light into dark or back (top-bar button, "Tema" in Settings) is revealed by a circle from the
-  // control (themeTransition.ts); a theme choice that keeps the same look ("Sistema") shows a wave; every other change applies at once.
-  const waveColor = theme.colors.primary;
-  // Read when a change is applied: the reveal may apply it later than the press.
-  const savedTheme = useRef(preferences.theme);
-  savedTheme.current = preferences.theme;
-  // A wave about to start, or a circle waiting for a wave to fade: the next choice replaces it.
-  const pendingMotion = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  // During a reveal the circle goes back only to the theme drawn on the old page; the top-bar button always does (`toggle`).
-  const changePreferences = useCallback((change: Partial<Preferences>, toggle = false) => {
+  // A change that turns light into dark or back (top-bar button, "Tema" in Settings) cross-fades the page (themeTransition.ts); every
+  // other change applies at once. Read when a choice is applied, which is later than the press.
+  const page = useRef({ dark, theme: preferences.theme });
+  page.current = { dark, theme: preferences.theme };
+  // The choice of theme waiting for `themeSettle`, with the look it leads to.
+  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; dark: boolean } | null>(null);
+  const changePreferences = useCallback((change: Partial<Preferences>, delay: number = themeSettle) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
     const nextDark = theme === 'system' ? (androidBridge() ? phoneDark.current : null) ?? systemDark : theme === 'dark';
-    clearTimeout(pendingMotion.current);
-    // During a reveal every choice of theme goes through it, also one that keeps the look of the page under the circle.
-    if (nextDark === dark && themeAim(document) === null) {
-      if (theme === 'system') setSystemDark(nextDark);
-      updatePreferences(change);
-      // A little later: a quick second choice leaves no half wave, and the phone's theme may be about to arrive with its own circle.
-      const wave = () => waveTheme(document, waveColor, { reducedMotion: reduceMotion });
-      if (theme !== preferences.theme) pendingMotion.current = setTimeout(wave, 150);
-    }
-    // A theme already on the page (pressed back and forth during the reveal) is not drawn again: it would drop frames of the circle.
-    else {
-      const reveal = () => switchTheme(document, () => {
-        if (savedTheme.current !== theme) flushSync(() => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); });
-      }, { reducedMotion: reduceMotion, dark: nextDark, choice: toggle ? undefined : theme, shown: () => savedTheme.current });
-      if (themeAim(document) === null && fadeWaves(document)) pendingMotion.current = setTimeout(reveal, waveFade);
-      else reveal();
-    }
-  }, [dark, systemDark, reduceMotion, updatePreferences, preferences.theme, waveColor]);
-  // The device's theme differs from the one on the page. A change just reported is revealed at once; right after a choice of
+    if (pending.current) clearTimeout(pending.current.timer);
+    const apply = () => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); };
+    pending.current = { dark: nextDark, timer: setTimeout(() => {
+      pending.current = null;
+      if (nextDark === page.current.dark && themeAim(document) === null) apply();
+      // Pressed back and forth during a fade: a theme already on the page is not drawn again.
+      else switchTheme(document, () => { if (page.current.theme !== theme) flushSync(apply); }, { reducedMotion: reduceMotion, dark: nextDark });
+    }, delay) };
+  }, [systemDark, reduceMotion, updatePreferences]);
+  const toggleTheme = () => changePreferences({ theme: (pending.current?.dark ?? themeAim(document) ?? dark) ? 'light' : 'dark' }, 0);
+  // The device's theme differs from the one on the page. A change just reported is shown at once; right after a choice of
   // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
-  // circle (GlobalStyle), and a report of the previous choice can still arrive: there every value waits, from the end of the circle.
+  // fade (GlobalStyle), and a report of the previous choice can still arrive: there every value waits, from the end of the fade.
   const lastScheme = useRef(schemeDark);
   useEffect(() => {
     const reported = lastScheme.current !== schemeDark;
@@ -120,12 +109,12 @@ export default function App() {
     if (preferences.theme !== 'system') { setSystemDark(schemeDark); return; }
     const believe = () => {
       phoneDark.current = schemeDark;
-      if (schemeDark !== systemDark) switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark, shown: () => savedTheme.current });
+      if (schemeDark !== systemDark) switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark });
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (!androidBridge()) timer = setTimeout(believe, reported ? 0 : 300);
-    // Never confirmed yet and just reported: the answer to this choice, no circle was opened for it.
-    const wait = phoneDark.current === null && reported ? 0 : themeAim(document) === null ? 500 : nightModeDelay + 600;
+    // Never confirmed yet and just reported: the answer to this choice, the page has not changed for it.
+    const wait = phoneDark.current === null && reported ? 0 : nightModeDelay + 600;
     const cancel = androidBridge() ? afterReveal(document, () => { timer = setTimeout(believe, wait); }) : undefined;
     return () => { cancel?.(); clearTimeout(timer); };
   }, [schemeDark, systemDark, preferences.theme, reduceMotion]);
@@ -140,7 +129,7 @@ export default function App() {
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
             <GlobalStyle mode={preferences.theme} accent={accent} colorMode={colorMode} amoled={amoled} />
-            <Root dark={dark} onToggleTheme={() => changePreferences({ theme: (themeAim(document) ?? dark) ? 'light' : 'dark' }, true)}
+            <Root dark={dark} onToggleTheme={toggleTheme}
               preferences={preferences} onChangePreferences={(change) => changePreferences(change)} onResetPreferences={resetPreferences} />
             {/* Android app only: once a day, "Aggiornamento disponibile" when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />

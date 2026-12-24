@@ -1,5 +1,5 @@
 import { ListTotalModePicker } from '../lists/ListDialogs';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useI18n } from '../../i18n/I18nProvider';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
@@ -27,7 +27,7 @@ import { Logo } from '../../components/Logo';
 import { PixelReceipt } from '../../components/PixelReceipt';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
-import { afterReveal } from '../../theme/themeTransition';
+import { themeFollow } from '../../theme/themeTransition';
 import { ThemePicker } from './ThemePicker';
 import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
 import { hasHaptics } from '../../theme/haptics';
@@ -97,8 +97,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   // The app lock is the exception: only its delay goes back to the default, since turning it off asks for the fingerprint.
   // Scale and app icon change the whole interface at once: the choice waits for "Applica" (or "Reimposta"), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
-  const [amoledShown, setAmoledShown] = useState(dark);
-  useEffect(() => afterReveal(document, () => setAmoledShown(dark)), [dark]);
   const [scalePending, setScalePending] = useState<number | null>(null);
   // The background intensity and the icon style wait for "Applica" too (user's request, 29 November).
   const [intensityPending, setIntensityPending] = useState<number | null>(null);
@@ -147,11 +145,11 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       </ListGroup>}
       <ListGroup icon={iconShapes.palette} label={t("Aspetto")}>
         <OptionRow icon={iconShapes.moon} title={t("Tema")}>
-          <ThemePicker preferences={preferences} dark={dark} onChange={(theme) => onChange({ theme })} />
+          <ThemePicker value={preferences.theme} onChange={(theme) => onChange({ theme })} />
         </OptionRow>
         <RowDivider />
-        {/* Only with the dark theme. It opens and closes once the theme's circle has finished: inside it, it moved the rows below. */}
-        <Disclosure grow gentle open={amoledShown} appear={false}>
+        {/* Only with the dark theme: it opens and closes as the fade of the page ends. */}
+        <Disclosure grow gentle open={dark} row={{ delay: themeFollow }}>
           <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
             value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
         </Disclosure>

@@ -1,8 +1,8 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { afterReveal, nightModeDelay, themeAim, themeChoiceLayer, themeChoiceTop, themeRevealAttribute, themeSwitchAttribute, themeTopAttribute } from './themeTransition';
+import { afterReveal, nightModeDelay, themeFade, themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
 import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -29,14 +29,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       * { scrollbar-width: thin; scrollbar-color: ${colors.outline} transparent; }
       /* Dialogs and sheets: the scrollbar shows only while the content scrolls, then disappears (observeScrolling).
          No transition here: a rule on every element would override RN Web's own transitions. */
-      /* Light ↔ dark switch (themeTransition.ts): the new page is revealed by a circle animated from script, never
-         cross-faded; while it is snapshotted, colour transitions are off so it already has its final colours. */
-      ::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-      ::view-transition-old(${themeChoiceLayer}), ::view-transition-old(${themeChoiceTop}) { display: none; }
-      ::view-transition-group(${themeChoiceLayer}), ::view-transition-new(${themeChoiceLayer}), ::view-transition-group(${themeChoiceTop}), ::view-transition-new(${themeChoiceTop}) { animation: none; mix-blend-mode: normal; }
-      ::view-transition-group(${themeChoiceTop}) { z-index: 1; }
-      [data-theme-choice]:has([${themeTopAttribute}]) [data-theme-tiles] { visibility: visible !important; }
-      [${themeSwitchAttribute}] :not([data-theme-choice] *), [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
+      /* Light ↔ dark switch (themeTransition.ts): the picture of the old page fades out over the new one, which is live and opaque.
+         While the new page is drawn, colour transitions are off so it already has its final colours; what opens or closes with the
+         theme (Disclosure: the AMOLED row) keeps its own, to follow the fade. */
+      ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+      ::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: nummo-theme-fade ${themeFade.duration}ms ${themeFade.easing} both; }
+      @keyframes nummo-theme-fade { from { opacity: 1; } to { opacity: 0; } }
+      [${themeSwitchAttribute}] :not([data-disclosure]), [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
       [role='dialog'] * { scrollbar-color: transparent transparent; }
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
       [data-screen-part='root'] { overflow: hidden; overflow: clip; }
@@ -198,10 +197,11 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
   useEffect(() => {
     try { localStorage.setItem(bootThemeKey, JSON.stringify(makeBootTheme({ theme: mode, accent, colorMode, amoled }))); } catch { /* storage denied */ }
   }, [mode, accent, colorMode, amoled]);
-  // After the circle: Android answers with a change of configuration that froze it for 170 ms just after its start (Pixel 8, 24 December).
-  // And a little later, when the AMOLED row has moved and no other choice has followed.
+  // Android answers with a change of configuration that blocks the page for 170 ms (Pixel 8, 24 December): after the fade, once no other
+  // choice has followed.
+  const sentMode = useRef(false);
   useEffect(() => {
-    if (themeAim(document) === null) { setAndroidThemeMode(mode); return undefined; }
+    if (!sentMode.current) { sentMode.current = true; setAndroidThemeMode(mode); return undefined; }
     let timer: ReturnType<typeof setTimeout> | undefined;
     const cancel = afterReveal(document, () => { timer = setTimeout(() => setAndroidThemeMode(mode), nightModeDelay); });
     return () => { cancel(); clearTimeout(timer); };
