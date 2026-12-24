@@ -100,7 +100,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const storage = (): StorageSlot => ({ backend, enabled, shown }) => <>
     <AdvancedStorage onChangeMode={onChangeMode}
       onSignOut={session.status === 'signed-in' ? signOut : undefined} signingOut={session.status === 'signed-in' && session.busy}
-      project={configMissing ? '' : activeFirebaseConfig?.projectId ?? ''} cache={persistentCache ? 'Locale' : 'Non attiva'}
+      project={configMissing ? '' : activeFirebaseConfig?.projectId ?? ''} cache={persistentCache}
       connected={customFirebaseConfig !== null} onDisconnect={() => switchFirebase(null, true)} />
     <ModeTransfer backend={backend} enabled={enabled} shown={shown} />
   </>;

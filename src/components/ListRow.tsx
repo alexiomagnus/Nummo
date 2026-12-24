@@ -125,8 +125,9 @@ const styles = StyleSheet.create({
   flushMain: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
   pressable: { paddingHorizontal: spacing.xs },
   // A plain row (no press target) inside a grouped card: the text starts where the group's label does (18), the action buttons
-  // (48 wide, their own margin) end closer to the edge.
-  plainMain: { paddingLeft: 18, paddingRight: spacing.xs },
+  // (48 wide, their own margin) end closer to the edge, but clear of the card's large corners, which cut their hover square
+  // (24 December, on request).
+  plainMain: { paddingLeft: 18, paddingRight: spacing.md },
   dense: { minHeight: denseHeight },
   main: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: rowHeight },
   text: { flex: 1, minWidth: 0 },

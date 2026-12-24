@@ -927,6 +927,15 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(deleteDoc(doc(intruder.db, 'users', uid, 'merchants', right.id)));
       for (const e of (await owner.store.exportSnapshot()).expenses.filter((x) => ([a.expense_id, b.expense_id, c.expense_id] as string[]).includes(x.id))) await owner.store.removeExpense(e);
     });
+    await t.test('esercenti: creazione dalla pagina, nome già presente rifiutato senza riscriverlo', async () => {
+      const name = `Nuovo ${randomUUID().slice(0, 8)}`, id = `m-${name.toLowerCase()}`;
+      const created = doc(owner.db, 'users', uid, 'merchants', id);
+      await owner.store.createMerchant(name);
+      assert.equal((await getDocFromServer(created)).data()!.name, name);
+      await assert.rejects(owner.store.createMerchant(name.toUpperCase()), /Esiste già un esercente/);
+      assert.equal((await getDocFromServer(created)).data()!.name, name);
+      assert.equal(await owner.store.removeMerchant({ id, name }), 0);
+    });
     await t.test('template: due client conservano variazioni di campi distinti anche dopo una modifica offline', async () => {
       const id = randomUUID();
       const ref = doc(owner.db, 'users', uid, 'templates', id);

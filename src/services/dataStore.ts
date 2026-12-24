@@ -37,9 +37,11 @@ export type DataStore = {
   watchLists: Watch<SyncedList>;
   watchListItems: Watch<SyncedListItem>;
   watchBudget(next: (value: BudgetSnapshot) => void, error: (reason: Error) => void): Unsubscribe;
-  // Merchants (merchant.ts): created only together with the first expense that uses them; since 22 November (on request)
-  // renamed or removed from the «Esercenti» page, and removed by a «replace» import.
+  // Merchants (merchant.ts): created together with the first expense that uses them; since 22 November (on request) renamed or
+  // removed from the «Esercenti» page, since 24 December also created there, and removed by a «replace» import.
   watchMerchants: Watch<Merchant>;
+  // A merchant without expenses (`newMerchant`). Refused when its key is taken: the saved one is never rewritten.
+  createMerchant(name: string): Promise<void>;
   // New name (`renamedMerchant`). Same key: only the displayed name changes. Another key: the expenses that use the merchant
   // point at the new one, which is created or, when it already exists, takes the typed name (the two become one); then the
   // old one is deleted. Returns how many expenses moved. Firestore: groups of transactions on the server's revisions, not

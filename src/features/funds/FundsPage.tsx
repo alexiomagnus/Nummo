@@ -1,9 +1,9 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
-import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { Button, CancelButton, ConfirmButton } from '../../components/Button';
+import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { EmptyNote } from '../../components/EmptyNote';
 import { QuietToggle } from '../../components/ActionList';
 import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
@@ -53,7 +53,8 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<SyncedFund | 'new' | null>(null);
   const [moving, setMoving] = useState<{ kind: MovementKind; to?: string } | null>(null);
-  const [assigning, setAssigning] = useState(false);
+  // Kept while the panel closes; `request` gives each opening a new form.
+  const [assigning, setAssigning] = useState<{ request: number; open: boolean } | null>(null);
   const [showArchived, setShowArchived] = useState(false);
   // The fund whose screen is open (FundDetail), by ID: it follows the month shown and closes if the fund is deleted.
   const [detailId, setDetailId] = useState<string | null>(null);
@@ -128,7 +129,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
           <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(overview.unassigned.spent) })}</Text>
         </View>
-        <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning(true)}>{t("Assegna a un fondo")}</Button>
+        <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning((last) => ({ request: (last?.request ?? 0) + 1, open: true }))}>{t("Assegna a un fondo")}</Button>
       </View>}
 
       {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
@@ -172,13 +173,13 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
           if (saved) notify(data.kind === 'transfer' ? "Trasferimento registrato." : "Entrata registrata.");
           return saved;
         }} close={() => { setMoving(null); remote.clearError(); }} />}
-      {assigning && <AssignDialog funds={activeFunds} orphans={orphans} ready={canWrite} error={remote.error} defaultFundId={defaultFundId}
+      {assigning && <AssignDialog key={assigning.request} visible={assigning.open} funds={activeFunds} orphans={orphans} ready={canWrite} error={remote.error} defaultFundId={defaultFundId}
         onAssign={async (fundId) => {
           const records = orphans.map((record) => parseSyncedExpense(record)).filter((r): r is SyncedExpense => r !== null);
           const saved = await remote.assignFund(records, fundId);
           if (saved) notify("Spese assegnate al fondo.");
           return saved;
-        }} close={() => { setAssigning(false); remote.clearError(); }} />}
+        }} close={() => { setAssigning((last) => last && { ...last, open: false }); remote.clearError(); }} />}
     </View>
   );
 }
@@ -223,35 +224,36 @@ function FundCard({ item, isDefault, onOpen }: { item: FundMonth; isDefault: boo
   );
 }
 
-function AssignDialog({ funds, orphans, ready, error, defaultFundId, onAssign, close }: {
-  funds: readonly SyncedFund[]; orphans: readonly ExpenseRecord[]; ready: boolean; error: string | null; defaultFundId: string;
+// In the small centred panel of the change of mode (24 December, on request; it was a full screen).
+function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, onAssign, close }: {
+  visible: boolean;  funds: readonly SyncedFund[]; orphans: readonly ExpenseRecord[]; ready: boolean; error: string | null; defaultFundId: string;
   onAssign: (fundId: string) => Promise<boolean>; close: () => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [fundId, setFundId] = useState(funds.some((f) => f.id === defaultFundId) ? defaultFundId : funds[0]?.id ?? '');
   const [busy, setBusy] = useState(false);
+  // The assigned expenses leave `orphans` before the panel has closed: its text keeps the count it was opened with.
+  const [count, setCount] = useState({ all: 0, series: 0 });
   const series = orphans.filter((e) => e.recurrence !== null).length;
-  return <Portal>
-    <Dialog visible onDismiss={() => { if (!busy) close(); }} style={{ maxWidth: 480 }}>
-      <Dialog.Title>{t("Assegna le spese senza fondo")}</Dialog.Title>
-      <Dialog.Content style={styles.dialogContent}>
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-          {t("{p0} spese registrate senza fondo (di cui {p1} ricorrenti) verranno assegnate al fondo scelto. Importi, date e categorie non cambiano.", { p0: orphans.length, p1: series })}</Text>
-        <SelectField panel whole label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
-          options={funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))} />
-        <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Puoi sempre cambiare il fondo di una singola spesa dalla sua modifica.")}</Text>
-        {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      </Dialog.Content>
-      <Dialog.Actions style={dialogActionsRow}>
-        <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-        <ConfirmButton disabled={busy || !ready || !fundId} loading={busy} onPress={async () => {
-          setBusy(true);
-          try { if (await onAssign(fundId)) close(); } finally { setBusy(false); }
-        }}>{t("Assegna")}</ConfirmButton>
-      </Dialog.Actions>
-    </Dialog>
-  </Portal>;
+  if (visible && !busy && (count.all !== orphans.length || count.series !== series)) setCount({ all: orphans.length, series });
+  return (
+    <DialogFrame visible={visible} role="dialog" title={t("Assegna le spese senza fondo")} onDismiss={() => { if (!busy) close(); }} actions={<>
+      <CancelButton style={dialogFrameStyles.equal} disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
+      <ConfirmButton style={dialogFrameStyles.equal} disabled={busy || !ready || !fundId} loading={busy} onPress={async () => {
+        setBusy(true);
+        try { if (await onAssign(fundId)) close(); } finally { setBusy(false); }
+      }}>{t("Assegna")}</ConfirmButton>
+    </>}>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{count.all === 1
+        ? t("1 spesa registrata senza fondo verrà assegnata al fondo scelto. Importo, data e categoria non cambiano.")
+        : t("{p0} spese registrate senza fondo (di cui {p1} ricorrenti) verranno assegnate al fondo scelto. Importi, date e categorie non cambiano.", { p0: count.all, p1: count.series })}</Text>
+      <SelectField panel whole label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
+        options={funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))} />
+      <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Puoi sempre cambiare il fondo di una singola spesa dalla sua modifica.")}</Text>
+      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+    </DialogFrame>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -277,5 +279,4 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   shrink: { flexShrink: 1 },
   number: { fontVariant: ['tabular-nums'] },
-  dialogContent: { gap: spacing.md },
 });

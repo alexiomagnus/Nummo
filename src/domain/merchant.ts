@@ -79,6 +79,12 @@ export function renamedMerchant(value: string): Merchant | string {
   return merchantNameError(name) ?? { id: merchantKey(name), name };
 }
 
+// Merchant created in the «Esercenti» page (24 December, on request): the checks of a rename, the display form of a new merchant.
+export function newMerchant(value: string): Merchant | string {
+  const typed = renamedMerchant(value);
+  return typeof typed === 'string' ? typed : { id: typed.id, name: displayMerchantName(typed.name) };
+}
+
 // A stored merchant: name already normalised, 1..60 characters, ID equal to the key of the name.
 export function parseMerchant(value: unknown): Merchant | null {
   const v = value && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : null;

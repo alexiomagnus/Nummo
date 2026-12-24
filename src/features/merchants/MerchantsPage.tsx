@@ -3,7 +3,7 @@ import { flushSync } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
-import { CancelButton, ConfirmButton } from '../../components/Button';
+import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { DeleteAction } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
@@ -15,7 +15,7 @@ import { merchantPolicy, renamedMerchant, type RankedMerchant } from '../../doma
 import { clipToLength, searchPolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
-import { inputOutline, spacing } from '../../theme/tokens';
+import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
 
 type Props = {
@@ -28,17 +28,18 @@ type Props = {
 };
 
 // «Esercenti» (account menu, under «Archiviazione e backup»; 22 November, on request): the merchants learned for the
-// suggestions of the «Esercente» field, with how many expenses use each. The pencil renames one (into an existing name:
+// suggestions of the «Esercente» field, with how many expenses use each. «Nuovo esercente» adds one (24 December, on request). The pencil renames one (into an existing name:
 // the two become one, after saying so); the bin removes it, and the expenses that used it stay without a merchant.
 export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [filter, setFilter] = useState('');
-  // The merchant being renamed stays here while its panel closes; `request` gives each opening a new form.
-  const [editing, setEditing] = useState<{ merchant: RankedMerchant; request: number; open: boolean } | null>(null);
+  // The merchant being renamed (null: a new one) stays here while its panel closes; `request` gives each opening a new form.
+  const [editing, setEditing] = useState<{ merchant: RankedMerchant | null; request: number; open: boolean } | null>(null);
   const sorted = useMemo(() => [...merchants].sort((a, b) => a.name.localeCompare(b.name, 'it', { sensitivity: 'base' }) || a.id.localeCompare(b.id)), [merchants]);
   const shown = filter ? sorted.filter((m) => searchKey(m.name).includes(searchKey(filter))) : sorted;
   const uses = (m: RankedMerchant) => m.uses === 0 ? t("Nessuna spesa") : m.uses === 1 ? t("1 spesa") : t("{p0} spese", { p0: m.uses });
+  const edit = (merchant: RankedMerchant | null) => flushSync(() => setEditing((last) => ({ merchant, request: (last?.request ?? 0) + 1, open: true })));
   const remove = async (m: RankedMerchant) => {
     try {
       const moved = await backend.removeMerchant(m);
@@ -48,21 +49,25 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
   };
   return (
     <View style={styles.root}>
+      {merchants.length === 0 && <EmptyNote icon={iconShapes.store} title={t("Nessun esercente")}
+        text={t("Creane uno, oppure salva una spesa con un esercente: lo trovi qui.")} />}
+      <View style={styles.tools}>
       {merchants.length > 0 && (
-        <TextInput outlineStyle={inputOutline} label={t("Cerca esercente")} accessibilityLabel={t("Cerca esercente")} mode="outlined" value={filter}
+        <TextInput style={styles.search} outlineStyle={inputOutline} label={t("Cerca esercente")} accessibilityLabel={t("Cerca esercente")} mode="outlined" value={filter}
           onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} left={leadingIcon(iconShapes.search)}
           right={filter ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setFilter('')}
             icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
       )}
-      {merchants.length === 0 && <EmptyNote icon={iconShapes.store} title={t("Nessun esercente")}
-        text={t("Quando salvi una spesa con un esercente, lo trovi qui.")} />}
+      <Button mode="contained" disabled={!canWrite} onPress={() => edit(null)} style={styles.create} contentStyle={styles.createContent}
+        icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo esercente")}</Button>
+      </View>
       {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
       {shown.length > 0 && <ListGroup icon={iconShapes.store} label={t("Esercenti")}><View role="list">
         {shown.map((m, index) => (
           <ListRow key={m.id} icon={null} iconless divider={index < shown.length - 1} title={m.name} subtitle={uses(m)}
             trailing={<>
               <IconButton icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />} style={listRowStyles.iconButton}
-                disabled={!canWrite} aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => flushSync(() => setEditing((last) => ({ merchant: m, request: (last?.request ?? 0) + 1, open: true })))} />
+                disabled={!canWrite} aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => edit(m)} />
               <DeleteAction name={m.name} disabled={!canWrite} title={t("Eliminare l’esercente {p0}?", { p0: m.name })}
                 description={m.uses === 0 ? t("L’operazione non può essere annullata.")
                   : m.uses === 1 ? t("Lo usa 1 spesa, che resterà senza esercente. L’operazione non può essere annullata.")
@@ -71,48 +76,50 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
             </>} />
         ))}
       </View></ListGroup>}
-      {editing && <RenameDialog key={editing.request} visible={editing.open} merchant={editing.merchant} merchants={merchants} backend={backend} notify={notify}
+      {editing && <MerchantDialog key={editing.request} visible={editing.open} merchant={editing.merchant} merchants={merchants} backend={backend} notify={notify}
         close={() => setEditing((last) => last && { ...last, open: false })} />}
     </View>
   );
 }
 
-// New name of a merchant, in the small centred panel of the change of mode (24 December, on request; it was a full screen).
-// A name whose key is another merchant's joins the two: the panel says so before «Unisci».
-function RenameDialog({ visible, merchant, merchants, backend, notify, close }: { visible: boolean; merchant: RankedMerchant; merchants: readonly RankedMerchant[];
+// Name of a new merchant, or the new name of a saved one, in the small centred panel of the change of mode (24 December, on request; it was a full screen).
+// Renaming into another merchant's name joins the two: the panel says so before «Unisci». A new one must have a name of its own.
+function MerchantDialog({ visible, merchant, merchants, backend, notify, close }: { visible: boolean; merchant: RankedMerchant | null; merchants: readonly RankedMerchant[];
   backend: DataStore; notify: (message: string) => void; close: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const [name, setName] = useState(merchant.name);
+  const [name, setName] = useState(merchant?.name ?? '');
   const [error, setError] = useState<string | null>(null);
   // Set while saving, and kept after a success: the list already holds the new name, which must not read as another merchant
   // while the panel closes.
   const [saving, setSaving] = useState<{ other: RankedMerchant | undefined } | null>(null);
   const busy = saving !== null;
   const target = renamedMerchant(name);
-  const other = saving ? saving.other : typeof target === 'string' || target.id === merchant.id ? undefined : merchants.find((m) => m.id === target.id);
-  const unchanged = typeof target !== 'string' && target.id === merchant.id && target.name === merchant.name;
+  const other = saving ? saving.other : typeof target === 'string' || target.id === merchant?.id ? undefined : merchants.find((m) => m.id === target.id);
+  const unchanged = typeof target !== 'string' && target.id === merchant?.id && target.name === merchant.name;
   const save = async () => {
     if (busy) return;
     if (typeof target === 'string') { setError(target); return; }
     if (unchanged) { close(); return; }
+    if (!merchant && other) { setError('Esiste già un esercente con questo nome.'); return; }
     setSaving({ other });
     try {
-      await backend.renameMerchant(merchant, name);
-      notify(other ? "Esercenti uniti." : "Esercente rinominato.");
+      if (merchant) await backend.renameMerchant(merchant, name);
+      else await backend.createMerchant(name);
+      notify(!merchant ? "Esercente creato." : other ? "Esercenti uniti." : "Esercente rinominato.");
       close();
     } catch (reason) { setError(message(reason)); setSaving(null); }
   };
   return (
-    <DialogFrame visible={visible} role="dialog" title={t("Modifica esercente")} focusTextEntry="touch" onDismiss={() => { if (!busy) close(); }} actions={<>
+    <DialogFrame visible={visible} role="dialog" title={merchant ? t("Modifica esercente") : t("Nuovo esercente")} focusTextEntry="touch" onDismiss={() => { if (!busy) close(); }} actions={<>
       <CancelButton style={dialogFrameStyles.equal} disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-      <ConfirmButton style={dialogFrameStyles.equal} disabled={busy} loading={busy} onPress={() => void save()}>{other ? t("Unisci") : t("Salva")}</ConfirmButton>
+      <ConfirmButton style={dialogFrameStyles.equal} disabled={busy} loading={busy} onPress={() => void save()}>{!merchant ? t("Crea") : other ? t("Unisci") : t("Salva")}</ConfirmButton>
     </>}>
       <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}
-        accessibilityLabel={t("Nuovo nome per {p0}", { p0: merchant.name })} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
+        accessibilityLabel={merchant ? t("Nuovo nome per {p0}", { p0: merchant.name }) : t("Nome dell’esercente, obbligatorio")} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
         onChangeText={(next) => { setName(clipToLength(next, merchantPolicy.maxTypedLength)); setError(null); }} onSubmitEditing={() => void save()} />
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {other && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
+      {merchant && other && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
         {t("Esiste già l’esercente {p0}: i due diventeranno uno solo, con il nome che hai scritto, e le loro spese useranno quello.", { p0: other.name })}
       </Text>}
     </DialogFrame>
@@ -121,4 +128,10 @@ function RenameDialog({ visible, merchant, merchants, backend, notify, close }: 
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  // Search and «Nuovo esercente» on one row; on a phone the button goes under the field, the whole width.
+  tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
+  search: { flexGrow: 999, flexBasis: 280, minWidth: 0 },
+  // The outlined field is 50 tall under 6 of room for its label: the button matches the box.
+  create: { flexGrow: 1, borderRadius: radius.pill, marginTop: 6 },
+  createContent: { minHeight: 50 },
 });

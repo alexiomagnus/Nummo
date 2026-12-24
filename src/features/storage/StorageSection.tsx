@@ -57,9 +57,10 @@ export function StandardStorage({ protection, onChangeMode }: Common & { protect
 // Storage tile of the «Archiviazione e backup» page, Advanced mode: the Firebase project this build is connected to, the way
 // back to the Standard mode and «Esci» (27 November, on request: it left the account menu and is here).
 // `connected`: the project was connected from this browser ; `onDisconnect` forgets it.
+// `cache`: this build keeps Firestore's cache on disk.
 // `onSignOut` is absent when there is no account.
 export function AdvancedStorage({ project, cache, onChangeMode, connected = false, onDisconnect, onSignOut, signingOut = false }: Common & {
-  project: string; cache: string; connected?: boolean; onDisconnect?: () => Promise<string | null>; onSignOut?: () => void; signingOut?: boolean;
+  project: string; cache: boolean; connected?: boolean; onDisconnect?: () => Promise<string | null>; onSignOut?: () => void; signingOut?: boolean;
 }) {
   const { t } = useI18n();
   const [changing, setChanging] = useState(false);
@@ -73,7 +74,7 @@ export function AdvancedStorage({ project, cache, onChangeMode, connected = fals
           <StatusRow icon={iconShapes.cloud} title={connected ? t("Progetto collegato") : t("Nome progetto")} value={project} />
         </>}
         <RowDivider />
-        <StatusRow icon={iconShapes.cloudOff} tone="secondary" title={t("Cache offline")} value={t(cache)} />
+        <StatusRow icon={cache ? iconShapes.cloudCheck : iconShapes.cloudOff} tone="secondary" title={t("Cache offline")} value={cache ? t("Attiva") : t("Non attiva")} />
         {connected && onDisconnect && <>
           <RowDivider />
           <ActionRow icon={iconShapes.close} tone="secondary" title={t("Scollega progetto")} subtitle={t("Esci e dimentica la configurazione salvata qui.")}

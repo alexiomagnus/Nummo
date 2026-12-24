@@ -17,7 +17,7 @@ import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCateg
 import { checkAutomaticListTotal, decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
-import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
+import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkNewMerchant, listRecords, type BudgetSnapshot, type DataStore, type SnapshotState } from './dataStore.ts';
@@ -221,6 +221,15 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         tx.delete(ref);
         // Its scanned receipt goes with it (deleting a missing document is allowed).
         tx.delete(doc(receipts, previous.id));
+      });
+    },
+    async createMerchant(name: string) {
+      const created = newMerchant(name);
+      if (typeof created === 'string') throw new Error(created);
+      await runTransaction(db, async (tx) => {
+        const ref = doc(merchants, created.id);
+        if ((await tx.get(ref)).exists()) throw new Error('Esiste già un esercente con questo nome.');
+        tx.set(ref, storedMerchant(created));
       });
     },
     async renameMerchant(merchant: Merchant, name: string) {

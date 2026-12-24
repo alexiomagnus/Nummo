@@ -693,6 +693,19 @@ test('elimina tutte le spese in locale: solo le spese, in una transazione; il re
   expenses.stop();
 });
 
+test('esercenti: creazione dalla pagina, nome già presente rifiutato senza riscriverlo', async () => {
+  const { store } = open();
+  await store.createMerchant('  bar   sport ');
+  await store.createMerchant('eBay');
+  await assert.rejects(store.createMerchant('BAR SPORT'), /Esiste già un esercente/);
+  await assert.rejects(store.createMerchant('   '), /Scrivi il nome/);
+  await assert.rejects(store.createMerchant('x'.repeat(61)), /al massimo 60/);
+  const saved = await store.exportSnapshot();
+  assert.deepEqual([...saved.merchants].sort((a, b) => a.id.localeCompare(b.id)), [{ id: 'm-bar sport', name: 'Bar Sport' }, { id: 'm-ebay', name: 'eBay' }]);
+  assert.ok(makeBackup(saved));
+  assert.equal(await store.removeMerchant({ id: 'm-ebay', name: 'eBay' }), 0);
+});
+
 test('esercenti: rinomina, unione con un esercente esistente ed eliminazione che lo toglie dalle spese', async () => {
   const { store } = open();
   const typo = { id: 'm-eselunga', name: 'Eselunga' }, right = { id: 'm-esselunga', name: 'Esselunga' };

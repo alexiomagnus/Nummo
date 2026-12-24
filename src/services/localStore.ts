@@ -16,7 +16,7 @@ import { parseFundData, parseMovementData, type BudgetChange, type Fund, type Fu
 import { todayInRome } from '../domain/policy.ts';
 import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
-import { parseMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
+import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
@@ -239,6 +239,14 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       });
     },
     // Rename/removal of a merchant (22 November): one transaction, the expenses and both merchant records together.
+    async createMerchant(name) {
+      const created = newMerchant(name);
+      if (typeof created === 'string') throw new Error(created);
+      await commit(['merchants'], async (tx) => {
+        if (await tx.get('merchants', created.id)) throw new Error('Esiste già un esercente con questo nome.');
+        tx.put('merchants', { id: created.id, name: created.name });
+      });
+    },
     async renameMerchant(merchant, name) {
       const target = renamedMerchant(name);
       if (typeof target === 'string') throw new Error(target);
