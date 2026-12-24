@@ -225,6 +225,8 @@ Durante l’operazione evita modifiche da altre sessioni. Conserva entrambi i fi
 
 **Importa transazioni (CSV)** controlla il formato prima di mostrare l’anteprima. Una cella con virgolette malformate
 blocca l’importazione. Un importo invalido esclude la sua riga e indica dove correggerlo.
+Le righe con data, importo e descrizione di un pagamento già in archivio restano fuori, rinnovi compresi. L’anteprima le conta e ne mostra
+alcune: attiva "Aggiungi anche…" se sono acquisti distinti. Le spese importate e poi modificate restano come sono.
 
 ### Pubblicazione su Firebase Hosting
 

@@ -6,7 +6,8 @@
 > affrontati dopo: S1, S2, R1, R2 e R4 (`abb95e2`), con chiavi AI non salvate per impostazione predefinita e avviso se la cache
 > resta (S4, `9f96cd9`), CSP completa e origine del ponte verificata (S3, `67394f6`), avviso di uscita con scritture in attesa (parte di R5, `67394f6`).
 > Codice di Avanzata separato (`d7ccff8`) e righe di Uscite virtualizzate (`416ce7a`). Dei tre TODO in `tests/audit/domain.test.ts`
-> resta solo R3. S5 è risolto con la prova di possesso (`da4e462`, [notifiche](notifiche-push.md#come-funziona)). Aperti anche la concorrenza di R5 e R6.
+> resta solo R3. S5 è risolto con la prova di possesso (`da4e462`, [notifiche](notifiche-push.md#come-funziona)). R6 è risolto con il confronto fra righe e pagamenti in archivio
+> ([architettura](architecture.md#backup-compatibilità-e-privacy)). Aperta anche la concorrenza di R5.
 > **S7, nuova scansione** (Expo 58.1.4, Firebase 13.1.0): 27 pacchetti segnalati (2 critici, 6 alti, 18 moderati, 1 basso), 12 con
 > `--omit=dev`. Nessuno di quelli con un avviso diretto è nella source map del bundle cloud. Critici: `cross-spawn` (solo Windows, strumenti) e
 > `websocket-driver` (Realtime Database di Firebase in Node, non usato). Applicato `npm audit fix` senza `--force` (Expo 58.1.5, Firebase 13.5.1,

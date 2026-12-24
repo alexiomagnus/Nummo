@@ -24,7 +24,7 @@
 - Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
 - Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.15: nessuna prova sul telefono o in emulatore Android.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti. Fasi e misure in [App Android e tastiera](docs/android-tastiera.md).
-- Audit: aperti R3, R6 e concorrenza di R5.
+- Audit: aperti R3 e concorrenza di R5. R6 (doppioni CSV) nel codice, da pubblicare.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 

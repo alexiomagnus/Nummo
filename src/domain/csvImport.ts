@@ -5,7 +5,8 @@ import { normalizeDescription, parseAmountMinor } from './expense.ts';
 import type { Fund } from './funds.ts';
 import { displayMerchantName, merchantKey, merchantNameError, normalizeMerchantName, type Merchant } from './merchant.ts';
 import { expensePolicy, isValidDate, todayInRome } from './policy.ts';
-import type { ImportData } from './backup.ts';
+import { sameExpense, type ImportData } from './backup.ts';
+import { expandOccurrences } from './history.ts';
 
 // Import of the CSV that Nummo itself exports, or a similar table (user's request, 27 November 2026; until then the CSV was
 // consultation only). Only single expenses come out of it: every row is one payment, whatever its "Ricorrenza" (a series
@@ -155,8 +156,14 @@ export function csvToImport(text: string, current: { categories: readonly Catego
       category = categoryByName.get(lower(categoryName)) ?? null;
       if (!category) {
         if (categoryNameError(categoryName, categories)) { skip('Categoria non valida.'); continue; }
-        category = { id: derivedUuid(`category|${lower(categoryName)}`), label: categoryName, icon: null };
-        categories.push(category); categoryByName.set(lower(categoryName), category); newCategories.push(category);
+        const id = derivedUuid(`category|${lower(categoryName)}`);
+        // Made by an earlier import and renamed since: still that category, with its present name.
+        category = current.categories.find((c) => c.id === id) ?? null;
+        if (!category) {
+          category = { id, label: categoryName, icon: null };
+          categories.push(category); newCategories.push(category);
+        }
+        categoryByName.set(lower(categoryName), category);
       }
     }
     const fundName = cell(row, fundAt);
@@ -189,4 +196,45 @@ export function csvToImport(text: string, current: { categories: readonly Catego
   const madeMerchants = [...usedMerchants.values()].filter((m) => keptMerchants.has(m.id));
   return { data: { expenses, categories: madeCategories, funds: [], movements: [], lists: [], ...(madeMerchants.length ? { merchants: madeMerchants } : {}) },
     rows: table.length - 1, skipped, unknownFunds: [...unknownFunds], newCategories: madeCategories.length, newMerchants: madeMerchants.filter((m) => !merchantsById.has(m.id)).length };
+}
+
+export type CsvOverlap = {
+  // Without the rows that look already saved, and with them. Neither holds an expense imported before and edited since.
+  fresh: ImportData;
+  all: ImportData;
+  // Descriptions of the rows left out of `fresh`, in the order of the file.
+  duplicates: string[];
+  edited: number;
+};
+// Rows that may already be in the archive under another ID: an expense typed in the app, a subscription's payment, a file
+// exported again after its category or fund changed. Same day, amount and description; each saved payment answers for one row
+// only, so of two identical coffees with one saved, one is still new. Only the user can tell a repeated purchase from a copy.
+export function csvOverlap(data: ImportData, saved: readonly ExpenseRecord[], today = todayInRome()): CsvOverlap {
+  const keyOf = (date: string, amount: number, description: string) => `${date}|${amount}|${lower(description)}`;
+  const savedById = new Map(saved.map((e) => [e.id, e]));
+  const fileIds = new Set(data.expenses.map((e) => e.id));
+  const available = new Map<string, number>();
+  for (const o of expandOccurrences(saved.filter((e) => !fileIds.has(e.id)), today)) {
+    const key = keyOf(o.date, o.amount_minor, o.description);
+    available.set(key, (available.get(key) ?? 0) + 1);
+  }
+  const all: ExpenseRecord[] = [], fresh: ExpenseRecord[] = [], duplicates: string[] = [];
+  let edited = 0;
+  for (const e of data.expenses) {
+    const known = savedById.get(e.id);
+    if (known && !sameExpense(known, e)) { edited++; continue; }
+    all.push(e);
+    const key = keyOf(e.expense_date, e.amount_minor, e.description);
+    const left = known ? 0 : available.get(key) ?? 0;
+    if (left > 0) { available.set(key, left - 1); duplicates.push(e.description); }
+    else fresh.push(e);
+  }
+  // Categories and merchants only for the rows that stay.
+  const only = (expenses: ExpenseRecord[]): ImportData => {
+    const categories = new Set(expenses.map((e) => e.category_id));
+    const merchants = new Set(expenses.map((e) => e.merchant_id));
+    return { ...data, expenses, categories: data.categories.filter((c) => categories.has(c.id)),
+      ...(data.merchants ? { merchants: data.merchants.filter((m) => merchants.has(m.id)) } : {}) };
+  };
+  return { fresh: only(fresh), all: only(all), duplicates, edited };
 }

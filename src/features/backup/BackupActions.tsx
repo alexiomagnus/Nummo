@@ -5,11 +5,12 @@ import { Text, useTheme } from 'react-native-paper';
 import { Button, CancelButton, DangerButton } from '../../components/Button';
 import { ActionRow, ListGroup, RowBody, RowDivider } from '../../components/ActionList';
 import { DeleteDialog } from '../../components/DeleteAction';
+import { SwitchRow } from '../../components/SwitchRow';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { radius, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
-import { csvToImport } from '../../domain/csvImport';
+import { csvOverlap, csvToImport, type CsvOverlap } from '../../domain/csvImport';
 import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, type ImportPlan } from '../../domain/backup';
 import { androidBridge } from '../../services/androidApp';
 import type { DataStore, ReplacementBackup } from '../../services/dataStore';
@@ -90,7 +91,7 @@ export async function downloadBackup(backend: DataStore): Promise<string> {
   download('nummo-backup.json', makeBackup(await backend.exportSnapshot(), at), 'application/json');
   return at.toISOString();
 }
-type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: boolean };
+type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: CsvOverlap };
 
 // `onBackupDownloaded`: told when a full backup download has started (Standard mode: it resets the backup reminder).
 export function BackupActions({ backend, enabled, onBackupDownloaded }: { backend: DataStore; enabled: boolean; onBackupDownloaded?: (at: string) => void }) {
@@ -196,11 +197,20 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
         notes.push(t("{p0} righe non importate (riga {p1}: {p2})", { p0: result.skipped.length, p1: first.line, p2: t(first.reason) }));
       }
       if (result.unknownFunds.length) notes.push(t("Fondi non trovati, spese importate senza fondo: {p0}", { p0: result.unknownFunds.slice(0, 3).join(', ') }));
+      const overlap = csvOverlap(result.data, data.expenses);
+      if (overlap.edited) notes.push(overlap.edited === 1 ? t("1 spesa già importata e poi modificata resta com’è.")
+        : t("{p0} spese già importate e poi modificate restano come sono.", { p0: overlap.edited }));
       notes.push(t("Ogni riga diventa una spesa singola, anche se ripetuta."));
       setCsvNote(notes.join(' '));
-      setPreview({ file: file.name, data: result.data, csv: true, ...await backend.previewImport(result.data) });
+      setPreview({ file: file.name, data: overlap.fresh, csv: overlap, ...await backend.previewImport(overlap.fresh) });
     }); }; input.click();
   };
+  // The rows that look already saved: left out unless the user asks for them.
+  const includeDuplicates = (include: boolean) => run(async () => {
+    if (!preview?.csv) return;
+    const data = include ? preview.csv.all : preview.csv.fresh;
+    setPreview({ ...preview, data, ...await backend.previewImport(data) });
+  });
   const pick = () => {
     const input = document.createElement('input'); input.type = 'file'; input.accept = '.json,application/json';
     input.onchange = () => { void run(async () => {
@@ -215,6 +225,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
     }); }; input.click();
   };
   const replace = preview?.replace;
+  const duplicates = preview?.csv?.duplicates ?? [];
   // Replace: what goes and what is written (new or different items, merchants included).
   const removed = replace ? replace.removeExpenseIds.length + replace.removeCategoryIds.length + replace.removeFundIds.length
     + replace.removeMovementIds.length + replace.removeListIds.length + replace.removeMerchantIds.length + replace.removeTemplateIds.length + replace.removeReceiptIds.length : 0;
@@ -246,6 +257,9 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
               })}
               replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
           </View>}
+          {duplicates.length > 0 && <SwitchRow value={preview?.data === preview?.csv?.all} disabled={!enabled || busy}
+            label={duplicates.length === 1 ? t("Aggiungi anche 1 spesa forse già presente") : t("Aggiungi anche {p0} spese forse già presenti", { p0: duplicates.length })}
+            supporting={`${t("Stessa data, importo e descrizione:")} ${[...new Set(duplicates)].slice(0, 3).join(' • ')}`} onChange={(value) => void includeDuplicates(value)} />}
           {preview && csvNote !== '' && <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }}>{csvNote}</Text>}
           {status !== '' && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: theme.colors.error }}>{t(status)}</Text>}
         </RowBody>
