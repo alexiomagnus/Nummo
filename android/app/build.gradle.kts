@@ -37,8 +37,8 @@ android {
         applicationId = "app.nummo.android"
         minSdk = 30
         targetSdk = 37
-        versionCode = 46
-        versionName = "1.0.7"
+        versionCode = 47
+        versionName = "1.0.8"
         // Releases with the APKs (Updater.kt; the same repository as src/domain/appUpdate.ts): tags `android-vX.Y.Z`, asset `Nummo-X.Y.Z.apk` from 1.0.0, `nummo-X.Y.Z.apk` before (+ `.apk.sha256`).
         buildConfigField("String", "UPDATE_REPOSITORY", quoted("alexiomagnus/Nummo"))
     }
