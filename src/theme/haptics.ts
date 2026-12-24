@@ -10,8 +10,10 @@ import { androidBridge } from '../services/androidApp.ts';
 //
 // One effect everywhere, with the same strength (23 November, user's request): `tap`. The app decides what it is: from
 // 0.3.2 Android's LONG_PRESS / HEAVY_CLICK, one step stronger (same day, on request); up to 0.3.1 VIRTUAL_KEY / CLICK.
-// The bridge also knows `tick` (CLOCK_TICK, lighter): no longer used, kept by the app for compatibility.
-export const hapticEffect = 'tap';
+// `tick`, lighter, only for the steps of the dragged fast scrollbar (24 December, on request): SEGMENT_TICK from the app 1.0.10 on
+// Android 14+, CLOCK_TICK otherwise.
+export type HapticEffect = 'tap' | 'tick';
+export const hapticEffect: HapticEffect = 'tap';
 
 // Minimum time between two accepted vibrations. Pulses closer than this are felt as one longer buzz (fast drag across
 // the pill, finger hovering on a slot border, release right after the last crossing): the later request is dropped,
@@ -25,7 +27,7 @@ export function hasHaptics(bridge: HapticBridge | undefined = androidBridge()): 
   return bridge !== undefined;
 }
 
-export type Haptics = (enabled: boolean) => boolean;
+export type Haptics = (enabled: boolean, effect?: HapticEffect) => boolean;
 
 // One gate per app (the provider creates it). Returns whether the vibration was requested; a bridge that throws is never
 // an error for the app, and a failed request does not hold back the next one.
@@ -34,11 +36,11 @@ export function createHaptics(
   now: () => number = () => (typeof performance === 'undefined' ? Date.now() : performance.now()),
 ): Haptics {
   let last = Number.NEGATIVE_INFINITY;
-  return (enabled) => {
+  return (enabled, effect = hapticEffect) => {
     if (!enabled || !bridge) return false;
     const time = now();
     if (time - last < hapticGap) return false;
-    try { bridge.haptic(hapticEffect); } catch { return false; }
+    try { bridge.haptic(effect); } catch { return false; }
     last = time;
     return true;
   };

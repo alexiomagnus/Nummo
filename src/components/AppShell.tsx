@@ -92,6 +92,8 @@ type Props<T extends string> = {
 
 // Fixed for the session: only the iPhone lowers the floating bar into its home-indicator area.
 const iPhone = typeof navigator !== 'undefined' && isIPhone(navigator.userAgent);
+// Phones: the fast scrollbar starts below the page title and runs to the end of the screen, behind the navigation (24 December, on request).
+const fastScrollStart = 64;
 const barSide = floatingBarSideSpace(iPhone, spacing.md, spacing.xs);
 // The shared page scroller back to its top. `selected` already does it between pages; a page that swaps its own content in place
 // (the guide opened from Info, from the mode choice or the sign-in) uses `useScrollToTopOn` so the new view opens at its top
@@ -316,7 +318,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
             </ThemeProvider>
           </ScrollView>
           {fastScroll && !navAway && !keyboard && <ThemeProvider theme={panelTheme}>
-            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom : 0} bottomInset={overlayBars ? (navRoom ? barHeight : insets.bottom) : 0} />
+            <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom + fastScrollStart : 0} />
           </ThemeProvider>}
           </View>
         </View>

@@ -6,7 +6,6 @@ import { ConfirmButton } from '../../components/Button';
 import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
 import { useOverlayMotion } from '../../components/Overlay';
-import { logoSvg } from '../../components/Logo';
 import { PageHeader } from '../../components/PageHeader';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -195,8 +194,6 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
     setCursor(next);
     grid.current?.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
   };
-  // Covered cells carry the Nummo mark (24 December, on request), one image shared by all of them.
-  const mark = useMemo(() => coveredMark(colors.onPrimaryContainer), [colors.onPrimaryContainer]);
   const numbers = useMemo(() => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`), [dark]);
   const ended = status === 'won' || status === 'lost';
   return (
@@ -225,7 +222,7 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
           const count = kind === 'open' ? minesAround(field, index) : 0;
           const label = kind === 'exploded' || kind === 'mine' ? t("mina") : kind === 'wrong' ? t("bandierina sbagliata") : kind === 'flag' ? t("bandierina")
             : kind === 'closed' ? t("coperta") : count ? String(count) : t("vuota");
-          return <Cell key={col} small={cell < 32} mark={kind === 'closed' ? mark : undefined} index={index} kind={kind} count={count} tabbable={index === current}
+          return <Cell key={col} small={cell < 32} index={index} kind={kind} count={count} tabbable={index === current}
             label={t("Riga {p0}, colonna {p1}: {p2}", { p0: row + 1, p1: col + 1, p2: label })}
             fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.primaryContainer : glass.glass}
             border={kind === 'open' ? glass.glassBorder : 'transparent'}
@@ -238,15 +235,14 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
   );
 }
 
-type CellProps = { index: number; small: boolean; mark: string | undefined; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
-const coveredMark = (color: string) => `url("data:image/svg+xml,${encodeURIComponent(logoSvg(color, 0.42))}")`;
+type CellProps = { index: number; small: boolean; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
 // Covered cells look like keys: a light upper edge and a darker lower one.
 const raised = 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18)';
-const Cell = memo(function Cell({ index, small, mark, kind, count, tabbable, label, fill, border, ink }: CellProps) {
+const Cell = memo(function Cell({ index, small, kind, count, tabbable, label, fill, border, ink }: CellProps) {
   const shape = kind === 'flag' || kind === 'wrong' ? iconShapes.flag : kind === 'mine' || kind === 'exploded' ? iconShapes.mine : null;
   return (
     <button type="button" role="gridcell" data-cell={index} data-kind={kind} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
-      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', backgroundColor: fill, backgroundImage: mark, backgroundPosition: 'center', backgroundRepeat: 'no-repeat', backgroundSize: '56%', color: ink, cursor: 'pointer',
+      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: small ? 15 : 18, fontWeight: 700, lineHeight: 1,
         transition: 'background-color 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
       {shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}

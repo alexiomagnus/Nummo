@@ -13,7 +13,7 @@ export const defaultIconStyle: IconStyle = 'colorful';
 export const iconStyleText: Record<IconStyle, { label: string }> = {
   minimal: { label: 'Minimale' },
   colorful: { label: 'Colorato' },
-  pixel: { label: '8Bit' },
+  pixel: { label: 'Pixel art' },
 };
 
 // `color` is the stroke the SVG root needs; null means «use the caller's content colour» (outline glyphs).

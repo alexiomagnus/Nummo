@@ -42,7 +42,7 @@ const vibrationAvailable = hasHaptics();
 // uses the wide viewport only from then on, which `appIcon` marks); a desktop browser has its own zoom. The icon only in the app.
 const iconsAvailable = androidAppIcons() !== undefined;
 const scaleAvailable = inAndroidApp() ? iconsAvailable : typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
-const vibrationNote = "Una breve vibrazione quando tocchi l'app.";
+const vibrationNote = "Una breve vibrazione quando tocchi l'app o trascini la barra di scorrimento.";
 
 type Props = {
   preferences: Preferences;

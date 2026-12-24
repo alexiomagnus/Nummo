@@ -67,13 +67,10 @@ function SystemNotifications({ push }: { push: PushState }) {
   else body = <>
     {line(t("Attive su questo dispositivo: arrivano anche con Nummo chiusa."))}
     {failure && line(t("Il servizio delle notifiche non risponde: gli orari dei promemoria verranno aggiornati più tardi."), true)}
-    <View style={styles.actions}>
-      {pushTests && <>
-        <Button mode="contained-tonal" disabled={busy} onPress={() => void push.localTest().then((ok) => { if (!ok) notify(t("Impossibile mostrare la notifica di prova."), 'error'); })}>{t("Invia notifica di prova")}</Button>
-        <Button mode="outlined" disabled={busy} onPress={() => void remote(30)}>{t("Prova con Nummo chiusa")}</Button>
-      </>}
-      <Button mode="text" disabled={busy} loading={busy} onPress={() => { setWaiting(false); void push.disable(); }}>{t("Disattiva su questo dispositivo")}</Button>
-    </View>
+    {pushTests && <View style={styles.actions}>
+      <Button mode="contained-tonal" disabled={busy} onPress={() => void push.localTest().then((ok) => { if (!ok) notify(t("Impossibile mostrare la notifica di prova."), 'error'); })}>{t("Invia notifica di prova")}</Button>
+      <Button mode="outlined" disabled={busy} onPress={() => void remote(30)}>{t("Prova con Nummo chiusa")}</Button>
+    </View>}
     {pushTests && waiting && line(t("Chiudi Nummo ora: entro circa un minuto arriverà una notifica push dal servizio. Se arriva, le notifiche funzionano anche ad app chiusa."))}
   </>;
   return (
@@ -157,7 +154,14 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
   opened: OpenedNotification | null; onCloseOpened: () => void; exporting: boolean; onExport: () => void; timeFormat: TimeFormat; timeZone: string }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const { preferences: p, changePreferences: change, backupReminders, lastBackupAt, backupDue } = notifications;
+  const { preferences: p, changePreferences, backupReminders, lastBackupAt, backupDue } = notifications;
+  // Turning off the last notice also ends the subscription of this device and deletes its data from the push service: there is no
+  // separate button for it (24 December, on request), and the privacy notice says so.
+  const change = (next: Partial<typeof p>) => {
+    changePreferences(next);
+    const any = (value: typeof p) => (backupReminders && value.backupEnabled) || value.summaryEnabled || value.renewalEnabled || value.budgetEnabled;
+    if (notifications.push.status === 'active' && any(p) && !any({ ...p, ...next })) void notifications.push.disable();
+  };
   const muted = { color: colors.onSurfaceVariant };
   // The reminder with its actions is a fallback (19 December, on request: the reminder belongs to the notifications, not to the
   // page): shown when system notifications are not active here, when Nummo's push service did not answer (the reminder may not

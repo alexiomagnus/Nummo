@@ -26,6 +26,9 @@ test('vibrazione: lo stesso effetto ovunque, solo se attiva', () => {
   assert.equal(haptics(true), true);
   assert.deepEqual(calls, [hapticEffect, hapticEffect]);
   assert.equal(hapticEffect, 'tap');
+  clock += hapticGap;
+  assert.equal(haptics(true, 'tick'), true, 'scatto della barra di scorrimento');
+  assert.equal(calls.at(-1), 'tick');
 });
 
 test('vibrazione: richieste ravvicinate scartate, mai un ronzio da impulsi in fila', () => {

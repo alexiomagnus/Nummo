@@ -2,6 +2,7 @@ import { createContext, useContext, useId, useLayoutEffect, useRef, type RefObje
 import type { ScrollViewInstance } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { useI18n } from '../i18n/I18nProvider';
+import { useHaptics } from './Haptics';
 import { spacing } from '../theme/tokens';
 import { scrollToRendered } from './scrollToRendered';
 
@@ -9,20 +10,22 @@ const FastScrollContext = createContext(false);
 export const FastScrollProvider = FastScrollContext.Provider;
 const thumbHeight = 48;
 const railWidth = 7;
+// Android app: a light tick each time the dragged thumb has moved this far (24 December, on request).
+const tickEvery = 14;
 
 type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
   topInset?: number;
-  bottomInset?: number;
 };
 
 export function FastScrollbar(props: Props) {
   return useContext(FastScrollContext) ? <Scrollbar {...props} /> : null;
 }
 
-function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
+function Scrollbar({ scroller, topInset = 0 }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const haptic = useHaptics('tick');
   const track = useRef<HTMLDivElement>(null);
   const thumb = useRef<HTMLDivElement>(null);
   const scrollId = useId();
@@ -42,7 +45,7 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
     let frame = 0;
     let dragFrame = 0;
     let dragRatio = 0;
-    let drag: { id: number; grab: number } | undefined;
+    let drag: { id: number; grab: number; notch: number | null } | undefined;
 
     const position = () => {
       const ratio = max > 0 ? Math.max(0, Math.min(1, node.scrollTop / max)) : 0;
@@ -53,7 +56,7 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
       frame = 0;
       const bounds = node.getBoundingClientRect();
       const parentBounds = parent.getBoundingClientRect();
-      const height = bounds.height - topInset - bottomInset - spacing.sm * 2;
+      const height = bounds.height - topInset - spacing.sm * 2;
       max = Math.max(0, node.scrollHeight - node.clientHeight);
       const visible = height >= thumbHeight * 2 && max >= thumbHeight;
       rail.hidden = !visible;
@@ -69,7 +72,7 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
       event.preventDefault();
       event.stopPropagation();
       const bounds = handle.getBoundingClientRect();
-      drag = { id: event.pointerId, grab: (event.clientY - bounds.top) / bounds.height };
+      drag = { id: event.pointerId, grab: (event.clientY - bounds.top) / bounds.height, notch: null };
       handle.setPointerCapture(event.pointerId);
     };
     const move = (event: PointerEvent) => {
@@ -81,6 +84,8 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
         scrollToRendered(node, dragRatio >= 1 ? 'end' : Math.max(0, dragRatio) * max);
         max = Math.max(0, node.scrollHeight - node.clientHeight);
         position();
+        const notch = Math.round((Math.max(0, Math.min(1, dragRatio)) * travel) / tickEvery);
+        if (drag && notch !== drag.notch) { if (drag.notch !== null) haptic(); drag.notch = notch; }
       });
     };
     const stop = (event: PointerEvent) => { if (event.pointerId === drag?.id) drag = undefined; };
@@ -120,7 +125,7 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
       handle.removeEventListener('keydown', key);
       if (!previousId && node.id === scrollId) node.removeAttribute('id');
     };
-  }, [scroller, scrollId, topInset, bottomInset]);
+  }, [scroller, scrollId, topInset, haptic]);
 
   return <div ref={track} hidden style={{ position: 'absolute', right: 0, width: 24, zIndex: 1, pointerEvents: 'none' }}>
     <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: 0, width: railWidth, borderRadius: 99, backgroundColor: colors.onSurface, opacity: 0.12 }} />

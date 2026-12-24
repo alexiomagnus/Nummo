@@ -5,6 +5,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
+import android.os.Build
 import android.os.CancellationSignal
 import android.view.HapticFeedbackConstants
 import org.json.JSONArray
@@ -66,11 +67,12 @@ class NummoBridge(private val activity: MainActivity) {
 
     // Android's touch feedback, as native controls use it: it follows the system's touch-feedback setting and keeps
     // working on silent and in Do Not Disturb (navigator.vibrate in Chrome does not). `tap` a heavy click (LONG_PRESS, the
-    // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` a light tick.
+    // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` a light tick, for the
+    // steps of the dragged scrollbar (SEGMENT_TICK, made for that, from Android 14).
     fun haptic(kind: String) {
         val effect = when (kind) {
             "tap" -> HapticFeedbackConstants.LONG_PRESS
-            "tick" -> HapticFeedbackConstants.CLOCK_TICK
+            "tick" -> if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_TICK else HapticFeedbackConstants.CLOCK_TICK
             else -> return
         }
         activity.runOnUiThread { activity.webView.performHapticFeedback(effect) }
@@ -175,7 +177,7 @@ class NummoBridge(private val activity: MainActivity) {
 
     // The launcher icon (0.3.14, «Icona dell'app»): one activity-alias per icon (AndroidManifest), exactly one enabled. `appIcon` = the id of the
     // enabled one ("default" if none is), `setAppIcon` enables the chosen alias first and then disables the others (DONT_KILL_APP: the
-    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original («8Bit» since
+    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original («Pixel art» since
     // 24 December: id and alias kept, or a phone using it would lose its launcher entry on update).
     private val iconAliases = mapOf("default" to "app.nummo.android.IconDefault", "light" to "app.nummo.android.IconLight", "original" to "app.nummo.android.IconOriginal")
 

@@ -4,7 +4,7 @@
     <color name="icon_background">#171717</color>
     <color name="icon_foreground">#FAFAF7</color>
     <!-- The other launcher icons (Impostazioni → Aspetto → Icona dell'app, 0.3.14): light = the same logo with the colours swapped,
-         original = «8Bit», the pixel receipt (its other colours are in the drawable). -->
+         original = «Pixel art», the pixel receipt (its other colours are in the drawable). -->
     <color name="icon_light_background">#FAFAF7</color>
     <color name="icon_light_foreground">#171717</color>
     <color name="icon_original_background">#171717</color>
