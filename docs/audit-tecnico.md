@@ -6,8 +6,12 @@
 > affrontati dopo: S1, S2, R1, R2 e R4 (`abb95e2`), con chiavi AI non salvate per impostazione predefinita e avviso se la cache
 > resta (S4, `9f96cd9`), CSP completa e origine del ponte verificata (S3, `67394f6`), avviso di uscita con scritture in attesa (parte di R5, `67394f6`).
 > Codice di Avanzata separato (`d7ccff8`) e righe di Uscite virtualizzate (`416ce7a`). Dei tre TODO in `tests/audit/domain.test.ts`
-> resta solo R3. S5 è risolto con la prova di possesso (`da4e462`, [notifiche](notifiche-push.md#come-funziona)). Aperti anche la concorrenza di R5 e R6. S7 richiede una nuova scansione
-> delle dipendenze: quella sotto riguarda Expo 58.0.22, ora è installato 58.1.4.
+> resta solo R3. S5 è risolto con la prova di possesso (`da4e462`, [notifiche](notifiche-push.md#come-funziona)). Aperti anche la concorrenza di R5 e R6.
+> **S7, nuova scansione** (Expo 58.1.4, Firebase 13.1.0): 27 pacchetti segnalati (2 critici, 6 alti, 18 moderati, 1 basso), 12 con
+> `--omit=dev`. Nessuno di quelli con un avviso diretto è nella source map del bundle cloud. Critici: `cross-spawn` (solo Windows, strumenti) e
+> `websocket-driver` (Realtime Database di Firebase in Node, non usato). Applicato `npm audit fix` senza `--force` (Expo 58.1.5, Firebase 13.5.1,
+> Firebase CLI 15.40.0): restano 16 segnalazioni, 0 critiche e 1 alta (`tar`, da Firebase CLI), tutte negli strumenti. `googletagmanager.com` nel
+> bundle di Avanzata è solo l'elenco degli script ammessi dall'SDK: Nummo non usa Analytics e la CSP non lo consente.
 
 L'isolamento Firestore ha superato le prove con proprietario, estraneo e sessione anonima. I rilievi con effetto diretto sono il consenso incompleto per la scansione AI e un import CSV che accetta alcuni input malformati. In Avanzata, il ripristino con sostituzione può interrompersi dopo aver già cancellato dei dati. Su Chromium il collo di bottiglia con uno storico voluminoso è Uscite. L'audit ha usato solo archivi e identità sintetici.
 
