@@ -53,7 +53,7 @@ export type ScreenLayerProps = {
   // 23 November): handle on top instead of Back (drag it down to close), the page dimmed behind it (a tap there closes too),
   // at most 640 wide on large screens. It slides up from the bottom like the screens.
   sheet?: boolean;
-  // Details (expense, subscription, fund) on phones: dragged down they stop halfway ("peek", the top half of the screen over the
+  // Panels on phones (the details were too until 26 November, now whole with Back): dragged down they stop halfway ("peek", the top half of the screen over the
   // dimmed page) and from there go back up whole or down and closed (user's request, 24 November). A handle on top shows it and is
   // also a button (shrink / expand) for who cannot drag.
   // No Back button on phones with three positions (user's request, 24 November: it closes by dragging, the handle, a tap above, the
