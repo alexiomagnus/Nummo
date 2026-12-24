@@ -221,3 +221,8 @@ test('prodotti non acquistati: include di base, solo i tre modi accettati', () =
   for (const mode of ['include', 'move']) assert.equal(parsePreferences(`{"listUnchecked":"${mode}"}`).listUnchecked, mode);
   for (const bad of ['"leave"', '"all"', '0', 'null', 'true']) assert.equal(parsePreferences(`{"listUnchecked":${bad}}`).listUnchecked, 'include');
 });
+
+test('scorrimento rapido: spento di base, una scelta salvata resta', () => {
+  assert.equal(parsePreferences(null).listJumpEnabled, false);
+  assert.equal(parsePreferences('{"listJumpEnabled":true}').listJumpEnabled, true);
+});
