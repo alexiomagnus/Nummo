@@ -100,6 +100,11 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
     </View></RowBody></ListGroup>
   );
 
+  // The user's own categories (added, or a default renamed) carry a tonal chip, the defaults a plain line: told apart at a glance.
+  const customMark = <View style={[styles.customMark, { backgroundColor: theme.colors.secondaryContainer }]}>
+    <Text variant="labelSmall" style={{ color: theme.colors.onSecondaryContainer }}>{t("Personalizzata")}</Text>
+  </View>;
+
   return (
       <View style={styles.root}>
         {createForm}
@@ -119,7 +124,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             const isEditing = editing?.id === category.id;
             return (
               <ListRow key={category.id} divider={index < shown.length - 1} icon={category.icon} title={category.label}
-                subtitle={isDefaultCategory(category.label, t) ? t("Predefinita") : undefined}
+                {...(isDefaultCategory(category.label, t) ? { subtitle: t("Predefinita") } : { subtitleBelow: customMark })}
                 trailing={<>
                   <IconButton icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />} style={listRowStyles.iconButton}
                     disabled={!ready} selected={isEditing} aria-haspopup="dialog" aria-expanded={isEditing} accessibilityLabel={t("Modifica {p0}", { p0: category.label })}
@@ -160,6 +165,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
 
 const styles = StyleSheet.create({
   root: { gap: spacing.lg },
+  customMark: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
   chartNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
   chartNoteIcon: { flexShrink: 0 },
   chartNoteText: { flex: 1, minWidth: 0 },

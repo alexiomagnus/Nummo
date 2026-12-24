@@ -13,7 +13,7 @@ import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, Search
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
-import { inputOutline, spacing } from '../../theme/tokens';
+import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthBar } from './MonthBar';
@@ -189,7 +189,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
           {t("Mostrate {p0} di {p1} spese", { p0: visibleCount, p1: results.length })}
         </Text>
-        <Button mode="outlined" onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button>
+        <Button mode="outlined" style={styles.more} onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button>
       </View>}
     </View>
   );
@@ -247,6 +247,7 @@ const styles = StyleSheet.create({
   amount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   rowAmount: { minWidth: 80, textAlign: 'right' },
   empty: { gap: spacing.sm },
+  more: { borderRadius: radius.pill },
   merchantMark: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
   merchantName: { flexShrink: 1, minWidth: 0 },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

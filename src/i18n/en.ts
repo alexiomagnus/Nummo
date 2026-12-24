@@ -211,6 +211,7 @@ export const english: Readonly<Record<string, string>> = {
   "sul server. Scaricane una copia prima di chiudere o uscire.": "by the server. Download a copy before closing the page or signing out.",
   "Scarica spese da recuperare": "Download expenses to recover",
   "Predefinita": "Default",
+  "Personalizzata": "Custom",
   "Categorie predefinite aggiunte.": "Default categories added.",
   "Categorie non aggiunte: verifica connessione o duplicati.": "Categories not added: check your connection or duplicates.",
   "Problema di sincronizzazione": "Synchronisation problem",
