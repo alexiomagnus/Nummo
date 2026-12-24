@@ -2,16 +2,16 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `59a7d20` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
+- **Produzione** (`nummo-6b6e2`): Hosting `24ff80d` pubblicato il 24 dicembre e verificato (18 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono. Da allora nel file sono cambiati solo i commenti: nessuna ripubblicazione necessaria.
 - **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti** su `59a7d20`: typecheck, 710 test, build demo. Emulatore 37/37 e hybrid 11/11 su `59212c0`. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
+- **Verifiche correnti** su `24ff80d`: typecheck, 701 test, build demo. Emulatore 37/37 e hybrid 11/11 su `59212c0`. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
 
 ## Funzioni da ricollaudare
 
-- Tema: cicli rapidi fra le tre scelte provati su Pixel 8 (debug). Dissolvenza da pubblicare.
+- Tema: cicli rapidi fra le tre scelte provati su Pixel 8 (debug), poi pubblicati.
 - Novità 1.0.14 e 1.0.15: menu a tutta larghezza, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
