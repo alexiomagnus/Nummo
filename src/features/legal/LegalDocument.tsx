@@ -13,6 +13,7 @@ import { Section } from '../session/Guide';
 export type LegalKind = 'terms' | 'privacy';
 export const legalUpdated = '2026-12-24';
 
+// `**…**` in a text is bold, in both languages.
 type Block = Readonly<{ title: string; text: string }>;
 
 const terms: readonly Block[] = [
@@ -28,7 +29,7 @@ const terms: readonly Block[] = [
 ];
 
 const privacy: readonly Block[] = [
-  { title: 'Chi è il titolare', text: "Il sito è gestito da alexiomagnus, titolare dei pochi dati descritti qui. Le tue spese non arrivano mai al gestore. Contatti: profilo GitHub alexiomagnus o una segnalazione (issue) nel repository Nummo." },
+  { title: 'Gestione del progetto e contatti', text: "Nummo è un progetto indipendente di **alexiomagnus**. Lo sviluppatore non ha accesso ai tuoi dati finanziari. Per qualsiasi questione relativa alla privacy, è possibile contattarlo su GitHub." },
   { title: 'Modalità Standard', text: "L’archivio Standard risiede nel browser. Per cancellarlo elimina i dati del sito dal browser o disinstalla l’app. Le funzioni facoltative possono inviare i dati descritti nelle sezioni seguenti." },
   { title: 'Modalità Avanzata', text: "I dati sono salvati nel progetto Firebase (Google) che colleghi: lo controlli tu e Google lo tratta secondo i propri termini. L'accesso usa il tuo account Google. Nell’app Android il client OAuth di Nummo autorizzato nel progetto personale ottiene il token Google sul dispositivo, che viene usato per accedere al Firebase scelto. Le categorie e i fondi preferiti vengono salvati nello stesso progetto per sincronizzarli tra dispositivi. Il sito non ha un proprio progetto Firebase per i dati. In passato lo aveva: se vi hai effettuato l'accesso, il tuo account (email, nome e identificativo) può essere ancora registrato nel progetto del gestore e puoi chiederne la cancellazione." },
   { title: 'Liste della spesa', text: "I prezzi che inserisci nelle liste sono salvati insieme ai prodotti nell’archivio scelto e inclusi nei backup JSON." },
@@ -63,7 +64,7 @@ export function LegalDocument({ kind, onBack, fill = false }: { kind: LegalKind;
         </View>
         {doc.blocks.map((block) => (
           <Section key={block.title} title={t(block.title)}>
-            <Text variant="bodyLarge" style={styles.paragraph}>{t(block.text)}</Text>
+            <Text variant="bodyLarge" style={styles.paragraph}>{t(block.text).split('**').map((part, i) => i % 2 ? <Text key={i} variant="bodyLarge" style={styles.strong}>{part}</Text> : part)}</Text>
           </Section>
         ))}
       </View>
@@ -79,5 +80,6 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },
   paragraph: { lineHeight: 24 },
+  strong: { lineHeight: 24, fontWeight: '700' },
   bottom: { alignSelf: 'stretch' },
 });
