@@ -7,8 +7,8 @@
 > resta (S4, `9f96cd9`), CSP completa e origine del ponte verificata (S3, `67394f6`), avviso di uscita con scritture in attesa (parte di R5, `67394f6`).
 > Codice di Avanzata separato (`d7ccff8`) e righe di Uscite virtualizzate (`416ce7a`). Dei tre TODO in `tests/audit/domain.test.ts`
 > resta solo R3. S5 è risolto con la prova di possesso (`da4e462`, [notifiche](notifiche-push.md#come-funziona)). R6 è risolto (`60b31a8`) con il confronto fra righe e pagamenti in archivio
-> ([architettura](architecture.md#backup-compatibilità-e-privacy)). La concorrenza di R5 è risolta nel codice: liste e template
-> scrivono solo i campi cambiati, le modifiche tardive a liste registrate sono rifiutate (serve pubblicare le Rules) e i prodotti orfani eliminati.
+> ([architettura](architecture.md#backup-compatibilità-e-privacy)). La concorrenza di R5 è risolta (`29718d3`, sito e Rules): liste e template
+> scrivono solo i campi cambiati, le modifiche tardive a liste registrate sono rifiutate e i prodotti orfani eliminati.
 > **S7, nuova scansione** (Expo 58.1.4, Firebase 13.1.0): 27 pacchetti segnalati (2 critici, 6 alti, 18 moderati, 1 basso), 12 con
 > `--omit=dev`. Nessuno di quelli con un avviso diretto è nella source map del bundle cloud. Critici: `cross-spawn` (solo Windows, strumenti) e
 > `websocket-driver` (Realtime Database di Firebase in Node, non usato). Applicato `npm audit fix` senza `--force` (Expo 58.1.5, Firebase 13.5.1,
