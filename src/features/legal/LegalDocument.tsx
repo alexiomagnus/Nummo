@@ -1,7 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { BackButton } from '../../components/BackButton';
-import { Button } from '../../components/Button';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { Section } from '../session/Guide';
@@ -68,7 +67,6 @@ export function LegalDocument({ kind, onBack, fill = false }: { kind: LegalKind;
           </Section>
         ))}
       </View>
-      <Button mode="outlined" onPress={onBack} style={styles.bottom}>{t("Torna indietro")}</Button>
     </View>
   );
 }
@@ -81,5 +79,4 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700', letterSpacing: -0.3 },
   paragraph: { lineHeight: 24 },
   strong: { lineHeight: 24, fontWeight: '700' },
-  bottom: { alignSelf: 'stretch' },
 });

@@ -11,7 +11,6 @@ import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, heightWithoutKeyboard, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
-import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -508,7 +507,6 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : bottomInsetSpace(insets.bottom, padding) }]}>
             <ThemeProvider theme={toned}>{children}</ThemeProvider>
           </ScrollView>
-          <ThemeProvider theme={toned}><FastScrollbar scroller={scroller} right={side} /></ThemeProvider>
           {footer ? <View {...{ dataSet: { formActions: 'true' } }}
             style={{ paddingHorizontal: padding + side, paddingTop: spacing.sm, paddingBottom: bottomInsetSpace(insets.bottom, padding) }}>
             <ThemeProvider theme={toned}>{footer}</ThemeProvider>
@@ -571,7 +569,6 @@ function watchDrag(root: HTMLElement, surface: HTMLElement, handles: HTMLElement
   let touch: { id: number; x: number; y: number; scrolled: boolean; owner: 'pending' | 'sheet' | 'list' } | null = null;
   const find = (touches: TouchList) => touch ? Array.from(touches).find((item) => item.identifier === touch?.id) : undefined;
   listen(surface, 'touchstart', (event) => {
-    if (event.target instanceof Element && event.target.closest('[role="scrollbar"]')) return;
     const first = event.touches[0];
     if (event.touches.length !== 1 || !first) {
       if (touch?.owner === 'sheet') finish(touch.y, event.timeStamp, false);

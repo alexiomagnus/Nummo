@@ -2,7 +2,6 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { Button } from '../../components/Button';
 import { BackButton } from '../../components/BackButton';
 import { glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
@@ -70,8 +69,6 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {p(t("Dalla pagina Notifiche ricevi un riepilogo periodico delle spese, un avviso il giorno prima del rinnovo di un abbonamento, uno quando superi il budget mensile di un fondo e, in Standard, un promemoria di backup quando i dati cambiano. Arrivano anche ad app chiusa."))}
         </Section>
       </View>
-
-      <Button mode="outlined" onPress={onBack} style={styles.bottom}>{t("Torna indietro")}</Button>
     </View>
   );
 }
@@ -88,5 +85,4 @@ const styles = StyleSheet.create({
   heading: { fontWeight: '700' },
   paragraph: { lineHeight: 24 },
   lead: { fontWeight: '700' },
-  bottom: { alignSelf: 'stretch' },
 });

@@ -24,6 +24,7 @@ import { MenuSelect } from '../../components/MenuSelect';
 import { Disclosure } from '../../components/Disclosure';
 import { ScaleSlider } from '../../components/ScaleSlider';
 import { Logo } from '../../components/Logo';
+import { PixelReceipt } from '../../components/PixelReceipt';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
 import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
@@ -235,7 +236,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
-        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile quando il contenuto scorre.")}
+        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile in Uscite, Analisi e nelle pagine del menu account.")}
           value={preferences.listJumpEnabled} onChange={(listJumpEnabled) => onChange({ listJumpEnabled })} /></>}
         {/* Desktop only: the drawer's «Comprimi» row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
@@ -302,12 +303,12 @@ function AppIconChoice() {
     <View style={styles.styleCards} role="radiogroup" aria-label={t("Icona dell'app")}>
       {appIcons.map((icon) => {
         const selected = icon === (pending ?? current);
-        const { background, foreground } = appIconColors[icon];
         return (
           <StateLayerPressable key={icon} layerColor={colors.onSurface} radius={radius.card} accessibilityRole="radio" aria-checked={selected}
             accessibilityLabel={`${t(appIconLabels[icon])}${selected ? t(", selezionata") : ''}`} onPress={() => setPending(icon === current ? null : icon)}
             style={[styles.iconTile, { borderColor: selected ? colors.primary : colors.outlineVariant, backgroundColor: selected ? colors.primaryContainer : 'transparent' }]}>
-            <View aria-hidden style={[styles.iconPreview, { backgroundColor: background }]}><Logo size={30} color={foreground} /></View>
+            {icon === 'original' ? <View aria-hidden style={styles.iconPreview}><PixelReceipt width={56} /></View>
+              : <View aria-hidden style={[styles.iconPreview, { backgroundColor: appIconColors[icon].background }]}><Logo size={30} color={appIconColors[icon].foreground} /></View>}
             <Text variant="labelLarge" style={{ color: selected ? colors.onPrimaryContainer : colors.onSurface }}>{t(appIconLabels[icon])}</Text>
           </StateLayerPressable>
         );
@@ -335,7 +336,7 @@ const styles = StyleSheet.create({
   styleCards: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   styleCard: { flexGrow: 1, flexBasis: 140, minWidth: 0, gap: spacing.xs, padding: spacing.md, borderWidth: 2, borderRadius: radius.card },
   iconTile: { flexGrow: 1, flexBasis: 96, minWidth: 0, alignItems: 'center', gap: spacing.sm, padding: spacing.md, borderWidth: 2, borderRadius: radius.card },
-  iconPreview: { width: 56, height: 56, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  iconPreview: { width: 56, height: 56, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   preview: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', gap: spacing.sm, minHeight: 32, marginBottom: spacing.xs },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   swatch: { minHeight: layout.minTouch, minWidth: layout.minTouch, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.sm, borderWidth: 2, borderRadius: radius.control },

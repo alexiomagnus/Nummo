@@ -40,6 +40,12 @@ con `ffmpeg -pix_fmt rgb24` per maskable e Apple. Android: `ic_launcher_backgrou
 il primo fotogramma resta `start_background`), `ic_launcher_foreground.xml` senza ombra, `icon_foreground` `#FAFAF7` (serve un nuovo APK). Invariati
 `icon-monochrome.svg`, `ic_launcher_monochrome.xml`, `badge-96.png` e l'icona delle notifiche.
 
+**24 dicembre 2026, su richiesta:** la terza icona dell'app Android, «Originale» (verde scuro, «n» menta), diventa **«8 bit»**: uno scontrino in
+pixel art nero, bianco e menta con la «n» del logo, scelto fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27). Griglia di 32 pixel in
+`src/components/PixelReceipt.tsx` (anteprima) e in `ic_launcher_original_*.xml` (un pixel = 1,8 dp, dentro la zona sicura di 66 dp), con un proprio
+livello monocromatico. ID `original` e alias `.IconOriginal` restano: rinominarli toglierebbe l'app dal launcher a chi la usa. Con un APK
+precedente la scelta «8 bit» mostra ancora la vecchia icona (serve un nuovo APK).
+
 ## Asset e scopi
 
 | Asset in `public/icons/` | Uso |

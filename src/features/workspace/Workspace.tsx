@@ -101,6 +101,9 @@ export const startSection = (preferences: Pick<DashboardPreferences, 'startPage'
 // Pages of the account menu: outside the destinations, «Fatto» returns where they were opened from.
 const accountPages: ReadonlySet<Section> = new Set(['categories', 'templates', 'receipts', 'backup', 'merchants', 'info', 'settings', 'notifications']);
 
+// The fast scrollbar (24 December, on request): only Uscite, Analisi and the account pages. The Minesweeper drops it with the navigation.
+const fastScrollPages: ReadonlySet<Section> = new Set(['list', 'dashboard', ...accountPages]);
+
 const startGateMs = 4000;
 
 // Keyed by UID in App: every listener, draft and view is discarded on account change.
@@ -217,7 +220,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   const listsEnabled = props.dashboardPreferences.listsEnabled;
   useEffect(() => { if (!listsEnabled && section === 'lists') navigate('list'); }, [listsEnabled, section, navigate]);
   return <AppShell destinations={destinations.filter((entry) => listsEnabled || entry.value !== 'lists').map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={navigate}
-    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
+    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle} fastScroll={fastScrollPages.has(section)}
     actions={<><SyncChip status={status} />{topActions}</>}>
     <Sections {...props} section={section} onNavigate={navigate} onDone={finish} />
   </AppShell>;

@@ -32,7 +32,7 @@ test('icona dell’app: tre icone, la predefinita è quella installata; il ponte
   assert.deepEqual([...appIcons], ['default', 'light', 'original']);
   assert.equal(appIconColors.default.background, '#171717');
   assert.equal(appIconColors.light.background, '#FAFAF7');
-  assert.equal(appIconColors.original.background, '#0F1512');
+  assert.equal(parseAppIcon('original'), 'original');
   assert.equal(parseAppIcon('light'), 'light');
   assert.equal(parseAppIcon('green'), null);
   assert.equal(parseAppIcon(3), null);

@@ -14,14 +14,13 @@ type Props = {
   scroller: RefObject<ScrollViewInstance | null>;
   topInset?: number;
   bottomInset?: number;
-  right?: number;
 };
 
 export function FastScrollbar(props: Props) {
   return useContext(FastScrollContext) ? <Scrollbar {...props} /> : null;
 }
 
-function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = 0 }: Props) {
+function Scrollbar({ scroller, topInset = 0, bottomInset = 0 }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const track = useRef<HTMLDivElement>(null);
@@ -123,7 +122,7 @@ function Scrollbar({ scroller, topInset = 0, bottomInset = 0, right = 0 }: Props
     };
   }, [scroller, scrollId, topInset, bottomInset]);
 
-  return <div ref={track} hidden style={{ position: 'absolute', right, width: 24, zIndex: 1, pointerEvents: 'none' }}>
+  return <div ref={track} hidden style={{ position: 'absolute', right: 0, width: 24, zIndex: 1, pointerEvents: 'none' }}>
     <div aria-hidden="true" style={{ position: 'absolute', insetBlock: 0, right: 0, width: railWidth, borderRadius: 99, backgroundColor: colors.onSurface, opacity: 0.12 }} />
     <div ref={thumb} tabIndex={0} role="scrollbar" aria-label={t("Scorrimento rapido")} aria-orientation="vertical"
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={0}

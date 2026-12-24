@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Themed-icon layer of the «8 bit» launcher icon: the receipt as one silhouette, with the «n» and the lines cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="60"
+    android:viewportHeight="60">
+    <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M21,17H39V43H38V42H36V43H34V42H32V43H30V42H28V43H26V42H24V43H22V42H21ZM23,34H31V35H23ZM23,36H29V37H23ZM23,38H32V39H23ZM24,20H27V32H24ZM29,20H32V21H34V22H35V24H36V32H33V25H32V24H29ZM34,34H37V35H34ZM34,36H37V37H34ZM34,38H37V39H34Z" />
+</vector>

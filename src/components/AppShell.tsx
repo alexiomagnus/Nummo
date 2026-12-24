@@ -83,6 +83,8 @@ type Props<T extends string> = {
   fab?: { label: string; icon: string; target: T };
   // Desktop drawer: offer the «Comprimi» row (default). Off, the drawer is always open, whatever was saved.
   drawerToggle?: boolean;
+  // The draggable fast scrollbar (narrow layouts, when the preference is on): only the pages that ask for it.
+  fastScroll?: boolean;
   // Without navigation (sign-in, guide): makes the brand a button, e.g. back to the sign-in.
   brand?: { label: string; onPress: () => void };
   children: ReactNode;
@@ -136,7 +138,7 @@ const keyboardFieldMargin = spacing.xl;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, fastScroll = false, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -313,7 +315,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
               </HideNavigationContext.Provider></ScrollTopContext.Provider>
             </ThemeProvider>
           </ScrollView>
-          {!keyboard && <ThemeProvider theme={panelTheme}>
+          {fastScroll && !navAway && !keyboard && <ThemeProvider theme={panelTheme}>
             <FastScrollbar scroller={scroller} topInset={overlayBars ? topRoom : 0} bottomInset={overlayBars ? (navRoom ? barHeight : insets.bottom) : 0} />
           </ThemeProvider>}
           </View>
