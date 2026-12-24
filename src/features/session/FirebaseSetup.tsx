@@ -70,7 +70,7 @@ function Step({ index, title, where, children, why, opens }: { index: number; ti
     <View style={index > 1 && [styles.divided, { borderTopColor: colors.outlineVariant }]} role="listitem">
       <View role="heading" aria-level={3}>
         {opens
-          ? <StateLayerPressable layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-expanded={open}
+          ? <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-expanded={open}
             onPress={() => setOpen(!open)} style={[styles.stepHead, styles.stepButton]}>{head}</StateLayerPressable>
           : <View style={styles.stepHead}>{head}</View>}
       </View>
@@ -212,7 +212,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           </View>
         </Section>
       </View>
-      <Section title={t("Nella Console Firebase")} style={styles.stepsCard}>
+      <Section title={t("Nella Console Firebase")} style={[styles.stepsCard, styles.stepsFlush]}>
         <View role="list" style={styles.steps}>
           <Step index={1} opens="open" title={t("Crea il progetto")}>
             <Line>{t("Premi «Crea un progetto» (Create a project) e dagli un nome, per esempio «nummo-tuonome». Google Analytics non serve: puoi disattivarlo.")}</Line>
@@ -332,11 +332,13 @@ const styles = StyleSheet.create({
   // One line when it fits: the title, then the project.
   connected: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.lg, rowGap: spacing.xs, paddingHorizontal: spacing.xl },
   stepsCard: { gap: spacing.sm, paddingHorizontal: spacing.xl, paddingTop: spacing.xl, paddingBottom: spacing.md },
+  // The last row ends the card, whose corners clip its highlight.
+  stepsFlush: { paddingBottom: 0, overflow: 'hidden' },
   steps: {},
   divided: { borderTopWidth: 1 },
   stepHead: { flexDirection: 'row', gap: spacing.md, alignItems: 'center', minHeight: 64, paddingVertical: spacing.md },
-  // The highlight reaches a little beyond the text, which stays aligned with the card.
-  stepButton: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm },
+  // The highlight is square and flush with the card, as in the product rows of a list (24 December, on request).
+  stepButton: { marginHorizontal: -spacing.xl, paddingHorizontal: spacing.xl },
   badge: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   stepTitle: { flex: 1, minWidth: 0 },
   stepBody: { gap: spacing.md, paddingTop: spacing.xs, paddingBottom: spacing.lg },

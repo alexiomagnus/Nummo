@@ -466,7 +466,7 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
         </View>
         <Text variant="bodyLarge" style={[styles.grow, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
-      <View style={styles.itemEnd}>
+      <View style={[styles.itemEnd, !editable && styles.itemEndReadOnly]}>
         {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
         {/* Deletes at once, without a confirmation, as «Elimina» did in the product's dialog (23 December, on request: trash beside the pencil). */}
         {editable && <View style={styles.itemActions}>
@@ -569,7 +569,10 @@ const styles = StyleSheet.create({
   // Price and actions stay together. In a detailed list on a narrow phone they go under the name, which would otherwise break
   // letter by letter (from 390 dp everything fits on one line).
   itemEnd: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs, marginLeft: 'auto' },
-  itemRowPriced: { flexWrap: 'wrap' },
+  // Without the actions the price ends the row: as far from the edge as the box on the left (24 December, on report).
+  itemEndReadOnly: { paddingRight: spacing.lg },
+  // `stretch`: a wrapping row otherwise keeps its line at the top of the minimum height, above the centre.
+  itemRowPriced: { flexWrap: 'wrap', alignContent: 'stretch' },
   checkPriced: { minWidth: 140 },
   itemActions: { flexDirection: 'row', alignSelf: 'stretch', flexShrink: 0 },
   itemAction: { margin: 0, width: layout.minTouch, height: 'auto', alignSelf: 'stretch', borderRadius: 0 },
