@@ -16,7 +16,7 @@ export const legalUpdated = '2026-12-24';
 type Block = Readonly<{ title: string; text: string }>;
 
 const terms: readonly Block[] = [
-  { title: 'Il servizio', text: "Nummo è un'app gratuita per registrare e analizzare le spese personali, offerta da alexiomagnus come progetto personale. Non ci sono abbonamenti, pubblicità o acquisti." },
+  { title: 'Il servizio', text: "Nummo è un'app gratuita per registrare e analizzare le spese personali, offerta da Alessio Gualtieri come progetto personale. Non ci sono abbonamenti, pubblicità o acquisti." },
   { title: 'Software libero', text: "Il codice è pubblicato su GitHub con licenza GNU AGPL-3.0: puoi studiarlo, modificarlo e ridistribuirlo alle condizioni della licenza. Chi offre una versione modificata come sito deve renderne disponibile il codice ai propri utenti." },
   { title: 'I tuoi dati', text: "In Standard i dati stanno solo nel tuo browser: se cancelli i dati di navigazione o perdi il dispositivo, li perdi. Scarica regolarmente un backup. In Avanzata i dati stanno nel tuo progetto Firebase: costi, limiti e configurazione del progetto sono a tuo carico e valgono i termini di Google." },
   { title: 'Servizi di terze parti', text: "Le funzioni facoltative usano servizi esterni, con i loro termini: l'AI che scegli per la scansione degli acquisti (con la tua chiave e a tuo carico), Firebase e l'accesso con Google in Avanzata, il servizio push del browser per le notifiche." },
@@ -24,11 +24,11 @@ const terms: readonly Block[] = [
   { title: 'Uso corretto', text: "Non usare Nummo per attività illecite e non sovraccaricare o aggirare i servizi che usa, come il servizio di notifiche." },
   { title: 'Nessuna garanzia', text: "Nummo è fornito così com'è, senza garanzie di funzionamento, disponibilità o assenza di errori. Nei limiti consentiti dalla legge, l'autore non risponde di perdite di dati o di altri danni derivanti dall'uso. Restano salvi i diritti che la legge riconosce ai consumatori." },
   { title: 'Modifiche', text: "Questi termini cambiano quando cambia l'app: la data in cima indica l'ultima versione e lo storico è nel repository su GitHub. Il sito o singole funzioni possono essere sospesi in qualsiasi momento." },
-  { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub alexiomagnus oppure una segnalazione (issue) nel repository Nummo." },
+  { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub di Alessio Gualtieri oppure una segnalazione (issue) nel repository Nummo." },
 ];
 
 const privacy: readonly Block[] = [
-  { title: 'Gestione del progetto e contatti', text: "Nummo è un progetto indipendente di **alexiomagnus**, gestore del sito e titolare dei dati qui descritti. Lo sviluppatore non ha accesso ai tuoi dati finanziari. Per qualsiasi questione relativa alla privacy, è possibile contattarlo su GitHub." },
+  { title: 'Gestione del progetto e contatti', text: "Nummo è un progetto indipendente di **Alessio Gualtieri**, gestore del sito e titolare dei dati qui descritti. Lo sviluppatore non ha accesso ai tuoi dati finanziari. Per qualsiasi questione relativa alla privacy, è possibile contattarlo su GitHub." },
   { title: 'Modalità Standard', text: "L’archivio Standard risiede nel browser. Per cancellarlo elimina i dati del sito dal browser o disinstalla l’app. Le funzioni facoltative possono inviare i dati descritti nelle sezioni seguenti." },
   { title: 'Modalità Avanzata', text: "I dati sono salvati nel progetto Firebase (Google) che colleghi: lo controlli tu e Google lo tratta secondo i propri termini. L'accesso usa il tuo account Google. Nell’app Android il client OAuth di Nummo autorizzato nel progetto personale ottiene il token Google sul dispositivo, che viene usato per accedere al Firebase scelto. Le categorie e i fondi preferiti vengono salvati nello stesso progetto per sincronizzarli tra dispositivi. Il sito non ha un proprio progetto Firebase per i dati. In passato lo aveva: se vi hai effettuato l'accesso, il tuo account (email, nome e identificativo) può essere ancora registrato nel progetto del gestore e puoi chiederne la cancellazione." },
   { title: 'Liste della spesa', text: "I prezzi che inserisci nelle liste sono salvati insieme ai prodotti nell’archivio scelto e inclusi nei backup JSON." },

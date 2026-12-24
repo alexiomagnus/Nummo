@@ -27,15 +27,13 @@ import { Minesweeper } from './Minesweeper';
 import { useEasterEgg, type EggPhase } from './useEasterEgg';
 
 // The creator's profile and the repository of the app (user's request, 26 November).
-export const creatorName = 'alexiomagnus';
-export const creatorUrl = `https://github.com/${creatorName}`;
+export const creatorName = 'Alessio Gualtieri';
+export const creatorUrl = 'https://github.com/alexiomagnus';
 // "Codice sorgente": the offer of the source required by the AGPL-3.0 (section 13) to whoever uses the site.
 export const repositoryUrl = `${creatorUrl}/Nummo`;
 // "Contribuisci": GitHub's page to open a pull request; "Segnala problema": a new issue.
 export const contributeUrl = `${repositoryUrl}/compare`;
 export const reportIssueUrl = `${repositoryUrl}/issues/new`;
-// The creator's GitHub picture, copied into the site (public/images, 192×192): no request to GitHub to show it.
-const creatorPicture = '/images/creator.jpg';
 
 // RN Web draws a View with `href` as <a>: a real link in a new tab (middle click, long press; in the Android app every link
 // outside the site opens outside).
@@ -43,7 +41,7 @@ const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel:
 
 // "Info" (account menu, last page; 26 November, on request, after the "Informazioni" page of another app): a hero with the
 // version (only in the Android app, which knows it: the browser and the installed web app show the mark instead), the
-// public guide "Cos'è Nummo" (in place of the page; Back returns), the creator with the GitHub picture, and links to
+// public guide "Cos'è Nummo" (in place of the page; Back returns), the creator with their initial, and links to
 // contribute or report a problem. No data.
 export type InfoView = 'page' | 'document' | 'game';
 export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => void } = {}) {
@@ -247,7 +245,7 @@ function Row({ icon, color, title, subtitle, label, href, onPress, busy = false 
   );
 }
 
-// The creator, a little more prominent than the other rows: the GitHub picture and the name, a link to the profile.
+// The creator, a little more prominent than the other rows: the initial and the name, a link to the profile.
 function Creator() {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -255,8 +253,7 @@ function Creator() {
     <StateLayerPressable layerColor={colors.onSurface} role="link" {...linkProps(creatorUrl)}
       accessibilityLabel={t("Profilo GitHub di {p0}, creatore di Nummo, si apre in una nuova scheda", { p0: creatorName })} style={styles.creator}>
       <View style={[styles.picture, { backgroundColor: colors.secondaryContainer, borderColor: colors.primary }]}>
-        <img src={creatorPicture} alt="" aria-hidden draggable={false} width={64} height={64}
-          style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block', borderRadius: '50%' }} />
+        <Text aria-hidden selectable={false} variant="headlineMedium" style={[styles.strong, { color: colors.onSecondaryContainer }]}>{creatorName.charAt(0)}</Text>
       </View>
       <View style={styles.text}>
         <Text variant="titleLarge" numberOfLines={1} style={styles.strong}>{creatorName}</Text>
@@ -288,7 +285,7 @@ const styles = StyleSheet.create({
   icon: { width: 28, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },
   creator: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
-  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, padding: 2, overflow: 'hidden' },
+  picture: { width: 68, height: 68, borderRadius: 34, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   strong: { fontWeight: '700' },
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, alignSelf: 'flex-start', borderRadius: radius.pill,
     paddingHorizontal: spacing.md, paddingVertical: 4, marginTop: spacing.xs },
