@@ -126,8 +126,8 @@ const styles = StyleSheet.create({
   fill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   picture: { width: '100%', height: '100%' },
   current: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  // The ring of the account button, doubled with the preview (3 + 3 around 72); transparent when off, so nothing moves.
-  ring: { borderRadius: radius.pill, borderWidth: 3, padding: 3, alignSelf: 'flex-start' },
+  // The ring of the account button, doubled with the preview (3 + 3 around 72), centred like it; transparent when off, so nothing moves.
+  ring: { width: accountAvatarSize * 2 + 12, height: accountAvatarSize * 2 + 12, borderRadius: radius.pill, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   option: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderRadius: radius.pill },
   // The selection of an avatar looks like that of «Colore dell'anello» (user's request, 22 November): the same onSurface ring

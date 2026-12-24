@@ -100,7 +100,9 @@ const styles = StyleSheet.create({
   item: { maxWidth: '100%', borderRadius: 0, overflow: 'hidden' },
   trigger: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   // Always 2 of border and 2 of gap around the 36 dp picture, transparent without the ring: turning it on never moves the picture.
-  ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, padding: 2 },
+  // Centred, not padded: at a fractional display scale (125%) the browser rounds the border down, and a padded picture sat towards
+  // the top left (24 December, on request).
+  ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 36, height: 36, borderRadius: 18, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   info: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: 2, maxWidth: 280 },
   email: { flexShrink: 1 },

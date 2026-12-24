@@ -53,10 +53,13 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
   const [color, setColor] = useState(record?.color ?? nextFundColor(funds));
   const [budgetOn, setBudgetOn] = useState(recurring !== null);
   const [budgetAmount, setBudgetAmount] = useState(recurring !== null ? amountText(recurring) : '');
-  const recharge = record ? currentRecharge(record) : null;
+  // Only a recharge that is on fills its fields: one that is off starts empty when turned on (24 December, on request). Its entry
+  // keeps the last amount, or one cent when there never was one (setRecharge), and that cent showed up here.
+  const last = record ? currentRecharge(record) : null;
+  const recharge = last?.active ? last : null;
   const [initialOn, setInitialOn] = useState(Boolean(record && record.initial_minor > 0));
   const [initial, setInitial] = useState(record && record.initial_minor > 0 ? amountText(record.initial_minor) : '');
-  const [rechargeOn, setRechargeOn] = useState(Boolean(recharge?.active));
+  const [rechargeOn, setRechargeOn] = useState(recharge !== null);
   const [rechargeAmount, setRechargeAmount] = useState(recharge ? amountText(recharge.amount_minor) : '');
   const [rechargeDay, setRechargeDay] = useState(String(recharge?.day ?? 1));
   const [errors, setErrors] = useState<Errors>({});
