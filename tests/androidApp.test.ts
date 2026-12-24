@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
+import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, saveFileOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -281,4 +281,33 @@ test('top inset of the app: validated, 0 without the method or outside the app',
   const { androidBottomInset } = await import('../src/services/androidApp.ts');
   assert.equal(androidBottomInset({ NummoAndroid: full }), 0);
   assert.equal(androidBottomInset({ NummoAndroid: { ...full, bottomInset: () => 24 } }), 24);
+});
+
+test('app Android: un file risulta salvato solo se l’app lo conferma', async () => {
+  const calls: [string, string | undefined][] = [];
+  const page = {
+    top: {} as unknown, navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1 NummoFile/1 NummoSave/1' }, refuse: false,
+    prompt(message: string, defaultValue?: string) { calls.push([message, defaultValue]); return this.refuse ? null : '{"value":null}'; },
+    nummoAndroidResult: undefined as undefined | ((id: string, outcome: string) => void),
+  };
+  page.top = page;
+  const bridge = androidBridge(page)!;
+  for (const outcome of ['ok', 'cancelled', 'unavailable', 'error'] as const) {
+    let settled = false;
+    const saved = saveFileOnDevice(bridge, 'nummo-backup.json', 'application/json', '{"a":1}', page).then((value) => { settled = true; return value; });
+    const [request, content] = calls.at(-1)!;
+    const [method, id, name, mime] = JSON.parse(request.replace('nummo-bridge-v1:', '')) as string[];
+    assert.deepEqual([method, name, mime, content], ['saveFileResult', 'nummo-backup.json', 'application/json', '{"a":1}']);
+    await Promise.resolve();
+    assert.equal(settled, false, 'nessun esito prima della risposta dell’app');
+    page.nummoAndroidResult!(id!, outcome);
+    assert.equal(await saved, outcome);
+  }
+  page.refuse = true;
+  await assert.rejects(saveFileOnDevice(bridge, 'a.json', 'application/json', '{}', page), /Impossibile avviare/);
+  // An app before 1.0.16 saves as before but never answers: not a confirmation.
+  const older = { ...page, refuse: false, navigator: { userAgent: 'Mozilla/5.0 NummoBridge/1 NummoFile/1' } };
+  older.top = older;
+  assert.equal(await saveFileOnDevice(androidBridge(older)!, 'a.json', 'application/json', '{}', older), 'unknown');
+  assert.equal(calls.at(-1)![0], 'nummo-bridge-v1:["saveFile","a.json","application/json"]');
 });

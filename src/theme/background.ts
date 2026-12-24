@@ -37,3 +37,13 @@ export function pauseBackground(host: AttributeHost = document.documentElement):
     if (--backgroundPauses === 0) host.removeAttribute(backgroundPausedAttribute);
   };
 }
+
+// The canvas animations draw at most 30 frames a second and stop when nobody touches the app: at the screen's own pace (120 Hz on a
+// Pixel 8) they kept more than two cores busy at rest (audit of 24 December). `backgroundPace` = 1 while in use, then a short
+// slowdown to 0 instead of a sudden stop; any touch, key or scroll starts them again.
+export const backgroundFrameMs = 1000 / 30;
+const idleAfterMs = 15_000;
+const slowdownMs = 2_000;
+export function backgroundPace(idleMs: number): number {
+  return Math.min(1, Math.max(0, 1 - (idleMs - idleAfterMs) / slowdownMs));
+}

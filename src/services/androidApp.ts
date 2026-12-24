@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled', 'saveFileResult'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -69,6 +69,10 @@ export function androidBridge(scope: unknown = globalThis): AndroidBridge | unde
       // Chromium truncates prompt messages. The file content travels in the default value on supported APKs.
       const fileInDefault = method === 'saveFile' && /(?:^| )NummoFile\/1(?: |$)/.test(page.navigator?.userAgent ?? '');
       const request = 'nummo-bridge-v1:' + JSON.stringify([method, ...(fileInDefault ? args.slice(0, 2) : args)]);
+      if (method === 'saveFileResult') {
+        if (page.prompt!('nummo-bridge-v1:' + JSON.stringify([method, ...args.slice(0, 3)]), args[3] as string) === null) throw new Error('Impossibile avviare il salvataggio del file.');
+        return null;
+      }
       const reply = fileInDefault ? page.prompt!(request, args[2] as string) : page.prompt!(request);
       if (reply === null) throw new Error(method === 'saveFile'
         ? fileInDefault ? 'Impossibile avviare il salvataggio del file.' : 'Impossibile esportare il file. Aggiorna l’app Android e riprova.'
@@ -282,6 +286,25 @@ export function authenticateOnDevice(bridge: AndroidBridge, signal?: AbortSignal
     pending.set(id, finish);
     signal?.addEventListener('abort', abort);
     try { bridge.authenticate(id); } catch { pending.delete(id); finish('error'); }
+  });
+}
+
+// Saves a file through the system's "save as" sheet. From 1.0.16 (`NummoSave/1`) the app tells how it ended: ok only once the file is
+// written. An older app never answers: `unknown`, which no caller may present as saved (audit of 24 December: a cancelled backup
+// was shown as downloaded, right beside "Elimina tutte").
+export type SaveOutcome = AndroidOutcome | 'unknown';
+export function saveFileOnDevice(bridge: AndroidBridge, name: string, mime: string, content: string, scope: unknown = globalThis): Promise<SaveOutcome> {
+  if (!/(?:^| )NummoSave\/1(?: |$)/.test((scope as Scope).navigator?.userAgent ?? '')) {
+    bridge.saveFile(name, mime, content);
+    return Promise.resolve('unknown');
+  }
+  listen(scope);
+  counter += 1;
+  const id = `save-${counter}`;
+  return new Promise((resolve, reject) => {
+    pending.set(id, (outcome) => resolve(outcome));
+    try { (bridge as unknown as { saveFileResult(id: string, name: string, mime: string, content: string): void }).saveFileResult(id, name, mime, content); }
+    catch (error) { pending.delete(id); reject(error); }
   });
 }
 

@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../theme/useSizeClass';
 import { useTheme } from 'react-native-paper';
 import { radius } from '../theme/tokens';
-import { backgroundIntensity, backgroundPausedAttribute, defaultBackground, type Background } from '../theme/background';
+import { backgroundFrameMs, backgroundIntensity, backgroundPace, backgroundPausedAttribute, defaultBackground, type Background } from '../theme/background';
 
 // The background of the app (27 November, on request, after Morphe's "Animazione dello sfondo"): `circles` = a few large soft circles
 // drifting very slowly (GlobalStyle, `data-orb`); `rings`, `space`, `snow` and `particles` are drawn on a canvas; `none` draws nothing
@@ -157,29 +157,40 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !root.hasAttribute(viewportMovingAttribute)
       && !root.hasAttribute(backgroundPausedAttribute) && !covered();
     let painted = false;
+    // `clock` advances only with the drawing, so nothing jumps after a stop. The next frame is asked for only when it is due (a timer,
+    // then the frame): a callback on every frame of the screen would keep the browser awake.
+    let clock = 0, active = performance.now(), timer: ReturnType<typeof setTimeout> | null = null;
+    const stop = () => {
+      if (frame !== null) cancelAnimationFrame(frame);
+      if (timer !== null) clearTimeout(timer);
+      frame = null; timer = null;
+    };
     const tick = (now: number) => {
       frame = null;
       if (!canAnimate()) return;
-      draw(now / 1000, Math.min((now - last) / 1000, 0.1));
+      const pace = backgroundPace(now - active);
+      if (pace === 0) return;
+      const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1) * pace;
+      clock += dt;
+      draw(clock, dt);
       painted = true;
       last = now;
-      frame = requestAnimationFrame(tick);
+      timer = setTimeout(() => { timer = null; frame = requestAnimationFrame(tick); }, backgroundFrameMs - 5);
     };
     const resize = () => {
       const changed = setup();
       if (changed || !painted) {
-        draw(reduce ? 0 : last / 1000, 0);
+        draw(clock, 0);
         painted = true;
       }
     };
     const syncAnimation = () => {
       if (!canAnimate()) {
-        if (frame !== null) cancelAnimationFrame(frame);
-        frame = null;
+        stop();
         if (!document.hidden && !painted) resize();
         return;
       }
-      if (frame !== null) return;
+      if (frame !== null || timer !== null) return;
       setup();
       last = performance.now();
       frame = requestAnimationFrame(tick);
@@ -188,8 +199,12 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute, coveredAttribute] : [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute] });
     const onVisibility = () => {
       if (reduce && !document.hidden) resize();
+      active = performance.now();
       syncAnimation();
     };
+    const onUse = () => { active = performance.now(); syncAnimation(); };
+    const uses = ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'scroll'] as const;
+    if (!reduce) for (const type of uses) window.addEventListener(type, onUse, { capture: true, passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     syncAnimation();
     // A full-screen backdrop is clipped above the IME. Only a real box resize needs a new bitmap.
@@ -198,7 +213,8 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     });
     observer.observe(node);
     return () => {
-      if (frame !== null) cancelAnimationFrame(frame);
+      stop();
+      for (const type of uses) window.removeEventListener(type, onUse, { capture: true });
       document.removeEventListener('visibilitychange', onVisibility);
       revealObserver.disconnect();
       observer.disconnect();

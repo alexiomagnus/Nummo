@@ -12,7 +12,7 @@ import { radius, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { csvOverlap, csvToImport, type CsvOverlap } from '../../domain/csvImport';
 import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, type ImportPlan } from '../../domain/backup';
-import { androidBridge } from '../../services/androidApp';
+import { androidBridge, saveFileOnDevice, type SaveOutcome } from '../../services/androidApp';
 import type { DataStore, ReplacementBackup } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 // Guard against a wrong file, not a limit on the archive: 50 000 expenses make a backup of about 29 MB (5 MB, the earlier
@@ -77,18 +77,28 @@ export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onC
   </View>;
 }
 // In the Android app (no downloads in a WebView) the system's "save as" sheet picks where the file goes, Drive included.
-export function download(name: string, content: string, type: string) {
+// The outcome is the app's; a browser only starts the download and cannot tell more: it counts as ok.
+export async function download(name: string, content: string, type: string): Promise<SaveOutcome> {
   const bridge = androidBridge();
-  if (bridge) { bridge.saveFile(name, type, content); return; }
+  if (bridge) return saveFileOnDevice(bridge, name, type, content);
   const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement('a'); a.href = url; a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return 'ok';
 }
-// The full JSON backup, as a download. Returns the time of the copy: the browser only starts the download, so the
-// caller cannot know the file was kept (the backup reminder asks the user to confirm it).
+// What to tell when a file is not known to be saved (null: saved).
+export function unsavedReason(outcome: SaveOutcome): string | null {
+  if (outcome === 'ok') return null;
+  if (outcome === 'cancelled') return "Salvataggio annullato: il file non è stato salvato.";
+  if (outcome === 'unknown') return "Controlla che il file sia stato salvato. Aggiorna l’app Android per averne conferma.";
+  return "Impossibile salvare il file. Riprova.";
+}
+// The full JSON backup, as a download. Returns the time of the copy, or throws when the Android app does not confirm the file:
+// only a saved copy may count as the last backup.
 export async function downloadBackup(backend: DataStore): Promise<string> {
   const at = new Date();
-  download('nummo-backup.json', makeBackup(await backend.exportSnapshot(), at), 'application/json');
+  const unsaved = unsavedReason(await download('nummo-backup.json', makeBackup(await backend.exportSnapshot(), at), 'application/json'));
+  if (unsaved) throw new Error(unsaved);
   return at.toISOString();
 }
 type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: CsvOverlap };
@@ -107,6 +117,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
   // A backup downloaded from the confirmation dialog now open (reset at every opening).
   const [savedBefore, setSavedBefore] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [offerError, setOfferError] = useState('');
   const requireRecovery = backend.kind === 'firestore';
   const [recovery, setRecovery] = useState<ReplacementBackup | null>(null);
   const [recoveryVerified, setRecoveryVerified] = useState(false);
@@ -120,7 +131,10 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
       const json = makeBackup(await backend.exportSnapshot(), at);
       if (new Blob([json]).size > maxFileBytes) throw new Error('File troppo grande (massimo 64 MB).');
       parseBackup(JSON.parse(json));
-      download('nummo-recupero.json', json, 'application/json');
+      // An older app does not answer (`unknown`): the check of the saved file, which follows, settles it.
+      const outcome = await download('nummo-recupero.json', json, 'application/json');
+      const unsaved = outcome === 'unknown' ? null : unsavedReason(outcome);
+      if (unsaved) throw new Error(unsaved);
       setRecovery({ json, at: at.toISOString() });
     } catch (error) { setRecoveryError(message(error)); }
     finally { setSaving(false); }
@@ -159,7 +173,8 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
   };
   const exportCsvFile = () => run(async () => {
     const data = await backend.exportSnapshot();
-    download('nummo-transazioni.csv', exportCsv(data.expenses, data.categories, undefined, data.funds, data.merchants), 'text/csv;charset=utf-8');
+    const unsaved = unsavedReason(await download('nummo-transazioni.csv', exportCsv(data.expenses, data.categories, undefined, data.funds, data.merchants), 'text/csv;charset=utf-8'));
+    if (unsaved) throw new Error(unsaved);
     notify("CSV delle transazioni esportato.");
   });
   const exportBackup = () => run(async () => {
@@ -171,19 +186,22 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
   // backup, which counts as any other backup download.
   const backupFirst = async () => {
     if (saving) return;
-    setSaving(true); setStatus('');
+    setSaving(true); setOfferError('');
     try { const at = await downloadBackup(backend); setSavedBefore(true); onBackupDownloaded?.(at); }
-    catch (e) { setStatus(message(e)); } finally { setSaving(false); }
+    catch (e) { setOfferError(message(e)); } finally { setSaving(false); }
   };
   const offerBackup = <View style={styles.offer}>
     <Text variant="bodyMedium">{t("Vuoi prima scaricare un backup dei dati attuali?")}</Text>
     <Button mode="contained-tonal" style={pill} loading={saving} disabled={saving || savedBefore}
       icon={icon(savedBefore ? iconShapes.check : iconShapes.download)} onPress={() => void backupFirst()}>
       {savedBefore ? t("Backup scaricato") : t("Scarica backup (JSON)")}</Button>
+    {offerError !== '' && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(offerError)}</Text>}
   </View>;
   // CSV import (user's request, 27 November): one-off expenses only, merged like a backup (nothing overwritten, no replace).
   const pickCsv = () => {
-    const input = document.createElement('input'); input.type = 'file'; input.accept = '.csv,text/csv';
+    const input = document.createElement('input'); input.type = 'file'; // Android files a .csv in Downloads as text/comma-separated-values, and up to APK 1.0.15 its picker greyed it out for any list of
+    // types: in the app that type is asked for alone (audit of 24 December).
+    input.accept = androidBridge() ? 'text/comma-separated-values' : '.csv,text/csv';
     input.onchange = () => { void run(async () => {
       setPreview(null); setCsvNote('');
       const file = input.files?.[0]; if (!file) return;
@@ -255,7 +273,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
               onMerge={() => void run(async () => {
                 await backend.importRecords(preview.data.expenses, preview.data.categories, 'merge', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts); finish();
               })}
-              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
+              replace={preview.csv ? undefined : <Button style={pill} disabled={busy || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); setOfferError(''); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
           </View>}
           {duplicates.length > 0 && <SwitchRow value={preview?.data === preview?.csv?.all} disabled={!enabled || busy}
             label={duplicates.length === 1 ? t("Aggiungi anche 1 spesa forse già presente") : t("Aggiungi anche {p0} spese forse già presenti", { p0: duplicates.length })}
@@ -271,7 +289,7 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
       <RowBody>
         <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t("Restano categorie, fondi, liste ed esercenti.")}</Text>
         <DangerButton icon={icon(iconShapes.trash)} disabled={!enabled || busy}
-          onPress={() => { setSavedBefore(false); setConfirmWipe(true); }}>{t("Elimina tutte le spese")}</DangerButton>
+          onPress={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>{t("Elimina tutte le spese")}</DangerButton>
       </RowBody>
     </ListGroup>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
@@ -295,9 +313,10 @@ export function BackupActions({ backend, enabled, onBackupDownloaded }: { backen
       </View> : offerBackup}</DeleteDialog>
     <DeleteDialog visible={confirmWipe} name={t("tutte le spese")} title={t("Eliminare tutte le spese?")} confirmLabel={t("Elimina tutte")}
       description={t("Si eliminano tutte le spese e gli abbonamenti.")}
-      onDismiss={() => setConfirmWipe(false)}
+      confirmDisabled={saving}
+      onDismiss={() => { if (!saving) setConfirmWipe(false); }}
       onConfirm={async () => {
-        if (busy) return false;
+        if (busy || saving) return false;
         setBusy(true); setStatus('');
         try {
           const removed = await backend.removeAllExpenses();

@@ -52,6 +52,7 @@ class MainActivity : Activity() {
     private var fileCallback: ValueCallback<Array<Uri>>? = null
     private var cameraRequest: PermissionRequest? = null
     private var pendingFile: ByteArray? = null
+    private var pendingSave: String? = null
     // A picker, a permission dialog, a save sheet or the Google account sheet of the app itself is in front: the page stays
     // "visible", as a dialog of its own would (otherwise the app lock set to "Subito" would lock on the way back).
     var awayForResult = false
@@ -457,7 +458,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " NummoBridge/1 NummoFile/1"
+            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1"
             // The viewport tag is honoured (0.3.14): the page sets it for "Scala dell'interfaccia" (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
@@ -516,7 +517,7 @@ class MainActivity : Activity() {
                 fileCallback = callback
                 return try {
                     awayForResult = true
-                    startActivityForResult(params.createIntent(), requestFile)
+                    startActivityForResult(chooserIntent(params), requestFile)
                     true
                 } catch (_: ActivityNotFoundException) {
                     awayForResult = false
@@ -662,8 +663,18 @@ class MainActivity : Activity() {
         getSharedPreferences(barsPreferences, MODE_PRIVATE).edit().putInt("color", color).putBoolean("dark", dark).apply()
     }
 
+    // Android files a .csv under different types (Downloads: text/comma-separated-values), and the system's picker greys out what does not
+    // match: a request for CSV accepts all of them. The page checks the content.
+    private fun chooserIntent(params: WebChromeClient.FileChooserParams): Intent {
+        val intent = params.createIntent()
+        val csv = params.acceptTypes.orEmpty().any { type -> type.split(',').any { it.trim().lowercase() in setOf(".csv", "text/csv", "text/comma-separated-values") } }
+        return if (!csv) intent else intent.setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES, csvTypes)
+    }
+
     // "Save as" sheet of the system (local folders, Drive…); the content is written once a place is chosen.
-    fun saveFile(name: String, mime: String, bytes: ByteArray) {
+    fun saveFile(name: String, mime: String, bytes: ByteArray, id: String?) {
+        pendingSave?.let { deliver(it, "cancelled") }
+        pendingSave = id
         pendingFile = bytes
         val intent = Intent(Intent.ACTION_CREATE_DOCUMENT)
             .addCategory(Intent.CATEGORY_OPENABLE)
@@ -675,15 +686,18 @@ class MainActivity : Activity() {
         } catch (_: ActivityNotFoundException) {
             awayForResult = false
             pendingFile = null
+            pendingSave = null
             Toast.makeText(this, R.string.file_not_saved, Toast.LENGTH_LONG).show()
+            if (id != null) deliver(id, "unavailable")
         }
     }
 
-    private fun writeFile(uri: Uri, bytes: ByteArray) {
+    private fun writeFile(uri: Uri, bytes: ByteArray, id: String?) {
         Thread {
             val saved = runCatching { contentResolver.openOutputStream(uri, "wt")!!.use { it.write(bytes) } }.isSuccess
             runOnUiThread {
                 Toast.makeText(this, if (saved) R.string.file_saved else R.string.file_not_saved, Toast.LENGTH_SHORT).show()
+                if (id != null) deliver(id, if (saved) "ok" else "error")
             }
         }.start()
     }
@@ -704,9 +718,12 @@ class MainActivity : Activity() {
             }
             requestSave -> {
                 val bytes = pendingFile
+                val id = pendingSave
                 pendingFile = null
+                pendingSave = null
                 val uri = data?.data
-                if (resultCode == RESULT_OK && uri != null && bytes != null) writeFile(uri, bytes)
+                if (resultCode == RESULT_OK && uri != null && bytes != null) writeFile(uri, bytes, id)
+                else if (id != null) deliver(id, "cancelled")
             }
             requestInstallPermission -> {
                 val id = installPermissionRequest
@@ -800,6 +817,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        val csvTypes = arrayOf("text/csv", "text/comma-separated-values", "text/plain")
         const val requestFile = 1
         const val requestSave = 2
         const val requestCamera = 3

@@ -33,6 +33,7 @@ class NummoBridge(private val activity: MainActivity) {
             "setThemeMode" -> setThemeMode(text(1))
             "setLockEnabled" -> setLockEnabled(request.get(1) as Boolean)
             "saveFile" -> saveFile(text(1), text(2), if (request.length() == 3) requireNotNull(defaultValue) else text(3))
+            "saveFileResult" -> saveFile(text(2), text(3), requireNotNull(defaultValue), text(1))
             "canAuthenticate" -> canAuthenticate()
             "authenticate" -> authenticate(text(1))
             "cancelAuthentication" -> cancelAuthentication(text(1))
@@ -123,11 +124,12 @@ class NummoBridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.setThemeMode(mode) }
     }
 
-    fun saveFile(name: String, mime: String, content: String) {
+    // With an `id` (from 1.0.16) the page is told how it ended, through `window.nummoAndroidResult(id, outcome)`: ok only once the file is written.
+    fun saveFile(name: String, mime: String, content: String, id: String? = null) {
         val safeName = name.replace(unsafeName, "_").take(100).ifBlank { "nummo" }
         val type = mime.substringBefore(';').trim().ifBlank { "application/octet-stream" }
         val bytes = content.toByteArray(Charsets.UTF_8)
-        activity.runOnUiThread { activity.saveFile(safeName, type, bytes) }
+        activity.runOnUiThread { activity.saveFile(safeName, type, bytes, id) }
     }
 
     fun canAuthenticate(): Boolean =

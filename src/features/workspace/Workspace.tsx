@@ -46,7 +46,7 @@ import { UpcomingRenewals } from '../history/UpcomingRenewals';
 import { SubscriptionList } from '../history/SubscriptionList';
 import { makeBackup } from '../../domain/backup';
 import { backendMode, firestoreEmulator } from '../../services/backendConfig';
-import { BackupActions, download, downloadBackup } from '../backup/BackupActions';
+import { BackupActions, download, downloadBackup, unsavedReason } from '../backup/BackupActions';
 import { ListGrid } from '../../components/ActionList';
 import { message } from '../expenses/useRemoteExpenses';
 import { NotificationsPage } from '../notifications/NotificationsPage';
@@ -504,7 +504,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <Card style={[styles.alert, { backgroundColor: theme.colors.errorContainer }]}>
         <Text accessibilityRole="alert" style={{ color: theme.colors.onErrorContainer }}>{store.recovery.length === 1 ? t("Una spesa in attesa non risulta confermata") : t("{p0} spese in attesa non risultano confermate", { p0: store.recovery.length })} {t(" sul server. Scaricane una copia prima di chiudere o uscire.")}</Text>
         <View style={styles.start}>
-          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, categoryState.categories, merchants), 'application/json')}>{t("Scarica spese da recuperare")}</Button>
+          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => void download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, categoryState.categories, merchants), 'application/json')
+            .then((outcome) => { const unsaved = unsavedReason(outcome); if (unsaved) notify(unsaved, 'error'); }, (reason) => notify(message(reason), 'error'))}>{t("Scarica spese da recuperare")}</Button>
         </View>
       </Card>
     )}
