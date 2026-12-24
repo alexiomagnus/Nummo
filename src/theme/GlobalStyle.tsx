@@ -170,6 +170,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       /* Android app 1.0.0 (imeTransition.ts): layers anchored to the bottom ride on the keyboard, composited. */
       [${imeLiftingAttribute}] [data-ime-lift] { transform: translate3d(0, calc(-1 * var(--nummo-ime-lift, 0px)), 0); }
       [${imeTravelAttribute}] [data-ime-lift] { transition: transform var(--nummo-ime-duration, 0ms) var(--nummo-ime-easing, linear); }
+      /* Centred dialogs: half of the lift, because the smaller page centres them again. The system bar leaves the page as the keyboard
+         covers it, and a dialog never goes past the top. The WebView's single resize then changes nothing on screen. */
+      [${imeLiftingAttribute}] [data-ime-center] { translate: 0 calc(-1 * min(max(0px, var(--nummo-ime-lift, 0px) - var(--nummo-bottom-inset, 0px)) / 2, max(0px, var(--nummo-viewport-height, 100dvh) / 2 - 50%))); }
+      [${imeTravelAttribute}] [data-ime-center] { transition: translate var(--nummo-ime-duration, 0ms) var(--nummo-ime-easing, linear); }
       [data-ime-navigation='true'] {
         transform: translateY(calc(var(--nummo-ime-offset, 0) * 1px));
         opacity: clamp(0, calc(1 - var(--nummo-ime-offset, 0) / ${layout.floatingBar}), 1);
@@ -241,8 +245,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     const stopHeight = observeViewportHeight(window, (height) => {
       if (measuredOnce) moving.mark(); else measuredOnce = true;
       root.style.setProperty('--nummo-viewport-height', `${height}px`);
-      lift?.resized(height);
+      // The bottom inset first: the lift starts from the page as it is laid out now.
       updateIme(height);
+      lift?.resized(height);
     });
     const refreshIme = () => {
       if (document.visibilityState === 'hidden') return;
@@ -265,7 +270,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     };
     document.addEventListener('focusin', refreshAfterFocus, true);
     document.addEventListener('focusout', refreshAfterFocus, true);
-    const anticipation = transitions ? createImeAnticipation(androidImeAnticipation(), () => document.querySelector('[data-ime-lift]') !== null) : null;
+    const anticipation = transitions ? createImeAnticipation(androidImeAnticipation(), () => document.querySelector('[data-ime-lift], [data-ime-center]') !== null) : null;
     const editing = (target: EventTarget | null) => isTextEntry(target as HTMLInputElement | null);
     const onFieldIn = (event: FocusEvent) => { if (editing(event.target)) anticipation?.entered(); };
     const onFieldOut = (event: FocusEvent) => {

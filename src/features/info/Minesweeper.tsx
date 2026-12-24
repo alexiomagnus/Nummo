@@ -62,12 +62,9 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
     return () => observer.disconnect();
   }, []);
   const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
-  const outgoing = useRef<Outgoing | null>(null);
+  const outgoing = useRef<number | null>(null);
   const start = (next: MinefieldLevel) => {
-    const board = frame.current?.querySelector<HTMLElement>('[role=grid]');
-    if (next !== level && frame.current && board) {
-      outgoing.current = { board: board.cloneNode(true) as HTMLElement, width: board.offsetWidth, height: frame.current.offsetHeight };
-    }
+    if (next !== level && frame.current) outgoing.current = frame.current.offsetHeight;
     setLevel(next); setField(newMinefield(next, wide)); setSeconds(0); setMode('open');
   };
   useEffect(() => {
@@ -112,7 +109,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
 }
 
 // Slower and with a softer start than the state changes of the controls: a large surface moves.
-const resizeMs = 460;
+const resizeMs = 320;
 const resizeEasing = [0.4, 0, 0.1, 1] as const;
 const cardTransition = transitions([['max-width', resizeMs, resizeEasing]]);
 
@@ -127,9 +124,8 @@ function Figure({ icon, value, label }: { icon: string; value: string; label: st
 }
 
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
-// The field as it was before a change of difficulty: a copy of its cells and the size on screen.
-type Outgoing = { board: HTMLElement; width: number; height: number };
-function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: number; level: MinefieldLevel; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Outgoing | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
+// `outgoing`: the height of the field before a change of difficulty.
+function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: number; level: MinefieldLevel; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<number | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors, dark } = theme;
@@ -142,32 +138,22 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
   const release = () => { if (press.current) clearTimeout(press.current.timer); press.current = null; };
   useEffect(() => release, []);
   const { cols, rows, status } = field;
-  // Another difficulty (24 December, on request): the old field fades out while the new one, already at its final size, fades in
-  // behind it first (the field never dims halfway), and the frame around them opens or closes with the card. The cells never change size and there is one fade for the
-  // whole field: a fade per cell and cells growing with the card looked jerky (user's report, same day).
+  // Another difficulty: the new cells are simply there, already at their final size, and only the frame around them opens or closes
+  // with the card. No fade and no movement of the cells: every animated version of them was disliked (24 December, on request).
   const animate = useOverlayMotion();
   useLayoutEffect(() => {
     const node = frame.current, board = grid.current, before = outgoing.current;
     outgoing.current = null;
-    if (!node || !board || !before || !animate) return undefined;
+    if (!node || !board || before === null || !animate) return undefined;
     // The final size, whatever the width of the card is during its transition.
     const width = Math.min(boardWidth(cols, cell), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
     const height = ((width - cellGap * (cols - 1)) / cols + cellGap) * rows - cellGap;
-    const old = before.board;
-    old.inert = true;
-    old.setAttribute('aria-hidden', 'true');
-    Object.assign(old.style, { position: 'absolute', top: '0', left: '50%', width: `${before.width}px`, maxWidth: 'none', transform: 'translateX(-50%)', pointerEvents: 'none' });
-    node.append(old);
-    const easing = bezier(resizeEasing);
     const size = { width: `${width}px`, maxWidth: 'none' };
     const running = [
-      node.animate([{ height: `${before.height}px`, overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }], { duration: resizeMs, easing }),
+      node.animate([{ height: `${before}px`, overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }], { duration: resizeMs, easing: bezier(resizeEasing) }),
       board.animate([size, size], { duration: resizeMs }),
-      board.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' }),
-      old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, delay: 140, easing: 'ease-in-out', fill: 'both' }),
     ];
-    running[3]!.onfinish = () => old.remove();
-    return () => { running.forEach((animation) => animation.cancel()); old.remove(); };
+    return () => running.forEach((animation) => animation.cancel());
   }, [level, cols, rows, cell, animate, frame, outgoing]);
   const current = Math.min(cursor, cols * rows - 1);
   const indexOf = (target: EventTarget) => {

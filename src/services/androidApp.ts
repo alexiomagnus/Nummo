@@ -405,10 +405,13 @@ function parseImeHeight(value: unknown): number {
 // shrinks it once when the keyboard has finished opening; in between the page moves what is anchored to its bottom with a CSS
 // transition on the keyboard's own duration and curve. Older apps lack the method (the bridge call throws): false, and the
 // keyboard keeps resizing the page frame by frame as before.
+let imeTransitionsOn = false;
+// Whether the app announces the keyboard's animation to this page (enableAndroidImeTransitions).
+export const androidImeTransitionsOn = (): boolean => imeTransitionsOn;
 export function enableAndroidImeTransitions(scope: unknown = globalThis): boolean {
   const bridge = androidBridge(scope) as unknown as { imeTransitions?: () => unknown } | undefined;
   if (!bridge || typeof bridge.imeTransitions !== 'function') return false;
-  try { return bridge.imeTransitions() === true; } catch { return false; }
+  try { return imeTransitionsOn = bridge.imeTransitions() === true; } catch { return false; }
 }
 
 // Optional (after version 1.0.1): the page tells the app that the keyboard is about to close, so the WebView is whole again before

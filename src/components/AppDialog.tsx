@@ -13,6 +13,7 @@ import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
 import { CancelButton, dialogActionPair } from './Button';
 import { ScreenActionsContext } from './screenActions';
 import { flushSync } from 'react-dom';
+import { androidImeTransitionsOn, currentImeTarget, subscribeAndroidIme } from '../services/androidApp';
 import { isTextEntry, nextFormFloor, visibleViewportHeight, type FormFloor } from '../theme/viewport';
 
 type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dismissable' | 'testID'> & {
@@ -168,6 +169,23 @@ function screenActions(children: ReactNode, dropCancel: boolean, inRow = false):
   return items.map((item, index) => cloneElement(item, { key: item.key ?? index, style: [item.props.style, place] }));
 }
 
+// Android app: a dialog that opens with the keyboard waits for it, invisible but already focused, so the two rise together instead
+// of one after the other (24 December, on report). Without a keyboard (a physical one, a refusal) it shows after a short wait.
+const keyboardWait = 250;
+function useKeyboardReveal(shown: boolean, keyboard: boolean): boolean {
+  const [ready, setReady] = useState(false);
+  const waits = keyboard && androidImeTransitionsOn();
+  useEffect(() => {
+    if (!shown || !waits) { setReady(false); return undefined; }
+    const reveal = () => setReady(true);
+    if (currentImeTarget() > 0) { reveal(); return undefined; }
+    const stop = subscribeAndroidIme(reveal, () => {});
+    const timer = setTimeout(reveal, keyboardWait);
+    return () => { stop(); clearTimeout(timer); };
+  }, [shown, waits]);
+  return shown && (!waits || ready);
+}
+
 function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, style, focusTextEntry = false, label, children }: Props) {
   const { t } = useI18n();
   const theme = useTheme();
@@ -183,6 +201,7 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
     onDismiss();
   });
   useFocusHandoff(visible, shown, container, focusTextEntry);
+  const revealed = useKeyboardReveal(shown, Boolean(focusTextEntry));
   if (!mounted) return null;
   const maxHeight = `calc(var(--nummo-viewport-height, 100dvh) - ${insets.top + spacing.lg * 2}px - ${bottomInsetCss(insets.bottom)})` as DimensionValue;
   // As in Paper's Material 3 dialog, the first block (title or content) keeps 24 dp from the top edge.
@@ -194,14 +213,15 @@ function AlertDialog({ visible = false, onDismiss, dismissable = true, testID, s
     <View role="dialog" aria-label={label} aria-modal accessibilityLiveRegion="polite" pointerEvents={visible ? 'auto' : 'none'} style={StyleSheet.absoluteFill} testID={testID}>
       <Scrim visible={visible} shown={shown} color={theme.colors.backdrop} label={t('Chiudi')} onPress={dismissable ? onDismiss : undefined} />
       <View ref={container} pointerEvents="box-none" style={[styles.wrapper, { marginTop: insets.top, marginBottom: bottomInsetSpace(insets.bottom) }]}>
-        <Surface style={[{
+        {/* `imeCenter`: rides on the Android keyboard to its new centre (GlobalStyle). */}
+        <View pointerEvents="box-none" {...{ dataSet: { imeCenter: 'true' } }}><Surface style={[{
           maxWidth: layout.maxForm, borderRadius: radius.dialog,
           backgroundColor: background, borderWidth: 1, borderColor: theme.colors.outline,
         }, style, {
           width: Math.max(0, width - insets.left - insets.right - spacing.lg * 2),
           alignSelf: 'center', marginHorizontal: 0, marginVertical: spacing.lg, maxHeight, justifyContent: 'flex-start',
-          opacity: shown ? 1 : 0, transform: [{ scale: shown ? 1 : 0.92 }],
-        }, shown ? surfaceEnter : surfaceExit]}>{items}</Surface>
+          opacity: revealed ? 1 : 0, transform: [{ scale: revealed ? 1 : 0.92 }],
+        }, shown ? surfaceEnter : surfaceExit]}>{items}</Surface></View>
       </View>
     </View>
   </ThemeProvider>;
