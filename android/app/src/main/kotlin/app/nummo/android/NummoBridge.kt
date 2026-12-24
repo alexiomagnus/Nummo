@@ -175,7 +175,7 @@ class NummoBridge(private val activity: MainActivity) {
 
     // The launcher icon (0.3.14, «Icona dell'app»): one activity-alias per icon (AndroidManifest), exactly one enabled. `appIcon` = the id of the
     // enabled one ("default" if none is), `setAppIcon` enables the chosen alias first and then disables the others (DONT_KILL_APP: the
-    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original («8 bit» since
+    // app keeps running; the launcher may take a few seconds to redraw). Ids: default, light, original («8Bit» since
     // 24 December: id and alias kept, or a phone using it would lose its launcher entry on update).
     private val iconAliases = mapOf("default" to "app.nummo.android.IconDefault", "light" to "app.nummo.android.IconLight", "original" to "app.nummo.android.IconOriginal")
 

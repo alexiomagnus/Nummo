@@ -1,12 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Foreground of the «8 bit» launcher icon (id «original», 24 December, on request): the pixel receipt of docs/design/app-icons-8bit/27-notturno.svg,
+<!-- Foreground of the «8Bit» launcher icon (id «original», 24 December, on request): the pixel receipt of docs/design/app-icons-8bit/27-notturno.svg,
      inside the 66 dp safe zone. Same shapes as src/components/PixelReceipt.tsx. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="60"
     android:viewportHeight="60">
-    <path android:fillColor="#000000" android:pathData="M23,18H41V44H40V43H38V44H36V43H34V44H32V43H30V44H28V43H26V44H24V43H23Z" />
     <path android:fillColor="#CFCFC8" android:pathData="M21,17H39V43H38V42H36V43H34V42H32V43H30V42H28V43H26V42H24V43H22V42H21Z" />
     <path android:fillColor="#FAFAF7" android:pathData="M21,18H38V42H36V43H34V42H32V43H30V42H28V43H26V42H24V43H22V42H21Z" />
     <path android:fillColor="#171717" android:pathData="M24,20H27V32H24ZM29,20H32V21H34V22H35V24H36V32H33V25H32V24H29Z" />

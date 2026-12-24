@@ -3,7 +3,7 @@
 ## Stato al 24 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `b393141` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono.
-- **Android**: Latest `android-v1.0.8` (versionCode 47) del 24 dicembre, asset `Nummo-1.0.8.apk`, icona «8 bit» (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `a5d8bbfd…facf` verificati dopo download. Aggiornamento dalla 1.0.7 provato in emulatore, resta il telefono.
+- **Android**: Latest `android-v1.0.8` (versionCode 47) del 24 dicembre, asset `Nummo-1.0.8.apk`, icona «8Bit» (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `a5d8bbfd…facf` verificati dopo download. Aggiornamento dalla 1.0.7 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
