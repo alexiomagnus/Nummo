@@ -44,7 +44,7 @@ export type ScreenLayerProps = {
   scroll?: boolean;
   // With `scroll`: actions pinned under the scroll area while the virtual keyboard is closed.
   footer?: ReactNode;
-  // Focus the first text field on opening also on touch-first devices (Nuova lista, Modifica esercente).
+  // Focus the first text field on opening also on touch-first devices (Nuova lista).
   textEntry?: boolean | 'touch';
   // Colours of a screen that continues a coloured card (the «Prossimo mese» card: its container colour fills the screen, so the
   // card turns into it without a change of colour). Default: the page's background and the tonal Back button.

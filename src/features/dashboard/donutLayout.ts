@@ -1,5 +1,5 @@
 // Upper bound of the drawing; the page sets the size through the container (Dashboard: 320 on phones, 400 on tablets, on desktop
-// 85% of the height of the legend beside it).
+// 85% of the height of a full legend).
 export const donutMaxSize = 640;
 export const donutMaxAmountFont = 40;
 

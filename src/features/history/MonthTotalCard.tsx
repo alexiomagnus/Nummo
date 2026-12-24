@@ -5,21 +5,19 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
 
 // What the chosen month of Spese adds up to (4 December, on request): the look of the «Rinnovi del mese» card of Abbonamenti, but
-// a plain summary, not pressable (no chevron), with the amount and a note that subscriptions are left out.
+// a plain summary, not pressable (no chevron). Subscriptions are left out of it; the note that said so is gone (24 December, on request).
 export function MonthTotalCard({ total }: { total: number }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const tone = { color: colors.onPrimaryContainer };
   return (
-    <View role="group" aria-label={`${t("Speso nel mese")}: ${formatAmount(total)}. ${t("Abbonamenti esclusi")}`} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
+    <View role="group" aria-label={`${t("Speso nel mese")}: ${formatAmount(total)}`} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
       <View style={[styles.tile, { backgroundColor: colors.primary }]}>
         <SvgIcon shape={iconShapes.wallet} size={26} color={colors.onPrimary} />
       </View>
       <View style={styles.text}>
         <Text variant="titleMedium" style={[tone, styles.strong]}>{t("Speso nel mese")}</Text>
         <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
-        {/* Analisi adds the subscriptions too, so its total is usually higher (4 December, on request). */}
-        <Text variant="bodySmall" style={tone}>{t("Abbonamenti esclusi")}</Text>
       </View>
     </View>
   );

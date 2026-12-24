@@ -30,7 +30,7 @@ import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, type ChartColors } from './charts';
 import { donutMaxSize } from './donutLayout';
-import { categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
+import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
 import { chartPalette } from '../../theme/chartPalette';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
@@ -209,7 +209,7 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
   ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
-      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize(data.series.length) : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
+      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
       </View>
       {/* The hint and «Mostra transazioni» take the same box, so the space before the legend is the same in both states. */}
@@ -230,11 +230,10 @@ const inlineStepperFrom = 740;
 const wideChartHeight = 410;
 // Height left out of the donut's size for the hint or «Mostra transazioni» under it.
 const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
-// On desktop the donut takes 85% of the height of the legend beside it, less its caption (23 December, on request: sized on the window
-// alone it left half of that height empty, at full height it was too large). With few categories the legend is short: the size then
-// follows the window.
-const wideDonutMaxSize = (rows: number) =>
-  `calc(0.85 * max(clamp(280px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, rows * categoryLegendRowHeight - wideDonutAction)}px))` as DimensionValue;
+// On desktop the donut takes 85% of the height of a full legend, less its caption (23 December, on request: at full height it was too
+// large), whatever the number of categories (24 December, on request: with few of them it shrank).
+const wideDonutMaxSize =
+  `calc(0.85 * max(clamp(280px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, categoryChartEntryLimit * categoryLegendRowHeight - wideDonutAction)}px))` as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },

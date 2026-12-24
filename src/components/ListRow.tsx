@@ -4,6 +4,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { glassSurface } from '../theme/theme';
 import { groupGap, layout, radius, spacing } from '../theme/tokens';
 import type { CategoryIcon } from '../domain/category';
+import { useInCard } from './ActionList';
 import { CategoryGlyph, useIconStyle } from './CategoryGlyph';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -59,6 +60,8 @@ type Props = {
 // Every row has the same minimum height and centres its content vertically.
 export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
   const { colors } = useTheme();
+  // Directly in a card of a group: the target fills the card, which clips the hover/pressed layer to its own corners.
+  const flush = useInCard() && !outlined && onPress !== undefined;
   const expandable = onPress !== undefined && expanded !== undefined;
   const opening = onPress !== undefined && opens === true && !expandable;
   const content = <>
@@ -86,14 +89,14 @@ export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divid
   // Outlined rows keep their padding inside the target, so the hover/pressed layer fills the card (clipped by its corners),
   // square bottom while an expanded panel continues below it.
   // The padding moves inside the target with the minimum height, so the row keeps its previous height.
-  const inset = outlined && [styles.outlinedMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
+  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
   const hasChildren = children !== undefined && children !== null && children !== false;
   return (
     <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }) } }}
-      style={outlined ? [styles.row, styles.outlined, glassSurface(colors)] : [styles.row, !divider && styles.noDivider, { borderColor: colors.outlineVariant }]}>
-      {onPress ? <StateLayerPressable onPress={onPress} layerColor={colors.onSurface} radius={outlined ? 0 : radius.control}
+      style={outlined ? [styles.row, styles.outlined, glassSurface(colors)] : [styles.row, !divider && styles.noDivider, flush && styles.flush, { borderColor: colors.outlineVariant }]}>
+      {onPress ? <StateLayerPressable onPress={onPress} layerColor={colors.onSurface} radius={outlined || flush ? 0 : radius.control}
         bottomRadius={outlined && hasChildren ? 0 : undefined} accessibilityRole="button"
-        accessibilityLabel={pressLabel} aria-expanded={expanded} aria-controls={controls} aria-haspopup={opening ? 'dialog' : undefined} style={[styles.main, dense && styles.dense, outlined ? inset : styles.pressable]}>{content}</StateLayerPressable>
+        accessibilityLabel={pressLabel} aria-expanded={expanded} aria-controls={controls} aria-haspopup={opening ? 'dialog' : undefined} style={[styles.main, dense && styles.dense, inset || styles.pressable]}>{content}</StateLayerPressable>
         : <View style={[styles.main, dense && styles.dense, inset, !outlined && styles.plainMain]}>{content}</View>}
       {hasChildren && (outlined ? <View style={styles.outlinedChildren}>{children}</View> : children)}
     </View>
@@ -118,6 +121,8 @@ const styles = StyleSheet.create({
   // No gap and no side padding: a divider drawn at the top of the children spans the hover layer edge to edge and
   // starts exactly where it ends. The children pad their own content (spacing.md, like the row).
   outlinedChildren: { paddingBottom: spacing.xs },
+  flush: { paddingVertical: 0, gap: 0 },
+  flushMain: { paddingHorizontal: spacing.xs, paddingVertical: spacing.xs },
   pressable: { paddingHorizontal: spacing.xs },
   // A plain row (no press target) inside a grouped card: the text starts where the group's label does (18), the action buttons
   // (48 wide, their own margin) end closer to the edge.

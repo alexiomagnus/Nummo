@@ -93,10 +93,16 @@ export function categoryNameError(name: string, categories: readonly Category[])
 // predefinite», with or without categories).
 export const defaultCategories: readonly { label: string; icon: CategoryIcon }[] = [
   { label: 'Alimentari', icon: 'cart' },
+  { label: 'Casa', icon: 'house' },
   { label: 'Intrattenimento', icon: 'popcorn' },
+  { label: 'Regali', icon: 'gift' },
+  { label: 'Ristorazione', icon: 'utensils' },
+  { label: 'Salute', icon: 'heartpulse' },
+  { label: 'Servizi digitali', icon: 'cloud' },
   { label: 'Shopping', icon: 'shirt' },
   { label: 'Tecnologia', icon: 'laptop' },
   { label: 'Trasporti', icon: 'train' },
+  { label: 'Videogame', icon: 'gamepad' },
 ];
 
 // How many expenses and subscriptions (recurring series) use each category: a category in use is not deleted (22 November,

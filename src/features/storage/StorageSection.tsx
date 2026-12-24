@@ -1,16 +1,13 @@
 import { inAndroidApp } from '../../services/androidApp';
 import { useState, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
-import { AppDialog as Dialog } from '../../components/AppDialog';
+import { Text, useTheme } from 'react-native-paper';
 import { CancelButton, ConfirmButton } from '../../components/Button';
+import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { ActionRow, ListGroup, RowDivider, StatusRow } from '../../components/ActionList';
 import { iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { ProtectionState } from '../../services/storageProtection';
 import type { StorageMode } from '../../services/storageMode';
-import { spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
 import { appOnlyStandard, appWithoutAdvanced } from './ModeChoice';
 
 type Common = { onChangeMode: (mode: StorageMode | null) => void };
@@ -97,25 +94,6 @@ export function AdvancedStorage({ project, cache, onChangeMode, connected = fals
   );
 }
 
-function DialogFrame({ visible, title, label, onDismiss, children, actions }: { visible: boolean; title: string; label: string; onDismiss: () => void; children: ReactNode; actions: ReactNode }) {
-  const compact = useSizeClass() === 'compact';
-  return (
-    <Portal>
-      <Dialog variant="alert" visible={visible} onDismiss={onDismiss} style={{ maxWidth: 440 }}>
-        <View role="alertdialog" aria-label={label} style={styles.container}>
-          <Dialog.ScrollArea style={styles.scrollArea}>
-            <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.dialogBody}>
-              <Text variant="titleLarge" accessibilityRole="header">{title}</Text>
-              {children}
-            </ScrollView>
-          </Dialog.ScrollArea>
-          <View style={[styles.actions, compact && styles.actionsCompact]}>{actions}</View>
-        </View>
-      </Dialog>
-    </Portal>
-  );
-}
-
 // Forgets the connected project: signs out and reloads (a cloud build then asks for a project); the data stay in the user's project, to be connected again later.
 function DisconnectDialog({ visible, project, onDismiss, onConfirm }: { visible: boolean; project: string; onDismiss: () => void; onConfirm: () => Promise<string | null> }) {
   const { t } = useI18n();
@@ -158,12 +136,4 @@ function ChangeModeDialog({ visible, target, onDismiss, onConfirm }: { visible: 
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flexShrink: 1, minHeight: 0 },
-  scrollArea: { minHeight: 0, paddingHorizontal: 0, marginBottom: 0 },
-  dialogBody: { paddingHorizontal: spacing.xl, gap: spacing.md },
-  // The two buttons of a mode or project dialog the same length (user's request, 27 November); in the phone column they stay full width.
-  equal: { flex: 1 },
-  actions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.lg },
-  actionsCompact: { flexDirection: 'column', alignItems: 'stretch' },
-});
+const styles = dialogFrameStyles;
