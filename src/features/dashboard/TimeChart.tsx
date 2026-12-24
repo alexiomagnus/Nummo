@@ -20,7 +20,7 @@ export function TimeChart({ days }: { days: readonly Day[] }) {
   if (!day) return null;
   return <View onLayout={event => setWidth(event.nativeEvent.layout.width)} style={{ gap: spacing.sm }}>
     <Text variant="titleMedium">{t('Andamento nel tempo')}</Text>
-    <Text variant="bodyMedium" accessibilityLiveRegion="polite">{formatDate(day.date)} · {formatAmount(day.total)}</Text>
+    <Text variant="bodyMedium" accessibilityLiveRegion="polite">{formatDate(day.date)} • {formatAmount(day.total)}</Text>
     <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{formatAmount(Math.max(...days.map(day => day.total), 0))}</Text>
     <svg viewBox="0 0 1000 144" preserveAspectRatio="none" style={{ width: '100%', height: 150, touchAction: 'pan-y' }}
       role="slider" tabIndex={0} aria-label={t('Spese giornaliere: usa le frecce per cambiare giorno')}

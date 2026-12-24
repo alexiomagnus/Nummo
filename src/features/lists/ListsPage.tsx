@@ -166,8 +166,8 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
 }
 
 function stateText(t: ReturnType<typeof useI18n>["t"], state: ListState, done: number, total: number) {
-  if (state === 'detached') return t("Archiviata · spesa non più presente");
-  if (state === 'registered') return t("Registrata · {p0} di {p1} acquistati", { p0: done, p1: total });
+  if (state === 'detached') return t("Archiviata • spesa non più presente");
+  if (state === 'registered') return t("Registrata • {p0} di {p1} acquistati", { p0: done, p1: total });
   return total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total });
 }
 

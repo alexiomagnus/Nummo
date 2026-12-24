@@ -46,7 +46,7 @@ export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onC
   // A blocked merge names what differs (the source's own names), at most three, then how many more.
   const conflicts = conflictPreview(merge.conflicts);
   const conflictNames = [...conflicts.shown.map((c) => c.kind === 'budget' ? t("Budget mensile") : c.label || t("Movimento senza nota")),
-    ...(conflicts.more > 0 ? [t("altri {p0}", { p0: conflicts.more })] : [])].join(' · ');
+    ...(conflicts.more > 0 ? [t("altri {p0}", { p0: conflicts.more })] : [])].join(' • ');
   const missing = merge.missingFundReferences + merge.missingCategoryReferences;
   if (emptyText && mergeEmpty && !mergeBlocked && !replace) return <View style={[styles.preview, { backgroundColor: theme.colors.elevation.level2 }]} accessibilityRole="alert">
     <Text variant="bodyLarge">{t(emptyText)}</Text>
@@ -63,8 +63,8 @@ export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onC
       {mergeBlocked ? (merge.conflicts.length === 1 ? t("1 elemento è diverso dai dati salvati.")
         : t("{p0} elementi sono diversi dai dati salvati.", { p0: merge.conflicts.length }))
         : mergeEmpty ? t("Niente da aggiungere: dati già presenti.")
-        : listOnly ? added.join(' · ')
-        : t("Da aggiungere: {p0}", { p0: added.join(' · ') })}</Text>
+        : listOnly ? added.join(' • ')
+        : t("Da aggiungere: {p0}", { p0: added.join(' • ') })}</Text>
     {mergeBlocked && <Text variant="bodyMedium" numberOfLines={3}>{conflictNames}</Text>}
     {!mergeBlocked && missing > 0 && <Text variant="bodySmall" style={hint}>
       {missing === 1 ? t("1 riferimento a fondi o categorie mancanti.") : t("{p0} riferimenti a fondi o categorie mancanti.", { p0: missing })}</Text>}

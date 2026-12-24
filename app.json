@@ -2,7 +2,7 @@
   "expo": {
     "name": "Nummo",
     "slug": "nummo",
-    "version": "1.0.13",
+    "version": "1.0.14",
     "platforms": ["web"],
     "userInterfaceStyle": "automatic",
     "web": { "bundler": "metro", "output": "single", "name": "Nummo" }

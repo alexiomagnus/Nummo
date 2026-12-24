@@ -74,7 +74,7 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
             : <View role="list">{remote.templates.map((template, index) => {
               const category = labels.get(template.category_id);
               const details = [category?.label ?? t("Categoria eliminata"), template.fund_id ? fundNames.get(template.fund_id) ?? t("Fondo eliminato") : null,
-                template.merchant].filter(Boolean).join(' · ');
+                template.merchant].filter(Boolean).join(' • ');
               return <View key={template.id} role="listitem">
                 {index > 0 && <RowDivider />}
                 <View style={styles.templateRow}>

@@ -89,7 +89,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
           opacity: entered ? 1 : 0, transform: [{ scale: entered ? 1 : donutScale }],
           transitionProperty: 'opacity, transform', transitionDuration: `300ms, ${donutSweep}ms`, transitionTimingFunction: entranceEasing,
         } as ViewStyle]}>
-        <svg width={size} height={size} role="group" aria-label={t("Grafico ad anello delle spese per categoria: {p0}, {p1}", { p0: focus ? amount : formatAmount(data.total), p1: focus ? caption + ' · ' + percent : t('totale') })}
+        <svg width={size} height={size} role="group" aria-label={t("Grafico ad anello delle spese per categoria: {p0}, {p1}", { p0: focus ? amount : formatAmount(data.total), p1: focus ? caption + ' • ' + percent : t('totale') })}
           onPointerLeave={() => setHovered(null)}>
           {!settled && <defs><mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
             <circle cx={outer} cy={outer} r={middle} fill="none" stroke="#fff" strokeWidth={outer - inner + 8}

@@ -365,7 +365,7 @@ class MainActivity : Activity() {
     }
 
     // The page loads under the splash while the logo draws itself: a page ready first waits for the end of that animation (at most
-    // 0.7 s from its start), then the splash fades. A page that takes longer waits for nothing.
+    // 0.9 s from its start), then the splash fades. A page that takes longer waits for nothing.
     private fun finishSplash() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         splashScreen.setOnExitAnimationListener { splash ->

@@ -11,7 +11,7 @@
 
 ## Funzioni da ricollaudare
 
-- **Non pubblicati**: pannello account, tema interrompibile, scelte e fotocamera animate, icona "Pixel art" ridotta (serve un APK). Provati in Chromium IT/EN a 412 e 1280 px. Resta il telefono.
+- **Non pubblicati**: pannello account, tema interrompibile, scelte e fotocamera animate, separatore "•". Con il prossimo APK: icona "Pixel art" ridotta e splash da 900 ms. Provati in Chromium IT/EN a 412 e 1280 px. Resta il telefono.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
 - Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di "Scansiona acquisto" pubblicato in `2e521f0`. Restano telefono e provider reale.

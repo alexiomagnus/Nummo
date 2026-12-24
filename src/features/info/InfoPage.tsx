@@ -208,7 +208,7 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
       </Animated.View>
       {version && <Animated.View style={step(0.6, 0.95)}>
         <Text variant="bodyMedium" style={[styles.build, { color: ink, opacity: 0.8 }]}>
-          {t("Versione {p0} · Build {p1}", { p0: version.name, p1: version.code })}</Text>
+          {t("Versione {p0} • Build {p1}", { p0: version.name, p1: version.code })}</Text>
       </Animated.View>}
     </View>
   );

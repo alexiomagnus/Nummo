@@ -60,8 +60,8 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
     const name = (id: string | null) => (id === null ? '' : names.get(id) ?? t("Fondo eliminato"));
     const income = movement.kind === 'income';
     const kind = income ? t("Entrata") : t("Trasferimento");
-    // "Kind · date" on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
-    const subtitle = `${kind} · ${formatDate(movement.date)}`;
+    // "Kind • date" on one line; the note, when there is one, under it (two lines at most), so a long note never pushes the amount.
+    const subtitle = `${kind} • ${formatDate(movement.date)}`;
     const amount = formatAmount(movement.amount_minor);
     return <View key={movement.id} role="listitem">
       <View style={styles.row}>

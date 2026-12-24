@@ -52,7 +52,7 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const open = openId ? remote.receipts.find((r) => r.id === openId) ?? null : null;
   const count = (n: number) => n === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: n });
   const subtitle = (r: ScannedReceipt) => [r.date ? formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : t("Data non letta"),
-    ...(r.items.length > 0 ? [count(r.items.length)] : [])].join(' · ');
+    ...(r.items.length > 0 ? [count(r.items.length)] : [])].join(' • ');
   return (
     // The AI card's two actions share one width from medium (they did in Settings, with "Ripristina predefiniti").
     <SameWidthGroup>
@@ -109,7 +109,7 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
       value={longDate ? longDate.charAt(0).toLocaleUpperCase() + longDate.slice(1) : t("Non letta")} />,
     <InfoRow key="expense" icon={linked?.category?.icon ? <CategoryGlyph icon={linked.category.icon} size={28} color={muted} />
       : <SvgIcon shape={iconShapes.tag} size={28} color={muted} />} label={t("Spesa")}
-      value={linked ? (linked.category ? `${linked.description} · ${linked.category.label}` : linked.description) : t("La spesa non esiste più")} />,
+      value={linked ? (linked.category ? `${linked.description} • ${linked.category.label}` : linked.description) : t("La spesa non esiste più")} />,
   ];
   if (receipt.discount_minor !== null) rows.push(<InfoRow key="discount" icon={<SvgIcon shape={iconShapes.tag} size={28} color={muted} />}
     label={t("Sconto")} value={formatAmount(receipt.discount_minor)} />);

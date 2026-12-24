@@ -101,7 +101,7 @@ export function UpdateDialog({ release, installed, onClose }: { release: AppRele
             <Text style={[styles.version, { color: colors.onPrimaryContainer }]} numberOfLines={1} adjustsFontSizeToFit>{current.version}</Text>
             <Text variant="bodyMedium" style={[styles.center, { color: colors.onPrimaryContainer, opacity: 0.8 }]}>{t("Installata: {p0}", { p0: installed })}</Text>
             <Text variant="bodySmall" style={[styles.center, { color: colors.onPrimaryContainer, opacity: 0.8 }]}>
-              {[published, t("{p0} MB", { p0: megabytes(current.apk.size) })].filter(Boolean).join(' · ')}</Text>
+              {[published, t("{p0} MB", { p0: megabytes(current.apk.size) })].filter(Boolean).join(' • ')}</Text>
           </View>
           {phase.kind === 'downloading' && <Progress received={phase.received} total={phase.total} megabytes={megabytes} />}
           {phase.kind === 'installing' && <Note icon={iconShapes.info} text={t("Conferma l'installazione nella finestra di Android. Nummo si chiuderà e si riaprirà aggiornato: i tuoi dati restano.")} />}

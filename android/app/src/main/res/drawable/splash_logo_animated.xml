@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Start screen: the logo draws itself in 700 ms (themes.xml v31; MainActivity.finishSplash waits for its end). -->
+<!-- Start screen: the logo draws itself in 900 ms (700 until 1.0.13) (themes.xml v31; MainActivity.finishSplash waits for its end). -->
 <animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:drawable="@drawable/splash_logo">
@@ -7,9 +7,9 @@
         <aapt:attr name="android:animation">
             <set>
                 <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
-                    android:startOffset="0" android:duration="80" android:interpolator="@android:interpolator/linear" />
+                    android:startOffset="0" android:duration="100" android:interpolator="@android:interpolator/linear" />
                 <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
-                    android:startOffset="0" android:duration="420" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                    android:startOffset="0" android:duration="540" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>
@@ -17,7 +17,7 @@
         <aapt:attr name="android:animation">
             <set>
                 <objectAnimator android:propertyName="fillAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
-                    android:startOffset="160" android:duration="80" android:interpolator="@android:interpolator/linear" />
+                    android:startOffset="200" android:duration="100" android:interpolator="@android:interpolator/linear" />
             </set>
         </aapt:attr>
     </target>
@@ -25,9 +25,9 @@
         <aapt:attr name="android:animation">
             <set>
                 <objectAnimator android:propertyName="strokeAlpha" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
-                    android:startOffset="160" android:duration="80" android:interpolator="@android:interpolator/linear" />
+                    android:startOffset="200" android:duration="100" android:interpolator="@android:interpolator/linear" />
                 <objectAnimator android:propertyName="trimPathEnd" android:valueFrom="0" android:valueTo="1" android:valueType="floatType"
-                    android:startOffset="160" android:duration="540" android:interpolator="@android:interpolator/fast_out_slow_in" />
+                    android:startOffset="200" android:duration="700" android:interpolator="@android:interpolator/fast_out_slow_in" />
             </set>
         </aapt:attr>
     </target>

@@ -92,7 +92,7 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
             const category = categories.find((c) => c.id === occurrence.category_id);
             const changed = occurrence.amount_minor !== previous;
             const details = [dateFormat(locale).format(new Date(`${occurrence.date}T00:00:00Z`)),
-              changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' · ');
+              changed && t("da {p0}", { p0: formatAmount(previous) })].filter(Boolean).join(' • ');
             return (
               <ActivityRow key={occurrence.key} title={occurrence.description} amount={formatAmount(occurrence.amount_minor)}
                 icon={category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onSurfaceVariant} />
