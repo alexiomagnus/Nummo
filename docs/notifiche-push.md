@@ -85,7 +85,7 @@ I pulsanti di prova restano nascosti dietro `pushTests` e servono al debug. Una 
 | `src/domain/pushSchedule.ts` | Orari di consegna (puro, testato in `tests/pushSchedule.test.ts`). |
 | `src/services/pushNotifications.ts` | Supporto, service worker, permesso, sottoscrizione, invio orari, prove, apertura da notifica. |
 | `src/features/notifications/usePushNotifications.ts` | Stato nella pagina e sincronizzazione degli orari. |
-| `public/sw.js` | Notifiche (push, tocco, rinvio, rinnovo) e pagina offline di Nummo (solo navigazioni fallite, mai l'app, il bundle o dati; nessun avvio offline). |
+| `public/sw.js` | Notifiche (push, tocco, rinvio, rinnovo) e avvio senza rete (ultima versione dell'app, poi pagina offline; mai dati, vedi [Firebase personale](firebase-personale.md#offline-e-dispositivi)). |
 | `push-service/` | Servizio di invio: `service.ts` (API e invio, SQL), `webPush.ts` (RFC 8291/8292 con WebCrypto), `worker.ts` (Cloudflare), `local.ts` (Node, prove), `keys.ts`. |
 
 Nessuna dipendenza npm aggiunta: cifratura e firma usano WebCrypto; in locale l'archivio è `node:sqlite`.

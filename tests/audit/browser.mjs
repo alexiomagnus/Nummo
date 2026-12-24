@@ -227,6 +227,15 @@ async function run(profile, verifyOffline) {
       assert.deepEqual(cached, ['/fonts/GoogleSans-latin.woff2', '/offline.html']);
       // Disconnect the static server so the service worker's own fetch also fails.
       available = false;
+      // The last version of the app opens with the archive of the device; it is then dropped to see the offline page.
+      const kept = await evaluate(`(async () => (await (await caches.open('nummo-app-v1')).keys()).map(r => new URL(r.url).pathname))()`);
+      for (const path of ['/', ...bundles]) assert.ok(kept.includes(path), 'kept for the offline start: ' + path);
+      await send('Page.navigate', { url: origin + '/?audit-start=1' });
+      await waitFor(() => evaluate("location.search === '?audit-start=1' && !!window.auditReady"), 'offline start');
+      await evaluate(`[...document.querySelectorAll('[role=navigation] [role=button]')].find(e => e.textContent === 'Uscite').click()`);
+      await waitFor(() => evaluate(`document.body.textContent.includes(${JSON.stringify(marker)})`), 'archive readable after an offline start');
+      if (cspCheck) assert.deepEqual(await evaluate('auditPolicyViolations'), []);
+      await evaluate("caches.delete('nummo-app-v1')");
       await send('Page.navigate', { url: origin + '/?audit-offline=1' });
       await waitFor(() => evaluate("location.search === '?audit-offline=1' && !!document.querySelector('#nummo-offline')"), 'offline document');
       assert.match(await evaluate('document.body.textContent'), /offline|connessione/i);

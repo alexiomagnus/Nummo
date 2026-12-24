@@ -197,7 +197,11 @@ schede di Nummo, poi accedi ed esci di nuovo per rimuovere la copia. Non cancell
 scritture pendenti. Browser privati, storage bloccato e browser non supportati richiedono prova
 specifica; la persistenza non è garantita in questi casi.
 
-Il service worker mostra una pagina offline se fallisce la navigazione. Aprire l'app a freddo richiede il bundle via rete.
+Il service worker cerca sempre prima la pagina in rete, così un rilascio si vede subito. Se la rete manca, o non risponde entro
+quattro secondi, apre l'ultima versione completa conservata in Cache API (`nummo-app-v1`: pagina, bundle, font e icone, mai dati).
+La pagina si scrive per ultima: un download interrotto lascia intera la versione precedente. Il codice di Avanzata si conserva
+quando viene usato. La pagina offline compare solo se nessuna versione è stata conservata, quindi serve una prima apertura con la rete.
+In Avanzata le spese già viste si leggono offline solo con `EXPO_PUBLIC_FIRESTORE_CACHE=persistent`.
 Per ripetere il confronto con dati fittizi, esegui `npm run build:demo` e `node tests/audit/emulator.mjs --browser-reload`.
 Chromium chiude il documento con una scrittura pendente e riapre lo stesso profilo. La cache in memoria perde la scrittura.
 Con IndexedDB attivo il server la conferma dopo la riapertura.

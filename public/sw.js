@@ -1,6 +1,6 @@
-// Nummo service worker: system notifications and Nummo's own offline page. The app always loads from the network: only
-// when a page navigation fails (no connection) the worker answers with /offline.html, cached at install with the font
-// it uses. Never the app, never any data, no offline start (21 November). Registered at startup by
+// Nummo service worker: system notifications and the start without a connection. The page always comes from the network
+// first, so a release shows at once; when the network fails the last complete version of the app opens (audit of 24 December),
+// and /offline.html only when no version was kept yet. Only the site's own public files, never any data. Registered at startup by
 // src/services/pushNotifications.ts as /sw.js, or /sw.js?push=<push service URL>&key=… when notifications are configured;
 // the push service sends only the kind of reminder and, for a summary, its dates.
 'use strict';
@@ -93,32 +93,101 @@ const show = (data) => {
 // The offline page and what it shows. A new name for every change of these files: the old cache is deleted on activate.
 const offlineCache = 'nummo-offline-v2';
 const offlineFiles = ['/offline.html', '/fonts/GoogleSans-latin.woff2'];
+
+// The app as last opened: its page under `appPage` and the files the page names. The page is written last, once every file is there,
+// so an interrupted download leaves the previous version whole.
+const appCache = 'nummo-app-v1';
+const appPage = '/';
+// How long a page may keep the network waiting when a version is already here (weak signal, connected without internet).
+const networkWait = 4000;
+const hashed = (path) => path.startsWith('/_expo/static/');
+const filesIn = (text) => [...new Set(text.match(/\/(?:_expo\/static|fonts|icons)\/[\w./-]+\.\w+/g) || [])];
+// During a release a file can be missing or answered with the page: neither may be kept in its place.
+const usable = (response) => response.ok && !/text\/html/.test(response.headers.get('Content-Type') || '');
+
+async function keepApp(response) {
+  if (!response.ok || response.redirected || !/text\/html/.test(response.headers.get('Content-Type') || '')) return;
+  const page = response.clone();
+  const html = await response.text();
+  const files = filesIn(html);
+  if (!html.includes('id="root"') || !files.some(hashed)) return; // another page of the site
+  const cache = await caches.open(appCache);
+  const kept = await cache.match(appPage);
+  if (kept && await kept.text() === html) return;
+  let named = '';
+  for (const path of files) {
+    let file = hashed(path) ? await cache.match(path) : undefined;
+    if (!file) {
+      file = await fetch(path);
+      if (!usable(file)) throw new Error(`${path}: ${file.status}`);
+      await cache.put(path, file.clone());
+    }
+    if (path.endsWith('.js')) named += await file.text();
+  }
+  // Code loaded on request (Advanced): kept when it is used, or now if the browser already has it. Never downloaded only for this.
+  const later = filesIn(named).filter((path) => hashed(path) && !files.includes(path));
+  for (const path of later) {
+    if (await cache.match(path)) continue;
+    const file = await fetch(path, { cache: 'only-if-cached', mode: 'same-origin' }).catch(() => null);
+    if (file && usable(file)) await cache.put(path, file);
+  }
+  await cache.put(appPage, page);
+  const current = [appPage, ...files, ...later];
+  for (const request of await cache.keys()) if (!current.includes(new URL(request.url).pathname)) await cache.delete(request);
+}
+const fromCache = (name, path) => caches.open(name).then((cache) => cache.match(path)).catch(() => undefined);
+
 self.addEventListener('install', (event) => {
   // Fetched fresh (not from the HTTP cache); a failure must not stop the notifications, so it is never fatal.
   event.waitUntil(caches.open(offlineCache)
     .then((cache) => cache.addAll(offlineFiles.map((path) => new Request(path, { cache: 'reload' }))))
     .catch(() => {})
+    // The page that registered the worker was loaded without it: its files are taken now, mostly from the browser's cache.
+    .then(() => fetch(appPage)).then(keepApp).catch(() => {})
     .then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (event) => event.waitUntil(caches.keys()
-  .then((names) => Promise.all(names.filter((name) => name.startsWith('nummo-offline-') && name !== offlineCache).map((name) => caches.delete(name))))
+  .then((names) => Promise.all(names.filter((name) => (name.startsWith('nummo-offline-') && name !== offlineCache) || (name.startsWith('nummo-app-') && name !== appCache))
+    .map((name) => caches.delete(name))))
   .then(() => self.clients.claim())));
 
-// Network first, always: the cache answers only when the network fails. Page navigations get the offline page; the
-// offline page's own files get their cached copy. Every other request is left to the browser (no respondWith).
+async function openPage(network) {
+  const saved = () => fromCache(appCache, appPage);
+  let timer;
+  const slow = new Promise((resolve) => { timer = setTimeout(resolve, networkWait); }).then(saved);
+  try {
+    // No version kept: the network is waited for as long as it takes.
+    return await Promise.race([network, slow.then((page) => page || network)]);
+  } catch {
+    return await saved() || await fromCache(offlineCache, '/offline.html') || Response.error();
+  } finally { clearTimeout(timer); }
+}
+// Files named by their content never change: the copy kept here is as good as the network's.
+async function openHashed(event) {
+  const path = new URL(event.request.url).pathname;
+  const kept = await fromCache(appCache, path);
+  if (kept) return kept;
+  const response = await fetch(event.request);
+  // Outside the answer: a full disk must not stop the app from opening.
+  if (usable(response) && path.endsWith('.js')) {
+    const copy = response.clone();
+    event.waitUntil(caches.open(appCache).then(async (cache) => { if (await cache.match(appPage)) await cache.put(path, copy); }).catch(() => {}));
+  }
+  return response;
+}
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
   if (request.mode === 'navigate') {
-    event.respondWith(fetch(request).catch(() => caches.open(offlineCache)
-      .then((cache) => cache.match('/offline.html'))
-      .then((page) => page || Response.error())));
-  } else if (offlineFiles.includes(url.pathname) && url.pathname !== '/offline.html') {
-    event.respondWith(fetch(request).catch(() => caches.open(offlineCache)
-      .then((cache) => cache.match(url.pathname))
-      .then((file) => file || Response.error())));
+    const network = fetch(request);
+    event.waitUntil(network.then((response) => keepApp(response.clone())).catch(() => {}));
+    event.respondWith(openPage(network));
+  } else if (hashed(url.pathname)) {
+    event.respondWith(openHashed(event));
+  } else if (/^\/(?:fonts|icons)\//.test(url.pathname)) {
+    event.respondWith(fetch(request).catch(async () => await fromCache(appCache, url.pathname) || await fromCache(offlineCache, url.pathname) || Response.error()));
   }
 });
 

@@ -107,83 +107,148 @@ test('service worker: "Ricordamelo tra 3 giorni" avvisa il servizio push senza a
   assert.deepEqual(JSON.parse(JSON.stringify(sw.fetches[0]!.body)), { subscription: { endpoint: 'https://fcm.googleapis.com/x' } });
 });
 
-// The offline page (21 November): the worker caches /offline.html and its font at install and answers a failed page
-// navigation with it; every other request is left to the browser, and the network always comes first.
+// The start without a connection: the network always comes first; when it fails, the last complete version of the app opens, or the
+// offline page if none was kept.
+const release = (version: string): Record<string, string> => ({
+  '/': `<html><link href="/fonts/GoogleSans-latin.woff2"><script src="/_expo/static/js/web/index-${version}.js"></script><div id="root"></div></html>`,
+  [`/_expo/static/js/web/index-${version}.js`]: `app ${version} "/_expo/static/js/web/AdvancedRoot-${version}.js"`,
+  [`/_expo/static/js/web/AdvancedRoot-${version}.js`]: `advanced ${version}`,
+  '/fonts/GoogleSans-latin.woff2': 'font', '/offline.html': '<html id="nummo-offline"></html>', '/firestore.rules': 'rules',
+});
 function loadOffline() {
   const listeners: Record<string, (event: any) => void> = {};
-  const stores = new Map<string, Map<string, string>>([['nummo-offline-v0', new Map()], ['other-cache', new Map()]]);
-  let online = true;
+  const stores = new Map<string, Map<string, Response>>([['nummo-offline-v0', new Map()], ['nummo-app-v0', new Map()], ['other-cache', new Map()]]);
+  const state = { site: release('1'), online: true, hang: false, full: false, httpCache: new Set<string>() };
   const requested: string[] = [];
   const base = 'https://nummo.example/sw.js';
   const self: any = {
     location: new URL(base), addEventListener: (type: string, listener: (event: any) => void) => { listeners[type] = listener; },
     skipWaiting: () => {}, registration: {}, clients: { claim: async () => {} },
   };
+  const pathOf = (request: string | { url: string }) => new URL(typeof request === 'string' ? request : request.url, base).pathname;
+  const fetch = async (request: string | { url: string }, init?: RequestInit) => {
+    const path = pathOf(request);
+    if (init?.cache === 'only-if-cached' && !state.httpCache.has(path)) return new Response('', { status: 504 });
+    requested.push(path);
+    if (state.hang) return new Promise<Response>(() => {});
+    if (!state.online) throw new TypeError('Failed to fetch');
+    const body = state.site[path];
+    if (body === undefined) return new Response('missing', { status: 404 });
+    return new Response(body, { headers: { 'Content-Type': body.startsWith('<html') ? 'text/html; charset=utf-8' : 'text/javascript' } });
+  };
   const open = async (name: string) => {
     if (!stores.has(name)) stores.set(name, new Map());
     const store = stores.get(name)!;
-    const key = (request: string | Request) => new URL(typeof request === 'string' ? request : request.url, base).pathname;
+    const put = async (request: string | { url: string }, response: Response) => {
+      if (state.full) throw new Error('QuotaExceededError');
+      store.set(pathOf(request), response);
+    };
     return {
-      addAll: async (requests: Request[]) => { for (const request of requests) store.set(key(request), `${key(request)} (${request.cache})`); },
-      match: async (request: string) => (store.has(key(request)) ? new Response(store.get(key(request))) : undefined),
+      put, match: async (request: string) => store.get(pathOf(request))?.clone(), delete: async (request: { url: string }) => store.delete(pathOf(request)),
+      keys: async () => [...store.keys()].map((path) => ({ url: new URL(path, base).href })),
+      addAll: async (requests: { url: string }[]) => { for (const request of requests) await put(request, await fetch(request)); },
     };
   };
   const caches = { open, keys: async () => [...stores.keys()], delete: async (name: string) => stores.delete(name) };
-  const fetch = async (request: Request) => {
-    requested.push(request.url);
-    if (!online) throw new TypeError('Failed to fetch');
-    return new Response(`network ${new URL(request.url).pathname}`);
-  };
   // Relative URLs resolve against the worker's address, as in a real service worker.
   class SandboxRequest extends Request { constructor(input: string, init?: RequestInit) { super(new URL(input, base), init); } }
-  const context = vm.createContext({ self, URL, Promise, JSON, Response, Request: SandboxRequest, TypeError, caches, fetch });
+  // The wait for a slow network is over at once.
+  const context = vm.createContext({ self, URL, Promise, JSON, Response, Request: SandboxRequest, TypeError, Error, Set, caches, fetch,
+    setTimeout: (run: () => void) => setTimeout(run, 20), clearTimeout });
   vm.runInContext(readFileSync('public/sw.js', 'utf8'), context);
   const lifecycle = async (type: string) => {
     let work: Promise<unknown> = Promise.resolve();
     listeners[type]!({ waitUntil: (p: Promise<unknown>) => { work = p; } });
     await work;
   };
-  // undefined: not handled (the browser fetches as without a worker).
-  const navigate = async (path: string, mode: RequestMode | 'navigate' = 'navigate', method = 'GET') => {
+  // undefined: not handled (the browser fetches as without a worker). `settle`: also what the worker does after answering.
+  const navigate = async (path: string, mode: RequestMode | 'navigate' = 'navigate', method = 'GET', settle = true) => {
     let answer: Promise<Response> | undefined;
-    listeners.fetch!({ request: { url: new URL(path, base).href, mode, method }, respondWith: (p: Promise<Response>) => { answer = p; } });
+    const work: Promise<unknown>[] = [];
+    listeners.fetch!({ request: { url: new URL(path, base).href, mode, method }, respondWith: (p: Promise<Response>) => { answer = p; }, waitUntil: (p: Promise<unknown>) => { work.push(p); } });
     if (!answer) return undefined;
     const response = await answer.catch(() => null);
-    return response ? (response.type === 'error' ? 'error' : await response.text()) : 'rejected';
+    const text = response ? (response.type === 'error' ? 'error' : await response.text()) : 'rejected';
+    if (settle) await Promise.all(work);
+    return text;
   };
-  return { lifecycle, navigate, stores, requested, setOnline: (value: boolean) => { online = value; } };
+  const kept = () => [...stores.get('nummo-app-v1')?.keys() ?? []].sort();
+  return { lifecycle, navigate, stores, requested, state, kept };
 }
+const script = (name: string) => `/_expo/static/js/web/${name}.js`;
 
-test('service worker: pagina offline in cache all’installazione, vecchie cache della pagina eliminate, le altre no', async () => {
+test('service worker: all’installazione conserva pagina offline e app, elimina le vecchie cache e lascia le altre', async () => {
   const sw = loadOffline();
   await sw.lifecycle('install');
   assert.deepEqual([...sw.stores.get('nummo-offline-v2')!.keys()], ['/offline.html', '/fonts/GoogleSans-latin.woff2']);
-  assert.match(sw.stores.get('nummo-offline-v2')!.get('/offline.html')!, /\(reload\)/, 'scaricata dalla rete, non dalla cache HTTP');
+  assert.deepEqual(sw.kept(), ['/', script('index-1'), '/fonts/GoogleSans-latin.woff2'].sort());
+  assert.ok(!sw.requested.includes(script('AdvancedRoot-1')), 'Avanzata non si scarica solo per conservarla');
   await sw.lifecycle('activate');
-  assert.deepEqual([...sw.stores.keys()].sort(), ['nummo-offline-v2', 'other-cache']);
+  assert.deepEqual([...sw.stores.keys()].sort(), ['nummo-app-v1', 'nummo-offline-v2', 'other-cache']);
+  const advanced = loadOffline();
+  advanced.state.httpCache.add(script('AdvancedRoot-1'));
+  await advanced.lifecycle('install');
+  assert.ok(advanced.kept().includes(script('AdvancedRoot-1')), 'già nel browser: conservata');
 });
 
-test('service worker: rete sempre per prima; senza rete la navigazione riceve la pagina offline, il resto resta al browser', async () => {
+test('service worker: senza rete si apre l’ultima versione, con le sue parti già usate; con la rete sempre quella nuova', async () => {
   const sw = loadOffline();
   await sw.lifecycle('install');
-  // Online: the app comes from the network, never from the cache.
-  assert.equal(await sw.navigate('/'), 'network /');
-  assert.equal(await sw.navigate('/fonts/GoogleSans-latin.woff2', 'cors'), 'network /fonts/GoogleSans-latin.woff2');
-  sw.setOnline(false);
-  assert.match((await sw.navigate('/'))!, /^\/offline\.html/);
-  assert.match((await sw.navigate('/#guida'))!, /^\/offline\.html/);
-  assert.match((await sw.navigate('/fonts/GoogleSans-latin.woff2', 'cors'))!, /^\/fonts\/GoogleSans-latin\.woff2/);
-  // Bundle, other fonts, icons, other origins and non-GET requests: no answer from the worker (nothing cached).
-  for (const [path, mode, method] of [['/_expo/static/js/web/index-abc.js', 'no-cors', 'GET'], ['/fonts/GoogleSans-latin-ext.woff2', 'cors', 'GET'],
-    ['/manifest.webmanifest', 'cors', 'GET'], ['https://firestore.googleapis.com/x', 'cors', 'GET'], ['/', 'navigate', 'POST']] as const) {
-    assert.equal(await sw.navigate(path, mode, method), undefined, path);
-  }
+  await sw.navigate(script('AdvancedRoot-1'), 'cors');
+  sw.state.online = false;
+  assert.match((await sw.navigate('/?notifica=summary'))!, /index-1/);
+  assert.match((await sw.navigate(script('index-1'), 'no-cors'))!, /^app 1/);
+  assert.equal(await sw.navigate(script('AdvancedRoot-1'), 'cors'), 'advanced 1');
+  assert.equal(await sw.navigate('/fonts/GoogleSans-latin.woff2', 'cors'), 'font');
+  // A release: shown at the first visit online, and kept whole in place of the old one.
+  Object.assign(sw.state, { online: true, site: release('2') });
+  assert.match((await sw.navigate('/'))!, /index-2/);
+  assert.deepEqual(sw.kept(), ['/', script('index-2'), '/fonts/GoogleSans-latin.woff2'].sort());
+  // Any other page of the site never takes the app's place.
+  assert.equal(await sw.navigate('/firestore.rules'), 'rules');
+  assert.match((await sw.navigate('/offline.html'))!, /nummo-offline/);
+  sw.state.online = false;
+  assert.match((await sw.navigate('/'))!, /index-2/);
 });
 
-test('service worker: senza pagina offline in cache una navigazione fallita resta un errore di rete', async () => {
+test('service worker: una versione scaricata a metà non sostituisce quella completa', async () => {
   const sw = loadOffline();
-  sw.setOnline(false);
-  assert.equal(await sw.navigate('/'), 'error');
+  await sw.lifecycle('install');
+  const partial = release('2');
+  // During a release: the file is missing, or the page is answered in its place.
+  for (const answer of [undefined, '<html>']) {
+    if (answer) partial[script('index-2')] = answer; else delete partial[script('index-2')];
+    Object.assign(sw.state, { online: true, site: partial });
+    assert.match((await sw.navigate('/'))!, /index-2/);
+    sw.state.online = false;
+    assert.match((await sw.navigate('/'))!, /index-1/);
+    assert.match((await sw.navigate(script('index-1'), 'no-cors'))!, /^app 1/);
+  }
+  Object.assign(sw.state, { online: true, full: true, site: release('2') });
+  assert.match((await sw.navigate('/'))!, /index-2/);
+  assert.match((await sw.navigate(script('index-2'), 'no-cors'))!, /^app 2/, 'spazio esaurito: l’app si apre comunque');
+});
+
+test('service worker: rete che non risponde, si apre la versione conservata senza attendere', async () => {
+  const sw = loadOffline();
+  await sw.lifecycle('install');
+  sw.state.hang = true;
+  assert.match((await sw.navigate('/', 'navigate', 'GET', false))!, /index-1/);
+});
+
+test('service worker: senza una versione conservata mostra la pagina offline; il resto è del browser', async () => {
+  const sw = loadOffline();
+  sw.state.site = { '/offline.html': release('1')['/offline.html']!, '/fonts/GoogleSans-latin.woff2': 'font' };
+  await sw.lifecycle('install');
+  sw.state.online = false;
+  assert.match((await sw.navigate('/'))!, /nummo-offline/);
+  assert.equal(await sw.navigate('/fonts/GoogleSans-latin.woff2', 'cors'), 'font');
+  for (const [path, mode, method] of [['/manifest.webmanifest', 'cors', 'GET'], ['https://firestore.googleapis.com/x', 'cors', 'GET'], ['/', 'navigate', 'POST']] as const) {
+    assert.equal(await sw.navigate(path, mode, method), undefined, path);
+  }
+  const bare = loadOffline();
+  bare.state.online = false;
+  assert.equal(await bare.navigate('/'), 'error');
 });
 
 test('service worker: un solo indirizzo per la pagina offline e per le notifiche', async () => {

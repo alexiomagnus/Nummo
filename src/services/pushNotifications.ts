@@ -243,7 +243,7 @@ export function onNotificationOpened(listener: (opened: OpenedNotification) => v
 }
 
 // At startup, for everyone: the worker shows Nummo's own offline page when the app cannot load (instead of the
-// browser's). It never caches the app or any data (public/sw.js). After the page has loaded, so it never delays it.
+// browser's). It keeps the last version of the app for a start without a connection, never any data (public/sw.js). After the page has loaded, so it never delays it.
 export function registerServiceWorker(env: Env = {}): void {
   const { win, nav } = browser(env);
   if (!win || !nav || !('serviceWorker' in nav) || !win.isSecureContext) return;

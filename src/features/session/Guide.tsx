@@ -59,7 +59,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </Section>
 
         <Section title={t("Dove sono i tuoi dati (Privacy e Backup)")}>
-          {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON per ripristinare l’intero archivio se cambi telefono o cancelli i dati di navigazione. Usa il CSV per consultare le transazioni in un foglio di calcolo o per importare spese singole.")}
+          {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Dopo la prima apertura Nummo si avvia anche senza connessione. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON per ripristinare l’intero archivio se cambi telefono o cancelli i dati di navigazione. Usa il CSV per consultare le transazioni in un foglio di calcolo o per importare spese singole.")}
           {item("Avanzata: su più dispositivi", "Colleghi un tuo progetto Firebase (Google) dal browser o dall’app Android aggiornata seguendo i passaggi di Nummo. Entra solo il tuo account e i dati si sincronizzano, sotto il tuo controllo.")}
           <Text variant="bodyMedium" style={muted}>{t("In Avanzata, per sostituire tutti i dati scarica una copia di recupero JSON e seleziona il file salvato per verificarlo.")}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Le due modalità hanno archivi separati: cambiare modalità non sposta né cancella nulla. In Avanzata, da Archiviazione e backup copi i dati da una modalità all’altra, senza perdere quelli già presenti.")}</Text>
