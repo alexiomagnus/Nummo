@@ -90,7 +90,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
-        <FastScrollProvider value={!desktop && preferences.listJumpEnabled}>
+        <FastScrollProvider value={!desktop && preferences.fastScrollbar}>
         <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>

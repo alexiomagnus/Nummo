@@ -10,17 +10,18 @@ import { scrollToRendered } from './scrollToRendered';
 const FastScrollContext = createContext(false);
 export const FastScrollProvider = FastScrollContext.Provider;
 const thumbHeight = 48;
-const railWidth = 4;
-const thumbWidth = 6;
+const railWidth = 2;
+const thumbWidth = 4;
 // Soft states (24 December, on request): the bar fades in, the thumb is dimmer at rest, brightens while the page scrolls and
 // widens gently under the finger; it goes back more slowly than it came.
-const grabbedWidth = 10;
+const grabbedWidth = 7;
 const restOpacity = 0.55;
 const restDelay = 900;
 const softIn = '240ms cubic-bezier(0.2, 0, 0, 1)';
 const softOut = '480ms cubic-bezier(0.4, 0, 0.2, 1)';
-// Gap between the bar and the edge of the page or screen.
-const edgeGap = 3;
+// Gap between the bar and the edge of the page or screen. Pages have a 12 margin on phones: the bar stays 6 clear of the cards
+// (24 December, on request: at 3 it seemed to touch them).
+const edgeGap = 2;
 // A page that only overflows by a few pixels gets no bar.
 const minOverflow = 8;
 // Android app: a very soft tick each time the dragged thumb has moved this far, unlike the single stronger press of the buttons

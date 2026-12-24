@@ -26,14 +26,15 @@ export type ChartType = (typeof chartTypes)[number];
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
 // browser cannot vibrate).
 // `listsEnabled`: the "Liste" destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
-// `listJumpEnabled`: the saved key for the mobile fast scrollbar (off by default since 24 December, on request; a saved choice stays).
+// `fastScrollbar`: the draggable bar of narrow layouts, off by default (24 December, on request). It replaces `listJumpEnabled`, on by
+// default and saved with every other preference: the old value is ignored, so the bar goes off for everyone once.
 // `drawerToggle`: the "Comprimi" row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
 // `halfScreens` ("Apri a metà schermo", 24 November) is gone the same day, on request: the panels that open in peek do so by
 // themselves (ScreenLayer `opensHalf`); a saved value is ignored.
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
-export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; listJumpEnabled: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
+export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; font: FontChoice; language: Language; iconStyle: IconStyle };
 
 export const preferencesKey = 'nummo.preferences.v1';
@@ -43,7 +44,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // `background`: the animation behind the glass, particles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, listJumpEnabled: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -73,7 +74,7 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     listUnchecked: oneOf(uncheckedModes, o.listUnchecked, defaultPreferences.listUnchecked),
     showArchivedFunds: typeof o.showArchivedFunds === 'boolean' ? o.showArchivedFunds : defaultPreferences.showArchivedFunds,
     showCancelledSubscriptions: typeof o.showCancelledSubscriptions === 'boolean' ? o.showCancelledSubscriptions : defaultPreferences.showCancelledSubscriptions,
-    listJumpEnabled: typeof o.listJumpEnabled === 'boolean' ? o.listJumpEnabled : defaultPreferences.listJumpEnabled,
+    fastScrollbar: typeof o.fastScrollbar === 'boolean' ? o.fastScrollbar : defaultPreferences.fastScrollbar,
     templatesEnabled: typeof o.templatesEnabled === 'boolean' ? o.templatesEnabled : defaultPreferences.templatesEnabled,
     drawerToggle: typeof o.drawerToggle === 'boolean' ? o.drawerToggle : defaultPreferences.drawerToggle,
     listsEnabled: typeof o.listsEnabled === 'boolean' ? o.listsEnabled : defaultPreferences.listsEnabled,

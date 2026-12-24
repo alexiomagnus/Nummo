@@ -21,7 +21,7 @@
 ## Attività aperte
 
 - Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
-- Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.12: nessuna prova sul telefono o in emulatore Android.
+- Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.13: nessuna prova sul telefono o in emulatore Android.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti. Fasi e misure in [App Android e tastiera](docs/android-tastiera.md).
 - Audit: aperti R3, S5, R6, concorrenza di R5 e nuova scansione delle dipendenze (S7).
 - Valutare un contatto email nell'informativa.

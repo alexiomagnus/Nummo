@@ -82,7 +82,7 @@ class NummoBridge(private val activity: MainActivity) {
         activity.runOnUiThread { activity.webView.performHapticFeedback(effect) }
     }
 
-    // The scrollbar's tick from 1.0.12 (on request, softer): a low tick at a third of its strength. USAGE_TOUCH follows the system's
+    // The scrollbar's tick from 1.0.12 (on request, softer): a low tick below its full strength (0.35 in 1.0.12, too weak: 0.6 from 1.0.13). USAGE_TOUCH follows the system's
     // touch-feedback setting like performHapticFeedback. False where the phone cannot play it: the ready-made effect is used.
     private fun softTick(): Boolean {
         if (Build.VERSION.SDK_INT < 33) return false
@@ -311,7 +311,7 @@ class NummoBridge(private val activity: MainActivity) {
         // Fingerprint or face, or the screen-lock PIN/pattern/password: the same choice as the browser's passkey prompt.
         const val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         val colorPattern = Regex("^#[0-9A-Fa-f]{6}$")
-        const val softTickScale = 0.35f
+        const val softTickScale = 0.6f
         val unsafeName = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
     }
 }
