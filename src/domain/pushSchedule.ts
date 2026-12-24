@@ -2,9 +2,10 @@
 // `notifications.ts`. Only the resulting times (and a summary's dates) leave the device: the push service never sees
 // amounts, categories or descriptions, and sends a generic message that the app's service worker words.
 import type { Category } from './category.ts';
+import { budgetExceededOn, monthOf, type Fund } from './funds.ts';
 import { addDays, forecastOccurrences, type ExpenseEntry } from './history.ts';
 import {
-  addInterval, backupActive, renewalActive, spendingSummary, summaryActive, summaryPeriod,
+  addInterval, backupActive, budgetActive, renewalActive, spendingSummary, summaryActive, summaryPeriod,
   type NotificationFrequency, type NotificationPreferences, type NotificationState, type Period,
 } from './notifications.ts';
 import { todayInRome } from './policy.ts';
@@ -14,7 +15,9 @@ export type PushJob =
   | { kind: 'backup'; at: string; key: 'backup'; repeatDays: 7 | 14 | 30 }
   | { kind: 'summary'; at: string; key: string; from: string; to: string }
   // `from` = `to` = the renewal date: the only thing the push service learns about a subscription (no name, no amount).
-  | { kind: 'renewal'; at: string; key: string; from: string; to: string };
+  | { kind: 'renewal'; at: string; key: string; from: string; to: string }
+  // `key` = `budget:<month>:<how many funds are over>`: no name and no amount.
+  | { kind: 'budget'; at: string; key: string };
 
 // Reminders arrive at the hour the user chose (`preferences.reminderHour`, 7–22; 9:00 by default) on the clock of the device's time
 // zone (`timeZone`, Europe/Rome when none is given): a person in London who picks 9:00 gets the reminder at 9:00 in London.
@@ -130,6 +133,28 @@ export function renewalJob(input: { preferences: NotificationPreferences; expens
   return best && { kind: 'renewal', at: best.at.toISOString(), key: `renewal:${best.date}`, from: best.date, to: best.date };
 }
 
-export function pushJobs(input: Parameters<typeof summaryJob>[0] & { lastChange: string | null }): PushJob[] {
-  return [backupJob(input), summaryJob(input), renewalJob(input)].filter((job): job is PushJob => job !== null);
+// Budget notice: funds in use whose spending of the current month went over the budget. Exceeded already: due since the start
+// of that day, so it is delivered at once (a fixed instant, not `now`: the times are sent again only when something changes).
+// Otherwise the first day on which renewals still to come exceed a budget, at the chosen hour. The key counts the funds over
+// budget: the delivery side announces a month again only when that number grows.
+type FundExpense = ExpenseEntry & { fund_id?: string | null };
+export function budgetJob(input: { preferences: NotificationPreferences; expenses: readonly FundExpense[]; funds: readonly Fund[]; now: Date; timeZone?: string }): PushJob | null {
+  const { preferences, expenses, funds, now, timeZone } = input;
+  if (!budgetActive(preferences)) return null;
+  const today = todayInRome(now);
+  const month = monthOf(today);
+  const days = funds.filter((fund) => !fund.archived)
+    .map((fund) => budgetExceededOn({ funds, movements: [], expenses }, fund, month, today))
+    .filter((day): day is string => day !== null).sort();
+  const over = days.filter((day) => day <= today);
+  if (over.length) return { kind: 'budget', at: romeInstant(over.at(-1)!, 0).toISOString(), key: `budget:${month}:${over.length}` };
+  const next = days[0];
+  if (!next) return null;
+  // Never before the renewal's own (Rome) day begins, whatever the zone of the chosen hour.
+  const at = Math.max(zoneInstant(next, preferences.reminderHour, timeZone).getTime(), romeInstant(next, 0).getTime());
+  return { kind: 'budget', at: new Date(at).toISOString(), key: `budget:${month}:${days.filter((day) => day === next).length}` };
+}
+
+export function pushJobs(input: Parameters<typeof summaryJob>[0] & Pick<Parameters<typeof budgetJob>[0], 'expenses' | 'funds'> & { lastChange: string | null }): PushJob[] {
+  return [backupJob(input), summaryJob(input), renewalJob(input), budgetJob(input)].filter((job): job is PushJob => job !== null);
 }

@@ -63,11 +63,11 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON per ripristinare l’intero archivio se cambi telefono o cancelli i dati di navigazione. Usa il CSV per consultare le transazioni in un foglio di calcolo o per importare spese singole.")}
           {item("Avanzata: su più dispositivi", "Colleghi un tuo progetto Firebase (Google) dal browser o dall’app Android aggiornata seguendo i passaggi di Nummo. Entra solo il tuo account e i dati si sincronizzano, sotto il tuo controllo.")}
           <Text variant="bodyMedium" style={muted}>{t("In Avanzata, per sostituire tutti i dati scarica una copia di recupero JSON e seleziona il file salvato per verificarlo.")}</Text>
-          <Text variant="bodyMedium" style={muted}>{t("Le due modalità hanno archivi separati: cambiare modalità non sposta né cancella nulla. Da Archiviazione e backup porti i dati nell'altra modalità, senza perdere quelli già presenti.")}</Text>
+          <Text variant="bodyMedium" style={muted}>{t("Le due modalità hanno archivi separati: cambiare modalità non sposta né cancella nulla. In Avanzata, da Archiviazione e backup copi i dati da una modalità all’altra, senza perdere quelli già presenti.")}</Text>
         </Section>
 
         <Section title={t("Avvisi e promemoria")}>
-          {p(t("Dalla pagina Notifiche ricevi un riepilogo periodico delle spese, un avviso il giorno prima del rinnovo di un abbonamento e, in Standard, un promemoria di backup quando i dati cambiano. Arrivano anche ad app chiusa."))}
+          {p(t("Dalla pagina Notifiche ricevi un riepilogo periodico delle spese, un avviso il giorno prima del rinnovo di un abbonamento, uno quando superi il budget mensile di un fondo e, in Standard, un promemoria di backup quando i dati cambiano. Arrivano anche ad app chiusa."))}
         </Section>
       </View>
 

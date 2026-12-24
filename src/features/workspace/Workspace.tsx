@@ -418,9 +418,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     const names = new Map(merchants.map((m) => [m.id, m.name]));
     return new Map(store.expenses.flatMap((e) => { const name = e.merchant_id ? names.get(e.merchant_id) : undefined; return name ? [[e.id, name] as const] : []; }));
   }, [merchants, store.expenses]);
-  // System notifications (backup reminder in the Standard mode, spending summary in both) and the Notifications page.
-  const notifications = useNotifications({ scope: uid, expenses: store.expenses, categories: categoryState.categories,
-    ready: !starting && store.ready && categoryState.ready, archive: localArchive, timeZone: dashboardPreferences.timeZone });
+  // System notifications (backup reminder in the Standard mode, spending summary, renewals and budgets in both) and the Notifications page.
+  const notifications = useNotifications({ scope: uid, expenses: store.expenses, funds: fundState.funds, categories: categoryState.categories,
+    ready: !starting && store.ready && categoryState.ready && (fundState.fundsReady || fundState.error !== null), archive: localArchive, timeZone: dashboardPreferences.timeZone });
   const [exporting, setExporting] = useState(false);
   const exportFromReminder = async () => {
     if (exporting) return;
@@ -433,9 +433,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   };
   // A system notification tapped: its page opens.
   const [opened, setOpened] = useState<OpenedNotification | null>(null);
-  // A renewal reminder leads to the subscriptions themselves (Spese, Abbonamenti); the other kinds to the Notifications page.
+  // A renewal reminder leads to the subscriptions themselves (Spese, Abbonamenti), a budget notice to the funds; the other kinds to the Notifications page.
   useEffect(() => onNotificationOpened((next) => {
     if (next.kind === 'renewal') { setListView('subscriptions'); onNavigate('list'); return; }
+    if (next.kind === 'budget') { onNavigate('funds'); return; }
     setOpened(next); onNavigate('notifications');
   }), [onNavigate]);
   // A prefill link (`#nuova?importo=…`, domain/prefillLink.ts): «Nuova spesa» opens and the form fills the fields once its data

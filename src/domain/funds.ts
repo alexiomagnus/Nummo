@@ -460,6 +460,21 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
   };
 }
 
+// The day on which the fund's spending of the month goes over its budget: up to today from paid expenses (then `state` is
+// `over`), later from the renewals still to come. null without a budget or when it is never exceeded.
+export function budgetExceededOn(sources: Sources, fund: Fund, month: Month, today: string): string | null {
+  const budget = budgetFor(fund, month);
+  if (budget === null) return null;
+  const { from, to } = monthBounds(month);
+  let spent = 0;
+  for (const entry of fundEntries(sources, fund.id, from, to, today)) {
+    if (entry.kind !== 'expense') continue;
+    spent -= entry.amount_minor;
+    if (spent > budget) return entry.date;
+  }
+  return null;
+}
+
 type MonthOverview = Readonly<{
   month: Month; kind: MonthKind;
   funds: FundMonth[];

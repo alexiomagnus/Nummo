@@ -164,3 +164,27 @@ test('push: limite facoltativo di scritture per client (binding del Worker); sal
   assert.equal((await call('OPTIONS', '/v1/subscription')).status, 204);
   assert.equal(calls, 2);
 });
+
+test('push: budget superato — solo mese e numero di fondi, ripetuto nel mese solo se i fondi oltre il budget aumentano', async () => {
+  const { call, subscription, sends, jobs, sql, config } = await setup();
+  const budget = (count: number, month = '2026-11', at = t0 - day) => ({ kind: 'budget', at: new Date(at).toISOString(), key: `budget:${month}:${count}` });
+  for (const key of ['budget:2026-13:1', 'budget:2026-11:0', 'budget:2026-11', 'budget:2026-11:1:Casa'])
+    assert.equal((await call('PUT', '/v1/subscription', { subscription, jobs: [{ ...budget(1), key }] })).status, 400, key);
+  const send = async (item: ReturnType<typeof budget>) => {
+    assert.equal((await call('PUT', '/v1/subscription', { subscription, jobs: [item] })).status, 200);
+    return (await deliverDue(sql, config, t0)).sent;
+  };
+  assert.equal(await send(budget(1)), 1, 'già dovuto: consegnato al primo invio');
+  assert.equal(sends[0]!.topic, 'budget');
+  assert.equal(await send(budget(1)), 0);
+  assert.equal(await send(budget(2)), 1, 'un altro fondo');
+  assert.equal(await send(budget(1)), 0, 'un fondo rientrato');
+  assert.equal(await send(budget(1, '2026-12')), 1, 'mese nuovo');
+  // Back within the budget before delivery: cancelled. All four kinds fit in one list.
+  const date = '2026-11-18';
+  const all = [backup(t0 + day), summary(t0 + day), { kind: 'renewal', at: new Date(t0 + day).toISOString(), key: `renewal:${date}`, from: date, to: date }, budget(3, '2026-12', t0 + day)];
+  assert.equal((await call('PUT', '/v1/subscription', { subscription, jobs: all })).status, 200);
+  assert.equal((await jobs()).length, 4);
+  await call('PUT', '/v1/subscription', { subscription, jobs: [] });
+  assert.deepEqual(await jobs(), []);
+});

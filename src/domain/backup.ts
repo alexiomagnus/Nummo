@@ -34,6 +34,7 @@ export const backupFormat = 'nummo-backup';
 // v11 brings `templates` back (reintroduced on 21 November 2026), now with an optional `merchant` name. The `templates` of a
 // v7 file are read again (without merchant); v8–v10 files have none.
 // v12 adds `receipts` (scanned receipts, 26 November 2026: what the AI read, never the photo); older files have none.
+// v13 adds the optional list `total_mode` and the products' `price_minor`; older lists keep the total typed by hand.
 export const backupVersion = 13;
 
 // --- JSON backup -----------------------------------------------------------------------------

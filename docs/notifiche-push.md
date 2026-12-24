@@ -19,7 +19,7 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   al giorno quando l'app viene aperta). Il servizio conserva solo: endpoint e chiavi della sottoscrizione, lingua
   (it/en), per ogni promemoria tipo, orario, intervallo di ripetizione (backup) e date del periodo (riepilogo), e l'ultima
   consegna per tipo. Nessun account, UID, indirizzo IP, importo, categoria o descrizione. Per i rinnovi degli abbonamenti
-  solo la data del rinnovo (nessun nome).
+  solo la data del rinnovo (nessun nome). Per il budget solo il mese e il numero di fondi oltre il limite.
 - **Un unico servizio per Standard e Avanzata**: non dipende da Firebase. In Standard non serve alcun account; in
   Avanzata non serve configurare nulla nel progetto Firebase personale.
 - **Testi generici, mai inventati.** Il messaggio porta solo tipo e date; il testo lo scrive `public/sw.js`:
@@ -39,6 +39,11 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
     attivo (`renewalJob`, finestra di 45 giorni); un rinnovo il cui promemoria è già passato si salta. Il servizio tiene un solo
     promemoria `renewal` alla volta (chiave `renewal:AAAA-MM-GG`, mai consegnato due volte): il successivo viene programmato
     quando l'app invia di nuovo gli orari. Quando si aggiunge un tipo di promemoria, il Worker deve accettarlo prima del rilascio del client, perché una versione precedente può rifiutare l’intero elenco.
+  - Budget (entrambe le modalità, dal 24 dicembre): «Budget superato — Hai superato il budget mensile di un fondo. Tocca per vedere i
+    fondi.» Il tocco apre Fondi. Vale per i fondi attivi e il mese in corso, oltre il limite e non al suo raggiungimento
+    (`budgetJob`). Se il budget è già superato parte subito, a qualsiasi ora. Se lo supererà un rinnovo previsto, arriva quel giorno
+    all'ora scelta. La chiave `budget:AAAA-MM:N` contiene solo il mese e quanti fondi superano il budget. Nello stesso mese un nuovo avviso
+    arriva solo se N aumenta. Gli APK fino alla 1.0.6 ignorano questo tipo.
 - **Nessun duplicato**: un solo promemoria in attesa per tipo e sottoscrizione; un riepilogo già consegnato per quel
   periodo non viene rinviato; un backup già consegnato non viene anticipato da un nuovo invio degli orari; tag per tipo
   nel sistema (`nummo-backup`, `nummo-summary`) e header `Topic` presso il servizio push. Non esistono avvisi in-app.

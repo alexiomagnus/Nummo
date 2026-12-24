@@ -116,7 +116,7 @@ type TimeChoice = 'morning' | 'lunch' | 'evening';
 const timeChoiceOf = (hour: number): TimeChoice | null => (Object.entries(reminderPresets).find(([, value]) => value === hour)?.[0] as TimeChoice | undefined) ?? null;
 const hours = Array.from({ length: reminderHourRange.max - reminderHourRange.min + 1 }, (_, index) => reminderHourRange.min + index);
 
-// The hour at which every notification is delivered (clock of the device's time zone, written in 24 or 12 hours as chosen in the settings):
+// The hour at which reminders, summaries and renewals are delivered (clock of the device's time zone, written in 24 or 12 hours as chosen in the settings):
 // Three presets followed by the controls for choosing a custom hour.
 function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; timeFormat: TimeFormat; timeZone: string; onChange: (hour: number) => void }) {
   const { t } = useI18n();
@@ -151,7 +151,7 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
 
 // Page of the account menu (below Settings): system notifications of this browser, the backup reminder (Standard mode
 // only: in the Advanced mode the data is in Firebase, and a JSON backup is a separate, manual choice), the spending
-// summary and the subscription renewals, each with its own switch. Every change applies at once and is kept in this browser. A tapped notification
+// summary, the subscription renewals and the fund budgets, each with its own switch. Every change applies at once and is kept in this browser. A tapped notification
 // leads here.
 export function NotificationsPage({ notifications, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone }: { notifications: Notifications;
   opened: OpenedNotification | null; onCloseOpened: () => void; exporting: boolean; onExport: () => void; timeFormat: TimeFormat; timeZone: string }) {
@@ -215,6 +215,10 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
       <ListGroup icon={iconShapes.calendar} label={t("Rinnovi degli abbonamenti")}>
         <ToggleRow icon={iconShapes.calendar} title={t("Avvisa prima dei rinnovi")} value={p.renewalEnabled} onChange={(renewalEnabled) => change({ renewalEnabled })}
           subtitle={t("Una notifica il giorno prima del rinnovo di un abbonamento attivo.")} />
+      </ListGroup>
+      <ListGroup icon={iconShapes.wallet} label={t("Budget dei fondi")}>
+        <ToggleRow icon={iconShapes.wallet} title={t("Avvisa se supero il budget")} value={p.budgetEnabled} onChange={(budgetEnabled) => change({ budgetEnabled })}
+          subtitle={t("Una notifica appena superi il budget mensile di un fondo.")} />
       </ListGroup>
     </View>
   );

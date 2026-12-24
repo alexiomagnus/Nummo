@@ -245,3 +245,17 @@ test('service worker: il tocco usa data.url solo se di Nummo, e naviga solo se i
   assert.deepEqual(sw.opened, []);
   assert.deepEqual(sw.windows[0]!.messages, []);
 });
+
+test('service worker: budget superato in italiano e inglese, senza nomi né importi, e apertura riconosciuta dall’app', async () => {
+  const sw = load();
+  await sw.dispatch('push', push({ kind: 'budget', lang: 'it' }));
+  await sw.dispatch('push', push({ kind: 'budget', lang: 'en' }));
+  assert.deepEqual(sw.shown.map((n) => [n.title, n.options.body, n.options.tag]), [
+    ['Budget superato', 'Hai superato il budget mensile di un fondo. Tocca per vedere i fondi.', 'nummo-budget'],
+    ['Over budget', 'You went over a fund’s monthly budget. Tap to see your funds.', 'nummo-budget'],
+  ]);
+  await sw.dispatch('notificationclick', { action: '', notification: { data: { kind: 'budget' }, close: () => {} } });
+  assert.deepEqual(sw.opened, ['https://nummo.example/?notifica=budget']);
+  const { parseOpened } = await import('../src/services/pushNotifications.ts');
+  assert.deepEqual(parseOpened('budget', null, null), { kind: 'budget', from: null, to: null });
+});

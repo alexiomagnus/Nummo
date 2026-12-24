@@ -16,7 +16,7 @@ import org.json.JSONObject
 import java.time.Instant
 
 // System notifications of Nummo's Android app (22 November, user's request): a WebView has no Web Push, so the reminders
-// the page computes (src/domain/pushSchedule.ts: backup, summary, renewal; times and dates only, never amounts or names)
+// the page computes (src/domain/pushSchedule.ts: backup, summary, renewal, budget; times and dates only, never amounts or names)
 // are scheduled here with Android's alarms and shown as local notifications. Same rules as the push service
 // (push-service/service.ts): a summary or renewal already shown for that period or date is not shown again, the backup
 // reminder repeats every 7/14/30 days until the page cancels it, «Ricordamelo tra 3 giorni» moves it three days ahead.
@@ -28,7 +28,10 @@ object Reminders {
     private const val snoozeDays = 3
     const val actionFire = "app.nummo.android.REMINDER"
     const val actionSnooze = "app.nummo.android.SNOOZE"
-    private val kinds = listOf("backup", "summary", "renewal", "test")
+    // The position is the alarm's and the notification's number: new kinds go last.
+    private val kinds = listOf("backup", "summary", "renewal", "test", "budget")
+
+    private val budgetKey = Regex("^budget:(\\d{4}-(?:0[1-9]|1[0-2])):([1-9]\\d{0,2})$")
 
     data class Job(val kind: String, val at: Long, val key: String, val repeatDays: Int?, val from: String?, val to: String?)
 
@@ -73,9 +76,17 @@ object Reminders {
                 "backup" -> item.optInt("repeatDays").takeIf { it in listOf(7, 14, 30) && key == "backup" }?.let { Job(kind, at, key, it, null, null) }
                 "summary" -> if (from != null && to != null && from <= to && key == "summary:$to") Job(kind, at, key, null, from, to) else null
                 "renewal" -> if (from != null && to == from && key == "renewal:$from") Job(kind, at, key, null, from, from) else null
+                "budget" -> if (budgetKey.matches(key)) Job(kind, at, key, null, null, null) else null
                 else -> null
             }
         }.distinctBy { it.kind }
+    }
+
+    // A budget notice already shown: same month, with at least as many funds over budget (as `delivered` in the push service).
+    private fun announced(key: String, last: String): Boolean {
+        val (month, count) = budgetKey.find(key)?.destructured ?: return false
+        val (lastMonth, lastCount) = budgetKey.find(last)?.destructured ?: return false
+        return month == lastMonth && count.toInt() <= lastCount.toInt()
     }
 
     // Replaces the reminders with what the page computed now (`lang` null: keep the language already stored).
@@ -84,6 +95,7 @@ object Reminders {
         val kept = jobs.mapNotNull { job ->
             val sent = sent(context, job.kind)
             when {
+                job.kind == "budget" && sent != null && announced(job.key, sent.first) -> null
                 (job.kind == "summary" || job.kind == "renewal") && sent?.first == job.key -> null
                 job.kind == "backup" && sent != null && job.at <= sent.second -> job.copy(at = sent.second + job.repeatDays!! * day)
                 else -> job
@@ -194,6 +206,7 @@ object Reminders {
             "backup" to ("Promemoria backup" to "I dati di Nummo sono cambiati dall’ultimo backup. Tocca per esportarne una copia."),
             "summary" to ("Riepilogo spese pronto" to "Il riepilogo {period} è pronto. Tocca per vederlo."),
             "renewal" to ("Rinnovo in arrivo" to "Un abbonamento si rinnova {date}. Tocca per vedere i rinnovi."),
+            "budget" to ("Budget superato" to "Hai superato il budget mensile di un fondo. Tocca per vedere i fondi."),
             "test" to ("Notifica di prova" to "Arrivata con Nummo chiusa: le notifiche funzionano anche ad app chiusa."),
             "local" to ("Notifica di prova" to "Così appariranno le notifiche di Nummo su questo dispositivo."),
         ),
@@ -201,6 +214,7 @@ object Reminders {
             "backup" to ("Backup reminder" to "Your Nummo data changed since the last backup. Tap to export a copy."),
             "summary" to ("Spending summary ready" to "Your summary {period} is ready. Tap to see it."),
             "renewal" to ("Upcoming renewal" to "A subscription renews {date}. Tap to see your renewals."),
+            "budget" to ("Over budget" to "You went over a fund’s monthly budget. Tap to see your funds."),
             "test" to ("Test notification" to "Delivered with Nummo closed: notifications work even with the app closed."),
             "local" to ("Test notification" to "This is how Nummo notifications look on this device."),
         ),

@@ -12,6 +12,7 @@ const texts = {
     backup: { title: 'Promemoria backup', body: 'I dati di Nummo sono cambiati dall’ultimo backup. Tocca per esportarne una copia.' },
     summary: { title: 'Riepilogo spese pronto', body: 'Il riepilogo {period} è pronto. Tocca per vederlo.' },
     renewal: { title: 'Rinnovo in arrivo', body: 'Un abbonamento si rinnova {date}. Tocca per vedere i rinnovi.' },
+    budget: { title: 'Budget superato', body: 'Hai superato il budget mensile di un fondo. Tocca per vedere i fondi.' },
     test: { title: 'Notifica push di prova', body: 'Arrivata dal servizio di notifiche: funzionano anche ad app chiusa.' },
     local: { title: 'Notifica di prova', body: 'Così appariranno le notifiche di Nummo su questo dispositivo.' },
     other: { title: 'Nuovo avviso', body: 'Tocca per aprire Nummo.' },
@@ -21,6 +22,7 @@ const texts = {
     backup: { title: 'Backup reminder', body: 'Your Nummo data changed since the last backup. Tap to export a copy.' },
     summary: { title: 'Spending summary ready', body: 'Your summary {period} is ready. Tap to see it.' },
     renewal: { title: 'Upcoming renewal', body: 'A subscription renews {date}. Tap to see your renewals.' },
+    budget: { title: 'Over budget', body: 'You went over a fund’s monthly budget. Tap to see your funds.' },
     test: { title: 'Test push notification', body: 'Delivered by the notification service: they work even with the app closed.' },
     local: { title: 'Test notification', body: 'This is how Nummo notifications look on this device.' },
     other: { title: 'New notice', body: 'Tap to open Nummo.' },
@@ -42,7 +44,7 @@ const period = (lang, from, to) => lang === 'it'
   : `for ${day(lang, from)} – ${day(lang, to)}`;
 const on = (lang, date) => lang === 'it' ? `${elided(date) ? 'l’' : 'il '}${day(lang, date)}` : `on ${day(lang, date)}`;
 
-const kinds = ['backup', 'summary', 'renewal', 'test', 'local'];
+const kinds = ['backup', 'summary', 'renewal', 'budget', 'test', 'local'];
 // The page a tap opens: Nummo with the reminder in the query (read once and removed by the app, pushNotifications.ts).
 function targetUrl(kind, from, to) {
   const url = new URL('/', self.location.origin);

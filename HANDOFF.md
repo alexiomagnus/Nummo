@@ -5,8 +5,9 @@
 - **Produzione** (`nummo-6b6e2`): Hosting `622200a` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre: annullamento degli abbonamenti v1 entro le 1000 espressioni e `listFund` ammesso, provato dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.6` (versionCode 45) del 24 dicembre, tag su `b43e480`, asset `Nummo-1.0.6.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `0870aa72…28a1` verificati dopo download. Blocco confermato dal proprietario.
 - **Worker push** `nummo-push`: versione `d856a782` del 29 novembre con `RATE_LIMITER` (20 scritture/min per IP).
-- **Pubblicato in `6013129`:** «Nessun rinnovo in questo mese.» con icona. Sito senza progetto Firebase: Avanzata parte da «Collega il tuo Firebase». Il proprietario ha collegato il suo progetto su un dispositivo; la configurazione va incollata sugli altri.
-- **Verifiche correnti:** typecheck, 690 test, build demo, `test:hybrid` 11/11 ed emulatore 36/36 il 24 dicembre.
+- **Non pubblicato:** [notifica di budget superato](docs/notifiche-push.md#come-funziona). Ordine: Worker, Hosting, nuovo APK. Un Worker precedente rifiuta l’intero elenco dei promemoria.
+- Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
+- **Verifiche correnti:** typecheck, 694 test, build demo, `test:hybrid` 11/11 ed emulatore 36/36 il 24 dicembre.
 
 ## Funzioni da ricollaudare
 
