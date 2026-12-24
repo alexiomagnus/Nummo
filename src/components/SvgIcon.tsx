@@ -39,7 +39,9 @@ export const iconShapes = {
   logout: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>',
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-1.6-8.7A6 6 0 0 1 18 10.5 3.75 3.75 0 0 1 17 18H7Z"/>',
-  cloudCheck: '<path d="M7 18a4.5 4.5 0 0 1-1.6-8.7A6 6 0 0 1 18 10.5 3.75 3.75 0 0 1 17 18H7Z"/><path d="m9.2 13 2 2 3.6-3.8"/>',
+  // Offline copy on this device (page Archiviazione e backup): a drive, with a check when there is one and struck through when not.
+  driveCheck: '<path d="M3.5 14 6.4 6A2 2 0 0 1 8.3 4.7h7.4A2 2 0 0 1 17.6 6l2.9 8"/><rect x="3.5" y="14" width="17" height="6" rx="1.8"/><path d="M7 17h.01M10 17h.01"/><path d="m9.2 9.4 2 2 3.6-3.8"/>',
+  driveOff: '<path d="M3 3l18 18M3.5 14 6.2 6.6M9.5 4.7h6.2A2 2 0 0 1 17.6 6l2.9 8h-6.2M20.5 14v3M10 14H3.5v4.2A1.8 1.8 0 0 0 5.3 20H16M7 17h.01"/>',
   cloudOff: '<path d="M3 3l18 18M7 18a4.5 4.5 0 0 1-1.6-8.7M9.5 5.6A6 6 0 0 1 18 10.5 3.75 3.75 0 0 1 20 15M12 18H7"/>',
   sync: '<path d="M20 11a8 8 0 0 0-14-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14 4.5l2-2M20 20v-4.5h-4.5"/>',
   alert: '<path d="M12 3 2 20h20L12 3ZM12 10v4M12 17.5h.01"/>',

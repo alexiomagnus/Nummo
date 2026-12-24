@@ -1,11 +1,12 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, useWindowDimensions } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
 import { ConfirmButton } from '../../components/Button';
 import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
 import { useOverlayMotion } from '../../components/Overlay';
+import { logoSvg } from '../../components/Logo';
 import { PageHeader } from '../../components/PageHeader';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -34,13 +35,15 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const haptic = useHaptics();
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
+  // One line for the title beside «Fatto» on the narrowest phones.
+  const narrow = useWindowDimensions().width < 400;
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const [level, setLevel] = useState<MinefieldLevel>('easy');
   const [mode, setMode] = useState<'open' | 'flag'>('open');
   const [field, setField] = useState<Minefield>(() => newMinefield('easy', wide));
   const [seconds, setSeconds] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
-  // Wide windows: the cells shrink so that the whole game fits the page without scrolling (24 December, on request). `room` is the
+  // The cells shrink so that the whole game fits the page without scrolling (24 December, on request). `room` is the
   // height left for the field: the page's scroller less everything else.
   const [room, setRoom] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -48,16 +51,17 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
     const page = node?.closest<HTMLElement>('[data-game-page]');
     const scroller = node?.closest<HTMLElement>('[data-page-scroll]');
     const content = scroller?.firstElementChild;
-    if (!wide || !node || !page || !scroller || !content) { setRoom(null); return undefined; }
+    if (!node || !page || !scroller || !content) { setRoom(null); return undefined; }
     const update = () => {
       const { paddingTop, paddingBottom } = getComputedStyle(content);
       setRoom(scroller.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - (page.offsetHeight - node.offsetHeight));
     };
     update();
     const observer = new ResizeObserver(update);
-    observer.observe(scroller);
+    // The page and its padding too: the navigation leaves after the first measure, and the system bar of a phone can change.
+    [scroller, content, page].forEach((part) => observer.observe(part));
     return () => observer.disconnect();
-  }, [wide]);
+  }, []);
   const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
   const outgoing = useRef<Outgoing | null>(null);
   const start = (next: MinefieldLevel) => {
@@ -79,12 +83,12 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const time = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
     : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
-  // Beside the difficulty on wide windows, where height is what the field needs.
+  // Beside the difficulty on wide windows and beside the touch choice on phones: height is what the field needs. On the narrowest it wraps.
   const again = <ConfirmButton style={styles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
   return (
     <View role="article" aria-label={t("Campo minato")} style={styles.root} {...{ dataSet: { gamePage: 'true' } }}>
-      <PageHeader title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
-      <View style={[styles.card, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
+      <PageHeader small={narrow} title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
+      <View style={[styles.card, !wide && styles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
         <View style={styles.levels}>
           <View style={styles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
             { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} /></View>
@@ -98,9 +102,11 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
         </View>
         <Board cell={cell} level={level} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
         {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
-        {touch && <SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
-          { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} />}
-        {!wide && again}
+        {(touch || !wide) && <View style={styles.levels}>
+          {touch && <View style={styles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
+            { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} /></View>}
+          {!wide && again}
+        </View>}
       </View>
     </View>
   );
@@ -189,6 +195,8 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
     setCursor(next);
     grid.current?.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
   };
+  // Covered cells carry the Nummo mark (24 December, on request), one image shared by all of them.
+  const mark = useMemo(() => coveredMark(colors.onPrimaryContainer), [colors.onPrimaryContainer]);
   const numbers = useMemo(() => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`), [dark]);
   const ended = status === 'won' || status === 'lost';
   return (
@@ -217,7 +225,7 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
           const count = kind === 'open' ? minesAround(field, index) : 0;
           const label = kind === 'exploded' || kind === 'mine' ? t("mina") : kind === 'wrong' ? t("bandierina sbagliata") : kind === 'flag' ? t("bandierina")
             : kind === 'closed' ? t("coperta") : count ? String(count) : t("vuota");
-          return <Cell key={col} small={cell < 32} index={index} kind={kind} count={count} tabbable={index === current}
+          return <Cell key={col} small={cell < 32} mark={kind === 'closed' ? mark : undefined} index={index} kind={kind} count={count} tabbable={index === current}
             label={t("Riga {p0}, colonna {p1}: {p2}", { p0: row + 1, p1: col + 1, p2: label })}
             fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.primaryContainer : glass.glass}
             border={kind === 'open' ? glass.glassBorder : 'transparent'}
@@ -230,14 +238,15 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
   );
 }
 
-type CellProps = { index: number; small: boolean; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
+type CellProps = { index: number; small: boolean; mark: string | undefined; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
+const coveredMark = (color: string) => `url("data:image/svg+xml,${encodeURIComponent(logoSvg(color, 0.42))}")`;
 // Covered cells look like keys: a light upper edge and a darker lower one.
 const raised = 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18)';
-const Cell = memo(function Cell({ index, small, kind, count, tabbable, label, fill, border, ink }: CellProps) {
+const Cell = memo(function Cell({ index, small, mark, kind, count, tabbable, label, fill, border, ink }: CellProps) {
   const shape = kind === 'flag' || kind === 'wrong' ? iconShapes.flag : kind === 'mine' || kind === 'exploded' ? iconShapes.mine : null;
   return (
     <button type="button" role="gridcell" data-cell={index} data-kind={kind} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
-      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
+      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', backgroundColor: fill, backgroundImage: mark, backgroundPosition: 'center', backgroundRepeat: 'no-repeat', backgroundSize: '56%', color: ink, cursor: 'pointer',
         display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: small ? 15 : 18, fontWeight: 700, lineHeight: 1,
         transition: 'background-color 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
       {shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}
@@ -254,6 +263,8 @@ const styles = StyleSheet.create({
   number: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   message: { textAlign: 'center', flex: 1, minWidth: 0 },
   again: { alignSelf: 'center' },
-  levels: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  levelChoice: { flex: 1, minWidth: 0 },
+  // Phones: tighter, and clear of the system bar below (24 December, on request).
+  cardCompact: { gap: spacing.md, marginBottom: spacing.sm },
+  levels: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
+  levelChoice: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0 },
 });

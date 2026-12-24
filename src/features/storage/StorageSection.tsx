@@ -74,7 +74,7 @@ export function AdvancedStorage({ project, cache, onChangeMode, connected = fals
           <StatusRow icon={iconShapes.cloud} title={connected ? t("Progetto collegato") : t("Nome progetto")} value={project} />
         </>}
         <RowDivider />
-        <StatusRow icon={cache ? iconShapes.cloudCheck : iconShapes.cloudOff} tone="secondary" title={t("Cache offline")} value={cache ? t("Attiva") : t("Non attiva")} />
+        <StatusRow icon={cache ? iconShapes.driveCheck : iconShapes.driveOff} tone="secondary" title={t("Cache offline")} value={cache ? t("Attiva") : t("Non attiva")} />
         {connected && onDisconnect && <>
           <RowDivider />
           <ActionRow icon={iconShapes.close} tone="secondary" title={t("Scollega progetto")} subtitle={t("Esci e dimentica la configurazione salvata qui.")}

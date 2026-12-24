@@ -8,12 +8,13 @@ import { useSizeClass } from '../theme/useSizeClass';
 
 // One h1 per screen; the top app bar only carries branding. `action` is a secondary,
 // screen-level action aligned to the title row. No subtitle: the title says it.
-// On a phone a long title (e.g. «Archiviazione e backup») is set smaller, so that it does not take most of the screen.
-export function PageHeader({ title, action, style }: { title: string; action?: ReactNode; style?: StyleProp<ViewStyle> }) {
+// On a phone a long title (e.g. «Archiviazione e backup») is set smaller, so that it does not take most of the screen;
+// `small` asks for that size anyway.
+export function PageHeader({ title, action, style, small = false }: { title: string; small?: boolean; action?: ReactNode; style?: StyleProp<ViewStyle> }) {
   const compact = useSizeClass() === 'compact';
   return (
     <View style={[styles.header, style]}>
-      <Text variant="headlineMedium" style={[styles.title, compact && title.length > 16 && styles.longTitle]} accessibilityRole="header" aria-level={1}>{title}</Text>
+      <Text variant="headlineMedium" style={[styles.title, (small || (compact && title.length > 16)) && styles.longTitle]} accessibilityRole="header" aria-level={1}>{title}</Text>
       {action}
     </View>
   );

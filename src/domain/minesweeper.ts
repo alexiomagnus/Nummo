@@ -11,17 +11,19 @@ export type Minefield = Readonly<{
 }>;
 
 export const minefieldLevels = {
-  easy: { cols: 8, rows: 10, mines: 10 },
-  medium: { cols: 9, rows: 14, mines: 20 },
-  hard: { cols: 10, rows: 18, mines: 35 },
+  easy: { cols: 8, rows: 10, mines: 10, wide: { cols: 10, rows: 8 } },
+  medium: { cols: 9, rows: 14, mines: 20, wide: { cols: 14, rows: 9 } },
+  // Phones: less tall than the 10 × 18 on its side, so that its cells stay large enough for a finger.
+  hard: { cols: 12, rows: 15, mines: 35, wide: { cols: 18, rows: 10 } },
 } as const;
 export type MinefieldLevel = keyof typeof minefieldLevels;
 
-// `wide`: the same field on its side, for wide windows.
+// `wide`: as many cells in a lower field, for wide windows.
 export function newMinefield(level: MinefieldLevel, wide = false): Minefield {
-  const { cols, rows, mines } = minefieldLevels[level];
+  const { mines } = minefieldLevels[level];
+  const { cols, rows } = wide ? minefieldLevels[level].wide : minefieldLevels[level];
   const none = Array<boolean>(cols * rows).fill(false);
-  return { cols: wide ? rows : cols, rows: wide ? cols : rows, mines, status: 'ready', mined: [], open: none, flags: none, exploded: null };
+  return { cols, rows, mines, status: 'ready', mined: [], open: none, flags: none, exploded: null };
 }
 
 export function neighbours({ cols, rows }: Pick<Minefield, 'cols' | 'rows'>, index: number): number[] {
