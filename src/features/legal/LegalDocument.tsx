@@ -16,7 +16,7 @@ export const legalUpdated = '2026-12-24';
 type Block = Readonly<{ title: string; text: string }>;
 
 const terms: readonly Block[] = [
-  { title: 'Il servizio', text: "Nummo è un'app gratuita per registrare e analizzare le spese personali, offerta da Alessio Gualtieri come progetto personale. Non ci sono abbonamenti, pubblicità o acquisti." },
+  { title: 'Il servizio', text: "Nummo è un'app gratuita per registrare e analizzare le spese personali, offerta come progetto personale. Non ci sono abbonamenti, pubblicità o acquisti." },
   { title: 'Software libero', text: "Il codice è pubblicato su GitHub con licenza GNU AGPL-3.0: puoi studiarlo, modificarlo e ridistribuirlo alle condizioni della licenza. Chi offre una versione modificata come sito deve renderne disponibile il codice ai propri utenti." },
   { title: 'I tuoi dati', text: "In Standard i dati stanno solo nel tuo browser: se cancelli i dati di navigazione o perdi il dispositivo, li perdi. Scarica regolarmente un backup. In Avanzata i dati stanno nel tuo progetto Firebase: costi, limiti e configurazione del progetto sono a tuo carico e valgono i termini di Google." },
   { title: 'Servizi di terze parti', text: "Le funzioni facoltative usano servizi esterni, con i loro termini: l'AI che scegli per la scansione degli acquisti (con la tua chiave e a tuo carico), Firebase e l'accesso con Google in Avanzata, il servizio push del browser per le notifiche." },
@@ -24,7 +24,7 @@ const terms: readonly Block[] = [
   { title: 'Uso corretto', text: "Non usare Nummo per attività illecite e non sovraccaricare o aggirare i servizi che usa, come il servizio di notifiche." },
   { title: 'Nessuna garanzia', text: "Nummo è fornito così com'è, senza garanzie di funzionamento, disponibilità o assenza di errori. Nei limiti consentiti dalla legge, l'autore non risponde di perdite di dati o di altri danni derivanti dall'uso. Restano salvi i diritti che la legge riconosce ai consumatori." },
   { title: 'Modifiche', text: "Questi termini cambiano quando cambia l'app: la data in cima indica l'ultima versione e lo storico è nel repository su GitHub. Il sito o singole funzioni possono essere sospesi in qualsiasi momento." },
-  { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub di Alessio Gualtieri oppure una segnalazione (issue) nel repository Nummo." },
+  { title: 'Contatti', text: "Per domande e segnalazioni: profilo GitHub dello sviluppatore oppure una segnalazione (issue) nel repository Nummo." },
 ];
 
 const privacy: readonly Block[] = [
