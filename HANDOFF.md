@@ -2,12 +2,12 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `aa84031` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono.
-- **Android**: Latest `android-v1.0.10` (versionCode 49) del 24 dicembre, asset `Nummo-1.0.10.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `e7bb7ad7…27b9` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `b719928` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono.
+- **Android**: Latest `android-v1.0.11` (versionCode 50) del 24 dicembre, asset `Nummo-1.0.11.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `06a5ae22…2980` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti:** typecheck, 700 test e build demo su `aa84031`; emulatore 37/37 su `93efbfd` il 24 dicembre.
+- **Verifiche correnti** su `b719928`: typecheck, 700 test, build demo, emulatore 37/37. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
 
 ## Funzioni da ricollaudare
 
