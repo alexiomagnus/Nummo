@@ -20,13 +20,14 @@ import { NextRenewalRow, PriceChangeField } from './PriceSchedule';
 import { FrequencyEntry } from './FrequencyField';
 import type { ExpenseStore } from './expenseStore';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
+import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
 
 // `fundChoices` includes the record's own fund even when archived, so editing never drops it silently.
 // `listNote`: the expense registered a shopping list; 'linked' when that list still points at it (deleting it reopens the list).
 // `merchants`: saved merchants ranked by use; the record's own merchant is shown with its saved name and can be changed or
 // cleared (an empty field removes it from the expense; the merchant itself stays for the suggestions).
-export function ExpenseEditor({ record, categories, store, close, fundChoices = [], listNote, merchants = [] }: { record: ExpenseRecord; categories: readonly Category[]; store: ExpenseStore; close: () => void; fundChoices?: readonly FundChoice[]; listNote?: 'linked' | 'unlinked'; merchants?: readonly RankedMerchant[] }) {
+export function ExpenseEditor({ record, categories, store, close, fundChoices = [], listNote, merchants = [], descriptions }: { record: ExpenseRecord; categories: readonly Category[]; store: ExpenseStore; close: () => void; fundChoices?: readonly FundChoice[]; listNote?: 'linked' | 'unlinked'; merchants?: readonly RankedMerchant[]; descriptions?: readonly RankedDescription[] }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const today = todayInRome();
@@ -88,7 +89,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
     <View style={[{ paddingHorizontal: spacing.xl }, styles.content]}>
       {/* The denser fields of the editors (as TemplateEditor): a two-line description. A description grown to fill the screen was
           tried on 24 November and withdrawn the same evening, on request («la sezione descrizione è troppo grande»). */}
-      <ExpenseFields dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy}
+      <ExpenseFields dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy} descriptions={descriptions}
         extra={fundChoices.length > 0 ? <View style={{ gap: spacing.xs }}>
           <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} disabled={busy}
             onChange={(fundId) => { setDraft((d) => ({ ...d, fundId })); setErrors((e) => ({ ...e, fundId: undefined })); }} />

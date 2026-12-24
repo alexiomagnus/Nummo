@@ -35,6 +35,7 @@ import { ExpenseForm } from '../expenses/ExpenseForm';
 import { ExpenseEditor } from '../expenses/ExpenseEditor';
 import { useRemoteExpenses } from '../expenses/useRemoteExpenses';
 import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
+import { rankDescriptions } from '../../domain/description';
 import { rankMerchants, type RankedMerchant } from '../../domain/merchant';
 import { MerchantsPage } from '../merchants/MerchantsPage';
 import { InfoPage } from '../info/InfoPage';
@@ -354,7 +355,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (!changes) {
       const problem = resumed ? (resumed.ok ? null : resumed.error) : statusChangeProblem(record.status_changes, status, from);
       notify(problem === 'too-many' || problem === 'calendar' ? "Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo."
-        : "Questo abbonamento ha già un cambio di stato dopo questa data.");
+        : "Questo abbonamento ha già un cambio di stato dopo questa data.", 'error');
       return false;
     }
     const calendar = resumed?.ok ? { calendar_changes: resumed.calendar_changes, ...(resumed.schema_version ? { schema_version: resumed.schema_version } : {}) } : {};
@@ -369,7 +370,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (!record || !store.update || !record.recurrence) return false;
     const skipped = skipPayment(record.skipped_payments ?? [], index);
     // The limit is not a transient failure: retrying cannot succeed, so the confirmation closes (true) and the message explains.
-    if (!skipped) { notify("Troppi pagamenti eliminati per questo abbonamento: per continuare creane uno nuovo."); return true; }
+    if (!skipped) { notify("Troppi pagamenti eliminati per questo abbonamento: per continuare creane uno nuovo.", 'error'); return true; }
     const saved = await store.update(record, { ...dataOf(record), skipped_payments: skipped });
     if (saved) notify("Pagamento eliminato.");
     return saved;
@@ -384,7 +385,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const removeCategory = (id: string) => {
     const usage = latestUsage.current;
     const used = usage?.get(id);
-    if (!usage || (used && used.expenses + used.subscriptions > 0)) { notify("La categoria è in uso: non è stata eliminata."); return false; }
+    if (!usage || (used && used.expenses + used.subscriptions > 0)) { notify("La categoria è in uso: non è stata eliminata.", 'error'); return false; }
     return categoryState.deleteCategory(id);
   };
   // Seeding and «Ripristina le categorie predefinite»: only the defaults missing by name are added, the rest is never touched (user's
@@ -394,9 +395,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // access was out of place); a failure is still reported, and the button always confirms.
   const addDefaults = async (quiet = false) => {
     const missing = missingDefaultCategories(categoryState.categories, t);
-    if (missing.length === 0) { if (!quiet) notify("Le categorie predefinite ci sono già."); return; }
+    if (missing.length === 0) { if (!quiet) notify("Le categorie predefinite ci sono già.", 'info'); return; }
     await backend.importRecords([], missing.map((c) => ({ ...c, id: crypto.randomUUID() })))
-      .then(() => { if (!quiet) notify("Categorie predefinite aggiunte."); }).catch(() => notify("Categorie non aggiunte: verifica connessione o duplicati."));
+      .then(() => { if (!quiet) notify("Categorie predefinite aggiunte."); }).catch(() => notify("Categorie non aggiunte: verifica connessione o duplicati.", 'error'));
   };
   // A new account (empty archive confirmed by the server) starts with the default categories, once per browser.
   const seedAttempted = useRef(false);
@@ -412,6 +413,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     } catch { /* Storage unavailable: the in-memory guard still prevents repeats; the explicit button remains. */ }
     void addDefaults(true);
   }, [seedable]);
+  // Suggestions of «Descrizione» in Nuova spesa and in the expense editor.
+  const descriptions = useMemo(() => rankDescriptions(store.expenses, today), [store.expenses, today]);
   // Products bought, for the expenses that registered a shopping list (shown in their details).
   const listItems = useMemo(() => new Map(store.expenses.filter((e) => e.list_id).map((e) => [e.id, e.list_items])), [store.expenses]);
   const merchantNames = useMemo(() => {
@@ -429,7 +432,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       const at = await downloadBackup(backend);
       notify("Backup completo esportato.");
       notifications.backupDownloaded(at);
-    } catch (reason) { notify(message(reason)); } finally { setExporting(false); }
+    } catch (reason) { notify(message(reason), 'error'); } finally { setExporting(false); }
   };
   // A system notification tapped: its page opens.
   const [opened, setOpened] = useState<OpenedNotification | null>(null);
@@ -514,7 +517,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {formLoading && section === 'expense' && <View style={styles.startingOverlay}><Spinner label={t("Caricamento dei dati")} /></View>}
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
-          defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} prefill={prefill}
+          defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
           templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
@@ -528,7 +531,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <ExpenseDetail value={expenseDetail} onClose={closeDetail} onEdit={edit} />
     <SubscriptionDetail value={seriesDetail} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
-    {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} />}
+    {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
       fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
       showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} defaultTotalMode={dashboardPreferences.listTotalMode} /></VisitedSection>}

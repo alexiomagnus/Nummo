@@ -23,6 +23,7 @@ import { noFund, resolveFund } from '../../domain/funds';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
+import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
 import type { ScannedReceiptData } from '../../domain/scannedReceipt';
@@ -37,6 +38,8 @@ type Props = {
   defaultCategoryId?: string;
   // Saved merchants ranked by use (suggestions of «Esercente»).
   merchants?: readonly RankedMerchant[];
+  // Descriptions already used, ranked the same way (suggestions of «Descrizione»).
+  descriptions?: readonly RankedDescription[];
   // Saved templates, given only when they are turned on (Templates page): the button beside the scan fills the form from one.
   templates?: readonly TemplateRecord[];
   // Templates are on but not loaded yet: the row of scan and Template waits, invisible and in its place, so the scan never shows alone first.
@@ -50,7 +53,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, templates, templatesPending = false, prefill = null }: Props) {
+function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const size = useSizeClass();
@@ -88,7 +91,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
   // device for the server (Advanced mode, offline): the next expense can be written meanwhile, and the message says so.
   useEffect(() => {
     if (submission.status !== 'confirmed' && submission.status !== 'queued') return;
-    if (submission.status === 'queued') notify('Spesa in attesa di invio. Tieni aperta Nummo fino alla conferma.');
+    if (submission.status === 'queued') notify('Spesa in attesa di invio. Tieni aperta Nummo fino alla conferma.', 'info');
     setDraft(newDraft());
     setErrors({});
     setFormKey((key) => key + 1);
@@ -147,7 +150,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
       setTemplateFill({});
       update(patch);
     }
-    if (ignored > 0) notify("Alcuni valori del link non sono stati usati: controlla i campi prima di salvare.");
+    if (ignored > 0) notify("Alcuni valori del link non sono stati usati: controlla i campi prima di salvare.", 'info');
   }, [prefill, enabled]);
   // Leaving a field empty is not an error yet: missing values are reported on save.
   const validateField = (field: BaseField) => {
@@ -211,7 +214,7 @@ function ExpenseFormView({ categories, store, fundChoices = [], defaultFundId, d
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
       <ExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled}
-        fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop} short={desktop && shortWindow}
+        fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop} short={desktop && shortWindow} descriptions={descriptions}
         merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
         onChange={(field, value) => update({ [field]: value })} onBlur={validateField} />
       </RowBody></ListGroup>

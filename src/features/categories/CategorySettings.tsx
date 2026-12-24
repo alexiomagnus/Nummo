@@ -12,6 +12,7 @@ import { DeleteAction } from '../../components/DeleteAction';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { decorativeIcon, leadingIcon } from '../../components/FieldIcon';
+import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
 import { IconPicker } from './IconPicker';
@@ -22,7 +23,7 @@ type Props = {
   categories: readonly Category[];
   error: string | null;
   ready: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
   // «Ripristina le categorie predefinite»: adds back the default categories missing by name, nothing else (user's request, 25
   // November).
   onResetDefaults?: () => Promise<void>;
@@ -144,7 +145,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             <SvgIcon shape={iconShapes.chart} size={20} color={theme.colors.onSecondaryContainer} />
           </View>
           <Text variant="bodyMedium" style={[styles.chartNoteText, { color: theme.colors.onSecondaryContainer }]}>
-            {t("In Analisi, Ciambella e Blocchi mostrano fino a {p0} voci. Le categorie con meno spesa possono confluire in «Altre categorie».", { p0: categoryChartEntryLimit })}
+            {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione 'Altre categorie'.", { p0: categoryChartEntryLimit })}
           </Text>
         </View>
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}

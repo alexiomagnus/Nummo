@@ -25,7 +25,7 @@ export function SyncChip({ status }: { status: SyncDescription }) {
   return (
     <StateLayerPressable layerColor={color} radius={radius.control} accessibilityRole="button"
       accessibilityLabel={t("Stato dei dati: {p0}. Premi per i dettagli.", { p0: t(status.label) })}
-      onPress={() => notify(status.detail)}
+      onPress={() => notify(status.detail, 'info')}
       style={[compact ? styles.icon : styles.chip, error
         ? { backgroundColor: colors.errorContainer }
         : compact ? null : { borderWidth: 1, borderColor: colors.outlineVariant }]}>

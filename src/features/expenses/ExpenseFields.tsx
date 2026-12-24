@@ -15,7 +15,9 @@ import { inputOutline, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { NoFundAvatar } from '../funds/FundAvatar';
 import type { RankedMerchant } from '../../domain/merchant';
+import { suggestDescriptions, type RankedDescription } from '../../domain/description';
 import { MerchantField } from './MerchantField';
+import { useSuggestions } from './useSuggestions';
 
 export type BaseField = 'amount' | 'description' | 'categoryId' | 'date';
 type Props = {
@@ -38,6 +40,8 @@ type Props = {
   short?: boolean;
   // «Esercente», after the description: only the new-expense form and the expense editor show it.
   merchant?: { value: string; merchants: readonly RankedMerchant[]; error?: string; onChange: (value: string) => void };
+  // Descriptions already used, best first (rankDescriptions), proposed while typing: the same two places as «Esercente».
+  descriptions?: readonly RankedDescription[];
   // Templates: no date field (22 November, on request); the amount takes the whole first row.
   withoutDate?: boolean;
   // The editors (expense, series, template, list): with `dense`, a three-line description (104) instead of two (user's request,
@@ -51,11 +55,15 @@ type Props = {
 // Shared by the new-expense form and the edit dialog, so both look and validate alike: one column,
 // amount (the prominent field) + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, inlineRow = false, short = false, merchant, withoutDate = false, editor = false, onChange, onBlur }: Props) {
+export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, inlineRow = false, short = false, merchant, descriptions, withoutDate = false, editor = false, onChange, onBlur }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const length = Array.from(values.description).length;
   const compact = useSizeClass() === 'compact';
+  const matches = useMemo(() => descriptions ? suggestDescriptions(descriptions, values.description) : [], [descriptions, values.description]);
+  // Clear of the counter, which sits right under the field (out of the flow unless the form is dense or shows an error).
+  const suggestions = useSuggestions({ value: values.description, suggestions: matches, label: t("Descrizioni già usate"), icon: iconShapes.clock, disabled,
+    onPick: (name) => onChange('description', name), style: dense || errors.description ? styles.suggestionsAfterRow : styles.suggestions });
   // «Nessuna categoria» (the dashed icon of «Nessun fondo») is what an empty choice shows: no preferred
   // category means no category picked yet, never the first one of the list. Saving still asks for a category.
   const options = useMemo(() => [
@@ -83,9 +91,11 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
         {!withoutDate && errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
       </View>
       <View>
+        <View>
         <TextInput outlineStyle={inputOutline} label={t("Descrizione")} value={values.description} mode="outlined" error={Boolean(errors.description)}
           multiline numberOfLines={dense ? (editor === 'tall' ? 4 : editor ? 3 : 2) : fundBelow || short ? 2 : 4} style={[styles.description, dense && styles.denseDescription, (fundBelow || short) && styles.shortDescription, dense && editor && styles.editorDescription, dense && editor === 'tall' && styles.tallDescription]}
-          onChangeText={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')}
+          onChangeText={(value) => { onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength)); suggestions.changed(); }}
+          onFocus={suggestions.focus} onBlur={() => { suggestions.blur(); onBlur('description'); }} onKeyPress={suggestions.onKeyPress} {...suggestions.aria}
           accessibilityLabel={t("Descrizione, obbligatoria")} readOnly={disabled} aria-disabled={disabled} contentStyle={styles.text} />
         {/* The counter appears with the first character: in the flow it pushed every field below, and «Salva» with them,
             while typing (user's report, 22 November). Alone, it sits in the gap before the next field, out of the flow; the
@@ -94,6 +104,8 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
           <HelperText type="error" visible={Boolean(errors.description)} accessibilityRole="alert" style={styles.helper}>{t(errors.description ?? ' ')}</HelperText>
           {length > 0 && <Text variant="bodySmall" style={{ color: length > expensePolicy.maxDescriptionLength ? colors.error : colors.onSurfaceVariant }}>{length}/{expensePolicy.maxDescriptionLength}</Text>}
         </View>}
+        </View>
+        {suggestions.list}
       </View>
       {merchant && !inlineRow && merchantField}
       <View style={inlineRow ? styles.categoryRow : fund ? (fundBelow ? styles.categoryColumn : styles.categoryRow) : undefined}>
@@ -170,6 +182,8 @@ const styles = StyleSheet.create({
   helper: { flex: 1, paddingBottom: 0, minHeight: 20 },
   // Counter only: out of the flow, in the 16 dp gap under the description (right-aligned, clear of the next field's label).
   counterOnly: { position: 'absolute', top: '100%', left: 0, right: 0, paddingTop: 0, marginBottom: 0, pointerEvents: 'none' },
+  suggestions: { marginTop: spacing.xl },
+  suggestionsAfterRow: { marginTop: spacing.lg },
   empty: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
   emptyText: { flex: 1, minWidth: 180, gap: spacing.xs },
 });

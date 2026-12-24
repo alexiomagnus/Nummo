@@ -39,7 +39,7 @@ function SystemNotifications({ push }: { push: PushState }) {
     if (result === 'ok' && delay > 0) setWaiting(true);
     else if (result === 'ok') notify(t("Notifica push inviata."));
     else notify(result === 'rate' ? t("Attendi qualche secondo prima di un'altra prova.")
-      : result === 'gone' ? t("Questo dispositivo non è più iscritto: riattiva le notifiche di sistema.") : t("Il servizio delle notifiche non risponde. Riprova più tardi."));
+      : result === 'gone' ? t("Questo dispositivo non è più iscritto: riattiva le notifiche di sistema.") : t("Il servizio delle notifiche non risponde. Riprova più tardi."), 'error');
   };
   let body;
   if (support === 'unsupported') body = line(t("Questo browser non supporta le notifiche di sistema."));
@@ -69,7 +69,7 @@ function SystemNotifications({ push }: { push: PushState }) {
     {failure && line(t("Il servizio delle notifiche non risponde: gli orari dei promemoria verranno aggiornati più tardi."), true)}
     <View style={styles.actions}>
       {pushTests && <>
-        <Button mode="contained-tonal" disabled={busy} onPress={() => void push.localTest().then((ok) => { if (!ok) notify(t("Impossibile mostrare la notifica di prova.")); })}>{t("Invia notifica di prova")}</Button>
+        <Button mode="contained-tonal" disabled={busy} onPress={() => void push.localTest().then((ok) => { if (!ok) notify(t("Impossibile mostrare la notifica di prova."), 'error'); })}>{t("Invia notifica di prova")}</Button>
         <Button mode="outlined" disabled={busy} onPress={() => void remote(30)}>{t("Prova con Nummo chiusa")}</Button>
       </>}
       <Button mode="text" disabled={busy} loading={busy} onPress={() => { setWaiting(false); void push.disable(); }}>{t("Disattiva su questo dispositivo")}</Button>

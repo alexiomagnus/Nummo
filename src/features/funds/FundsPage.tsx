@@ -10,6 +10,7 @@ import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
+import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
@@ -36,7 +37,7 @@ type Props = {
   canWrite: boolean;
   defaultFundId: string;
   onFundArchived: (id: string) => void;
-  notify: (message: string) => void;
+  notify: Notify;
   // Display preference (Settings → Features): offers the archived funds.
   showArchivedFunds: boolean;
 };
@@ -75,7 +76,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const latestSources = useRef(sources);
   latestSources.current = sources;
   const removeIfUnused = async (fund: SyncedFund) => {
-    if (fundInUse(fund.id, latestSources.current)) { notify("Il fondo è in uso: non è stato eliminato."); return false; }
+    if (fundInUse(fund.id, latestSources.current)) { notify("Il fondo è in uso: non è stato eliminato.", 'error'); return false; }
     const done = await remote.removeFund(fund);
     if (done) notify("Fondo eliminato.");
     return done;

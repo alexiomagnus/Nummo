@@ -9,6 +9,7 @@ import { DeleteAction } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
 import { leadingIcon } from '../../components/FieldIcon';
 import { ListRow, listRowStyles } from '../../components/ListRow';
+import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { searchKey } from '../../domain/history';
 import { merchantPolicy, renamedMerchant, type RankedMerchant } from '../../domain/merchant';
@@ -24,7 +25,7 @@ type Props = {
   backend: DataStore;
   // Writes need the server (Advanced) or the open local archive: like the other transactions, never queued offline.
   canWrite: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
 };
 
 // «Esercenti» (account menu, under «Archiviazione e backup»; 22 November, on request): the merchants learned for the
@@ -45,7 +46,7 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
       const moved = await backend.removeMerchant(m);
       notify(moved === 0 ? "Esercente eliminato." : "Esercente eliminato: le spese che lo usavano sono ora senza esercente.");
       return true;
-    } catch (reason) { notify(message(reason)); return false; }
+    } catch (reason) { notify(message(reason), 'error'); return false; }
   };
   return (
     <View style={styles.root}>
@@ -85,7 +86,7 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
 // Name of a new merchant, or the new name of a saved one, in the small centred panel of the change of mode (24 December, on request; it was a full screen).
 // Renaming into another merchant's name joins the two: the panel says so before «Unisci». A new one must have a name of its own.
 function MerchantDialog({ visible, merchant, merchants, backend, notify, close }: { visible: boolean; merchant: RankedMerchant | null; merchants: readonly RankedMerchant[];
-  backend: DataStore; notify: (message: string) => void; close: () => void }) {
+  backend: DataStore; notify: Notify; close: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [name, setName] = useState(merchant?.name ?? '');

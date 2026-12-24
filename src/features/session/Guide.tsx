@@ -45,7 +45,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </View>
 
         <Section title={t("Le funzioni principali")}>
-          {item("Spese e categorie", "Inserisci importo, descrizione e categoria: senza data vale oggi. Quando scrivi la virgola, Nummo aggiunge i decimali. Crei le categorie, con le loro icone, dalla pagina Categorie.")}
+          {item("Spese e categorie", "Inserisci importo, descrizione e categoria: senza data vale oggi. Quando scrivi la virgola, Nummo aggiunge i decimali. Mentre scrivi la descrizione, propone quelle che hai già usato. Crei le categorie, con le loro icone, dalla pagina Categorie.")}
           {item("Esercenti", "Se vuoi, indica dove hai speso: Nummo propone i negozi più usati e riconosce lo stesso nome scritto in modi diversi. Dalla pagina Esercenti li crei, correggi, unisci o elimini.")}
           {item("Scansione acquisti", "Fotografa uno scontrino o carica uno screenshot di una ricevuta o conferma d’acquisto. Da computer puoi anche trascinare l’immagine o incollarla. Nummo propone i campi: controlli e decidi tu se salvare. È facoltativa: la attivi da Lista scansioni, con l’AI che scegli e la tua chiave. Puoi ricordare la chiave su questo dispositivo. L’immagine e i nomi delle categorie vanno al servizio scelto. Nummo conserva i dati letti quando salvi la spesa. In Lista scansioni puoi cercare per esercente, descrizione della spesa o prodotto.")}
           {item("Template e link", "I Template, da attivare nel menu, sono spese già pronte da richiamare in Nuova spesa. Un link come …/#nuova?importo=12,50&descrizione=Bar apre Nuova spesa già compilata, utile nelle automazioni del telefono: controlli e premi Salva.")}

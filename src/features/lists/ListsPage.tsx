@@ -13,6 +13,7 @@ import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
 import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
+import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { leadingIcon } from '../../components/FieldIcon';
 import type { Category } from '../../domain/category';
@@ -43,7 +44,7 @@ type Props = {
   defaultFundId: string;
   // Registration needs the server (online, nothing pending, not from cache); checklist edits do not.
   canRegister: boolean;
-  notify: (message: string) => void;
+  notify: Notify;
   // Display preference (Settings → Features): without it the archived lists are not offered at all.
   showArchivedLists: boolean;
   // Preferred mode for the products left unticked (Settings → Funzionalità), the starting point of a new list.
@@ -187,7 +188,7 @@ function ProgressBar({ done, total }: { done: number; total: number }) {
 type DetailProps = {
   list: SyncedList; items: readonly SyncedListItem[]; state: ListState; expense?: ExpenseRecord; remote: RemoteLists;
   categories: readonly Category[]; fundChoices: readonly FundChoice[]; canRegister: boolean;
-  notify: (message: string) => void; defaultUnchecked: UncheckedMode; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
+  notify: Notify; defaultUnchecked: UncheckedMode; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
 };
 
 const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;

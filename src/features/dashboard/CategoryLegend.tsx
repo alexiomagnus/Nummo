@@ -85,8 +85,9 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, index, se
         haptic();
         if (index === undefined) onOpen?.(item.key);
         else {
+          // «Altre categorie» opens and is selected, then closes and is deselected (24 December, on request: it stayed selected).
           onToggle?.(!expanded);
-          onActive?.(onToggle || !selected ? index : null);
+          onActive?.((onToggle ? expanded : selected) ? null : index);
         }
       }} aria-pressed={expanded === undefined ? selected : undefined}
       aria-expanded={expanded} aria-controls={expanded ? detailId : undefined}
@@ -98,7 +99,7 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, index, se
       <View style={styles.icon}>{icon && <CategoryGlyph icon={icon} size={24} color={theme.colors.onSurfaceVariant} />}</View>
       <Text variant="bodyMedium" numberOfLines={1} style={styles.label}>{seriesLabel(item, t)}</Text>
       {expanded !== undefined && <SvgIcon shape={expanded ? iconShapes.chevronUp : iconShapes.chevronDown}
-        size={16} color={theme.colors.onSurfaceVariant} />}
+        size={22} color={theme.colors.onSurface} />}
       <Text variant="bodyMedium" style={[styles.number, styles.amountColumn]}>{formatAmount(item.total)}</Text>
       {share}
     </StateLayerPressable>

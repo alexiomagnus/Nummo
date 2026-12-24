@@ -35,8 +35,8 @@ function useRulesText(): string | null {
 function useCopy() {
   const notify = useSnackbar();
   return (text: string | null) => {
-    if (!text) { notify('Copia non riuscita: apri il file e copialo a mano.'); return; }
-    void copyText(text).then((done) => notify(done ? 'Copiato.' : 'Copia non riuscita: apri il file e copialo a mano.'));
+    if (!text) { notify('Copia non riuscita: apri il file e copialo a mano.', 'error'); return; }
+    void copyText(text).then((done) => notify(done ? 'Copiato.' : 'Copia non riuscita: apri il file e copialo a mano.', done ? 'success' : 'error'));
   };
 }
 

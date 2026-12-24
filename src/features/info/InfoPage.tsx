@@ -1,7 +1,7 @@
 import { CreatorCredit } from '../../components/CreatorCredit';
 import { useScrollToTopOn } from '../../components/AppShell';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, Easing, StyleSheet, View } from 'react-native';
+import { Animated, Easing, StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { ListGroup } from '../../components/ActionList';
 import { useBackLayer } from '../../components/BackNavigation';
@@ -22,6 +22,9 @@ import { UpdateDialog } from '../update/UpdateDialog';
 import { useAppUpdate, type UpdateCheck } from '../update/useAppUpdate';
 import type { AppRelease } from '../../domain/appUpdate';
 import { Spinner } from '../../components/Spinner';
+import { EggBurst } from './EggBurst';
+import { Minesweeper } from './Minesweeper';
+import { holdDuration, useEasterEgg, type EggPhase } from './useEasterEgg';
 
 // The creator's profile and the repository of the app (user's request, 26 November).
 export const creatorName = 'alexiomagnus';
@@ -45,8 +48,8 @@ const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel:
 export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) => void } = {}) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // The guide, the terms or the privacy notice, shown in place of the page.
-  const [doc, setDoc] = useState<'guide' | LegalKind | null>(null);
+  // The guide, the terms, the privacy notice or the game of the easter egg, shown in place of the page.
+  const [doc, setDoc] = useState<'guide' | 'game' | LegalKind | null>(null);
   const open = doc !== null;
   const version = useMemo(() => androidAppVersion(), []);
   useScrollToTopOn(doc);
@@ -55,13 +58,13 @@ export function InfoPage({ onGuideChange }: { onGuideChange?: (open: boolean) =>
   useEffect(() => { onGuideChange?.(open); return () => onGuideChange?.(false); }, [open, onGuideChange]);
   if (doc) return (
     <View key={doc} {...({ dataSet: { infoDocument: 'true' } } as object)}>
-      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill />
+      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'game' ? <Minesweeper onBack={() => setDoc(null)} />
         : <LegalDocument kind={doc} onBack={() => setDoc(null)} fill />}
     </View>
   );
   return (
     <View style={styles.root}>
-      <Hero version={version} />
+      <Hero version={version} onEgg={() => setDoc('game')} />
       {version && <Updates />}
       <Disclosure open>
         <Group icon={iconShapes.info} label={t("Progetto")}>
@@ -144,10 +147,13 @@ function checkText(t: ReturnType<typeof useI18n>['t'], check: UpdateCheck, insta
 }
 
 // The big card at the top: the version in large figures, its first number in the main colour (Android app), or the mark.
-function Hero({ version }: { version: { name: string; code: number } | null }) {
+// Held for three seconds it opens the easter egg (useEasterEgg): the content grows and trembles meanwhile, then bursts.
+function Hero({ version, onEgg }: { version: { name: string; code: number } | null; onEgg: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
+  const { phase, handlers } = useEasterEgg(onEgg);
+  const done = phase === 'burst' || phase === 'unlocked';
   const ink = colors.onPrimaryContainer;
   const { kind: background, intensity } = useBackgroundAnimation();
   const [first, ...rest] = version ? version.name.split('.') : [];
@@ -174,7 +180,7 @@ function Hero({ version }: { version: { name: string; code: number } | null }) {
     ],
   };
   return (
-    <View style={[styles.hero, { backgroundColor: colors.primaryContainer }]}
+    <View style={[styles.hero, styles.held, { backgroundColor: colors.primaryContainer }]} {...handlers}
       {...({ role: 'region', 'aria-label': version ? t("Nummo, versione {p0}", { p0: version.name }) : 'Nummo' } as object)}>
       {/* Two soft discs behind the content, in the main colour (decoration only), slowly drifting. */}
       {/* The animation chosen in Settings → Aspetto: the discs for «Cerchi», the canvas ones in miniature, nothing for «Nessuna». */}
@@ -183,18 +189,22 @@ function Hero({ version }: { version: { name: string; code: number } | null }) {
         <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
       </>}
       <MotionBackdrop ink={ink} />
+      {done && !reduceMotion && <EggBurst />}
       <Animated.View style={figures}>
+        <View style={[styles.mark, heldTransition(phase), !reduceMotion && phase === 'holding' && tremble]}>
         {version
           ? <Text style={[styles.version, { color: ink }]} aria-hidden numberOfLines={1} adjustsFontSizeToFit>
               <Text style={{ color: colors.primary }}>{first}</Text>{rest.length > 0 ? `.${rest.join('.')}` : ''}
             </Text>
           : <Logo size={88} color={ink} />}
+        </View>
       </Animated.View>
       <Animated.View style={step(0.3, 0.65)}>
         <Text variant="headlineSmall" style={[styles.name, { color: ink }]}>Nummo</Text>
       </Animated.View>
       <Animated.View style={step(0.45, 0.8)}>
-        <Text variant="bodyLarge" style={[styles.center, { color: ink, opacity: 0.8 }]}>{t("Semplifica le tue spese.")}</Text>
+        <Text variant="bodyLarge" style={[styles.center, { color: ink, opacity: phase === 'unlocked' ? 1 : 0.8 }, phase === 'unlocked' && styles.strong]} {...({ 'aria-live': 'polite' } as object)}>
+          {phase === 'unlocked' ? t("Easter egg sbloccato!") : t("Semplifica le tue spese.")}</Text>
       </Animated.View>
       {version && <Animated.View style={step(0.6, 0.95)}>
         <Text variant="bodyMedium" style={[styles.build, { color: ink, opacity: 0.8 }]}>
@@ -203,6 +213,19 @@ function Hero({ version }: { version: { name: string; code: number } | null }) {
     </View>
   );
 }
+
+// While held the mark grows slowly for the whole time; it springs up at the burst and goes back at once when let go.
+const heldTransition = (phase: EggPhase) => ({
+  transform: [{ scale: phase === 'holding' ? 1.22 : phase === 'idle' ? 1 : 1.3 }],
+  transitionProperty: 'transform',
+  transitionDuration: phase === 'holding' ? `${holdDuration}ms` : '400ms',
+  transitionTimingFunction: phase === 'holding' ? 'linear' : 'cubic-bezier(0.34, 1.56, 0.64, 1)',
+}) as ViewStyle;
+// `rotate` on its own, so that it adds to the growing scale.
+const tremble = {
+  animationKeyframes: { '0%': { rotate: '0deg' }, '25%': { rotate: '-3deg' }, '75%': { rotate: '3deg' }, '100%': { rotate: '0deg' } },
+  animationDuration: '180ms', animationDelay: '700ms', animationIterationCount: 'infinite',
+} as unknown as ViewStyle;
 
 function Group({ label, icon, children }: { label: string; icon: string; children: ReactNode }) {
   return <ListGroup label={label} icon={icon}>{children}</ListGroup>;
@@ -254,6 +277,9 @@ function Creator() {
 const styles = StyleSheet.create({
   root: { gap: spacing.xl },
   hero: { borderRadius: radius.group, overflow: 'hidden', alignItems: 'center', paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl, gap: spacing.xs },
+  // No text selection, no system menu and only vertical scrolling under a long press.
+  held: { userSelect: 'none', touchAction: 'pan-y', WebkitTouchCallout: 'none' } as ViewStyle,
+  mark: { alignItems: 'center' },
   disc: { position: 'absolute', borderRadius: 9999 },
   discLarge: { width: 320, height: 320, right: -120, bottom: -160 },
   discSmall: { width: 180, height: 180, left: -70, top: -60 },

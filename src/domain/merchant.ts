@@ -112,23 +112,30 @@ export type RankedMerchant = Readonly<Merchant & { uses: number; lastUsed: strin
 const dayMs = 86_400_000;
 const days = (from: string, to: string) => Math.max(0, (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / dayMs);
 
+// The weight of a date, computed once per distinct date (an archive has many expenses per day); NaN marks an invalid date.
+export function recencyWeights(today: string): (date: string) => number {
+  const weights = new Map<string, number>();
+  return (date) => {
+    let weight = weights.get(date);
+    if (weight === undefined) {
+      weight = isValidDate(date) ? Math.pow(0.5, days(date, today) / merchantPolicy.halfLifeDays) : Number.NaN;
+      weights.set(date, weight);
+    }
+    return weight;
+  };
+}
+
 // Every merchant with its usage: each expense pointing at it adds a weight that halves every `halfLifeDays` days since the
 // expense date, so ten uses last year count less than a few this month, and frequent recent merchants come first.
 // Merchants no expense uses any more keep score 0 (still suggested, after the others).
 export function rankMerchants(merchants: readonly Merchant[], expenses: readonly MerchantUse[], today: string): RankedMerchant[] {
+  const weightOf = recencyWeights(today);
   const stats = new Map<string, { uses: number; lastUsed: string | null; score: number }>();
   for (const m of merchants) stats.set(m.id, { uses: 0, lastUsed: null, score: 0 });
-  // The weight of a date, computed once per distinct date (an archive has many expenses per day): the same formula, so the
-  // same scores; NaN marks an invalid date.
-  const weights = new Map<string, number>();
   for (const e of expenses) {
     const s = e.merchant_id ? stats.get(e.merchant_id) : undefined;
     if (!s) continue;
-    let weight = weights.get(e.expense_date);
-    if (weight === undefined) {
-      weight = isValidDate(e.expense_date) ? Math.pow(0.5, days(e.expense_date, today) / merchantPolicy.halfLifeDays) : Number.NaN;
-      weights.set(e.expense_date, weight);
-    }
+    const weight = weightOf(e.expense_date);
     if (Number.isNaN(weight)) continue;
     s.uses++;
     if (!s.lastUsed || e.expense_date > s.lastUsed) s.lastUsed = e.expense_date;
@@ -144,12 +151,15 @@ const searchForm = (value: string) => normalizeMerchantName(value).toLowerCase()
 // Suggestions for the text typed so far, best first: merchants whose name or one of its words starts with the text (in
 // the order of `ranked`), then — from three characters on — those that contain it elsewhere. The merchant already
 // written exactly (any capitals) is not proposed again. Empty text = no suggestions.
-export function suggestMerchants(ranked: readonly RankedMerchant[], typed: string, limit: number = merchantPolicy.maxSuggestions): RankedMerchant[] {
+export const suggestMerchants = (ranked: readonly RankedMerchant[], typed: string, limit: number = merchantPolicy.maxSuggestions): RankedMerchant[] =>
+  suggestNames(ranked, typed, merchantKey(typed), limit);
+
+// The same matching for any ranked names (descriptions too, description.ts); `exact` is the ID of the text as typed.
+export function suggestNames<T extends { id: string; name: string }>(ranked: readonly T[], typed: string, exact: string, limit: number): T[] {
   const query = searchForm(typed);
   if (!query) return [];
-  const exact = merchantKey(typed);
-  const prefix: RankedMerchant[] = [];
-  const inside: RankedMerchant[] = [];
+  const prefix: T[] = [];
+  const inside: T[] = [];
   for (const m of ranked) {
     if (m.id === exact) continue;
     const name = searchForm(m.name);

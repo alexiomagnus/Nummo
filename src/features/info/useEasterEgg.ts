@@ -1,0 +1,59 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { GestureResponderEvent } from 'react-native';
+import { useHaptics } from '../../components/Haptics';
+import { useReducedMotion } from '../../theme/useSizeClass';
+
+// The easter egg of the Info page (24 December, on request): the Nummo card held for three seconds bursts and opens Campo
+// minato. The first time in this browser it also says «Easter egg sbloccato!».
+export const holdDuration = 3000;
+const moveSlop = 12;
+const unlockedKey = 'nummo.easterEgg.v1';
+
+// Storage unavailable: it simply reads as the first time.
+const isUnlocked = () => { try { return localStorage.getItem(unlockedKey) !== null; } catch { return false; } };
+const remember = () => { try { localStorage.setItem(unlockedKey, '1'); } catch { /* see above */ } };
+
+export type EggPhase = 'idle' | 'holding' | 'burst' | 'unlocked';
+export function useEasterEgg(onOpen: () => void) {
+  const haptic = useHaptics();
+  const reduced = useReducedMotion();
+  const [phase, setPhase] = useState<EggPhase>('idle');
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const origin = useRef<{ x: number; y: number } | null>(null);
+  const latest = useRef(onOpen);
+  latest.current = onOpen;
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const cancel = useCallback(() => {
+    if (!origin.current) return;
+    origin.current = null;
+    clearTimeout(timer.current);
+    setPhase('idle');
+  }, []);
+  const finish = () => {
+    origin.current = null;
+    haptic();
+    const first = !isUnlocked();
+    remember();
+    setPhase(first ? 'unlocked' : 'burst');
+    timer.current = setTimeout(() => latest.current(), first ? 2400 : reduced ? 0 : 1100);
+  };
+  type Pointer = { clientX: number; clientY: number; button: number; isPrimary: boolean };
+  const pointer = (event: unknown) => (event as { nativeEvent: Pointer }).nativeEvent;
+  const handlers = {
+    onPointerDown: (event: GestureResponderEvent) => {
+      const { clientX, clientY, button, isPrimary } = pointer(event);
+      if (phase !== 'idle' || button !== 0 || !isPrimary) return;
+      origin.current = { x: clientX, y: clientY };
+      setPhase('holding');
+      timer.current = setTimeout(finish, holdDuration);
+    },
+    onPointerMove: (event: GestureResponderEvent) => {
+      const { clientX, clientY } = pointer(event);
+      if (origin.current && Math.hypot(clientX - origin.current.x, clientY - origin.current.y) > moveSlop) cancel();
+    },
+    onPointerUp: cancel, onPointerCancel: cancel, onPointerLeave: cancel,
+    // The browser's own long press (selection, menu) must not interrupt the hold.
+    onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),
+  } as object;
+  return { phase, handlers };
+}
