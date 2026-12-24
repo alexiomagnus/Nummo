@@ -1,6 +1,7 @@
 // Browser regressions for issues #1 and #13. Chromium and dedicated demo Auth/Firestore must already be running/available.
-// Build with explicit local emulator endpoints, seed only that demo, then run:
-// node scripts/check-navigation.mjs DIST OUTPUT [--auth-port 49199] [--vp 412x915] [--theme light|dark] [--reduced] [--measure] [--labels-only]
+// Build with explicit local emulator endpoints. Start the emulators with `--import emulator-seed` (as `npm run emulators` does: it holds
+// the demo owner's account, a new one is refused as a stranger), run scripts/seed-demo.ts on that demo only, then:
+// node scripts/check-navigation.mjs DIST OUTPUT [--auth-port 49199] [--vp 412x915] [--theme light|dark] [--reduced] [--measure] [--labels-only [--font google|system]]
 // Never point DIST at a cloud/hybrid build. No personal data or external network is needed.
 import assert from 'node:assert/strict';
 import {mkdtempSync,writeFileSync,mkdirSync} from 'node:fs';
@@ -32,15 +33,16 @@ try {
   await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:reduced?'reduce':'no-preference'}]});
   await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
   await send('Emulation.setCPUThrottlingRate',{rate:4});
-  const login=await(await fetch(`http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestUri:'http://localhost',returnSecureToken:true,postBody:'id_token='+encodeURIComponent(JSON.stringify({sub:'100000000000000000001',email:'proprietario@example.com',email_verified:true}))+'&providerId=google.com'})})).json();
+  const login=await(await fetch(`http://127.0.0.1:${authPort}/identitytoolkit.googleapis.com/v1/accounts:signInWithIdp?key=demo-key`,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({requestUri:'http://localhost',returnSecureToken:true,postBody:'id_token='+encodeURIComponent(JSON.stringify({sub:'100000000000000000001',email:'proprietario@example.com',email_verified:true}))+'&providerId=google.com'})}).catch(()=>{throw new Error(`Auth emulator not reachable on port ${authPort}: start the demo emulators or pass --auth-port`);})).json();
   if(!login.idToken)throw new Error('Demo login failed');
   const user={uid:login.localId,email:login.email,emailVerified:true,isAnonymous:false,providerData:[{providerId:'google.com',uid:'100000000000000000001',email:login.email,displayName:null,phoneNumber:null,photoURL:null}],stsTokenManager:{refreshToken:login.refreshToken,accessToken:login.idToken,expirationTime:Date.now()+3600e3},createdAt:String(Date.now()),lastLoginAt:String(Date.now()),apiKey:'demo-key',appName:'[DEFAULT]'};
   await send('Page.navigate',{url:origin+'/manifest.webmanifest'});await sleep(500);
   await evaluate(`localStorage.setItem('nummo.storageMode.v1','advanced');localStorage.setItem('nummo.session.hint.v1','local');localStorage.setItem('firebase:authUser:demo-key:[DEFAULT]',${JSON.stringify(JSON.stringify(user))});localStorage.setItem('nummo.preferences.v1',JSON.stringify({theme:${JSON.stringify(theme)},language:'it',colorMode:'mono',accent:'mint'}));true`);
   await send('Page.navigate',{url:origin});
-  const workspaceReady=`[...document.querySelectorAll('[role=navigation] [role=button]')].some(n=>!n.closest('[inert]')&&n.textContent==='Uscite')`;
+  // While the data loads a cover shows a navigation of its own over the inert workspace: ready only once the real one is alone.
+  const workspaceReady=`(()=>{const navs=[...document.querySelectorAll('[role=navigation]')];return navs.length===1&&!navs[0].closest('[inert]')&&!!navs[0].querySelector('[role=button]')})()`;
   for(let i=0;i<80&&!(await evaluate(workspaceReady));i++)await sleep(250);
-  assert.ok(await evaluate(workspaceReady),'Demo workspace did not open: '+await evaluate('document.body.innerText.slice(0,300)'));
+  assert.ok(await evaluate(workspaceReady),'Demo workspace did not open (emulators started without --import emulator-seed, or seed-demo.ts not run?): '+await evaluate('document.body.innerText.slice(0,300)'));
   await sleep(1500);
   const rects=()=>evaluate(`(()=>{const nav=[...document.querySelectorAll('[role=navigation]')].find(n=>!n.closest('[inert]'));return [...nav.querySelectorAll('[role=button]')].map(n=>{const r=n.getBoundingClientRect();return {label:n.textContent,x:r.x+r.width/2,y:r.y+r.height/2}})})()`);
   const touch=async(type,x,y)=>send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y,id:1,radiusX:2,radiusY:2,force:1}]});
@@ -62,14 +64,18 @@ try {
   console.log(JSON.stringify({navigationPerformance:results.map(({frames,...r})=>r)}));
   }
   if (process.argv.includes('--labels-only')) {
+    // About a minute for both fonts: `--font` checks one, so the two can run side by side.
+    const fonts = opt('font') ? [opt('font')] : ['google', 'system'];
+    assert.ok(fonts.every((font) => ['google', 'system'].includes(font)), 'Unknown font');
     const measurements = [];
-    for (const font of ['google', 'system']) for (const language of ['it', 'en']) {
+    for (const font of fonts) for (const language of ['it', 'en']) {
       await evaluate(`localStorage.setItem('nummo.preferences.v1',JSON.stringify({...JSON.parse(localStorage.getItem('nummo.preferences.v1')),font:${JSON.stringify(font)},language:${JSON.stringify(language)}}));true`);
       await send('Page.reload');
       for (let i=0;i<100;i++) {
-        if (await evaluate(`!!document.querySelector('[role=navigation] [role=button]')`)) break;
+        if (await evaluate(workspaceReady)) break;
         await sleep(100);
       }
+      assert.ok(await evaluate(workspaceReady), 'Demo workspace did not reopen after a reload');
       await evaluate('document.fonts.ready.then(()=>true)');
       for (const w of [320,360,379,380,390,412]) {
         await send('Emulation.setDeviceMetricsOverride',{width:w,height,deviceScaleFactor:2.625,mobile:true});
