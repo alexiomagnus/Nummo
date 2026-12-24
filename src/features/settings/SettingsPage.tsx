@@ -151,10 +151,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           <View {...themeControl}><ChoiceChips label={t("Tema")} options={themeOptions.map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.theme} onChange={(value) => value && onChange({ theme: value })} /></View>
         </OptionRow>
         <RowDivider />
-        <Disclosure grow open={dark} appear={false}>
-          <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
-            disabled={!dark} value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
-        </Disclosure>
+        {/* Always there, off in the light theme: coming and going it moved the rows below inside the theme's circle (24 December). */}
+        <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
+          disabled={!dark} value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
         <RowDivider />
         <MenuSelect panel whole label={t("Animazione dello sfondo")} icon={iconShapes.sparkles} value={preferences.background}
           row={{ title: t("Animazione dello sfondo"), icon: backgroundIcons[preferences.background] }}

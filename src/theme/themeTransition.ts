@@ -89,7 +89,8 @@ export const themeRevealAttribute = 'data-theme-revealing';
 // the circle then goes back from where it is and the old theme is committed when it has closed, while only the old snapshot is
 // visible; a third press sends it out again. `starting`: the browser is still taking the snapshots; `ending`: the circle has
 // arrived and the snapshots are about to go.
-type Reveal = { readonly to: boolean; aim: boolean; request: (() => void) | null; phase: 'starting' | 'moving' | 'ending'; steer: () => void };
+// `back`: the last choice is the one drawn on the page the reveal started from, so the circle may close over that picture.
+type Reveal = { readonly to: boolean; readonly shown: string | undefined; aim: boolean; back: boolean; request: (() => void) | null; phase: 'starting' | 'moving' | 'ending'; steer: () => void };
 const reveals = new WeakMap<Document, Reveal>();
 
 // The look (dark or not) the reveal in progress is heading to; null without one. While the circle goes back it differs from the
@@ -101,6 +102,9 @@ export const themeAim = (doc: Document): boolean | null => reveals.get(doc)?.aim
 export const steerEasing = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
 // Closing keeps its speed to the end: a slow tail left an invisible circle, and the choice pressed was drawn a quarter of a second late.
 export const closeEasing = 'cubic-bezier(0.25, 0.1, 0.65, 0.85)';
+// The old page is only a picture: with "Sistema" selected on it, it cannot show "Scuro" chosen meanwhile, and the selection jumped after the
+// circle had closed (24 December, on report). Such a choice lets the circle finish quickly and opens its own, from the control pressed.
+export const rushDuration = (from: number): number => Math.round(90 + 130 * (1 - from));
 export const steerDuration = (from: number, target: 0 | 1): number => Math.round(200 + 260 * Math.abs(target - from));
 
 // Runs `task` once no reveal is in progress: at once, or after the current one. For work that would freeze the circle. Returns the cancel.
@@ -131,15 +135,19 @@ function forwardPress(event: MouseEvent): void {
     const { left, right, top, bottom } = control.getBoundingClientRect();
     return right > left && event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom && !control.closest('[inert]');
   });
+  // The next circle starts from the focused control: `click` alone would leave it on the previous one.
+  under?.focus({ preventScroll: true });
   under?.click();
 }
 
 // Runs `apply` (which must commit synchronously: flushSync) inside a view transition revealed from `origin`. `dark`: the look
-// `apply` leads to. During a reveal the request steers the circle instead of starting another one.
-export function switchTheme(doc: Document, apply: () => void, options: { reducedMotion: boolean; dark: boolean }): void {
+// `apply` leads to. During a reveal the request steers the circle instead of starting another one: back over the old page, or, when
+// that page shows another choice (`shown` at the start, `choice` now), on to the end and then a circle of its own.
+export function switchTheme(doc: Document, apply: () => void, options: { reducedMotion: boolean; dark: boolean; choice?: string; shown?: () => string }): void {
   const current = reveals.get(doc);
   if (current) {
     current.aim = options.dark;
+    current.back = options.choice === undefined || options.choice === current.shown;
     current.request = apply;
     current.steer();
     return;
@@ -163,7 +171,6 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   // one changes a little before the circle gets there; it used to change at the very start for both.
   const releaseChrome = holdDocumentChrome();
   const cover = topEdgeCover(origin, width, radius);
-  doc.querySelectorAll?.('[data-theme-wave]').forEach((wave) => wave.remove());
   const at = `${origin.x}px ${origin.y}px`;
   const layer = '::view-transition-new(root)';
   // Where the circle is going and where it started from, as fractions of the radius.
@@ -205,22 +212,28 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
     };
     step();
   };
-  const reveal: Reveal = { to: options.dark, aim: options.dark, request: null, phase: 'starting', steer: () => {
+  let rushing = false;
+  const reveal: Reveal = { to: options.dark, shown: options.shown?.(), aim: options.dark, back: true, request: null, phase: 'starting', steer: () => {
     if (reveal.phase !== 'moving') return;
-    const next = reveal.aim === reveal.to ? 1 : 0;
-    if (next !== target) {
+    const same = reveal.aim === reveal.to;
+    const next = same || !reveal.back ? 1 : 0;
+    const rush = !same && next === 1;
+    if (next !== target || (rush && !rushing)) {
+      rushing = rush;
       const progress = circle?.effect?.getComputedTiming().progress ?? 1;
-      move(next, { duration: steerDuration(from + (target - from) * progress, next), easing: next === 0 ? closeEasing : steerEasing });
+      if (rush) move(1, { duration: rushDuration(from + (target - from) * progress), easing: 'ease-out' });
+      else move(next, { duration: steerDuration(from + (target - from) * progress, next), easing: next === 0 ? closeEasing : steerEasing });
       followChrome();
     }
     // Same look as the page under the circle ("Sistema" after "Scuro"): nothing visible changes, no need to wait.
-    if (next === 1) takeRequest()?.();
+    if (same) takeRequest()?.();
   } };
   reveals.set(doc, reveal);
   doc.addEventListener('click', forwardPress, true);
   let transition: ViewTransition;
   try {
-    transition = start.call(doc, apply);
+    // A wave still running is a layer of its own in the pictures (waveTheme): gone from the new page, the browser fades it out.
+    transition = start.call(doc, () => { doc.querySelectorAll?.('[data-theme-wave]').forEach((wave) => wave.remove()); apply(); });
   } catch {
     reveals.delete(doc);
     doc.removeEventListener('click', forwardPress, true);
@@ -279,12 +292,17 @@ export function waveTheme(doc: Document, color: string, options: { reducedMotion
   const layer = doc.createElement('div');
   layer.setAttribute('aria-hidden', 'true');
   layer.dataset.themeWave = 'true';
+  // The name must be unique: only the newest wave has it, an older one fades out quickly.
+  doc.querySelectorAll<HTMLElement>('[data-theme-wave]').forEach((previous) => {
+    previous.style.setProperty('view-transition-name', 'none');
+    previous.animate({ opacity: [1, 0] }, { duration: 150, fill: 'both' }).finished.catch(() => undefined).finally(() => previous.remove());
+  });
+  layer.style.setProperty('view-transition-name', 'theme-wave');
   Object.assign(layer.style, { position: 'fixed', inset: '0', overflow: 'hidden', pointerEvents: 'none', zIndex: '2147483647' });
   const wave = doc.createElement('div');
   Object.assign(wave.style, { position: 'absolute', left: `${origin.x - radius}px`, top: `${origin.y - radius}px`, width: `${radius * 2}px`, height: `${radius * 2}px`,
-    borderRadius: '50%', background: `radial-gradient(closest-side, transparent 35%, ${color})` });
+    borderRadius: '50%', background: `radial-gradient(closest-side, transparent 30%, ${color} 80%, transparent)` });
   layer.append(wave);
-  doc.querySelectorAll('[data-theme-wave]').forEach((previous) => previous.remove());
   doc.body.append(layer);
   const spring = themeRevealTiming();
   const easing = view.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : 'cubic-bezier(0.05, 0.7, 0.1, 1)';

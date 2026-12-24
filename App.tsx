@@ -85,7 +85,8 @@ export default function App() {
   // Read when a change is applied: the reveal may apply it later than the press.
   const savedTheme = useRef(preferences.theme);
   savedTheme.current = preferences.theme;
-  const changePreferences = useCallback((change: Partial<Preferences>) => {
+  // During a reveal the circle goes back only to the theme drawn on the old page; the top-bar button always does (`toggle`).
+  const changePreferences = useCallback((change: Partial<Preferences>, toggle = false) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
     const nextDark = theme === 'system' ? (androidBridge() ? phoneDark.current : null) ?? systemDark : theme === 'dark';
@@ -100,7 +101,7 @@ export default function App() {
     // A theme already on the page (pressed back and forth during the reveal) is not drawn again: it would drop frames of the circle.
     else switchTheme(document, () => {
       if (savedTheme.current !== theme) flushSync(() => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); });
-    }, { reducedMotion: reduceMotion, dark: nextDark });
+    }, { reducedMotion: reduceMotion, dark: nextDark, choice: toggle ? undefined : theme, shown: () => savedTheme.current });
   }, [dark, systemDark, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // The device's theme differs from the one on the page. A change just reported is revealed at once; right after a choice of
   // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
@@ -112,7 +113,7 @@ export default function App() {
     if (preferences.theme !== 'system') { setSystemDark(schemeDark); return; }
     const believe = () => {
       phoneDark.current = schemeDark;
-      if (schemeDark !== systemDark) switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark });
+      if (schemeDark !== systemDark) switchTheme(document, () => flushSync(() => setSystemDark(schemeDark)), { reducedMotion: reduceMotion, dark: schemeDark, shown: () => savedTheme.current });
     };
     let timer: ReturnType<typeof setTimeout> | undefined;
     if (!androidBridge()) timer = setTimeout(believe, reported ? 0 : 300);
@@ -130,8 +131,8 @@ export default function App() {
         <SafeAreaProvider initialMetrics={safeArea}>
           <PaperProvider theme={theme}>
             <GlobalStyle mode={preferences.theme} accent={accent} colorMode={colorMode} amoled={amoled} />
-            <Root dark={dark} onToggleTheme={() => changePreferences({ theme: (themeAim(document) ?? dark) ? 'light' : 'dark' })}
-              preferences={preferences} onChangePreferences={changePreferences} onResetPreferences={resetPreferences} />
+            <Root dark={dark} onToggleTheme={() => changePreferences({ theme: (themeAim(document) ?? dark) ? 'light' : 'dark' }, true)}
+              preferences={preferences} onChangePreferences={(change) => changePreferences(change)} onResetPreferences={resetPreferences} />
             {/* Android app only: once a day, "Aggiornamento disponibile" when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />
             <CacheCleanupNotice />

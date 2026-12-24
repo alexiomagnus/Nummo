@@ -142,6 +142,34 @@ test('cambio tema: premuto di nuovo il cerchio torna indietro da dov’è, il ve
   assert.ok(steerDuration(1, 0) > steerDuration(0.3, 0) && steerDuration(1, 0) < 500);
 });
 
+test('cambio tema: una scelta diversa da quella della vecchia pagina finisce in fretta il cerchio e ne apre un altro', async () => {
+  const fake = fakeDocument({ viewTransitions: true });
+  const applied: string[] = [];
+  let saved = 'system';
+  const ask = (choice: string, dark: boolean) => switchTheme(fake.doc, () => { saved = choice; applied.push(choice); }, { reducedMotion: false, dark, choice, shown: () => saved });
+  const full = Math.round(revealRadius({ x: 364, y: 32 }, 412, 915));
+  ask('light', false);
+  fake.ready();
+  await tick();
+  fake.players[1]!.progress = 0.5;
+  ask('dark', true);
+  const [start, end] = radiusOf(fake.animations.at(-1));
+  assert.ok(Math.abs(start! - full / 2) <= 1 && end === full, 'avanti: la vecchia pagina mostra ancora "Sistema"');
+  assert.ok((fake.animations.at(-1) as [unknown, { duration: number }])[1].duration < 220);
+  fake.players.at(-1)!.progress = 0.5;
+  ask('system', true);
+  assert.equal(radiusOf(fake.animations.at(-1))[1], 0, '"Sistema" è sulla vecchia pagina: indietro');
+  fake.players.at(-1)!.progress = 0.5;
+  ask('dark', true);
+  assert.equal(radiusOf(fake.animations.at(-1))[1], full);
+  assert.deepEqual(applied, ['light']);
+  fake.players.at(-1)!.onfinish!();
+  fake.finish();
+  await tick();
+  assert.deepEqual(applied, ['light', 'dark']);
+  assert.equal(themeAim(fake.doc), true, 'il cerchio di "Scuro" è in corso');
+});
+
 test('cambio tema: "Sistema" con lo stesso aspetto si applica subito, senza girare il cerchio', async () => {
   const fake = fakeDocument({ viewTransitions: true });
   const applied: string[] = [];

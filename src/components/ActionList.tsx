@@ -56,12 +56,12 @@ function useToneColor(tone: Tone): string {
 }
 
 type Content = { icon: string; tone?: Tone; title: string; subtitle?: string };
-function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
+function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading, dimmed }: Content & { trailing?: ReactNode; leading?: ReactNode; dimmed?: boolean }) {
   const { colors } = useTheme();
   const color = useToneColor(tone);
   return <>
-    <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
-    <View style={styles.text}>
+    <View style={[styles.icon, dimmed && styles.dimmed]}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
+    <View style={[styles.text, dimmed && styles.dimmed]}>
       <Text variant="titleMedium" style={styles.title}>{title}</Text>
       {subtitle ? <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
     </View>
@@ -87,8 +87,8 @@ export function ToggleRow({ value, onChange, disabled, ...content }: Content & {
   const { colors } = useTheme();
   return (
     <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="switch" aria-checked={value} aria-disabled={disabled} accessibilityLabel={content.title}
-      disabled={disabled} onPress={() => onChange(!value)} style={styles.row}>
-      <RowContent {...content} trailing={<M3Switch value={value} disabled={disabled} />} />
+      disabled={disabled} onPress={() => onChange(!value)} style={[styles.row, styles.opaque]}>
+      <RowContent {...content} dimmed={disabled} trailing={<M3Switch value={value} disabled={disabled} />} />
     </StateLayerPressable>
   );
 }
@@ -143,6 +143,9 @@ export function QuietToggle({ title, open, onPress }: { title: string; open: boo
 const rowSide = 18;
 
 const styles = StyleSheet.create({
+  // A disabled switch row fades its content, not the card it is drawn on (the page showed through).
+  opaque: { opacity: 1 },
+  dimmed: { opacity: 0.38 },
   quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },
