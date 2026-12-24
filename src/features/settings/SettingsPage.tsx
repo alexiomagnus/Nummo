@@ -27,7 +27,7 @@ import { Logo } from '../../components/Logo';
 import { PixelReceipt } from '../../components/PixelReceipt';
 import { appIconColors, appIconLabels, appIcons, parseAppIcon, type AppIcon } from '../../domain/appIcons';
 import { androidAppIcons, inAndroidApp } from '../../services/androidApp';
-import { themeFollow } from '../../theme/themeTransition';
+import { themeRow } from '../../theme/themeTransition';
 import { ThemePicker } from './ThemePicker';
 import { backgroundIntensity, backgroundLabels, backgrounds, type Background } from '../../theme/background';
 import { hasHaptics } from '../../theme/haptics';
@@ -148,11 +148,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           <ThemePicker value={preferences.theme} onChange={(theme) => onChange({ theme })} />
         </OptionRow>
         <RowDivider />
-        {/* Only with the dark theme: it opens and closes as the fade of the page ends. */}
-        <Disclosure grow gentle open={dark} row={{ delay: themeFollow }}>
-          <ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
-            value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} />
-        </Disclosure>
+        {/* Only with the dark theme: it opens and closes inside the fade of the page (themeTransition.ts). */}
+        <View {...themeRow(dark)}><ToggleRow icon={iconShapes.moon} title={t("Modalità AMOLED")} subtitle={t("Sfondo nero puro nel tema scuro.")}
+          value={preferences.amoled} onChange={(amoled) => onChange({ amoled })} /></View>
         <RowDivider />
         <MenuSelect panel whole label={t("Animazione dello sfondo")} icon={iconShapes.sparkles} value={preferences.background}
           row={{ title: t("Animazione dello sfondo"), icon: backgroundIcons[preferences.background] }}

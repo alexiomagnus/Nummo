@@ -17,9 +17,11 @@ test('molla: parte da 0, si ferma a 1 e diventa un easing CSS della stessa durat
 // Minimal document: only what switchTheme touches. Each view transition is finished by hand.
 function fakeDocument(options: { viewTransitions: boolean; reduced?: boolean; throws?: boolean }) {
   const attributes = new Set<string>();
+  const rates = [1, 1];
   const started: { ready: () => void; finish: () => void }[] = [];
   const doc = {
-    addEventListener: () => {}, removeEventListener: () => {},
+    addEventListener: () => {}, removeEventListener: () => {}, querySelector: () => null, querySelectorAll: () => [],
+    getAnimations: () => rates.map((_, index) => ({ effect: { pseudoElement: index === 0 ? '::view-transition-old(root)' : null }, updatePlaybackRate: (rate: number) => { rates[index] = rate; } })),
     documentElement: { setAttribute: (name: string) => attributes.add(name), removeAttribute: (name: string) => attributes.delete(name) },
     defaultView: { matchMedia: () => ({ matches: options.reduced ?? false }) },
     ...(options.viewTransitions ? {
@@ -32,7 +34,7 @@ function fakeDocument(options: { viewTransitions: boolean; reduced?: boolean; th
       },
     } : {}),
   };
-  return { doc: doc as unknown as Document, attributes, started };
+  return { doc: doc as unknown as Document, attributes, started, rates };
 }
 
 test('cambio tema: senza View Transitions, con movimento ridotto o in errore il tema cambia subito', () => {
@@ -73,6 +75,7 @@ test('cambio tema: durante la dissolvenza conta solo l’ultima scelta, applicat
   ask('light', false);
   ask('system', true);
   assert.deepEqual(applied, ['light']);
+  assert.deepEqual(fake.rates, [3, 1], 'il resto della dissolvenza accelera, le altre animazioni no');
   assert.equal(themeAim(fake.doc), true);
   fake.started[0]!.finish();
   await tick();

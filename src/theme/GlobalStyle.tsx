@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { afterReveal, nightModeDelay, themeFade, themeRevealAttribute, themeSwitchAttribute } from './themeTransition';
+import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute } from './themeTransition';
 import { backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -30,12 +30,21 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       /* Dialogs and sheets: the scrollbar shows only while the content scrolls, then disappears (observeScrolling).
          No transition here: a rule on every element would override RN Web's own transitions. */
       /* Light ↔ dark switch (themeTransition.ts): the picture of the old page fades out over the new one, which is live and opaque.
-         While the new page is drawn, colour transitions are off so it already has its final colours; what opens or closes with the
-         theme (Disclosure: the AMOLED row) keeps its own, to follow the fade. */
+         While the new page is drawn, colour transitions are off so it already has its final colours. Everything runs on the same clock:
+         the row shown in the dark look only is cut from below at the speed at which the rows under it slide. */
+      ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: ${themeFade.duration}ms; animation-timing-function: ${themeFade.easing}; }
       ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
       ::view-transition-old(root) { z-index: 1; mix-blend-mode: normal; animation: nummo-theme-fade ${themeFade.duration}ms ${themeFade.easing} both; }
+      ::view-transition-group(*.${themeBarClass}) { z-index: 2; }
+      ::view-transition-image-pair(*.${themeRowClass}-out) { animation: nummo-theme-row-out ${themeFade.duration}ms ${themeFade.easing} both; }
+      ::view-transition-image-pair(*.${themeRowClass}-in) { animation: nummo-theme-row-in ${themeFade.duration}ms ${themeFade.easing} both; }
+      ::view-transition-group-children(${themePanelLayer}) { overflow: clip; border-radius: ${radius.dialog}px; }
+      [data-theme-row='out'] { position: absolute !important; left: 0; right: 0; visibility: hidden; }
       @keyframes nummo-theme-fade { from { opacity: 1; } to { opacity: 0; } }
-      [${themeSwitchAttribute}] :not([data-disclosure]), [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
+      /* Two keyframes, not one reversed: the pictures inside inherit the direction, and their colours would run backwards. */
+      @keyframes nummo-theme-row-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
+      @keyframes nummo-theme-row-in { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+      [${themeSwitchAttribute}] *, [${themeSwitchAttribute}] *::before, [${themeSwitchAttribute}] *::after { transition: none !important; }
       [role='dialog'] * { scrollbar-color: transparent transparent; }
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
       [data-screen-part='root'] { overflow: hidden; overflow: clip; }
