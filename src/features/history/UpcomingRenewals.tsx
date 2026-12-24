@@ -39,23 +39,20 @@ export function UpcomingRenewals({ renewals, categories, total, month, today }: 
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const { title, count, label } = useMonthTexts({ renewals, month, today });
+  const { title, label } = useMonthTexts({ renewals, month, today });
   const tone = { color: colors.onPrimaryContainer };
   return (
     <View nativeID={cardId} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
       <StateLayerPressable onPress={() => setOpen(true)} layerColor={colors.onPrimaryContainer} radius={radius.group}
-        accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${title}: ${formatAmount(total)}, ${count}, ${label}`}
+        accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${title}: ${formatAmount(total)}, ${label}`}
         style={styles.header}>
         <View style={[styles.tile, { backgroundColor: colors.primary }]}>
           <SvgIcon shape={iconShapes.calendar} size={26} color={colors.onPrimary} />
         </View>
         <View style={styles.text}>
           <Text variant="titleMedium" style={[tone, styles.strong]}>{title}</Text>
-          {/* The number of payments beside the amount, quieter (user's request, 29 November). */}
-          <View style={styles.amountRow}>
-            <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
-            <Text variant="bodyMedium" numberOfLines={1} style={[tone, styles.count]}>{'• '}{count}</Text>
-          </View>
+          {/* The number of payments is only on the screen this opens (user's request, 24 December). */}
+          <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
         </View>
         <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onPrimaryContainer} />
       </StateLayerPressable>
@@ -115,7 +112,5 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   amount: { fontVariant: ['tabular-nums'] },
   strong: { fontWeight: '600' },
-  amountRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
-  count: { flexShrink: 1, opacity: 0.7 },
   group: { gap: spacing.sm, marginBottom: spacing.lg },
 });
