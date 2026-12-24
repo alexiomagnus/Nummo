@@ -2,8 +2,8 @@ import { useScrollToTopOn } from '../../components/AppShell';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
-import { StateLayerPressable } from '../../components/StateLayerPressable';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { LinkTile } from '../../components/LinkTile';
+import { iconShapes } from '../../components/SvgIcon';
 import { latestReleaseUrl } from '../../domain/appUpdate';
 import { useI18n } from '../../i18n/I18nProvider';
 import { androidGoogleClientId, androidGoogleSignIn, inAndroidApp } from '../../services/androidApp';
@@ -80,23 +80,6 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
   );
 }
 
-function LinkTile({ icon, title, text, end, link = false, onPress }: { icon: string; title: string; text: string; end: string; link?: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.tile, { borderColor: colors.outlineVariant }]}>
-      <StateLayerPressable onPress={onPress} layerColor={colors.onSurface} radius={radius.dialog} accessibilityRole={link ? 'link' : 'button'}
-        accessibilityLabel={`${title}. ${text}`} style={styles.tileRow}>
-        <View style={[styles.tileIcon, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={icon} size={24} color={colors.onPrimaryContainer} /></View>
-        <View style={styles.tileText}>
-          <Text variant="titleMedium">{title}</Text>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{text}</Text>
-        </View>
-        <SvgIcon shape={end} size={24} color={colors.onSurfaceVariant} />
-      </StateLayerPressable>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
   intro: { gap: spacing.xs },
@@ -107,9 +90,5 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   text: { flexGrow: 1 },
   action: { alignSelf: 'flex-start' },
-  tile: { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, borderWidth: 1, borderRadius: radius.dialog },
-  tileRow: { flexGrow: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 80, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
-  tileIcon: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
-  tileText: { flex: 1, minWidth: 0 },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });

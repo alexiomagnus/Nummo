@@ -2,10 +2,12 @@ import { useScrollToTopOn } from '../../components/AppShell';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
+import { LinkTile } from '../../components/LinkTile';
+import { iconShapes } from '../../components/SvgIcon';
 import { isGuard } from '../../theme/backStack';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { Guide } from './Guide';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
@@ -74,33 +76,43 @@ export function SignIn({ error, onSignIn, onChangeMode, firebase, firebaseNeedsU
   const { page, closePage } = usePublicPage();
   useScrollToTopOn(page);
   if (page) return <PublicPageView page={page} onBack={closePage} />;
+  // The look of the mode choice (24 December, on request): the way in on the filled card, the other choices as tiles.
   return (
     <View style={styles.wrap}>
       <View style={styles.intro}>
         <Text variant="displaySmall" accessibilityRole="header" aria-level={1}>{t("Semplifica le tue spese.")}</Text>
-        <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Fallo in maniera pragmatica.")}</Text>
+        <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Accedi per aprire i tuoi dati.")}</Text>
       </View>
-      {/* One group: the two choices share width, height and spacing (primary filled, secondary outlined). */}
-      <View style={styles.actions}>
-        {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
-        <Button mode="contained" onPress={onSignIn} contentStyle={styles.button}>{t("Accedi con Google")}</Button>
-        {onChangeMode && <Button mode="outlined" onPress={onChangeMode} contentStyle={styles.button}>{t("Usa Nummo senza account")}</Button>}
+      <View role="group" aria-label={t("Avanzata")} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
+        <View style={styles.heading}>
+          <Text variant="titleLarge" accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.onPrimaryContainer }]}>{t("Avanzata")}</Text>
+          <View style={[styles.badge, { backgroundColor: colors.primary }]}><Text variant="labelMedium" style={{ color: colors.onPrimary }}>Firebase</Text></View>
+        </View>
+        <Text variant="bodyLarge" style={{ color: colors.onPrimaryContainer }}>{t("Usa l’account Google proprietario del progetto. Ritrovi le tue spese su ogni dispositivo.")}</Text>
+        {error && <View style={[styles.error, { backgroundColor: colors.errorContainer }]}>
+          <Text variant="bodyMedium" accessibilityRole="alert" style={{ color: colors.onErrorContainer }}>{t(error)}</Text>
+        </View>}
+        <Button mode="contained" onPress={onSignIn} style={styles.action}>{t("Accedi con Google")}</Button>
       </View>
-      {firebase && <View style={styles.firebase}>
-        {firebase.connected && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
-          {t("Progetto Firebase collegato: {p0}", { p0: firebase.connected })}</Text>}
-        <Button mode="text" compact onPress={firebase.onOpen}>{firebase.connected ? t("Cambia progetto Firebase") : t("Usa il tuo progetto Firebase")}</Button>
-      </View>}
+      <View style={styles.tiles}>
+        {firebase && <LinkTile icon={iconShapes.cloud} title={firebase.connected ? t("Cambia progetto Firebase") : t("Usa il tuo progetto Firebase")}
+          text={firebase.connected ? t("Collegato: {p0}", { p0: firebase.connected }) : t("Collega un progetto tuo")} end={iconShapes.chevronRight} onPress={firebase.onOpen} />}
+        {onChangeMode && <LinkTile icon={iconShapes.swap} title={t("Usa Nummo senza account")} text={t("Torna alla scelta della modalità")}
+          end={iconShapes.chevronRight} onPress={onChangeMode} />}
+      </View>
       {firebaseNeedsUpdate && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Aggiorna l’app Android per collegare il tuo progetto Firebase.")}</Text>}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrap: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
+  wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
   intro: { gap: spacing.xs },
-  helper: { paddingHorizontal: 0 },
-  button: { minHeight: 48 },
-  actions: { alignItems: 'stretch', gap: spacing.md },
-  firebase: { alignItems: 'center', gap: spacing.xs },
+  card: { gap: spacing.md, padding: spacing.xl, borderRadius: radius.dialog },
+  heading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
+  title: { fontWeight: '700' },
+  badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  error: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.control },
+  action: { alignSelf: 'flex-start' },
+  tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
 });
