@@ -204,7 +204,8 @@ self.addEventListener('notificationclick', (event) => {
   })());
 });
 
-// The browser replaced the subscription: subscribe again with the same key and move the reminders to it.
+// The browser replaced the subscription: subscribe again with the same key and move the reminders to it. The old
+// one is sent whole: its keys prove to the push service that the reminders belong to this browser.
 self.addEventListener('pushsubscriptionchange', (event) => {
   event.waitUntil((async () => {
     const key = params.get('key');
@@ -212,7 +213,7 @@ self.addEventListener('pushsubscriptionchange', (event) => {
     const padded = key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - (key.length % 4)) % 4);
     const applicationServerKey = Uint8Array.from(atob(padded), (c) => c.charCodeAt(0));
     const subscription = event.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
-    const old = event.oldSubscription ? { endpoint: event.oldSubscription.endpoint } : null;
+    const old = event.oldSubscription ? event.oldSubscription.toJSON() : null;
     if (old) await fetch(new URL('v1/renew', pushService), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: subscription.toJSON(), old }) });
   })());
 });

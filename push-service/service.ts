@@ -93,6 +93,29 @@ async function subscriptionId(endpoint: string): Promise<string> {
   return Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
+// Proof that the caller holds the subscription, not just its address: `auth` is a random 128-bit secret made by the browser with
+// the subscription, known to the app and to this service only. The time taken does not depend on where the two differ.
+function sameSecret(a: string, b: string): boolean {
+  let difference = a.length ^ b.length;
+  for (let i = 0; i < a.length; i++) difference |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return difference === 0;
+}
+// The body as text, or null past `limit` bytes: reading stops there, whatever length the client declares.
+async function readBody(request: Request, limit: number): Promise<string | null> {
+  if (!request.body) return '';
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.byteLength;
+    if (size > limit) { await reader.cancel().catch(() => {}); return null; }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 // ---- storage ---------------------------------------------------------------------------------------------------
 async function upsertSubscription(sql: Sql, id: string, s: Subscription, lang: string, now: number) {
   await sql.run(`INSERT INTO subscriptions (id, endpoint, p256dh, auth, lang, updated_at) VALUES (?, ?, ?, ?, ?, ?)
@@ -134,8 +157,8 @@ export async function handleRequest(request: Request, sql: Sql, config: ServiceC
   // Only the app's own pages may register a device (the browser enforces the Origin header).
   if (!allowed) return json(403, { error: 'origin' }, cors);
   if (config.allowWrite && !(await config.allowWrite(request))) return json(429, { error: 'rate' }, cors);
-  const text = await request.text();
-  if (text.length > maxBody) return json(413, { error: 'size' }, cors);
+  const text = await readBody(request, maxBody);
+  if (text === null) return json(413, { error: 'size' }, cors);
   let body: unknown;
   try { body = JSON.parse(text); } catch { return json(400, { error: 'json' }, cors); }
   if (!isObject(body)) return json(400, { error: 'body' }, cors);
@@ -143,6 +166,9 @@ export async function handleRequest(request: Request, sql: Sql, config: ServiceC
   if (!subscription) return json(400, { error: 'subscription' }, cors);
   const id = await subscriptionId(subscription.endpoint);
   const lang = body.lang === 'en' ? 'en' : 'it';
+  // A device already registered is changed, tested or forgotten only with its own secret. The app answers a 401 with a new subscription.
+  const [registered] = await sql.all<{ auth: string }>(`SELECT auth FROM subscriptions WHERE id = ?`, id);
+  if (registered && !sameSecret(registered.auth, subscription.auth)) return json(401, { error: 'secret' }, cors);
 
   if (request.method === 'PUT' && path === '/v1/subscription') {
     const jobs = parseJobs(body.jobs, now);
@@ -161,11 +187,13 @@ export async function handleRequest(request: Request, sql: Sql, config: ServiceC
     await sql.run(`UPDATE jobs SET due_at = ?, attempts = 0 WHERE subscription_id = ? AND kind = 'backup'`, now + snoozeDays * day, id);
     return json(200, { ok: true }, cors);
   }
-  // The browser replaced the subscription (`pushsubscriptionchange`): reminders move to the new one.
+  // The browser replaced the subscription (`pushsubscriptionchange`): reminders move to the new one. The old one
+  // needs its secret too; a wrong one gets the same answer as an unknown address.
   if (request.method === 'POST' && path === '/v1/renew') {
-    const old = isObject(body.old) && typeof body.old.endpoint === 'string' ? await subscriptionId(body.old.endpoint) : null;
-    const known = old ? await sql.all<{ lang: string }>(`SELECT lang FROM subscriptions WHERE id = ?`, old) : [];
-    if (!old || !known[0] || old === id) return json(404, { error: 'unknown' }, cors);
+    const previous = parseSubscription(body.old, config.pushHosts ?? defaultPushHosts);
+    const old = previous ? await subscriptionId(previous.endpoint) : null;
+    const known = old ? await sql.all<{ lang: string; auth: string }>(`SELECT lang, auth FROM subscriptions WHERE id = ?`, old) : [];
+    if (!previous || !old || !known[0] || old === id || !sameSecret(known[0].auth, previous.auth)) return json(404, { error: 'unknown' }, cors);
     await upsertSubscription(sql, id, subscription, known[0].lang, now);
     await sql.run(`DELETE FROM jobs WHERE subscription_id = ?`, id);
     await sql.run(`DELETE FROM sent WHERE subscription_id = ?`, id);

@@ -80,6 +80,20 @@ async function call(method: 'PUT' | 'POST' | 'DELETE', path: string, body: Recor
   return response;
 }
 
+const subscribe = (reg: ServiceWorkerRegistration) => reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toKey(pushConfig!.key) });
+// Registers the subscription with its reminder times. A 401 means that the service knows this address with another secret: the
+// subscription cannot be trusted any more, so the browser makes a new one (new address and keys), registered once.
+async function registerDevice(reg: ServiceWorkerRegistration, subscription: PushSubscription, lang: string, jobs: readonly PushJob[]): Promise<void> {
+  const send = (current: PushSubscription) => call('PUT', 'v1/subscription', { subscription: current.toJSON(), lang, jobs });
+  try { await send(subscription); }
+  catch (error) {
+    if ((error as { status?: number }).status !== 401) throw error;
+    let fresh: PushSubscription;
+    try { await subscription.unsubscribe(); fresh = await subscribe(reg); } catch (reason) { throw browserFailure(reason); }
+    await send(fresh);
+  }
+}
+
 // The current state on this device. `active` = permission granted and a subscription with the configured key.
 export async function pushStatus(): Promise<PushStatus> {
   const android = app();
@@ -112,12 +126,12 @@ export async function enablePush(lang: string, jobs: readonly PushJob[]): Promis
     subscription = await reg.pushManager.getSubscription();
     // A subscription made with another key (service changed) cannot receive our messages: replace it.
     if (subscription && !sameKey(subscription.options.applicationServerKey, key)) { await subscription.unsubscribe(); subscription = null; }
-    subscription ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    subscription ??= await subscribe(reg);
   } catch (error) { throw browserFailure(error); }
-  try { await call('PUT', 'v1/subscription', { subscription: subscription.toJSON(), lang, jobs }); }
+  try { await registerDevice(reg, subscription, lang, jobs); }
   catch (error) {
     // Not registered with the push service: nothing would arrive, so the device must not look subscribed.
-    await subscription.unsubscribe().catch(() => false);
+    await reg.pushManager.getSubscription().then((current) => current?.unsubscribe()).catch(() => false);
     throw error;
   }
   return 'active';
@@ -141,7 +155,7 @@ export async function syncPush(lang: string, jobs: readonly PushJob[]): Promise<
   const reg = await register();
   const subscription = await reg.pushManager.getSubscription();
   if (!subscription) return false;
-  await call('PUT', 'v1/subscription', { subscription: subscription.toJSON(), lang, jobs });
+  await registerDevice(reg, subscription, lang, jobs);
   return true;
 }
 

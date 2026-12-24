@@ -125,8 +125,8 @@ test('push: rinvio di 3 giorni dalla notifica e rinnovo della sottoscrizione sen
   await call('POST', '/v1/snooze', { subscription }, t0 + 1000);
   assert.equal((await jobs()).find((job) => job.kind === 'backup')!.due_at, t0 + 1000 + 3 * day);
   const renewed = { ...subscription, endpoint: 'https://fcm.googleapis.com/fcm/send/device-2' };
-  assert.equal((await call('POST', '/v1/renew', { subscription: renewed, old: { endpoint: 'https://fcm.googleapis.com/fcm/send/unknown' } })).status, 404);
-  assert.equal((await call('POST', '/v1/renew', { subscription: renewed, old: { endpoint: subscription.endpoint } })).status, 200);
+  assert.equal((await call('POST', '/v1/renew', { subscription: renewed, old: { ...subscription, endpoint: 'https://fcm.googleapis.com/fcm/send/unknown' } })).status, 404);
+  assert.equal((await call('POST', '/v1/renew', { subscription: renewed, old: subscription })).status, 200);
   const rows = await sql.all<{ endpoint: string }>(`SELECT endpoint FROM subscriptions`);
   assert.deepEqual(rows.map((row) => row.endpoint), [renewed.endpoint]);
   assert.equal((await jobs()).length, 2);
@@ -187,4 +187,37 @@ test('push: budget superato — solo mese e numero di fondi, ripetuto nel mese s
   assert.equal((await jobs()).length, 4);
   await call('PUT', '/v1/subscription', { subscription, jobs: [] });
   assert.deepEqual(await jobs(), []);
+});
+
+test('push: conoscere l’indirizzo di un dispositivo non basta per modificarlo, provarlo, rinviarlo, spostarlo o cancellarlo', async () => {
+  const { call, subscription, sql, sends } = await setup();
+  await call('PUT', '/v1/subscription', { subscription, jobs: [backup(t0 + day)], lang: 'it' });
+  const snapshot = async () => JSON.stringify([await sql.all(`SELECT * FROM subscriptions`), await sql.all(`SELECT * FROM jobs`)]);
+  const before = await snapshot();
+  const secret = subscription.keys.auth;
+  const guesses = [base64url(new Uint8Array(16)), secret.slice(0, -1) + (secret.endsWith('A') ? 'Q' : 'A'), `${secret}A`];
+  for (const auth of guesses) {
+    const stolen = { ...subscription, keys: { ...subscription.keys, auth } };
+    assert.equal((await call('PUT', '/v1/subscription', { subscription: stolen, jobs: [], lang: 'en' })).status, 401);
+    assert.equal((await call('DELETE', '/v1/subscription', { subscription: stolen })).status, 401);
+    assert.equal((await call('POST', '/v1/snooze', { subscription: stolen })).status, 401);
+    assert.equal((await call('POST', '/v1/test', { subscription: stolen, delaySeconds: 0 })).status, 401);
+    const own = { ...subscription, endpoint: 'https://fcm.googleapis.com/fcm/send/other' };
+    assert.equal((await call('POST', '/v1/renew', { subscription: own, old: stolen })).status, 404);
+    assert.equal((await call('POST', '/v1/renew', { subscription: own, old: { endpoint: subscription.endpoint } })).status, 404, 'solo indirizzo');
+    // Nor can the reminders of another device be moved onto it.
+    assert.equal((await call('POST', '/v1/renew', { subscription: stolen, old: own })).status, 401);
+  }
+  assert.equal(await snapshot(), before);
+  assert.equal(sends.length, 0);
+  assert.equal((await call('DELETE', '/v1/subscription', { subscription })).status, 200);
+});
+
+test('push: il corpo della richiesta si smette di leggere oltre 8 KB, anche senza lunghezza dichiarata', async () => {
+  const { config, sql } = await setup();
+  let pulled = 0;
+  const body = new ReadableStream<Uint8Array>({ pull(controller) { pulled++; if (pulled > 1000) controller.close(); else controller.enqueue(new Uint8Array(1024).fill(32)); } });
+  const request = new Request('https://push.example/v1/subscription', { method: 'PUT', headers: { Origin: origin }, body, duplex: 'half' } as RequestInit);
+  assert.equal((await handleRequest(request, sql, config, t0)).status, 413);
+  assert.ok(pulled < 20, `letti ${pulled} KB`);
 });

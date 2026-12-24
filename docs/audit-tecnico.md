@@ -6,7 +6,8 @@
 > affrontati dopo: S1, S2, R1, R2 e R4 (`abb95e2`), con chiavi AI non salvate per impostazione predefinita e avviso se la cache
 > resta (S4, `9f96cd9`), CSP completa e origine del ponte verificata (S3, `67394f6`), avviso di uscita con scritture in attesa (parte di R5, `67394f6`).
 > Codice di Avanzata separato (`d7ccff8`) e righe di Uscite virtualizzate (`416ce7a`). Dei tre TODO in `tests/audit/domain.test.ts`
-> resta solo R3. Aperti anche S5, la concorrenza di R5 e R6. S7 richiede una nuova scansione
+> resta solo R3. S5 è risolto nel codice con la prova di possesso ([notifiche](notifiche-push.md#come-funziona)); la pubblicazione è in
+> [HANDOFF](../HANDOFF.md). Aperti anche la concorrenza di R5 e R6. S7 richiede una nuova scansione
 > delle dipendenze: quella sotto riguarda Expo 58.0.22, ora è installato 58.1.4.
 
 L'isolamento Firestore ha superato le prove con proprietario, estraneo e sessione anonima. I rilievi con effetto diretto sono il consenso incompleto per la scansione AI e un import CSV che accetta alcuni input malformati. In Avanzata, il ripristino con sostituzione può interrompersi dopo aver già cancellato dei dati. Su Chromium il collo di bottiglia con uno storico voluminoso è Uscite. L'audit ha usato solo archivi e identità sintetici.

@@ -49,7 +49,12 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   nel sistema (`nummo-backup`, `nummo-summary`, `nummo-renewal`, `nummo-budget`) e header `Topic` presso il servizio push. Non esistono avvisi in-app.
 - **Errori**: endpoint scaduto (404/410) → sottoscrizione dimenticata; errore temporaneo → nuovo tentativo dopo 15 min,
   al massimo 5; dispositivi non più aperti da 120 giorni → dimenticati. `pushsubscriptionchange` → il service worker
-  si reiscrive e sposta i promemoria (`/v1/renew`).
+  si reiscrive e sposta i promemoria (`/v1/renew`), inviando anche le chiavi della sottoscrizione precedente.
+- **Prova di possesso**: conoscere l'endpoint non basta. Per modificare, provare, rinviare, spostare o cancellare un dispositivo già
+  registrato il servizio confronta `auth`, il segreto casuale di 128 bit che il browser crea con la sottoscrizione. Se è diverso
+  risponde 401 e l'app crea una nuova sottoscrizione, una volta sola. `/v1/renew` risponde 404 sia a un endpoint sconosciuto sia a
+  un segreto errato: i promemoria tornano alla prossima apertura dell'app. Non servono migrazioni: `auth` era già conservato.
+  Pubblicare prima il sito, poi il Worker: un `sw.js` precedente invia solo il vecchio endpoint.
 - **Tocco**: apre Nummo sulla pagina Notifiche (con il riepilogo del periodo, o il promemoria backup con Esporta /
   Ricordamelo tra 3 giorni), riusando una finestra già aperta se c'è (prima quella in primo piano): le arriva un messaggio
   e cambia pagina da sola, senza ricaricare (bozze e stato restano); solo se il messaggio non si può consegnare la finestra
@@ -96,7 +101,7 @@ modalità Standard a Firebase.
 **Abusi.** Il servizio non ha account (anche Standard registra i dispositivi) e l'indirizzo è nel bundle pubblico. Il
 controllo dell'`Origin` ferma solo i browser: uno script può falsificarlo e consumare la quota gratuita. Per questo
 `wrangler.toml.example` attiva il limite di Cloudflare (`[[ratelimits]]`, binding `RATE_LIMITER`): al massimo 20
-scritture al minuto per indirizzo IP, poi risposta 429. Il contatore resta in Cloudflare e non finisce in D1. Togliere il
+scritture al minuto per indirizzo IP, poi risposta 429. La lettura del corpo si ferma oltre 8 KB. Il contatore resta in Cloudflare e non finisce in D1. Togliere il
 blocco disattiva il limite; il servizio locale non lo usa. Un tetto al numero di dispositivi è stato scartato: chi lo
 riempie bloccherebbe le notifiche del proprietario fino alla pulizia dopo 120 giorni.
 

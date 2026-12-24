@@ -259,3 +259,15 @@ test('service worker: budget superato in italiano e inglese, senza nomi né impo
   const { parseOpened } = await import('../src/services/pushNotifications.ts');
   assert.deepEqual(parseOpened('budget', null, null), { kind: 'budget', from: null, to: null });
 });
+
+test('service worker: al rinnovo della sottoscrizione invia anche le chiavi di quella vecchia', async () => {
+  const sw = load();
+  const subscription = (name: string) => ({ endpoint: `https://fcm.googleapis.com/${name}`, keys: { p256dh: `p-${name}`, auth: `a-${name}` } });
+  const event = (old: string | null) => ({ newSubscription: { toJSON: () => subscription('new') }, oldSubscription: old && { toJSON: () => subscription(old) } });
+  const key = 'https://nummo.example/sw.js?push=https%3A%2F%2Fpush.example%2F&key=QktFWQ';
+  const valid = load(key);
+  await valid.dispatch('pushsubscriptionchange', event('old'));
+  assert.deepEqual(valid.fetches, [{ url: 'https://push.example/v1/renew', body: { subscription: subscription('new'), old: subscription('old') } }]);
+  await sw.dispatch('pushsubscriptionchange', event(null));
+  assert.deepEqual(sw.fetches, [], 'senza la vecchia non c’è nulla da spostare');
+});
