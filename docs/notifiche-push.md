@@ -46,7 +46,7 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
     arriva solo se N aumenta. Gli APK fino alla 1.0.6 ignorano questo tipo.
 - **Nessun duplicato**: un solo promemoria in attesa per tipo e sottoscrizione; un riepilogo già consegnato per quel
   periodo non viene rinviato; un backup già consegnato non viene anticipato da un nuovo invio degli orari; tag per tipo
-  nel sistema (`nummo-backup`, `nummo-summary`) e header `Topic` presso il servizio push. Non esistono avvisi in-app.
+  nel sistema (`nummo-backup`, `nummo-summary`, `nummo-renewal`, `nummo-budget`) e header `Topic` presso il servizio push. Non esistono avvisi in-app.
 - **Errori**: endpoint scaduto (404/410) → sottoscrizione dimenticata; errore temporaneo → nuovo tentativo dopo 15 min,
   al massimo 5; dispositivi non più aperti da 120 giorni → dimenticati. `pushsubscriptionchange` → il service worker
   si reiscrive e sposta i promemoria (`/v1/renew`).
