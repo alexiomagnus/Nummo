@@ -14,7 +14,7 @@ import {
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { todayInRome } from '../domain/policy.ts';
-import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
+import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, listPatch, closedListError, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
@@ -115,6 +115,13 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
   const queued = (stores: readonly LocalStoreName[], work: (tx: LocalTx) => Promise<void>) => {
     queue = queue.then(() => commit(stores, work)).catch((reason: unknown) => { for (const handler of writeErrorHandlers) handler(reason); });
   };
+
+  // The list a checklist edit belongs to, while it can still change.
+  async function openList(tx: LocalTx, id: string) {
+    const list = await tx.get('lists', id);
+    if (list?.expense_id !== null) throw new Error(closedListError);
+    return list;
+  }
 
   const readBudget = (row: LocalRow | undefined): SyncedBudget | null => {
     if (!row) return null;
@@ -365,36 +372,39 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       });
     },
     updateList(list, change) {
-      const next = { ...listFields(list), ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
-      if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
-      queued(['lists'], async (tx) => {
-        const current = await tx.get('lists', list.id);
-        if (current?.expense_id === null) {
-          tx.put('lists', { ...current, ...change, name: change.name === undefined ? current.name : next.name, updated_at: now() });
-        }
-      });
+      const patch = listPatch(list, change);
+      if (list.expense_id !== null || !parseListData({ ...listFields(list), ...patch })) throw new Error('Lista non valida.');
+      if (Object.keys(patch).length === 0) return;
+      queued(['lists'], async (tx) => { tx.put('lists', { ...await openList(tx, list.id), ...patch, updated_at: now() }); });
     },
-    removeList(list, items) {
+    removeList(list) {
       queued(['lists', 'listItems'], async (tx) => {
         tx.delete('lists', list.id);
-        for (const item of items) if (item.list_id === list.id) tx.delete('listItems', item.id);
+        for (const item of await tx.getAll('listItems')) if (item.list_id === list.id) tx.delete('listItems', item.id);
       });
     },
     addListItem(listId, name, position, priceMinor) {
       const item = { id: crypto.randomUUID(), list_id: listId, name: normalizeListText(name), checked: false, position, ...listPriceFields({ price_minor: priceMinor }) };
       if (!parseSyncedListItem(item)) throw new Error('Prodotto non valido.');
-      queued(['listItems'], async (tx) => { tx.put('listItems', item); });
+      queued(['listItems'], async (tx) => {
+        await openList(tx, listId);
+        tx.put('listItems', item);
+      });
     },
     updateListItem(item, change) {
       const patch = listItemPatch(item, change);
       if (Object.keys(patch).length === 0) return;
       queued(['listItems'], async (tx) => {
+        await openList(tx, item.list_id);
         const current = await tx.get('listItems', item.id);
         if (current) tx.put('listItems', { ...current, ...patch });
       });
     },
     removeListItem(item) {
-      queued(['listItems'], async (tx) => { tx.delete('listItems', item.id); });
+      queued(['listItems'], async (tx) => {
+        await openList(tx, item.list_id);
+        tx.delete('listItems', item.id);
+      });
     },
     saveTemplate(id, data, previous) {
       const fields = templateFields(data);

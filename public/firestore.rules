@@ -277,7 +277,8 @@ service cloud.firestore {
     }
     match /users/{uid}/lists/{id} {
       // Shopping list (mirrors parseListData in src/domain/shoppingList.ts). Last write wins: no revision. expense_id is set
-      // by the registration transaction together with the expense, and kept when that expense is deleted.
+      // by the registration transaction together with the expense, and kept when that expense is deleted. A registered list
+      // no longer changes: product edits write their list in the same batch, so late ones are refused as well.
       function shoppingList(d) {
         return d.keys().hasAll(['name', 'category_id', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
           && d.keys().hasOnly(['name', 'category_id', 'fund_id', 'unchecked', 'total_mode', 'total_minor', 'expense_id', 'created_at', 'updated_at'])
@@ -292,7 +293,7 @@ service cloud.firestore {
       }
       allow read: if owner(uid);
       allow create: if owner(uid) && uuid(id) && shoppingList(request.resource.data);
-      allow update: if owner(uid) && shoppingList(request.resource.data) && request.resource.data.created_at == resource.data.created_at;
+      allow update: if owner(uid) && resource.data.expense_id == null && shoppingList(request.resource.data) && request.resource.data.created_at == resource.data.created_at;
       allow delete: if owner(uid);
     }
     match /users/{uid}/listItems/{id} {

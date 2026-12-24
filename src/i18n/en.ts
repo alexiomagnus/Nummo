@@ -731,6 +731,7 @@ export const english: Readonly<Record<string, string>> = {
   "Registrata il {p0}: {p1}": "Registered on {p0}: {p1}",
   "La spesa di questa lista non è più presente": "This list's expense no longer exists",
   "Lista archiviata: puoi consultarla o duplicarla per un nuovo acquisto.": "Archived list: you can review it or duplicate it for a new shop.",
+  "La lista è stata registrata o eliminata altrove: la modifica non è stata salvata.": "The list was registered or deleted elsewhere: your change was not saved.",
   "La lista è vuota o i prodotti sono cambiati.": "The list is empty or its products have changed.",
   "Attendi la sincronizzazione prima di registrare la spesa.": "Wait for synchronisation before recording the expense.",
   "Scegli una categoria per la lista.": "Choose a category for the list.",

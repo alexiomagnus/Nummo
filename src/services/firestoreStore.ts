@@ -14,7 +14,7 @@ import { categoryNameError, normalizeCategoryName, type Category, type CategoryI
 import { decodeStatusChanges, encodeStatusChanges } from '../domain/subscription.ts';
 import { decodeSkippedPayments, encodeSkippedPayments } from '../domain/skippedPayments.ts';
 import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem, parseSyncedMovement, parseSyncedTemplate, type SyncedTemplate, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement } from '../domain/firestore.ts';
-import { checkAutomaticListTotal, decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, normalizeListText, listPriceFields, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
+import { checkAutomaticListTotal, decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, listPatch, closedListError, normalizeListText, listPriceFields, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
 import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
@@ -140,6 +140,11 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   // at once and the sync chip until the server has them. A rejected write is reported, never retried by the app.
   const writeErrorHandlers = new Set<(reason: unknown) => void>();
   const queued = (write: Promise<void>) => { void trackWrite(write).catch((reason) => { for (const handler of writeErrorHandlers) handler(reason); }); };
+  // A checklist edit always writes its list too: the server refuses it once the list is registered (Rules) or deleted.
+  const queuedOnList = (listId: string, write: Promise<void>) => queued(write.catch(async (reason) => {
+    const list = await getDocFromServer(doc(lists, listId)).catch(() => null);
+    throw list && (!list.exists() || list.data().expense_id !== null) ? new Error(closedListError) : reason;
+  }));
   return {
     kind: 'firestore',
     watchExpenses(next: (value: SnapshotState<SyncedExpense>) => void, error: (reason: Error) => void) {
@@ -416,15 +421,25 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       queued(batch.commit());
     },
     updateList(list: SyncedList, change: Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode' | 'total_minor'>>) {
-      const next = { ...storedList(list), ...change, ...(change.name !== undefined ? { name: normalizeListText(change.name) } : {}) };
-      if (list.expense_id !== null || !parseListData(next)) throw new Error('Lista non valida.');
-      queued(updateDoc(doc(lists, list.id), { ...change, ...(change.name !== undefined ? { name: next.name } : {}), updated_at: serverTimestamp() }));
+      const patch = listPatch(list, change);
+      if (list.expense_id !== null || !parseListData({ ...storedList(list), ...patch })) throw new Error('Lista non valida.');
+      if (Object.keys(patch).length === 0) return;
+      queuedOnList(list.id, updateDoc(doc(lists, list.id), { ...patch, updated_at: serverTimestamp() }));
     },
     removeList(list: SyncedList, items: readonly SyncedListItem[]) {
       const batch = writeBatch(db);
       batch.delete(doc(lists, list.id));
       for (const item of items) if (item.list_id === list.id) batch.delete(doc(listItems, item.id));
-      queued(batch.commit());
+      // Products added elsewhere and not seen here: no edit can add more once the server has deleted the list. The list is
+      // already gone, so a failure here is not reported: products left behind stay hidden and a restore replaces them.
+      const removeLeft = async () => {
+        const left = await getDocsFromServer(query(listItems, where('list_id', '==', list.id)));
+        if (left.empty) return;
+        const rest = writeBatch(db);
+        for (const item of left.docs) rest.delete(item.ref);
+        await rest.commit();
+      };
+      queued(batch.commit().then(() => removeLeft().catch(() => undefined)));
     },
     addListItem(listId: string, name: string, position: number, priceMinor?: number | null) {
       const item = { list_id: listId, name: normalizeListText(name), checked: false, position, ...listPriceFields({ price_minor: priceMinor }) };
@@ -432,7 +447,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       const batch = writeBatch(db);
       batch.set(doc(listItems, crypto.randomUUID()), item);
       batch.update(doc(lists, listId), { updated_at: serverTimestamp() });
-      queued(batch.commit());
+      queuedOnList(listId, batch.commit());
     },
     updateListItem(item: SyncedListItem, change: Partial<Pick<SyncedListItem, 'name' | 'checked' | 'price_minor'>>) {
       const patch = listItemPatch(item, change);
@@ -440,13 +455,13 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       const batch = writeBatch(db);
       batch.update(doc(listItems, item.id), patch);
       batch.update(doc(lists, item.list_id), { updated_at: serverTimestamp() });
-      queued(batch.commit());
+      queuedOnList(item.list_id, batch.commit());
     },
     removeListItem(item: SyncedListItem) {
       const batch = writeBatch(db);
       batch.delete(doc(listItems, item.id));
       batch.update(doc(lists, item.list_id), { updated_at: serverTimestamp() });
-      queued(batch.commit());
+      queuedOnList(item.list_id, batch.commit());
     },
     saveTemplate(id: string, data: TemplateData, previous?: SyncedTemplate) {
       const fields = templateFields(data);
@@ -626,7 +641,9 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
               if (!parsed || savedItems.some((i) => !i || i.list_id !== list.id) || !sameListRecord(listRecords([parsed], savedItems as SyncedListItem[])[0]!, list)) throw conflict();
               return;
             }
-            if (itemDocs.some((d) => d.exists())) throw conflict();
+            // Products left by a deleted list with this ID are replaced; those of another list are a conflict.
+            if (itemDocs.some((d) => d.exists() && d.data().list_id !== list.id)) throw conflict();
+            for (const item of current.items) if (item.list_id === list.id && !list.items.some((i) => i.id === item.id)) tx.delete(doc(listItems, item.id));
             tx.set(ref, { ...storedList(list), created_at: Timestamp.fromDate(new Date(list.created_at)), updated_at: serverTimestamp() });
             list.items.forEach((i) => tx.set(doc(listItems, i.id), { list_id: list.id, name: i.name, checked: i.checked, position: i.position, ...listPriceFields(i) }));
           });

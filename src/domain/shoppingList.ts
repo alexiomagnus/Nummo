@@ -130,6 +130,22 @@ export function listItemPatch(item: ListItem, change: ListItemChange): ListItemC
   return patch;
 }
 
+export type ShoppingListChange = Partial<Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode' | 'total_minor'>>;
+// Only the fields that differ from the copy the page had, so an edit made elsewhere to another field is kept.
+export function listPatch(list: ShoppingListData, change: ShoppingListChange): ShoppingListChange {
+  const name = change.name === undefined ? undefined : normalizeListText(change.name);
+  return {
+    ...(name !== undefined && name !== list.name && { name }),
+    ...(change.category_id !== undefined && change.category_id !== list.category_id && { category_id: change.category_id }),
+    ...(change.fund_id !== undefined && change.fund_id !== (list.fund_id ?? null) && { fund_id: change.fund_id }),
+    ...(change.unchecked !== undefined && change.unchecked !== list.unchecked && { unchecked: change.unchecked }),
+    ...(change.total_mode !== undefined && change.total_mode !== (list.total_mode ?? 'simple') && { total_mode: change.total_mode }),
+    ...(change.total_minor !== undefined && change.total_minor !== list.total_minor && { total_minor: change.total_minor }),
+  };
+}
+// A late checklist edit: the list was registered as an expense or deleted before it arrived.
+export const closedListError = 'La lista è stata registrata o eliminata altrove: la modifica non è stata salvata.';
+
 export function parseListItem(value: unknown): ListItem | null {
   const v = asObject(value);
   if (!v || !isUuid(v.id) || !isUuid(v.list_id) || !isListItemName(v.name) || typeof v.checked !== 'boolean' || !isPosition(v.position)) return null;

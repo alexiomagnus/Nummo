@@ -712,6 +712,84 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       cleanup.delete(doc(owner.db, 'users', uid, 'lists', id));
       await cleanup.commit();
     });
+    await t.test('liste: due client conservano modifiche a campi diversi, anche dopo una modifica offline', async () => {
+      const id = randomUUID();
+      const [category_id, nextCategory, fund_id] = [randomUUID(), randomUUID(), randomUUID()];
+      owner.store.createList(id, { name: 'Due client', category_id, fund_id: null, unchecked: 'include' });
+      await deadline(waitForPendingWrites(owner.db));
+      const saved = async () => (await owner.store.exportSnapshot()).lists.find((list) => list.id === id)!;
+      const original = await saved();
+      const observed = { ...original, updated_at: original.created_at };
+      const form = { name: 'Due client', category_id, fund_id: null, unchecked: 'include' as const };
+      await disableNetwork(second.db);
+      try {
+        second.store.updateList(observed, { ...form, name: 'Rinominata', unchecked: 'move' });
+        owner.store.updateList(observed, { ...form, category_id: nextCategory, fund_id });
+        await deadline(waitForPendingWrites(owner.db));
+      } finally { await enableNetwork(second.db); }
+      await deadline(waitForPendingWrites(second.db));
+      assert.deepEqual(await saved(), { ...original, name: 'Rinominata', category_id: nextCategory, fund_id, unchecked: 'move' });
+      await deleteDoc(doc(owner.db, 'users', uid, 'lists', id));
+    });
+    await t.test('liste: modifiche offline tardive non cambiano una lista registrata', async () => {
+      const id = randomUUID();
+      const errors: unknown[] = [];
+      const stop = second.store.onQueuedWriteError((reason) => errors.push(reason));
+      owner.store.createList(id, { name: 'Registrata altrove', category_id: null }, [{ name: 'Pane', position: 0 }]);
+      await deadline(waitForPendingWrites(owner.db));
+      const saved = async () => (await owner.store.exportSnapshot()).lists.find((list) => list.id === id)!;
+      const original = await saved();
+      const observed = { ...original, updated_at: original.created_at };
+      const bread = { ...original.items[0]!, list_id: id };
+      const { expense_id, ...data } = expense();
+      let registered;
+      await disableNetwork(second.db);
+      try {
+        second.store.updateListItem(bread, { checked: true });
+        second.store.addListItem(id, 'Uova', 1);
+        second.store.updateList(observed, { total_minor: 999 });
+        second.store.removeListItem(bread);
+        await owner.store.registerList(observed, expense_id, { ...data, list_id: id, list_items: ['Pane'] }, bread.id);
+        registered = await saved();
+      } finally { await enableNetwork(second.db); }
+      await deadline(waitForPendingWrites(second.db));
+      assert.deepEqual(await saved(), registered);
+      for (let i = 0; i < 100 && errors.length < 4; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      stop();
+      assert.equal(errors.length, 4);
+      for (const reason of errors) assert.match(String(reason), /registrata o eliminata/);
+      owner.store.removeList(observed, [bread]);
+      await deadline(waitForPendingWrites(owner.db));
+      await deleteDoc(ref(expense_id));
+    });
+    await t.test('liste: eliminazione con prodotti aggiunti altrove, nessun orfano e ripristino possibile', async () => {
+      const id = randomUUID();
+      const children = async () => (await getDocsFromServer(query(collection(owner.db, 'users', uid, 'listItems'), where('list_id', '==', id)))).size;
+      owner.store.createList(id, { name: 'Eliminata altrove', category_id: null }, [{ name: 'Pane', position: 0 }]);
+      await deadline(waitForPendingWrites(owner.db));
+      const saved = async () => (await owner.store.exportSnapshot()).lists.find((list) => list.id === id);
+      const original = (await saved())!;
+      await disableNetwork(second.db);
+      let complete;
+      try {
+        second.store.removeList({ ...original, updated_at: original.created_at }, original.items.map((item) => ({ ...item, list_id: id })));
+        owner.store.addListItem(id, 'Latte', 1);
+        await deadline(waitForPendingWrites(owner.db));
+        complete = (await saved())!;
+      } finally { await enableNetwork(second.db); }
+      await deadline(waitForPendingWrites(second.db));
+      for (let i = 0; i < 100 && await children() > 0; i++) await new Promise((resolve) => setTimeout(resolve, 50));
+      assert.equal(await children(), 0);
+      // Leftovers of earlier versions: a merge restores the list exactly as in the file.
+      const leftover = { list_id: id, checked: false, position: 1 };
+      await setDoc(doc(owner.db, 'users', uid, 'listItems', complete.items[1]!.id), { ...leftover, name: 'Latte vecchio' });
+      await setDoc(doc(owner.db, 'users', uid, 'listItems', randomUUID()), { ...leftover, name: 'Altro' });
+      await owner.store.importRecords([], [], 'merge', [], [], [complete]);
+      assert.deepEqual(await saved(), complete);
+      const restored = (await saved())!;
+      owner.store.removeList({ ...restored, updated_at: restored.created_at }, restored.items.map((item) => ({ ...item, list_id: id })));
+      await deadline(waitForPendingWrites(owner.db));
+    });
     await t.test('liste: regole, prodotti in scrittura diretta, registrazione unica, modifica e archiviazione dopo eliminazione', async () => {
       const listRef = (id: string) => doc(owner.db, 'users', uid, 'lists', id);
       const itemRef = (id: string) => doc(owner.db, 'users', uid, 'listItems', id);

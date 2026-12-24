@@ -236,6 +236,66 @@ test('prodotti locali: due schede conservano rinomina e spunta sulla stessa copi
   assert.deepEqual(await current(), { ...list!.items[0], name: 'Pane integrale', checked: false });
 });
 
+test('liste locali: due schede conservano le modifiche a campi diversi della stessa lista', async () => {
+  const { db, store } = open();
+  const { store: other } = open(db);
+  const id = randomUUID();
+  store.createList(id, { name: 'Spesa', category_id: randomUUID(), fund_id: null, unchecked: 'include' });
+  const [saved] = (await store.exportSnapshot()).lists;
+  const observed = { ...saved!, updated_at: saved!.created_at };
+  // The editor sends its whole form: only what differs from the copy it opened is written.
+  const form = { name: observed.name, category_id: observed.category_id, fund_id: null, unchecked: 'include' as const };
+  const category_id = randomUUID();
+  const fund_id = randomUUID();
+  store.updateList(observed, { ...form, category_id, fund_id });
+  await store.exportSnapshot();
+  other.updateList(observed, { ...form, name: ' Spesa  grande ', unchecked: 'move' });
+  other.updateList(observed, { total_minor: 1250 });
+  other.updateList(observed, form);
+  assert.deepEqual((await other.exportSnapshot()).lists, [{ ...saved!, name: 'Spesa grande', category_id, fund_id, unchecked: 'move', total_minor: 1250 }]);
+});
+
+test('liste locali: modifiche tardive a una lista registrata o eliminata rifiutate, nessun prodotto orfano', async () => {
+  const { db, store } = open();
+  const { store: other } = open(db);
+  const errors: unknown[] = [];
+  other.onQueuedWriteError((reason) => errors.push(reason));
+  const id = randomUUID();
+  store.createList(id, { name: 'Spesa', category_id: null }, [{ name: 'Pane', position: 0 }]);
+  const [saved] = (await store.exportSnapshot()).lists;
+  const observed = { ...saved!, updated_at: saved!.created_at };
+  const bread = { ...saved!.items[0]!, list_id: id };
+  const lateEdits = () => {
+    other.updateList(observed, { total_minor: 999 });
+    other.addListItem(id, 'Uova', 2);
+    other.updateListItem(bread, { checked: true });
+    other.removeListItem(bread);
+  };
+  const { expense_id: _, ...data } = expense({ description: 'Spesa', list_id: id, list_items: ['Pane'], amount_minor: 325 });
+  await store.registerList(observed, randomUUID(), data, bread.id);
+  const registered = (await store.exportSnapshot()).lists;
+  lateEdits();
+  assert.deepEqual((await other.exportSnapshot()).lists, registered);
+  assert.equal(errors.length, 4);
+  for (const reason of errors) assert.match(String(reason), /registrata o eliminata/);
+
+  // The page that deletes has not seen the last product yet: it goes with its list all the same.
+  const second = randomUUID();
+  store.createList(second, { name: 'Altra', category_id: null }, [{ name: 'Sale', position: 0 }]);
+  const stale = (await store.exportSnapshot()).lists.find((list) => list.id === second)!;
+  other.addListItem(second, 'Olio', 1);
+  await other.exportSnapshot();
+  store.removeList({ ...stale, updated_at: stale.created_at }, stale.items.map((item) => ({ ...item, list_id: second })));
+  store.removeList(observed, []);
+  await store.exportSnapshot();
+  errors.length = 0;
+  lateEdits();
+  await other.exportSnapshot();
+  assert.equal(errors.length, 4);
+  assert.deepEqual(await db.read((tx) => tx.getAll('listItems')), []);
+  assert.deepEqual(await db.read((tx) => tx.getAll('lists')), []);
+});
+
 test('liste locali automatiche: il totale è verificato prima di archiviare e i prezzi sono ripristinabili', async () => {
   const { store } = open();
   const id = randomUUID();
@@ -308,7 +368,6 @@ test('liste locali: modifiche in ordine, registrazione unica, eliminazione della
   await store.removeExpense(snapshot.expenses[0]!);
   snapshot = await store.exportSnapshot();
   assert.equal(snapshot.lists[0]!.expense_id, expenseId);
-  store.removeListItem(bread as never);
   store.removeList(lists.state.value!.records[0] as never, items.state.value!.records as never);
   await tick();
   assert.deepEqual([lists.state.value!.records.length, items.state.value!.records.length], [0, 0]);
