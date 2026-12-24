@@ -12,7 +12,7 @@
     "cleanUrls": false,
     "rewrites": [
       {
-        "source": "**",
+        "source": "!/@(_expo|fonts|icons)/**",
         "destination": "/index.html"
       }
     ],

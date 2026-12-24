@@ -250,6 +250,10 @@ Prima pubblicazione (manuale, richiede autorizzazione):
 Sviluppo e pubblicazione restano separati: `npm run dev:demo`/`dev` non usano `dist/` né Hosting. L'emulatore Hosting non
 è parte del flusso; per provare localmente la build di produzione usa `npm run preview:cloud`.
 
+Ogni indirizzo sconosciuto apre l'app, tranne sotto `_expo`, `fonts` e `icons`: lì un file mancante dà 404 senza cache. Durante un
+rilascio i nuovi file possono mancare per alcuni secondi. Con la riscrittura generale il browser riceveva `index.html` al posto del
+JavaScript e lo conservava per un anno. Una nuova cartella con `max-age` va esclusa anche dalla riscrittura.
+
 La CSP di Hosting parte da `default-src 'none'`. Gli script della pagina arrivano dall'origine del sito e dagli host Google
 usati dal login. I due script incorporati di avvio e pagina offline sono autorizzati per hash. Quando cambiano, aggiornare
 gli hash in `firebase.json` e ripetere `npm test`. React Native Web genera stili inline. I frame HTTPS consentono i domini
