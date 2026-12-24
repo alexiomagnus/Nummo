@@ -2,12 +2,12 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `29718d3` pubblicato il 24 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `f7ff96d` pubblicato il 24 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
 - **Android**: Latest `android-v1.0.15` (versionCode 54) del 24 dicembre, asset `Nummo-1.0.15.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `c0e4d9d8…7403` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser, anche dopo S5.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: typecheck, 713 test, emulatore 40/40 e build su `29718d3`; hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
+- **Verifiche correnti**: 713 test e build su `f7ff96d`, emulatore 40/40 su `29718d3`; hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
 
 ## Funzioni da ricollaudare
 
@@ -24,7 +24,7 @@
 - Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
 - Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.15: nessuna prova sul telefono o in emulatore Android.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
-- Da pubblicare: riga in fondo, camera, dialoghi.
+- `f7ff96d`: riga in fondo, camera, dialoghi.
 - Audit: nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
