@@ -7,6 +7,9 @@ import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
+import android.os.VibrationAttributes
+import android.os.VibrationEffect
+import android.os.VibratorManager
 import android.view.HapticFeedbackConstants
 import org.json.JSONArray
 import org.json.JSONObject
@@ -70,12 +73,27 @@ class NummoBridge(private val activity: MainActivity) {
     // step above VIRTUAL_KEY's click, which felt slightly too weak: 0.3.2, 23 November, on request), `tick` the softest effect,
     // for the close steps of the dragged scrollbar (SEGMENT_FREQUENT_TICK, made for that, from Android 14; 1.0.11, on request).
     fun haptic(kind: String) {
+        if (kind == "tick" && softTick()) return
         val effect = when (kind) {
             "tap" -> HapticFeedbackConstants.LONG_PRESS
             "tick" -> if (Build.VERSION.SDK_INT >= 34) HapticFeedbackConstants.SEGMENT_FREQUENT_TICK else HapticFeedbackConstants.TEXT_HANDLE_MOVE
             else -> return
         }
         activity.runOnUiThread { activity.webView.performHapticFeedback(effect) }
+    }
+
+    // The scrollbar's tick from 1.0.12 (on request, softer): a low tick at a third of its strength. USAGE_TOUCH follows the system's
+    // touch-feedback setting like performHapticFeedback. False where the phone cannot play it: the ready-made effect is used.
+    private fun softTick(): Boolean {
+        if (Build.VERSION.SDK_INT < 33) return false
+        val vibrator = activity.getSystemService(VibratorManager::class.java)?.defaultVibrator ?: return false
+        val tick = VibrationEffect.Composition.PRIMITIVE_LOW_TICK
+        if (!vibrator.areAllPrimitivesSupported(tick)) return false
+        return try {
+            vibrator.vibrate(VibrationEffect.startComposition().addPrimitive(tick, softTickScale).compose(),
+                VibrationAttributes.createForUsage(VibrationAttributes.USAGE_TOUCH))
+            true
+        } catch (_: RuntimeException) { false }
     }
 
     // Older web bundles request the keyboard after focusing a field programmatically.
@@ -293,6 +311,7 @@ class NummoBridge(private val activity: MainActivity) {
         // Fingerprint or face, or the screen-lock PIN/pattern/password: the same choice as the browser's passkey prompt.
         const val authenticators = BiometricManager.Authenticators.BIOMETRIC_WEAK or BiometricManager.Authenticators.DEVICE_CREDENTIAL
         val colorPattern = Regex("^#[0-9A-Fa-f]{6}$")
+        const val softTickScale = 0.35f
         val unsafeName = Regex("[\\\\/:*?\"<>|\\p{Cntrl}]")
     }
 }

@@ -6,6 +6,8 @@
     <!-- Receipt photo taken inside the scan dialog (getUserMedia), asked only when the page opens the camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <!-- The soft tick of the dragged scrollbar (NummoBridge.softTick, 1.0.12): a normal permission, granted at install without asking. -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <!-- Reminders (Reminders.kt): notifications, at the chosen hour (exact alarms: granted at install from Android 13;
          Android 12 grants SCHEDULE_EXACT_ALARM by default), planned again after a restart. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

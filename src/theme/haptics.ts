@@ -11,8 +11,9 @@ import { androidBridge } from '../services/androidApp.ts';
 // One effect everywhere, with the same strength (23 November, user's request): `tap`. The app decides what it is: from
 // 0.3.2 Android's LONG_PRESS / HEAVY_CLICK, one step stronger (same day, on request); up to 0.3.1 VIRTUAL_KEY / CLICK.
 // `tick`, only for the dragged fast scrollbar, has to feel different (24 December, on request): from the app 1.0.11 the system's
-// softest effect, made for frequent steps (SEGMENT_FREQUENT_TICK on Android 14+, TEXT_HANDLE_MOVE before), repeated closely.
-// The app 1.0.10 used SEGMENT_TICK / CLOCK_TICK.
+// softest effect, made for frequent steps (SEGMENT_FREQUENT_TICK on Android 14+, TEXT_HANDLE_MOVE before).
+// The app 1.0.10 used SEGMENT_TICK / CLOCK_TICK. From 1.0.12, where the phone can (Android 13+), a low tick at a fraction of its
+// strength, softer than any of the system's ready-made effects, and less often.
 export type HapticEffect = 'tap' | 'tick';
 export const hapticEffect: HapticEffect = 'tap';
 
@@ -20,8 +21,8 @@ export const hapticEffect: HapticEffect = 'tap';
 // the pill, finger hovering on a slot border, release right after the last crossing): the later request is dropped,
 // never queued.
 export const hapticGap = 60;
-// The soft ticks may follow each other more closely: together they are meant to feel like a texture.
-export const tickGap = 30;
+// The soft ticks may follow each other a little more closely.
+export const tickGap = 45;
 
 type HapticBridge = Pick<AndroidBridge, 'haptic'>;
 
