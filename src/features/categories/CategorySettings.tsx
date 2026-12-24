@@ -132,13 +132,6 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             );
           })}
         </View></ListGroup>}
-        {/* Restores the default categories that are missing by name, including when the list is empty. */}
-        {onResetDefaults && <View style={compact ? undefined : styles.start}>
-          <ResetButton disabled={!canAddDefaults || busy}
-            onPress={() => { setBusy(true); void onResetDefaults().finally(() => setBusy(false)); }}>
-            {t("Ripristina le categorie predefinite")}
-          </ResetButton>
-        </View>}
         {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
         <View style={[styles.chartNote, { backgroundColor: theme.colors.secondaryContainer }]}>
           <View aria-hidden style={styles.chartNoteIcon}>
@@ -148,6 +141,13 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             {t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })}
           </Text>
         </View>
+        {/* Restores the default categories that are missing by name, including when the list is empty. */}
+        {onResetDefaults && <View style={compact ? undefined : styles.start}>
+          <ResetButton disabled={!canAddDefaults || busy}
+            onPress={() => { setBusy(true); void onResetDefaults().finally(() => setBusy(false)); }}>
+            {t("Ripristina le categorie predefinite")}
+          </ResetButton>
+        </View>}
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
           onSave={async (nextName, nextIcon) => {
             const saved = await onUpdate(editing.id, nextName, nextIcon, editing);

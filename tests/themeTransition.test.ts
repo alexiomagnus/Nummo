@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { revealOrigin, revealRadius, themeRevealFade, themeRevealSpring, themeRevealTiming, springTimeAt, springValue, switchTheme, themeAim, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
+import { revealOrigin, revealRadius, themeRevealFade, themeRevealSpring, themeRevealTiming, springTimeAt, springValue, steerDuration, switchTheme, themeAim, themeSwitchAttribute, topEdgeCover } from '../src/theme/themeTransition.ts';
 import { applyDocumentTheme, holdDocumentChrome } from '../src/theme/bootTheme.ts';
 
 test('cambio tema: molla morbida, parte da 0, senza rimbalzo visibile, si ferma a 1', () => {
@@ -31,7 +31,7 @@ test('cambio tema: parte dal centro del controllo, o della finestra se manca o �
   assert.deepEqual(revealOrigin({ left: 10, top: 2000, width: 40, height: 40 }, 412, 915), { x: 206, y: 457.5 });
 });
 
-type Player = { rate: number; plays: number; cancelled: boolean; onfinish: (() => void) | null };
+type Player = { progress: number; cancelled: boolean; onfinish: (() => void) | null; effect: unknown };
 // Minimal document: only what switchTheme touches.
 function fakeDocument(options: { viewTransitions: boolean; reduced?: boolean; throws?: boolean }) {
   const attributes = new Set<string>();
@@ -43,8 +43,8 @@ function fakeDocument(options: { viewTransitions: boolean; reduced?: boolean; th
     setAttribute: (name: string) => attributes.add(name), removeAttribute: (name: string) => attributes.delete(name),
     animate: (...args: unknown[]) => {
       animations.push(args);
-      const player = { rate: 1, plays: 0, cancelled: false, onfinish: null as (() => void) | null, pause: () => {}, cancel: () => { player.cancelled = true; },
-        updatePlaybackRate: (rate: number) => { player.rate = rate; }, play: () => { player.plays++; } };
+      const player = { progress: 0, cancelled: false, onfinish: null as (() => void) | null, pause: () => {}, cancel: () => { player.cancelled = true; },
+        effect: { getComputedTiming: () => ({ progress: player.progress }) } };
       players.push(player);
       return player;
     },
@@ -93,12 +93,12 @@ test('cambio tema: transizioni CSS spente durante l’istantanea, poi cerchio da
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(fake.attributes.has(themeSwitchAttribute), false);
   assert.equal(fake.animations.length, 3, 'cerchio, dissolvenza e la pausa che tiene aperta la transizione');
-  const [keyframes, timing] = fake.animations[0] as [{ clipPath: string[] }, { pseudoElement: string; duration: number }];
+  const [keyframes, timing] = fake.animations[1] as [{ clipPath: string[] }, { pseudoElement: string; duration: number }];
   const radius = revealRadius({ x: 364, y: 32 }, 412, 915);
   assert.deepEqual(keyframes.clipPath, ['circle(0px at 364px 32px)', `circle(${radius}px at 364px 32px)`]);
   assert.equal(timing.pseudoElement, '::view-transition-new(root)');
   assert.equal(timing.duration, themeRevealTiming().duration);
-  const [fade, fadeTiming] = fake.animations[1] as [{ opacity: number[] }, { pseudoElement: string; duration: number }];
+  const [fade, fadeTiming] = fake.animations[2] as [{ opacity: number[] }, { pseudoElement: string; duration: number }];
   assert.deepEqual(fade.opacity, [0, 1]);
   assert.equal(fadeTiming.pseudoElement, '::view-transition-new(root)');
   assert.equal(fadeTiming.duration, themeRevealFade);
@@ -106,31 +106,40 @@ test('cambio tema: transizioni CSS spente durante l’istantanea, poi cerchio da
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0));
 
-test('cambio tema: premuto di nuovo durante il cerchio torna indietro, il vecchio tema si applica a cerchio chiuso', async () => {
+const radiusOf = (call: unknown) => ((call as [{ clipPath: string[] }])[0].clipPath ?? []).map((value) => Math.round(parseFloat(value.slice('circle('.length))));
+
+test('cambio tema: premuto di nuovo il cerchio torna indietro da dov’è, il vecchio tema si applica a cerchio chiuso', async () => {
   const fake = fakeDocument({ viewTransitions: true });
   const applied: string[] = [];
-  const ask = (dark: boolean, name = dark ? 'dark' : 'light') => switchTheme(fake.doc, () => { applied.push(name); }, { reducedMotion: false, dark });
+  const ask = (dark: boolean) => switchTheme(fake.doc, () => { applied.push(dark ? 'dark' : 'light'); }, { reducedMotion: false, dark });
+  const full = Math.round(revealRadius({ x: 364, y: 32 }, 412, 915));
   assert.equal(themeAim(fake.doc), null);
   ask(true);
   fake.ready();
   await tick();
-  const [circle, , hold] = fake.players;
+  const [hold, opening] = fake.players;
+  opening!.progress = 0.5;
   ask(false);
   assert.equal(themeAim(fake.doc), false);
   assert.deepEqual(applied, ['dark'], 'non ancora: il cerchio si sta chiudendo');
-  assert.ok(circle!.rate < 0 && circle!.plays === 1);
+  assert.equal(opening!.cancelled, true);
+  const [start, end] = radiusOf(fake.animations.at(-1));
+  assert.ok(Math.abs(start! - full / 2) <= 1 && end === 0, `da metà raggio a zero, non ${start} → ${end}`);
+  fake.players.at(-1)!.progress = 0.5;
   ask(true);
-  assert.ok(circle!.rate > 0, 'terza pressione: di nuovo avanti');
-  assert.deepEqual(applied, ['dark', 'dark']);
+  const [again, wide] = radiusOf(fake.animations.at(-1));
+  assert.ok(Math.abs(again! - full / 4) <= 1 && wide === full, 'terza pressione: di nuovo avanti da dov’è');
   ask(false);
-  circle!.onfinish!();
-  assert.deepEqual(applied, ['dark', 'dark', 'light']);
+  applied.length = 0;
+  fake.players.at(-1)!.onfinish!();
+  assert.deepEqual(applied, ['light']);
   assert.equal(hold!.cancelled, true);
   fake.finish();
   await tick();
   assert.equal(themeAim(fake.doc), null);
   assert.equal(fake.attributes.size, 0);
-  assert.equal(applied.length, 3, 'una volta sola');
+  assert.deepEqual(applied, ['light'], 'una volta sola');
+  assert.ok(steerDuration(1, 0) > steerDuration(0.3, 0) && steerDuration(1, 0) < 500);
 });
 
 test('cambio tema: "Sistema" con lo stesso aspetto si applica subito, senza girare il cerchio', async () => {
@@ -139,12 +148,13 @@ test('cambio tema: "Sistema" con lo stesso aspetto si applica subito, senza gira
   switchTheme(fake.doc, () => { applied.push('dark'); }, { reducedMotion: false, dark: true });
   fake.ready();
   await tick();
+  const before = fake.animations.length;
   switchTheme(fake.doc, () => { applied.push('system'); }, { reducedMotion: false, dark: true });
   assert.deepEqual(applied, ['dark', 'system']);
-  assert.equal(fake.players[0]!.plays, 0);
+  assert.equal(fake.animations.length, before);
 });
 
-test('cambio tema: una scelta fatta prima del cerchio, o con la transizione interrotta, non si perde', async () => {
+test('cambio tema: premuto prima che il cerchio esista resta chiuso, senza lampo del nuovo tema', async () => {
   const early = fakeDocument({ viewTransitions: true });
   const applied: string[] = [];
   switchTheme(early.doc, () => { applied.push('dark'); }, { reducedMotion: false, dark: true });
@@ -152,11 +162,28 @@ test('cambio tema: una scelta fatta prima del cerchio, o con la transizione inte
   assert.deepEqual(applied, ['dark']);
   early.ready();
   await tick();
-  assert.ok(early.players[0]!.rate < 0);
+  assert.deepEqual(radiusOf(early.animations.at(-1)), [0, 0]);
+  // Dropped by the browser before the circle closes: the last choice is not lost.
   early.finish();
   await tick();
   assert.deepEqual(applied, ['dark', 'light']);
   assert.equal(themeAim(early.doc), null);
+});
+
+test('cambio tema: premuto mentre la transizione finisce apre un cerchio nuovo', async () => {
+  const fake = fakeDocument({ viewTransitions: true });
+  const applied: string[] = [];
+  const ask = (dark: boolean) => switchTheme(fake.doc, () => { applied.push(dark ? 'dark' : 'light'); }, { reducedMotion: false, dark });
+  ask(true);
+  fake.ready();
+  await tick();
+  fake.players[1]!.onfinish!();
+  ask(false);
+  assert.deepEqual(applied, ['dark'], 'aspetta la fine');
+  fake.finish();
+  await tick();
+  assert.deepEqual(applied, ['dark', 'light']);
+  assert.equal(themeAim(fake.doc), false, 'un nuovo cerchio è in corso');
 });
 
 // Document for applyDocumentTheme: records the theme-color written to the meta tag.

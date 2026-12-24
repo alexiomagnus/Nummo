@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Foreground of the "Pixel art" launcher icon (id "original", 24 December, on request): a small, plain pixel receipt,
-     well inside the 66 dp safe zone. Same shapes as src/components/PixelReceipt.tsx. -->
+     2.25 dp per pixel, so that it fills the launcher as much as the preview in Settings, inside the 66 dp safe zone. Same shapes as src/components/PixelReceipt.tsx. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="60"
-    android:viewportHeight="60">
-    <path android:fillColor="#FAFAF7" android:pathData="M23,20H37V40H35V39H33V40H31V39H29V40H27V39H25V40H23Z" />
-    <path android:fillColor="#171717" android:pathData="M26,23H28V31H26ZM29,23H32V24H33V25H34V31H32V26H31V25H29Z" />
-    <path android:fillColor="#A9A294" android:pathData="M26,34H34V35H26Z" />
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path android:fillColor="#FAFAF7" android:pathData="M17,14H31V34H29V33H27V34H25V33H23V34H21V33H19V34H17Z" />
+    <path android:fillColor="#171717" android:pathData="M20,17H22V25H20ZM23,17H26V18H27V19H28V25H26V20H25V19H23Z" />
+    <path android:fillColor="#A9A294" android:pathData="M20,28H28V29H20Z" />
 </vector>

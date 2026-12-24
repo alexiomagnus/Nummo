@@ -239,14 +239,10 @@ export function BottomSheet({ visible, onDismiss, title, children }: { visible: 
 
 const topEnter = transitions([['transform', motion.long + 120, motion.enter]]);
 const topExit = transitions([['transform', motion.exit, motion.exitEasing]]);
-const cornerEnter = transitions([['opacity', motion.short], ['transform', motion.long, motion.enter]]);
-const cornerExit = transitions([['opacity', motion.short, motion.exitEasing], ['transform', motion.short, motion.exitEasing]]);
-const cornerWidth = 400;
 
-// Panel of the top bar (the account menu, 24 December, on request). On phones it comes down from the top edge over a scrim, the
-// whole width, and goes back up with a tap outside, Back, or its handle dragged up. From medium up it is a card that
-// grows from the corner under its trigger.
-export function TopPanel({ visible, onDismiss, anchor, label, children }: { visible: boolean; onDismiss: () => void; anchor: MenuAnchor; label: string; children: ReactNode }) {
+// Panel of the top bar (the account menu, 24 December, on request): it comes down from the top edge over a scrim, the whole width of
+// the window on every size, and goes back up with a tap outside, Escape, Back, or its handle dragged up.
+export function TopPanel({ visible, onDismiss, label, children }: { visible: boolean; onDismiss: () => void; label: string; children: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const animate = useOverlayMotion();
@@ -258,27 +254,18 @@ export function TopPanel({ visible, onDismiss, anchor, label, children }: { visi
   const handleRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, header: domNode(node) })), []);
   const scrimRef = useCallback((node: unknown) => setNodes((n) => ({ ...n, scrim: domNode(node) })), []);
   const insets = useInsets();
-  const screen = useWindowDimensions();
   useEscape(visible, onDismiss);
   useFocusHandoff(visible, shown, container);
-  useSheetDrag(visible && compact, nodes, onDismiss, -1);
+  useSheetDrag(visible, nodes, onDismiss, -1);
   if (!mounted) return null;
-  const top = anchor.y + anchor.height + spacing.xs;
-  const place: ViewStyle = compact
-    ? { top: 0, left: 0, right: 0, maxHeight: `max(0px, 100% - ${insets.bottom + spacing.xxxl}px)` as DimensionValue, paddingTop: insets.top,
-      borderBottomLeftRadius: radius.dialog, borderBottomRightRadius: radius.dialog, transform: [{ translateY: shown ? 0 : '-100%' }] }
-    : { top, right: Math.max(insets.right + spacing.sm, screen.width - anchor.x - anchor.width), width: cornerWidth,
-      maxHeight: `max(0px, 100% - ${top + insets.bottom + spacing.lg}px)` as DimensionValue, borderRadius: radius.dialog, borderWidth: 1,
-      borderColor: glassOf(colors).glassBorder, opacity: shown ? 1 : 0, transformOrigin: 'top right',
-      transform: [{ translateY: shown ? 0 : -spacing.sm }, { scale: shown ? 1 : 0.9 }] };
-  const move = compact ? (shown ? topEnter : topExit) : shown ? cornerEnter : cornerExit;
   return (
     <Portal>
-      <Scrim ref={scrimRef} visible={visible} shown={shown} color={compact ? colors.backdrop : undefined} label={t('Chiudi menu')} onPress={onDismiss} />
+      <Scrim ref={scrimRef} visible={visible} shown={shown} color={colors.backdrop} label={t('Chiudi menu')} onPress={onDismiss} />
       <View ref={panelRef} role="dialog" aria-modal aria-label={label} pointerEvents={visible ? 'auto' : 'none'}
-        style={[styles.topPanel, { backgroundColor: colors.elevation.level1 }, place, move]}>
-        <ScrollView style={styles.topPanelScroll} contentContainerStyle={[styles.topPanelContent, !compact && styles.topPanelContentCorner]}>{children}</ScrollView>
-        {compact && <View ref={handleRef} style={styles.topPanelHandle}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>}
+        style={[styles.topPanel, { backgroundColor: colors.elevation.level1, paddingTop: insets.top, transform: [{ translateY: shown ? 0 : '-100%' }],
+          maxHeight: `max(0px, 100% - ${insets.bottom + spacing.xxxl}px)` as DimensionValue }, shown ? topEnter : topExit]}>
+        <ScrollView style={styles.topPanelScroll} contentContainerStyle={[styles.topPanelContent, !compact && styles.topPanelContentWide]}>{children}</ScrollView>
+        <View ref={handleRef} style={styles.topPanelHandle}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>
       </View>
     </Portal>
   );
@@ -431,10 +418,10 @@ const styles = StyleSheet.create({
     position: 'absolute', bottom: 0, alignSelf: 'center', width: '100%', maxWidth: 640,
     borderTopLeftRadius: radius.dialog, borderTopRightRadius: radius.dialog, overflow: 'hidden',
   },
-  topPanel: { position: 'absolute', overflow: 'hidden' },
+  topPanel: { position: 'absolute', top: 0, left: 0, right: 0, overflow: 'hidden', borderBottomLeftRadius: radius.dialog, borderBottomRightRadius: radius.dialog },
   topPanelScroll: { flexGrow: 0, flexShrink: 1 },
   topPanelContent: { paddingTop: spacing.lg, paddingHorizontal: spacing.xl, gap: spacing.xl },
-  topPanelContentCorner: { paddingTop: spacing.xl, paddingBottom: spacing.xl },
+  topPanelContentWide: { paddingTop: spacing.xl, paddingHorizontal: spacing.xxl },
   // A tall strip, so the thin handle is easy to catch.
   topPanelHandle: { height: 44, flexShrink: 0, alignItems: 'center', justifyContent: 'center', cursor: 'grab' } as object,
   // Same 16 dp inset as the edge-to-edge rows' content, so the title lines up with the icons and labels below.

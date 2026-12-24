@@ -82,32 +82,21 @@ export const themeSwitchAttribute = 'data-theme-switching';
 // canvas animations of Orbs.tsx) stands still meanwhile; it would also make every blurred layer over it recompute its blur.
 export const themeRevealAttribute = 'data-theme-revealing';
 
-// A reveal in progress. The theme can be asked for again (`forwardPress`) before the circle has finished (24 December, on report): the circle then goes back from where it
-// is and the old theme is committed when it has closed, while only the old snapshot is visible; a third press sends it out again.
-type Reveal = { readonly to: boolean; aim: boolean; circle: Animation | null; hold: Animation | null; returning: (() => void) | null; queued: (() => void) | null };
+// A reveal in progress. The theme can be asked for again (`forwardPress`) before the circle has finished (24 December, on report):
+// the circle then goes back from where it is and the old theme is committed when it has closed, while only the old snapshot is
+// visible; a third press sends it out again. `starting`: the browser is still taking the snapshots; `ending`: the circle has
+// arrived and the snapshots are about to go.
+type Reveal = { readonly to: boolean; aim: boolean; request: (() => void) | null; phase: 'starting' | 'moving' | 'ending'; steer: () => void };
 const reveals = new WeakMap<Document, Reveal>();
-// The circle goes back a little faster than it came: it undoes something already seen.
-const returnRate = 1.5;
 
 // The look (dark or not) the reveal in progress is heading to; null without one. While the circle goes back it differs from the
 // theme on the page, so the next press must be read against this one.
 export const themeAim = (doc: Document): boolean | null => reveals.get(doc)?.aim ?? null;
 
-function redirect(reveal: Reveal, dark: boolean, apply: () => void): void {
-  reveal.aim = dark;
-  // Still taking the snapshots: decided as soon as the circle exists.
-  if (!reveal.circle) { reveal.queued = apply; return; }
-  const wasReturning = reveal.returning !== null;
-  if (dark === reveal.to) {
-    // Same look as the page under the circle ("Sistema" after "Scuro"): nothing visible changes.
-    reveal.returning = null;
-    apply();
-  } else reveal.returning = apply;
-  const returning = reveal.returning !== null;
-  if (returning === wasReturning) return;
-  reveal.circle.updatePlaybackRate(returning ? -returnRate : 1);
-  reveal.circle.play();
-}
+// A circle sent back, or out again, moves at once from where it is. It never replays the opening backwards: the spring's long
+// tail made the answer 200 ms late, and a reversal at time zero jumps to the end (a flash of the whole new page).
+export const steerEasing = 'cubic-bezier(0.25, 0.1, 0.25, 1)';
+export const steerDuration = (from: number, target: 0 | 1): number => Math.round(200 + 260 * Math.abs(target - from));
 
 // Marks what changes the theme (the top-bar button, "Tema" in Settings): its buttons still answer during a reveal.
 export const themeControl = { dataSet: { themeControl: 'true' } } as object;
@@ -125,10 +114,15 @@ function forwardPress(event: MouseEvent): void {
 }
 
 // Runs `apply` (which must commit synchronously: flushSync) inside a view transition revealed from `origin`. `dark`: the look
-// `apply` leads to. During a reveal the request turns the circle instead of starting another one.
+// `apply` leads to. During a reveal the request steers the circle instead of starting another one.
 export function switchTheme(doc: Document, apply: () => void, options: { reducedMotion: boolean; dark: boolean }): void {
   const current = reveals.get(doc);
-  if (current) { redirect(current, options.dark, apply); return; }
+  if (current) {
+    current.aim = options.dark;
+    current.request = apply;
+    current.steer();
+    return;
+  }
   const view = doc.defaultView;
   const start = (doc as TransitionDocument).startViewTransition;
   if (!view || !start || options.reducedMotion || view.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
@@ -147,7 +141,46 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   // they then always match the page under them. With one colour for both bars (theme-color, the Android app), the bottom
   // one changes a little before the circle gets there; it used to change at the very start for both.
   const releaseChrome = holdDocumentChrome();
-  const reveal: Reveal = { to: options.dark, aim: options.dark, circle: null, hold: null, returning: null, queued: null };
+  const at = `${origin.x}px ${origin.y}px`;
+  const layer = '::view-transition-new(root)';
+  // Where the circle is going and where it started from, as fractions of the radius.
+  let target: 0 | 1 = 1;
+  let from = 0;
+  let circle: Animation | null = null;
+  let hold: Animation | null = null;
+  let chromeTimer: ReturnType<typeof setTimeout> | undefined;
+  const takeRequest = () => { const request = reveal.request; reveal.request = null; return request; };
+  const arrive = () => {
+    reveal.phase = 'ending';
+    if (target === 0) {
+      // Commits the old theme without colour transitions, hidden by the closed circle.
+      root.setAttribute(themeSwitchAttribute, '');
+      takeRequest()?.();
+    }
+    hold?.cancel();
+  };
+  const move = (next: 0 | 1, timing: { duration: number; easing: string }) => {
+    const previous = circle;
+    if (previous) from += (target - from) * (previous.effect?.getComputedTiming().progress ?? 1);
+    target = next;
+    // `both`: once closed, the circle stays closed until the old theme is on the page.
+    circle = root.animate({ clipPath: [`circle(${from * radius}px at ${at})`, `circle(${target * radius}px at ${at})`] },
+      { ...timing, fill: 'both', pseudoElement: layer });
+    circle.onfinish = arrive;
+    if (previous) { previous.onfinish = null; previous.cancel(); }
+    // While the circle goes back the bars wait for its end.
+    clearTimeout(chromeTimer);
+  };
+  const reveal: Reveal = { to: options.dark, aim: options.dark, request: null, phase: 'starting', steer: () => {
+    if (reveal.phase !== 'moving') return;
+    const next = reveal.aim === reveal.to ? 1 : 0;
+    if (next !== target) {
+      const progress = circle?.effect?.getComputedTiming().progress ?? 1;
+      move(next, { duration: steerDuration(from + (target - from) * progress, next), easing: steerEasing });
+    }
+    // Same look as the page under the circle ("Sistema" after "Scuro"): nothing visible changes, no need to wait.
+    if (next === 1) takeRequest()?.();
+  } };
   reveals.set(doc, reveal);
   doc.addEventListener('click', forwardPress, true);
   let transition: ViewTransition;
@@ -164,44 +197,36 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   }
   const spring = themeRevealTiming();
   const easing = view.CSS?.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : 'cubic-bezier(0.05, 0.7, 0.1, 1)';
-  const at = `${origin.x}px ${origin.y}px`;
   const chromeAt = springTimeAt(themeRevealSpring, topEdgeCover(origin, width, radius), spring.duration);
-  // Going back: commits the old theme without colour transitions, hidden by the closed circle.
-  const settle = () => {
-    const back = reveal.returning ?? reveal.queued;
-    reveal.returning = null;
-    reveal.queued = null;
-    if (!back) return;
-    root.setAttribute(themeSwitchAttribute, '');
-    back();
-  };
   transition.ready.then(() => {
     root.removeAttribute(themeSwitchAttribute);
-    // `both`: closed again, the circle must stay closed until the old theme is on the page.
-    const circle = root.animate({ clipPath: [`circle(0px at ${at})`, `circle(${radius}px at ${at})`] },
-      { duration: spring.duration, easing, fill: 'both', pseudoElement: '::view-transition-new(root)' });
-    root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', fill: 'both', pseudoElement: '::view-transition-new(root)' });
-    // The browser ends the transition when no animation is left: a paused one keeps the snapshots until `settle` has run.
-    const hold = root.animate({ opacity: [1, 1] }, { duration: 1, pseudoElement: '::view-transition' });
+    reveal.phase = 'moving';
+    // The browser ends the transition when no animation is left: a paused one keeps the snapshots until `arrive` has run.
+    hold = root.animate({ opacity: [1, 1] }, { duration: 1, pseudoElement: '::view-transition' });
     hold.pause();
-    reveal.circle = circle;
-    reveal.hold = hold;
-    circle.onfinish = () => { settle(); hold.cancel(); };
-    // Not while the circle goes back: the bars then wait for its end.
-    setTimeout(() => { if (!reveal.returning) releaseChrome(); }, chromeAt);
-    const queued = reveal.queued;
-    reveal.queued = null;
-    if (queued) redirect(reveal, reveal.aim, queued);
+    move(1, { duration: spring.duration, easing });
+    root.animate({ opacity: [0, 1] }, { duration: themeRevealFade, easing: 'ease-out', fill: 'both', pseudoElement: layer });
+    chromeTimer = setTimeout(releaseChrome, chromeAt);
+    // Asked for again before the circle existed: it closes from zero, so nothing of the new theme is ever seen.
+    if (reveal.request) reveal.steer();
   }, () => { root.removeAttribute(themeSwitchAttribute); releaseChrome(); });
-  // Also when the browser drops the transition (a resize, a hidden page): the last theme asked for is never lost.
   transition.finished.catch(() => undefined).finally(() => {
-    settle();
-    reveal.hold?.cancel();
-    if (reveals.get(doc) === reveal) reveals.delete(doc);
+    clearTimeout(chromeTimer);
+    circle?.cancel();
+    hold?.cancel();
+    const ended = reveal.phase === 'ending';
+    const look = ended && target === 0 ? !reveal.to : reveal.to;
+    reveals.delete(doc);
     doc.removeEventListener('click', forwardPress, true);
     root.removeAttribute(themeSwitchAttribute);
     root.removeAttribute(themeRevealAttribute);
     releaseChrome();
+    const request = takeRequest();
+    if (!request) return;
+    // Pressed while the snapshots were going: a reveal of its own. When the browser dropped the transition (a resize, a hidden
+    // page) the last theme asked for is applied as it is.
+    if (ended && reveal.aim !== look) switchTheme(doc, request, { ...options, dark: reveal.aim });
+    else request();
   });
 }
 

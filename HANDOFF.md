@@ -11,7 +11,8 @@
 
 ## Funzioni da ricollaudare
 
-- Novità di `f0492b6` e 1.0.14: pannello account, tema interrompibile, scelte e fotocamera animate, provati in Chromium IT/EN. Separatore "•", icona "Pixel art" ridotta e splash da 900 ms non provati a vista. Resta il telefono.
+- **Non pubblicati**: menu a tutta larghezza, cerchio del tema rifatto, icona più grande (APK).
+- Novità di `f0492b6` e 1.0.14: pannello account, scelte e fotocamera animate, provati in Chromium IT/EN. Separatore "•", icona "Pixel art" ridotta e splash da 900 ms non provati a vista. Resta il telefono.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.
 - Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di "Scansiona acquisto" pubblicato in `2e521f0`. Restano telefono e provider reale.

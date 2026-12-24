@@ -1,6 +1,6 @@
 import { cacheCleanupMessage, readCacheCleanupNotice, writeCacheCleanupNotice } from './src/services/cacheCleanupNotice';
 import { AppDialog } from './src/components/AppDialog';
-import { useCallback, useEffect, useMemo, useState, type ComponentType, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { StyleSheet, View, useColorScheme } from 'react-native';
 import { IconButton, PaperProvider, Portal, Text } from 'react-native-paper';
@@ -75,6 +75,9 @@ export default function App() {
   // A change that turns light into dark or back (top-bar button, "Tema" in Settings) is revealed by a circle from the
   // control (themeTransition.ts); a theme choice that keeps the same look ("Sistema") shows a wave; every other change applies at once.
   const waveColor = theme.colors.primary;
+  // Read when a change is applied: the reveal may apply it later than the press.
+  const savedTheme = useRef(preferences.theme);
+  savedTheme.current = preferences.theme;
   const changePreferences = useCallback((change: Partial<Preferences>) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
@@ -84,7 +87,8 @@ export default function App() {
       updatePreferences(change);
       if (theme !== preferences.theme) waveTheme(document, waveColor, { reducedMotion: reduceMotion });
     }
-    else switchTheme(document, () => flushSync(() => updatePreferences(change)), { reducedMotion: reduceMotion, dark: nextDark });
+    // A theme already on the page (pressed back and forth during the reveal) is not drawn again: it would drop frames of the circle.
+    else switchTheme(document, () => { if (savedTheme.current !== theme) flushSync(() => updatePreferences(change)); }, { reducedMotion: reduceMotion, dark: nextDark });
   }, [dark, systemScheme, reduceMotion, updatePreferences, preferences.theme, waveColor]);
   // Without initial metrics the provider renders nothing until an effect has measured the safe area.
   const [safeArea] = useState(initialSafeAreaMetrics);

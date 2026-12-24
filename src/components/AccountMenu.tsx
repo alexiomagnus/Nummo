@@ -1,10 +1,12 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { spacing } from '../theme/tokens';
-import { ListGroup } from './ActionList';
-import { TopPanel, type MenuAnchor } from './Overlay';
+import { glassSurface } from '../theme/theme';
+import { groupGap, radius, spacing } from '../theme/tokens';
+import { useSizeClass } from '../theme/useSizeClass';
+import { Button } from './Button';
+import { TopPanel } from './Overlay';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
@@ -18,8 +20,9 @@ type Props = { name?: string | null; email: string | null; photoURL: string | nu
 const buttonPicture = 36;
 const panelPicture = 64;
 
-// Account avatar → panel with who is signed in and the pages of the app that are not in the navigation (TopPanel: from the top edge
-// on phones, under the avatar on wider windows; 24 December, on request, in place of the small anchored menu).
+// Account avatar → panel from the top edge with who is signed in and the pages of the app that are not in the navigation (TopPanel;
+// 24 December, on request, in place of the small anchored menu). The pages are one column on phones, two from medium and four
+// from expanded, where the panel is as wide as the window.
 export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = false, onOpenSettings, onOpenNotifications, onOpenCategories, onOpenTemplates, onOpenReceipts, onOpenBackup, onOpenMerchants, onOpenInfo }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -27,9 +30,8 @@ export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = fa
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const [photoFailed, setPhotoFailed] = useState(false);
   const [photoAttempt, setPhotoAttempt] = useState(0);
-  const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, width: 0, height: 0 });
-  const trigger = useRef<ComponentRef<typeof View>>(null);
-  const openMenu = () => trigger.current?.measureInWindow((x, y, width, height) => { setAnchor({ x, y, width, height }); setOpen(true); });
+  const size = useSizeClass();
+  const columns = size === 'compact' ? 1 : size === 'medium' ? 2 : 4;
   const picture = (size: number) => avatar?.(size) ?? <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: colors.primaryContainer }]}>
     <SvgIcon shape={iconShapes.user} size={Math.round(size * 0.61)} color={colors.onPrimaryContainer} />
     {photoURL && !photoFailed && <img key={photoAttempt} src={photoURL} alt="" aria-hidden draggable={false}
@@ -37,25 +39,34 @@ export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = fa
       onLoad={() => setPhotoLoaded(true)} onError={() => setPhotoFailed(true)}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: photoLoaded ? 1 : 0, transition: 'opacity 200ms cubic-bezier(0.2, 0, 0, 1)' }} />}
   </View>;
-  const row = (icon: string, title: string, onPress: () => void) => (
-    <StateLayerPressable key={title} layerColor={colors.onSurface} role="button" accessibilityLabel={title} onPress={onPress} style={styles.row}>
-      <SvgIcon shape={icon} size={24} color={colors.onSurface} />
-      <Text variant="titleMedium" numberOfLines={1} style={styles.rowTitle}>{title}</Text>
-    </StateLayerPressable>
-  );
-  const page = (icon: string, title: string, openPage: () => void) => row(icon, title, () => { setOpen(false); openPage(); });
+  const pages: readonly (readonly [icon: string, title: string, open: () => void])[] = [
+    [iconShapes.settings, t("Impostazioni"), onOpenSettings],
+    [iconShapes.bell, t("Notifiche"), onOpenNotifications],
+    [iconShapes.tag, t("Categorie"), onOpenCategories],
+    [iconShapes.template, t("Templates"), onOpenTemplates],
+    // The receipts read by the scan and its settings (26 November, on request; the settings were in Impostazioni).
+    [iconShapes.receipt, t("Lista scansioni"), onOpenReceipts],
+    [iconShapes.database, t("Archiviazione e backup"), onOpenBackup],
+    // The merchants learned for the "Esercente" suggestions (22 November, on request).
+    [iconShapes.store, t("Esercenti"), onOpenMerchants],
+    // Version, guide, creator and GitHub links: the last page of the menu (26 November, on request).
+    [iconShapes.info, t("Info"), onOpenInfo],
+  ];
+  const rows = Array.from({ length: pages.length / columns }, (_, index) => pages.slice(index * columns, (index + 1) * columns));
+  // One group whatever the columns: only its four outer corners are large.
+  const corner = (outer: boolean) => outer ? radius.group : radius.groupInner;
   const title = signedIn ? name || email || t("Account senza e-mail") : t("Modalità Standard");
   const detail = signedIn ? (name ? email ?? t("Account senza e-mail") : null) : t("Dati su questo dispositivo");
   return (
     <>
-      <View ref={trigger}>
+      <View>
         <StateLayerPressable layerColor={colors.onSurfaceVariant} radius={24} bleed={4} accessibilityRole="button"
           aria-haspopup="dialog" aria-expanded={open} accessibilityLabel={signedIn ? `Account${email ? `: ${email}` : ''}` : t("Menu")}
-          onPress={openMenu} style={styles.trigger}>
+          onPress={() => setOpen(true)} style={styles.trigger}>
           <View style={[styles.ring, { borderColor: ring ?? 'transparent' }]}>{picture(buttonPicture)}</View>
         </StateLayerPressable>
       </View>
-      <TopPanel visible={open} onDismiss={() => setOpen(false)} anchor={anchor} label={signedIn ? 'Account' : t("Menu")}>
+      <TopPanel visible={open} onDismiss={() => setOpen(false)} label={signedIn ? 'Account' : t("Menu")}>
         <View style={styles.info}>
           <Text variant="labelMedium" style={[styles.kicker, { color: colors.primary }]}>{signedIn ? t("Account Google") : t("Menu")}</Text>
           <View style={styles.person}>
@@ -69,21 +80,23 @@ export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = fa
               </Text>}
             </View>
           </View>
+          {!avatar && photoURL && photoFailed && <Button mode="outlined" icon={({ size: side, color }) => <SvgIcon shape={iconShapes.sync} size={side} color={color} />}
+            style={styles.retry} onPress={() => { setPhotoLoaded(false); setPhotoFailed(false); setPhotoAttempt((attempt) => attempt + 1); }}>{t('Riprova foto')}</Button>}
         </View>
-        <ListGroup>
-          {!avatar && photoURL && photoFailed && row(iconShapes.sync, t('Riprova foto'), () => { setPhotoLoaded(false); setPhotoFailed(false); setPhotoAttempt((attempt) => attempt + 1); })}
-          {page(iconShapes.settings, t("Impostazioni"), onOpenSettings)}
-          {page(iconShapes.bell, t("Notifiche"), onOpenNotifications)}
-          {page(iconShapes.tag, t("Categorie"), onOpenCategories)}
-          {page(iconShapes.template, t("Templates"), onOpenTemplates)}
-          {/* The receipts read by the scan and its settings (26 November, on request; the settings were in Impostazioni). */}
-          {page(iconShapes.receipt, t("Lista scansioni"), onOpenReceipts)}
-          {page(iconShapes.database, t("Archiviazione e backup"), onOpenBackup)}
-          {/* The merchants learned for the "Esercente" suggestions (22 November, on request). */}
-          {page(iconShapes.store, t("Esercenti"), onOpenMerchants)}
-          {/* Version, guide, creator and GitHub links: the last page of the menu (26 November, on request). */}
-          {page(iconShapes.info, t("Info"), onOpenInfo)}
-        </ListGroup>
+        <View style={styles.grid}>
+          {rows.map((row, y) => <View key={y} style={styles.line}>
+            {row.map(([icon, name, openPage], x) => {
+              const [top, bottom, left, right] = [y === 0, y === rows.length - 1, x === 0, x === columns - 1];
+              return <StateLayerPressable key={name} layerColor={colors.onSurface} role="button" accessibilityLabel={name}
+                onPress={() => { setOpen(false); openPage(); }}
+                style={[styles.row, columns > 1 && styles.rowWide, glassSurface(colors), { borderTopLeftRadius: corner(top && left), borderTopRightRadius: corner(top && right),
+                  borderBottomLeftRadius: corner(bottom && left), borderBottomRightRadius: corner(bottom && right) }]}>
+                <SvgIcon shape={icon} size={24} color={colors.onSurface} />
+                <Text variant="titleMedium" numberOfLines={1} style={styles.rowTitle}>{name}</Text>
+              </StateLayerPressable>;
+            })}
+          </View>)}
+        </View>
       </TopPanel>
     </>
   );
@@ -100,6 +113,10 @@ const styles = StyleSheet.create({
   kicker: { textTransform: 'uppercase', letterSpacing: 2 },
   person: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   names: { flex: 1, minWidth: 0, gap: 2 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 56, paddingVertical: spacing.sm, paddingHorizontal: 18 },
+  retry: { alignSelf: 'flex-start' },
+  grid: { gap: groupGap },
+  line: { flexDirection: 'row', gap: groupGap },
+  row: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 56, paddingVertical: spacing.sm, paddingHorizontal: 18 },
+  rowWide: { minHeight: 72 },
   rowTitle: { flex: 1, minWidth: 0 },
 });
