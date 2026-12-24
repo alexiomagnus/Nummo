@@ -11,9 +11,9 @@ import { radius, spacing } from '../../theme/tokens';
 import { Guide } from './Guide';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
-// `onChangeMode`: back to the choice between the device archive and Firebase.
+// `onUseStandard`: opens the archive of the device (24 December, on request: it used to stop at the choice of the mode).
 // `firebase`: the project connected from this browser (null: the demo's built-in one) and the way to change it.
-type Props = { error: string | null; onSignIn: () => void; onChangeMode?: () => void;
+type Props = { error: string | null; onSignIn: () => void; onUseStandard?: () => void;
   firebase?: { connected: string | null; onOpen: () => void }; firebaseNeedsUpdate?: boolean };
 
 // The public pages live in the fragment (no router in the app): the guide at `#guida`, the terms at `#termini` and the
@@ -69,7 +69,7 @@ export function PublicPageView({ page, onBack }: { page: PublicPage | null; onBa
   return null;
 }
 
-export function SignIn({ error, onSignIn, onChangeMode, firebase, firebaseNeedsUpdate }: Props) {
+export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeedsUpdate }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   // No links to the public pages here (they stay on the mode choice); a direct `#guida`, `#termini` or `#privacy` link still opens them.
@@ -97,8 +97,8 @@ export function SignIn({ error, onSignIn, onChangeMode, firebase, firebaseNeedsU
       <View style={styles.tiles}>
         {firebase && <LinkTile icon={iconShapes.cloud} title={firebase.connected ? t("Cambia progetto Firebase") : t("Usa il tuo progetto Firebase")}
           text={firebase.connected ? t("Collegato: {p0}", { p0: firebase.connected }) : t("Collega un progetto tuo")} end={iconShapes.chevronRight} onPress={firebase.onOpen} />}
-        {onChangeMode && <LinkTile icon={iconShapes.swap} title={t("Usa Nummo senza account")} text={t("Torna alla scelta della modalità")}
-          end={iconShapes.chevronRight} onPress={onChangeMode} />}
+        {onUseStandard && <LinkTile icon={iconShapes.swap} title={t("Usa Nummo senza account")} text={t("Apri la modalità Standard su questo dispositivo")}
+          end={iconShapes.chevronRight} onPress={onUseStandard} />}
       </View>
       {firebaseNeedsUpdate && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Aggiorna l’app Android per collegare il tuo progetto Firebase.")}</Text>}
     </View>

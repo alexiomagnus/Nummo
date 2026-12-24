@@ -194,7 +194,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
           {!settingsOpen && connectOpen && connectTarget && <FirebaseConnect target={connectTarget} connected={customFirebaseConfig}
             site={builtInFirebaseConfig} signedIn={false} onCancel={() => setConnectOpen(false)} />}
           {!settingsOpen && !connectOpen && session.status === 'loading' && <View style={styles.center}><Spinner label={t("Caricamento della sessione")} /></View>}
-          {!settingsOpen && !connectOpen && session.status === 'signed-out' && <SignIn error={session.error} onSignIn={session.signIn} onChangeMode={() => onChangeMode(null)}
+          {!settingsOpen && !connectOpen && session.status === 'signed-out' && <SignIn error={session.error} onSignIn={session.signIn} onUseStandard={() => onChangeMode('standard')}
             firebase={connectTarget ? { connected: customFirebaseConfig?.projectId ?? null, onOpen: () => setConnectOpen(true) } : undefined}
             firebaseNeedsUpdate={inAndroidApp() && customFirebaseTarget === 'cloud' && !nativeClient} />}
         </AppShell>

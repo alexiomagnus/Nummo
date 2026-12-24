@@ -228,7 +228,7 @@ export const english: Readonly<Record<string, string>> = {
   "Usa l’account Google proprietario del progetto. Ritrovi le tue spese su ogni dispositivo.": "Use the Google account that owns the project. You find your expenses on every device.",
   "Collegato: {p0}": "Connected: {p0}",
   "Collega un progetto tuo": "Connect a project of your own",
-  "Torna alla scelta della modalità": "Back to the choice of the mode",
+  "Apri la modalità Standard su questo dispositivo": "Open Standard mode on this device",
   "Accedi con Google": "Sign in with Google",
   "accesso": "sign-in",
   "Scarica l’app Android": "Download the Android app",
