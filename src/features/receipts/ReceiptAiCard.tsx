@@ -51,7 +51,7 @@ export function ReceiptAiCard() {
   const options = aiProviders.map((value) => ({ value, label: aiProviderLabels[value] }));
   return (
     <ListGroup icon={iconShapes.flash} label={t("Analisi acquisti con AI")}>
-      <ToggleRow icon={iconShapes.receipt} title={t("Scansione acquisti")} subtitle={t("Serve la chiave API di un servizio AI (Claude, OpenAI o Google Gemini): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona acquisto.")}
+      <ToggleRow icon={iconShapes.receipt} title={t("Scansione acquisti")} subtitle={t("Serve la chiave API di un servizio AI (Anthropic, OpenAI o Google): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona acquisto.")}
         value={enabled} onChange={(value) => { ai.change({ enabled: value }); if (value) setShown(true); }} />
       <RowDivider />
       <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}

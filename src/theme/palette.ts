@@ -62,7 +62,8 @@ function systemScheme(dark: boolean): Scheme {
 
 // Modal surfaces have their own role: changing them must not recolour navigation or menus.
 export const dialogColors = (scheme: Scheme, dark: boolean) => ({
-  dialog: dark ? scheme.surfaceContainerHighest : scheme.surfaceContainerLowest,
+  // Light: the tint of the bottom sheets, not pure white (24 December, on request).
+  dialog: dark ? scheme.surfaceContainerHighest : scheme.surfaceContainerLow,
   backdrop: dark ? '#000000A3' : '#00000066',
 });
 

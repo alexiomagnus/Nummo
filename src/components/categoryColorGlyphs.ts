@@ -33,7 +33,7 @@ export const categoryColorGlyphs: Record<ActiveCategoryIcon, ColorGlyph> = {
   bag: { hue: 'pink', shape: `<path ${B} d="M5 8h14l-1 12H6L5 8Z"/><path ${L} d="M9 8V6.5a3 3 0 0 1 6 0V8"/>${dot(9.5, 11.5)}${dot(14.5, 11.5)}` },
   box: { hue: 'orange', shape: `<path ${T} d="M3.5 7.5 12 3l8.5 4.5L12 12 3.5 7.5Z"/><path ${B} d="M3.5 7.5 12 12v9l-8.5-4.5v-9Z"/><path ${T} d="M20.5 7.5 12 12v9l8.5-4.5v-9Z"/>` },
   gift: { hue: 'purple', shape: `<rect ${B} x="3.5" y="9" width="17" height="4" rx="1"/><path ${B} d="M5 13h14v7H5Z"/><path stroke="{o}" stroke-width="2" d="M12 9v9.5"/><path fill="{o}" d="M12 9C9 9 7.5 7.5 7.5 6.2S9 4 10 4.5C11.5 5.2 12 9 12 9Zm0 0c3 0 4.5-1.5 4.5-2.8S15 4 14 4.5C12.5 5.2 12 9 12 9Z"/>` },
-  shirt: { hue: 'pink', shape: `<path ${B} d="m8.5 4-5 3 2 4 2-1V20h9V10l2 1 2-4-5-3a3.5 3.5 0 0 1-7 0Z"/><path ${T} d="M8.5 4a3.5 3.5 0 0 0 7 0l-1.2-.7a2.5 2.5 0 0 1-4.6 0L8.5 4Z"/>` },
+  shirt: { hue: 'orange', shape: `<path ${B} d="m8.5 4-5 3 2 4 2-1V20h9V10l2 1 2-4-5-3a3.5 3.5 0 0 1-7 0Z"/><path ${T} d="M8.5 4a3.5 3.5 0 0 0 7 0l-1.2-.7a2.5 2.5 0 0 1-4.6 0L8.5 4Z"/>` },
   // Home
   house: { hue: 'blue', shape: `<path ${T} d="M5.5 11.5h13V20h-13Z"/><path ${B} d="M3.5 11.5 12 4l8.5 7.5h-17Z"/><rect ${B} x="10" y="14" width="4" height="6"/>` },
   sofa: { hue: 'blue', shape: `<path ${T} d="M5 11V8a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v3H5Z"/><path ${B} d="M3 12.5a2 2 0 0 1 4 0V14h10v-1.5a2 2 0 0 1 4 0V18H3v-5.5Z"/><path ${L} d="M6 18v2M18 18v2"/>` },

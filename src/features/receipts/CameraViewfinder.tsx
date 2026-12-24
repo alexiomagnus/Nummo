@@ -45,7 +45,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
   const shutter = useRef<HTMLButtonElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const controls = useRef<HTMLDivElement>(null);
-  // Opening (on "Scatta foto"; softer since 24 December, on request): the layer fades in while the sheet rises the whole way from the
+  // Opening (on "Scatta foto"; softer, then a little faster, since 24 December, on request): the layer fades in while the sheet rises the whole way from the
   // bottom edge, then title and controls appear. Opacity and transform only, so the camera starting on the main thread cannot
   // make it stutter; the blurred controls stay out while the sheet moves. Nothing with reduced motion.
   useLayoutEffect(() => {
@@ -116,7 +116,7 @@ export function CameraViewfinder({ videoRef, ready, torch, galleryDisabled, busy
 }
 
 // The rise of the sheet over the whole height.
-const openingMs = 520;
+const openingMs = 420;
 
 // A 1×1 transparent GIF: replaces the WebView's default video poster.
 const blankPoster = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';

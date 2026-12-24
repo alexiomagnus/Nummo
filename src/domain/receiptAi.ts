@@ -6,10 +6,10 @@ import type { Category } from './category.ts';
 
 // The "API compatibile OpenAI" provider and the local OCR were removed on 21 November (user's request): a saved
 // `compatible` provider reads as no provider chosen, and its key (kept by destination) is simply never used again.
-// Order of the Settings choices (user's request, 21 November): Claude, OpenAI (ChatGPT), Gemini.
+// Order of the Settings choices (user's request, 21 November): Claude, OpenAI (ChatGPT), Gemini, shown by company (24 December, on request).
 export const aiProviders = ['claude', 'openai', 'gemini'] as const;
 export type AiProvider = (typeof aiProviders)[number];
-export const aiProviderLabels: Readonly<Record<AiProvider, string>> = { openai: 'OpenAI', gemini: 'Google Gemini', claude: 'Claude' };
+export const aiProviderLabels: Readonly<Record<AiProvider, string>> = { openai: 'OpenAI', gemini: 'Google', claude: 'Anthropic' };
 
 // `enabled`: the receipt scan is on (Scan list switch): only then "Scansiona acquisto" appears in the new-expense form.
 // `provider`: 'none' until a service is chosen. `consent`: the destination (see `aiDestination`) the user agreed to send

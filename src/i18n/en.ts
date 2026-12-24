@@ -1178,7 +1178,7 @@ export const english: Readonly<Record<string, string>> = {
   "Modello non trovato: controlla le impostazioni dell’AI.": "Model not found: check the AI settings.",
   "Elenco dei modelli non disponibile per questo servizio.": "The list of models is not available for this service.",
   "Scegli il servizio AI in Lista scansioni.": "Choose the AI service in Scan list.",
-  "Serve la chiave API di un servizio AI (Claude, OpenAI o Google Gemini): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona acquisto.": "An API key from an AI service (Claude, OpenAI or Google Gemini) is required: enter it below. The Scan purchase button then appears in New expense.",
+  "Serve la chiave API di un servizio AI (Anthropic, OpenAI o Google): inseriscila qui sotto. In Nuova spesa compare il pulsante Scansiona acquisto.": "An API key from an AI service (Anthropic, OpenAI or Google) is required: enter it below. The Scan purchase button then appears in New expense.",
   "Tutte le categorie": "All categories",
   "Scansione acquisti": "Purchase scanning",
   "Anteprima della fotocamera": "Camera preview",

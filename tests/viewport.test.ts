@@ -12,7 +12,9 @@ test('IME Android: il blur conserva la geometria fino alla fine della chiusura',
 });
 
 test('viewport: tastiera e barre browser riducono lo spazio disponibile; fallback senza API e zoom indipendente', () => {
-  assert.equal(visibleViewportHeight(900, { height: 750.4, scale: 1 }), 750);
+  assert.equal(visibleViewportHeight(900, { height: 750.4, scale: 1 }), 751);
+  assert.equal(visibleViewportHeight(914, { height: 2400 / 2.625, scale: 1 }), 915, 'nessuna riga di pixel scoperta in fondo');
+  assert.equal(visibleViewportHeight(900, { height: 900.00006, scale: 1 }), 900, 'rumore di virgola mobile');
   assert.equal(visibleViewportHeight(900, { height: 380, scale: 1 }), 380);
   assert.equal(visibleViewportHeight(900, null), 900);
   assert.equal(visibleViewportHeight(900, { height: 380, scale: 2 }), null);

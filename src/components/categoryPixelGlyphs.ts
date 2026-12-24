@@ -156,7 +156,7 @@ export const pixelSprites: Record<ActiveCategoryIcon, Sprite> = {
     '.ibboobbi.',
     '.iiiiiiii.',
   ] },
-  shirt: { hue: 'pink', rows: [
+  shirt: { hue: 'orange', rows: [
     '..iii..iii..',
     '.ibbbiibbbi.',
     'ibbbbbbbbbbi',

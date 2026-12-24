@@ -12,7 +12,10 @@ export const isPinchZoom = (scale: number): boolean => Math.abs(scale - pageScal
 export function visibleViewportHeight(layoutHeight: number, visual?: { height: number; scale: number } | null): number | null {
   if (visual && isPinchZoom(visual.scale)) return null;
   const height = visual?.height ?? layoutHeight;
-  return Number.isFinite(height) && height > 0 ? Math.round(height) : null;
+  // Up, never down: a phone's height is rarely a whole number (2400 px at density 2.625 is 914.29), and rounding it down left the
+  // last row of pixels to the page's background, a light line under the camera and dimmed pages (24 December, user's report).
+  // The margin absorbs floating-point noise on whole heights.
+  return Number.isFinite(height) && height > 0 ? Math.ceil(height - 0.01) : null;
 }
 
 // The native root keeps its full height as Kotlin resizes the WebView above the IME.
