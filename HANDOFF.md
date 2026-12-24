@@ -2,12 +2,13 @@
 
 ## Stato al 24 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `c5d4474` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `b393141` pubblicato il 24 dicembre e verificato (19 file). Rules `127d1d1` pubblicate il 19 dicembre, provate dal proprietario sul telefono.
 - **Android**: Latest `android-v1.0.7` (versionCode 46) del 24 dicembre, tag su `34502d7`, asset `Nummo-1.0.7.apk`. Certificato `00b1c85c…0fcf` e SHA-256 `71f7e9f9…3861` verificati dopo download.
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
-- Avviso di budget provato in emulatore Android 15 con il ponte nativo. Resta la consegna reale, app e browser.
+- Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
+- **Da rilasciare:** APK con l'icona «8 bit» (ID `original`). La 1.0.7 mostra la vecchia.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti:** typecheck, 700 test e build demo su `c5d4474`; emulatore 37/37 su `93efbfd` il 24 dicembre.
+- **Verifiche correnti:** typecheck, 700 test e build demo su `b393141`; emulatore 37/37 su `93efbfd` il 24 dicembre.
 
 ## Funzioni da ricollaudare
 
@@ -30,7 +31,7 @@
 
 ## Da vedere sul telefono (IT/EN)
 
-- Backup JSON dal selettore file Android e rilettura. Trascinamento della barra rapida e distanza dalla navigazione Android (simulati in Chromium).
+- Backup JSON dal selettore file Android e rilettura. Barra rapida: trascinamento e distanza dalla navigazione Android.
 - Abbonamenti: `paused` letto come annullato (le Rules lo ammettono ancora), «Riattiva» con scelta del giorno, «Annullati (n)» nascondibile, «Prodotti acquistati» con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, «Aggiungi» e «Trasferisci» su una riga, azioni fisse nei dettagli, foto, impostazioni.
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
