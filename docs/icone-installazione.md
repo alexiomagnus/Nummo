@@ -40,12 +40,12 @@ con `ffmpeg -pix_fmt rgb24` per maskable e Apple. Android: `ic_launcher_backgrou
 il primo fotogramma resta `start_background`), `ic_launcher_foreground.xml` senza ombra, `icon_foreground` `#FAFAF7` (serve un nuovo APK). Invariati
 `icon-monochrome.svg`, `ic_launcher_monochrome.xml`, `badge-96.png` e l'icona delle notifiche.
 
-**24 dicembre 2026, su richiesta:** la terza icona dell'app Android, "Originale" (verde scuro, "n" menta), diventa **"Pixel art"**: uno scontrino in
-pixel art nero, bianco e menta con la "n" del logo, scelto fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27). Griglia di 32 pixel in
-`src/components/PixelReceipt.tsx` (anteprima) e in `ic_launcher_original_*.xml` (un pixel = 2,25 dp, dentro la zona sicura di 66 dp), con un proprio
-livello monocromatico. Dalla 1.0.9 il fondo è `#171717` pieno, senza righe né ombra (su richiesta). ID `original` e alias `.IconOriginal` restano: rinominarli toglierebbe l'app dal launcher a chi la usa. Con un APK
-precedente la scelta "Pixel art" mostra ancora la vecchia icona (serve un nuovo APK). Lo stesso giorno, su richiesta, lo scontrino diventa più piccolo e
-minimale (14 × 20 pixel invece di 18 × 26): solo carta, "n" e una riga, senza ombra né menta. Dalla 1.0.14 nel launcher. Lì appariva più piccolo dell'anteprima: dalla 1.0.15 un pixel vale 2,25 dp invece di 1,8, a colori e monocromatico, con lo stesso disegno.
+**"Pixel art"**, terza icona dell'app Android (24 dicembre 2026, su richiesta, al posto di "Originale"): uno scontrino in pixel art scelto
+fra trenta proposte (`docs/design/app-icons-8bit/`, n. 27) e poi ridotto a carta, "n" del logo e una riga, 14 × 20 pixel, senza ombra né
+menta, su fondo `#171717` pieno. Griglia di 32 pixel in `src/components/PixelReceipt.tsx` (anteprima) e in `ic_launcher_original_*.xml`, con un
+proprio livello monocromatico: un pixel vale 2,25 dp, dentro la zona sicura di 66 dp. Con 1,8 dp (1.0.14) nel launcher appariva più piccolo
+dell'anteprima. ID `original` e alias `.IconOriginal` restano: rinominarli toglierebbe l'app dal launcher a chi la usa. Il disegno attuale
+richiede l'APK 1.0.15.
 
 ## Asset e scopi
 

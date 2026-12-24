@@ -17,7 +17,7 @@ import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
 import { SettingsPage } from './src/features/settings/SettingsPage';
 import { usePreferences } from './src/features/settings/usePreferences';
-import { afterReveal, nightModeDelay, switchTheme, themeAim, themeControl, themeSettle } from './src/theme/themeTransition';
+import { afterReveal, nightModeDelay, switchTheme, themeControl, themeFading, themeSettle } from './src/theme/themeTransition';
 import { setSystemColors } from './src/theme/palette';
 import { watchUiScale } from './src/theme/uiScale';
 import { androidBridge, androidSystemColors } from './src/services/androidApp';
@@ -81,24 +81,24 @@ export default function App() {
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);
   // A change that turns light into dark or back (top-bar button, "Tema" in Settings) cross-fades the page (themeTransition.ts); every
   // other change applies at once. Read when a choice is applied, which is later than the press.
-  const page = useRef({ dark, theme: preferences.theme });
-  page.current = { dark, theme: preferences.theme };
-  // The choice of theme waiting for `themeSettle`, with the look it leads to.
-  const pending = useRef<{ timer: ReturnType<typeof setTimeout>; dark: boolean } | null>(null);
+  const page = useRef({ dark });
+  page.current = { dark };
+  // A choice of theme is waiting for `themeSettle`. Until it is on the page and its fade has finished, another one is ignored.
+  const pending = useRef(false);
   const changePreferences = useCallback((change: Partial<Preferences>, delay: number = themeSettle) => {
     const theme = change.theme;
     if (theme === undefined) { updatePreferences(change); return; }
+    if (pending.current || themeFading(document)) return;
     const nextDark = theme === 'system' ? (androidBridge() ? phoneDark.current : null) ?? systemDark : theme === 'dark';
-    if (pending.current) clearTimeout(pending.current.timer);
     const apply = () => { if (theme === 'system') setSystemDark(nextDark); updatePreferences(change); };
-    pending.current = { dark: nextDark, timer: setTimeout(() => {
-      pending.current = null;
-      if (nextDark === page.current.dark && themeAim(document) === null) apply();
-      // Pressed back and forth during a fade: a theme already on the page is not drawn again.
-      else switchTheme(document, () => { if (page.current.theme !== theme) flushSync(apply); }, { reducedMotion: reduceMotion, dark: nextDark });
-    }, delay) };
+    pending.current = true;
+    setTimeout(() => {
+      pending.current = false;
+      if (nextDark === page.current.dark && !themeFading(document)) apply();
+      else switchTheme(document, () => flushSync(apply), { reducedMotion: reduceMotion, dark: nextDark });
+    }, delay);
   }, [systemDark, reduceMotion, updatePreferences]);
-  const toggleTheme = () => changePreferences({ theme: (pending.current?.dark ?? themeAim(document) ?? dark) ? 'light' : 'dark' }, 0);
+  const toggleTheme = () => changePreferences({ theme: dark ? 'light' : 'dark' }, 0);
   // The device's theme differs from the one on the page. A change just reported is shown at once; right after a choice of
   // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
   // fade (GlobalStyle), and a report of the previous choice can still arrive: there every value waits, from the end of the fade.

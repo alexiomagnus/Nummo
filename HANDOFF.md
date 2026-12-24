@@ -7,11 +7,11 @@
 - **Worker push** `nummo-push`: versione `5e8761c7` del 24 dicembre, accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale, app e browser.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti** su `ed0bbbc`: typecheck, 701 test, build demo. Emulatore 37/37 e hybrid 11/11 su `59212c0`. Barra di scorrimento in Chromium a 320, 412 e 700 px, IT/EN.
+- **Verifiche correnti**: typecheck, 701 test, build demo sul blocco del tema. Emulatore 37/37 e hybrid 11/11 su `e4c2737`.
 
 ## Funzioni da ricollaudare
 
-- Tema: cicli rapidi fra le tre scelte provati su Pixel 8 (debug). Dissolvenza sincrona pubblicata.
+- Tema: scelta bloccata fino a fine dissolvenza, in locale, **non pubblicata**. Chromium IT/EN a 412 e 1280 px. Resta il telefono.
 - Novità 1.0.14 e 1.0.15: menu a tutta larghezza, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: Nuova spesa a tutta larghezza, calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi, provati in Chromium IT/EN. Restano Windows 11 e il dettaglio transazioni di `bf39ccb`.

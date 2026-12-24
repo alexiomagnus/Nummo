@@ -11,9 +11,7 @@ export type Spring = Readonly<{ stiffness: number; damping: number; mass: number
 
 // Length and constant speed measured on the reference the user gave (24 December): three changes, 410–420 ms each, linear.
 export const themeFade = { duration: 420, easing: 'linear' } as const;
-// Pressed again during a fade: what is left of it runs this much faster, then the new choice has its own.
-const themeRush = 3;
-// From a press on "Tema" to the switch: the tile pressed lights up first, and of several quick presses only the last draws the page.
+// From a press on "Tema" to the switch: the tile pressed lights up first.
 export const themeSettle = 90;
 // From the end of the fade to the night mode sent to Android (GlobalStyle), whose answer is then believed (App).
 export const nightModeDelay = 450;
@@ -47,12 +45,12 @@ export const themeSwitchAttribute = 'data-theme-switching';
 // glass (the drifting circles in CSS, the canvas animations of Orbs.tsx) stands still meanwhile.
 export const themeRevealAttribute = 'data-theme-revealing';
 
-// A fade in progress: the look it leads to, and the last theme asked for meanwhile, applied when it has finished.
+// A fade in progress: the look it leads to, and the last change of the device's theme that arrived meanwhile, applied when it has finished.
 type Fade = { aim: boolean; request: (() => void) | null };
 const fades = new WeakMap<Document, Fade>();
 
-// The look (dark or not) last asked for while a fade is in progress; null without one.
-export const themeAim = (doc: Document): boolean | null => fades.get(doc)?.aim ?? null;
+// True until the fade in progress has finished: the user cannot choose another theme meanwhile (24 December, on request, as in the reference).
+export const themeFading = (doc: Document): boolean => fades.has(doc);
 
 // Runs `task` once no fade is in progress: at once, or after the current one. For work that would freeze it. Returns the cancel.
 const waiting = new WeakMap<Document, Set<() => void>>();
@@ -70,21 +68,8 @@ function runWaiting(doc: Document): void {
   tasks.forEach((task) => task());
 }
 
-// Marks what changes the theme (the top-bar button, "Tema" in Settings): its buttons still answer during a fade.
+// Marks what changes the theme (the top-bar button, "Tema" in Settings): `layerRows` finds the card of "Tema" by it.
 export const themeControl = { dataSet: { themeControl: 'true' } } as object;
-
-// While the picture is up the browser does not hit-test the page: every press lands on the root element, whatever
-// `pointer-events` says (Chromium). A press over a theme control is passed on to it.
-function forwardPress(event: MouseEvent): void {
-  const doc = event.currentTarget as Document;
-  if (event.target !== doc.documentElement) return;
-  const under = [...doc.querySelectorAll<HTMLElement>('[data-theme-control] :is(button, [role="button"], [role="radio"])')].find((control) => {
-    const { left, right, top, bottom } = control.getBoundingClientRect();
-    return right > left && event.clientX >= left && event.clientX <= right && event.clientY >= top && event.clientY <= bottom && !control.closest('[inert]');
-  });
-  under?.focus({ preventScroll: true });
-  under?.click();
-}
 
 // The row shown only in the dark look (`themeRow`: AMOLED in Settings) and what is below it move inside the same transition as the page, so
 // they share its start, length and speed. Each is a layer of its own (GlobalStyle): the row closes or opens, the ones below slide while they
@@ -151,15 +136,13 @@ function layerRows(doc: Document): { settleRow: () => void; release: () => void 
 }
 
 // Runs `apply` (which must commit synchronously: flushSync) under a picture of the old page that fades out. `dark`: the look `apply`
-// leads to. Asked again during a fade, only the last request is kept: it runs at the end, with a fade of its own if the look changes.
+// leads to. Asked again during a fade (the device's theme changed: the controls wait, `themeFading`), only the
+// last request is kept: it runs at the end, with a fade of its own if the look changes.
 export function switchTheme(doc: Document, apply: () => void, options: { reducedMotion: boolean; dark: boolean }): void {
   const current = fades.get(doc);
   if (current) {
     current.aim = options.dark;
     current.request = apply;
-    doc.getAnimations?.().forEach((animation) => {
-      if ((animation.effect as KeyframeEffect | null)?.pseudoElement?.startsWith('::view-transition')) animation.updatePlaybackRate(themeRush);
-    });
     return;
   }
   const view = doc.defaultView;
@@ -175,12 +158,10 @@ export function switchTheme(doc: Document, apply: () => void, options: { reduced
   root.setAttribute(themeRevealAttribute, '');
   // The system bars are outside the picture: they change halfway through the fade.
   const releaseChrome = holdDocumentChrome();
-  doc.addEventListener('click', forwardPress, true);
   const layers = layerRows(doc);
   const end = () => {
     fades.delete(doc);
     layers.release();
-    doc.removeEventListener('click', forwardPress, true);
     root.removeAttribute(themeSwitchAttribute);
     root.removeAttribute(themeRevealAttribute);
     releaseChrome();
