@@ -9,7 +9,7 @@ import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOptio
 import { SearchField } from '../../components/SearchField';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard } from './FiltersButton';
+import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -75,7 +75,6 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const [sort, setSort] = useState<SortOption>('date-desc');
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
   const [visibleCount, setVisibleCount] = useState(pageSize);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // A deleted category leaves expenses pointing at a missing ID: they count as uncategorised.
   const known = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
@@ -121,16 +120,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), sortIcons[sort]],
   ]} />;
   const filters = (
-    <View>
-      <SearchCard><View style={styles.searchRow}>
-        {search}
-        <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-      </View>{filterSummary}</SearchCard>
-      <FiltersPanel open={filtersOpen} active={activeFilters}
-        onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
-        {fundFilter}{categoryRow}{sortRow}
-      </FiltersPanel>
-    </View>
+    <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={styles.searchRow}>{search}{button}</View>{filterSummary}</SearchCard>}
+      onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
+      {fundFilter}{categoryRow}{sortRow}
+    </FiltersPanel>
   );
 
   // Month headings are their own measured rows, so expense cards stay direct siblings.

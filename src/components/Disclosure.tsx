@@ -18,7 +18,7 @@ const growExit = transitions([['grid-template-rows', motion.fade, motion.exitEas
 // `gentle`: for a tall content (the "Filtri" rows). On the `enter` curve half of the height opened in the first frame, a jump again;
 // here the height eases at both ends and the close takes longer. Slower and with a softer start since later the same day (on request:
 // "leggermente più smooth"): the standard curve still covered most of the height in the first third of the time.
-const gentle = { enter: 400, exit: 280, easing: [0.4, 0, 0.2, 1] } as const;
+export const gentle = { enter: 400, exit: 280, easing: [0.4, 0, 0.2, 1] } as const;
 const gentleEnter = transitions([['grid-template-rows', gentle.enter, gentle.easing], ['opacity', motion.long, gentle.easing], ['transform', gentle.enter, gentle.easing]]);
 const gentleExit = transitions([['grid-template-rows', gentle.exit, gentle.easing], ['opacity', motion.exit, gentle.easing], ['transform', gentle.exit, gentle.easing]]);
 

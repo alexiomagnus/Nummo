@@ -235,6 +235,32 @@ Pixel 8 (Android 17, 120 Hz, WebView 159), app di debug, 1.012 spese sintetiche,
 - `usePreparedPages` disegna nascoste Uscite, Analisi, Fondi e Liste a pagina ferma, da 1,5 s dopo l'avvio.
 - Misura ripetibile: `node scripts/measure-navigation.mjs DIST BACKUP.json`. Il backup deve avere spese nel mese corrente, altrimenti Uscite e Analisi sono vuote.
 
+### Filtri e dettaglio (25 dicembre 2026)
+
+Chromium headless, CPU 4×, 412×915, 1.012 spese sintetiche. Mediane di 5 aperture per Filtri.
+
+| | Prima | Dopo |
+| --- | --- | --- |
+| Filtri, tocco → movimento (apre / chiude) | 219 / 130 ms | 112 / 108 ms |
+| Filtri, intervallo medio tra i fotogrammi (apre / chiude) | 29 / 27 ms | 16 / 16 ms |
+| Filtri, fotogramma peggiore (apre / chiude) | 51 / 37 ms | 22 / 19 ms |
+
+Pixel 8 a 120 Hz, WebView dell'app di debug, stessi dati. Tre giri per versione in ordine speculare, mediana di 6 aperture per giro (la prima è a parte).
+
+| | Prima | Dopo |
+| --- | --- | --- |
+| Filtri, tocco → movimento, apre | 101 / 100 / 108 ms | 50 / 45 / 43 ms |
+| Filtri, prima apertura | 176 / 104 / 121 ms | 60 / 73 / 64 ms |
+| Filtri, tocco → movimento, chiude | 90 / 86 / 83 ms | 73 / 67 / 62 ms |
+| Intervallo medio tra i fotogrammi della pagina, tutti | 8,2-8,4 ms | 8,2-8,4 ms |
+| Fotogrammi in ritardo per Android, apertura Filtri (mediana) | 0 / 0 / 1,5 | 3 / 1,5 / 2,5 su circa 70 |
+
+Sul telefono il guadagno è la risposta dei Filtri. Il movimento era già a 120 Hz. I pochi fotogrammi in ritardo in più per Android non hanno una causa accertata: sono sparsi e una prova separata ne ha contati 8 contro 4 in 16 movimenti.
+
+- `SlidingPanel`: il layout cambia una volta, poi si muovono solo trasformazioni. Prima l'altezza animata faceva ridisegnare la pagina a ogni fotogramma. Curva e durate restano quelle di `Disclosure` (`gentle`). Chi lo usa deve stare in una colonna, senza spazio attorno al pannello.
+- Lo stato aperto o chiuso vive in `FiltersPanel`: il tocco non ridisegna la lista. Le righe chiuse sono già disegnate, nascoste, e si aggiornano a pagina ferma, così la ricerca non le ricalcola a ogni lettera.
+- Dettaglio: rendere `inert` la pagina coperta solo a fine scorrimento dava 66 → 50 ms in Chromium e nessun vantaggio misurabile sul Pixel 8 (50 / 58 / 55 → 48 / 52 / 48 ms). Annullato: per mezzo secondo lasciava la pagina ai lettori di schermo. Restano due calcoli in meno all'apertura, `findScroller` e un secondo render.
+
 ## Volumi di dati
 
 Audit del 29 novembre 2026 con dati sintetici (100–50.000 spese, [fixture](testing/README.md)). Misure in emulazione: build di produzione demo, modalità Standard, Chromium headless 412×915 (DPR 2,625), CPU 4×, rendering software, import dall'interfaccia. Numeri in ms dal tocco allo stato visibile per due fotogrammi. Non sono misure su Pixel 8.

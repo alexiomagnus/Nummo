@@ -70,5 +70,5 @@ Escludere le icone dall'attesa delle immagini di React (`onLoad`): nessuna diffe
 1. Dopo la pubblicazione, giudizio a vista del proprietario sulla sua app.
 2. Le etichette dei campi Paper ripetono l'animazione quando la pagina torna visibile: un render per fotogramma per circa 150 ms su Uscite. Correggerlo richiede di intervenire su Paper.
 3. Il pulsante Nuova spesa cambia larghezza, quindi il layout si ricalcola a ogni fotogramma. Serve ad allargare la pillola.
-4. Profilare l'apertura del dettaglio, se il ritardo si nota sul telefono.
+4. Apertura dei Filtri ottimizzata in seguito, quella del dettaglio provata: misure in [Filtri e dettaglio](../../docs/avvio-prestazioni.md#filtri-e-dettaglio-25-dicembre-2026). Sul Pixel 8 migliora la risposta dei Filtri, non in modo misurabile il dettaglio.
 5. Nel codice Kotlin letto (`MainActivity`, manifest, Gradle) non è emersa una causa di lentezza. Le altre classi non sono state analizzate.

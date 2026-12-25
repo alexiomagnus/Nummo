@@ -18,7 +18,7 @@ import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { GlassCardTheme } from '../../components/GlassCardTheme';
-import { FiltersButton, FiltersPanel } from '../history/FiltersButton';
+import { FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
 import { todayInRome } from '../../domain/policy';
@@ -65,7 +65,6 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
   // The "Fondo" filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
-  const [filtersOpen, setFiltersOpen] = useState(false);
   // Steps back from the current week, month or year (0 = the current one; never forward), reset when the period changes.
   const [offset, setOffset] = useState(0);
   const fundFilterShown = funds.length > 0;
@@ -129,8 +128,9 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
     <View style={styles.layout}>
       <View style={styles.layout}>
         {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
-        <View>
-        <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
+        <FiltersPanel active={activeFilters}
+          onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}
+          card={(button, filtersOpen) => <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
           {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
           <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
             {selectedFund ? <FundAvatar fund={selectedFund} size={40} /> : fundFilter === noFund ? <NoFundAvatar size={40} />
@@ -143,13 +143,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
             {!filtersOpen && fundFilterShown && <Text variant="bodyMedium" numberOfLines={1} style={{ color: theme.colors.primary }}>
               {t(periodLabels[period])}</Text>}
           </View>
-          <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-        </View></GlassCardTheme>
-        <FiltersPanel open={filtersOpen} active={activeFilters}
-          onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}>
+          {button}
+        </View></GlassCardTheme>}>
           {fundSelect}{periodSelect}
         </FiltersPanel>
-        </View>
 
         {steppable && !inlineStepper && stepper}
 

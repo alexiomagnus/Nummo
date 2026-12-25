@@ -1,14 +1,14 @@
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { GlassCardTheme } from '../../components/GlassCardTheme';
 import { glassSurface } from '../../theme/theme';
 import { ListGroup } from '../../components/ActionList';
 import { Button } from '../../components/Button';
-import { Disclosure } from '../../components/Disclosure';
 import { EmptyNote } from '../../components/EmptyNote';
 import { useHaptics } from '../../components/Haptics';
 import { Reveal } from '../../components/Reveal';
+import { SlidingPanel } from '../../components/SlidingPanel';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
@@ -18,7 +18,7 @@ import { useSizeClass } from '../../theme/useSizeClass';
 // "Filtri" button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on ("Filtri • n") or the panel is
 // open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
 // so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for "Aggiungi").
-export function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
+function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const haptic = useHaptics();
   return (
@@ -73,15 +73,23 @@ function ResetFiltersButton({ active, onReset }: { active: number; onReset: () =
 
 // The rows opened by "Filtri" in Spese, Abbonamenti and Analisi: the height opens and closes with a fade, so what is below slides
 // instead of jumping (23 December, on request). The space above the rows is inside, so it opens and closes with them: the parent
-// must not add a gap between the card and the panel.
-export function FiltersPanel({ open, active, onReset, children }: { open: boolean; active: number; onReset: () => void; children: ReactNode }) {
+// must not add a gap between the card and the panel. Open or closed is known only here: a tap on "Filtri" must not draw the list again.
+// `card` places the button in the card above the rows.
+export function FiltersPanel({ active, onReset, card, children }: { active: number; onReset: () => void; card: (button: ReactElement, open: boolean) => ReactNode; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   return (
-    <Disclosure grow gentle open={open}>
-      <View style={styles.panel}>
-        <ListGroup>{children}</ListGroup>
-        <ResetFiltersButton active={active} onReset={onReset} />
-      </View>
-    </Disclosure>
+    <View>
+      {card(<FiltersButton active={active} open={open} onToggle={() => setOpen((now) => !now)} />, open)}
+      <SlidingPanel open={open}><PanelRows active={active} onReset={onReset}>{children}</PanelRows></SlidingPanel>
+    </View>
+  );
+}
+function PanelRows({ active, onReset, children }: { active: number; onReset: () => void; children: ReactNode }) {
+  return (
+    <View style={styles.panel}>
+      <ListGroup>{children}</ListGroup>
+      <ResetFiltersButton active={active} onReset={onReset} />
+    </View>
   );
 }
 

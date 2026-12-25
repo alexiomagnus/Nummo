@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
 import { QuietToggle } from '../../components/ActionList';
-import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
+import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SearchField } from '../../components/SearchField';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -73,7 +73,6 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const formatDate = (date: string) => dates.format(new Date(`${date}T00:00:00Z`));
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
   const [query, setQuery] = useState('');
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sort, setSort] = useState<SubscriptionSort>('renewal');
   const [showCancelled, setShowCancelled] = useState(false);
   const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
@@ -106,15 +105,10 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
     [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), sortIcons[sort]],
   ]} />;
-  const filtersBar = <View>
-    <SearchCard><View style={filtersStyles.row}>
-      {searchField}
-      <FiltersButton active={activeFilters} open={filtersOpen} onToggle={() => setFiltersOpen((open) => !open)} />
-    </View>{filterSummary}</SearchCard>
-    <FiltersPanel open={filtersOpen} active={activeFilters} onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
-      {fundFilter}{categoryRow}{sortRow}
-    </FiltersPanel>
-  </View>;
+  const filtersBar = <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={filtersStyles.row}>{searchField}{button}</View>{filterSummary}</SearchCard>}
+    onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
+    {fundFilter}{categoryRow}{sortRow}
+  </FiltersPanel>;
   return (
     <View style={styles.root}>
       {monthSection}

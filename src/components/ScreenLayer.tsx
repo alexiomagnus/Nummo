@@ -137,7 +137,10 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
 
   // The frame follows the window (rotation, a resized desktop window, the keyboard shrinking #root), and the size class:
   // the rail or drawer appears and the panel moves, after the shell has rendered.
-  useLayoutEffect(() => { setFrame(measureFrame(size)); }, [size]);
+  useLayoutEffect(() => {
+    const next = measureFrame(size);
+    setFrame((now) => (sameFrame(now, next) ? now : next)); // on opening it is the same: no second render
+  }, [size]);
   useEffect(() => {
     // The clipping frame follows #root in CSS. Only compact detents need the current numerical height.
     if (!compact || !stops) return;
@@ -384,11 +387,12 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // A fitted panel follows its content upwards: a month with one week more raises peek (never lowered while open).
   useEffect(() => {
+    // First of all: finding the scroller reads the style of every element, wasted on the screens that are not fitted.
+    if (!fitPeek || !fit || !stops || typeof ResizeObserver === 'undefined') return undefined;
     const node = dom(root.current);
     const surfaceNode = node ? parts(node).surface : null;
-    const scrollerNode = surfaceNode ? findScroller(surfaceNode) : null;
-    const inner = scrollerNode?.firstElementChild;
-    if (!fitPeek || !fit || !stops || !node || !inner || typeof ResizeObserver === 'undefined') return undefined;
+    const inner = surfaceNode ? findScroller(surfaceNode)?.firstElementChild : null;
+    if (!node || !inner) return undefined;
     let gone = false;
     let waiting = false;
     const refit = () => {

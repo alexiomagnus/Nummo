@@ -7,8 +7,8 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget: resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Pubblicato**: [cambio pagina più rapido](reports/qa/prestazioni-2026-12-25.md) (`f978c27`), misurato sul Pixel 8. Resta il giudizio del proprietario. 729 test, build, emulatore e hybrid 11/11.
-- Accesso Google (proprietario) su `5a991b8`.
+- **Pubblicato**: [cambio pagina più rapido](reports/qa/prestazioni-2026-12-25.md) (`f978c27`), misurato sul Pixel 8. Resta il giudizio del proprietario.
+- **Da pubblicare**: [Filtri](docs/avvio-prestazioni.md) più pronti, misurati sul Pixel 8. 731 test, emulatore, hybrid.
 
 ## Funzioni da ricollaudare
 
