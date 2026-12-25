@@ -19,7 +19,7 @@ Nessun problema critico: nessun crash, nessuna perdita o duplicazione di spese. 
 | [B4](#b4) | Low | ARIA e zoom: `aria-expanded` fuori posto, frecce assenti nei radio, zoom bloccato |
 | [B5](#b5) | Low | "Mostra suggerimenti" descrive meno pagine di quelle che controlla |
 
-**Aggiornamento del 25 dicembre**: le descrizioni sotto si riferiscono alla revisione controllata. Le correzioni sono nel codice, non ancora pubblicate, e riprovate su Chromium e Firefox.
+**Aggiornamento del 25 dicembre**: le descrizioni sotto si riferiscono alla revisione controllata. Le correzioni sono pubblicate (`2f43e13`) e riprovate su Chromium e Firefox.
 
 | ID | Stato |
 | --- | --- |
