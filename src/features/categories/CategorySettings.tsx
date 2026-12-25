@@ -109,9 +109,6 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   return (
       <View style={styles.root}>
         {createForm}
-        {/* Right above the search (25 December, on request: at the foot it came after every category). */}
-        <TipNote id="categories.chart-limit" icon={iconShapes.chart}
-          text={t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })} />
         {categories.length > 8 && (
           <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
             left={leadingIcon(iconShapes.search)}
@@ -149,6 +146,9 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
             {t("Ripristina le categorie predefinite")}
           </ResetButton>
         </View>}
+        {/* At the foot of the page, as in the others (25 December, on request). */}
+        <TipNote id="categories.chart-limit" icon={iconShapes.chart}
+          text={t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })} />
         {editing && <CategoryEditor record={editing} categories={categories} ready={ready} error={error}
           onSave={async (nextName, nextIcon) => {
             const saved = await onUpdate(editing.id, nextName, nextIcon, editing);

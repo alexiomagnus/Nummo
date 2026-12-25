@@ -9,7 +9,7 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 import { tipVisible, type TipId } from './tipIds';
 import { useTips } from './Tips';
 
-// A tip of a page (above the search of Categorie, at the top of Archiviazione e backup, at the foot of Fondi, Liste and Uscite): an icon and a line or two in the tonal colour. The cross
+// A tip of a page (at the top of Archiviazione e backup, at the foot of Categorie, Fondi, Liste and Uscite): an icon and a line or two in the tonal colour. The cross
 // hides it until "Ripristina suggerimenti" in Impostazioni; the message that follows can undo it at once.
 export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<typeof SvgIcon>['shape']; text: string }) {
   const { t, language } = useI18n();
