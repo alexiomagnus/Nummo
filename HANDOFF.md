@@ -7,17 +7,18 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
-- `AddCard`, Esercenti, arresto dello sfondo: resta il telefono.
+- `AddCard`, arresto dello sfondo: resta il telefono.
+- **Da pubblicare**: Esercenti a tessere, `PaperReceipt`, servizio AI deselezionabile. Provati in Chromium IT/EN 320-1280 px.
 - `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono. Neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu: idem.
 - Pubblicate le correzioni dell'[audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md), chiuso. Resta il telefono.
-- Verifiche: typecheck, 753 test, build demo, emulatore 41. Hybrid: `034d716`.
+- Verifiche: typecheck, 755 test, build demo, emulatore 41. Hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
 
 - Novità 1.0.14-15: menu a tutta larghezza, scelte e fotocamera animate, provati in Chromium. Resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
-- Lista scansioni con ricerca, barra rapida mobile e filtri desktop, provata in Chromium IT/EN a 390 e 1280 px con touch simulato e AI fittizia. Nuovo primo passo di "Scansiona acquisto" pubblicato in `2e521f0`. Restano telefono e provider reale.
+- Ricerca scansioni, barra rapida mobile, filtri desktop e primo passo di "Scansiona acquisto": restano telefono e provider reale.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga, provate in Chromium IT/EN a 320 e 1280 px. Resta il telefono.
 - Termini e Informativa IT/EN provati a 320 e 1280 px. Resta l’accesso OAuth del proprietario.
 - Easter egg (3 secondi su Nummo in Info), Campo minato e suggerimenti di Descrizione: resta il telefono.

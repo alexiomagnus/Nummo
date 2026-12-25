@@ -3,10 +3,9 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { SearchField } from '../../components/TextField';
 import { Button, DangerButton } from '../../components/Button';
-import { ListGrid, ListGroup, RowBody, StatusRow } from '../../components/ActionList';
+import { ListGrid, ListGroup, SectionLabel, StatusRow } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
-import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SameWidthGroup } from '../../components/SameWidth';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -16,9 +15,11 @@ import { clipToLength, searchPolicy } from '../../domain/policy';
 import { aiProviderLabels } from '../../domain/receiptAi';
 import type { ScannedReceipt } from '../../domain/scannedReceipt';
 import { useI18n } from '../../i18n/I18nProvider';
-import { radius } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
+import { useSizeClass } from '../../theme/useSizeClass';
 import { DetailHero, DetailScreen, InfoGroup, InfoRow } from '../history/DetailScreen';
 import { ProductsDialog } from '../history/ProductsDialog';
+import { PaperReceipt } from './PaperReceipt';
 import { ReceiptAiCard } from './ReceiptAiCard';
 import type { RemoteReceipts } from './useRemoteReceipts';
 
@@ -37,6 +38,7 @@ type Linked = { description: string; category?: Category } | undefined;
 // can be removed on its own (the expense stays). No photo: it was never kept.
 export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
+  const compact = useSizeClass() === 'compact';
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const linked = useMemo(() => {
@@ -51,31 +53,30 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
   }, [remote.receipts, linked, query]);
   const open = openId ? remote.receipts.find((r) => r.id === openId) ?? null : null;
   const count = (n: number) => n === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: n });
-  const subtitle = (r: ScannedReceipt) => [r.date ? formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : t("Data non letta"),
-    ...(r.items.length > 0 ? [count(r.items.length)] : [])].join(' • ');
   return (
     // The AI card's two actions share one width from medium (they did in Settings, with "Ripristina predefiniti").
     <SameWidthGroup>
     <ListGrid>
       <ReceiptAiCard />
-      {/* The same grouped rows as "Info" (27 November, on request). */}
-      <ListGroup icon={iconShapes.receipt} label={t("Acquisti scansionati")}>
+      <View style={styles.group} {...({ role: 'region', 'aria-label': t("Acquisti scansionati") } as object)}>
+        <SectionLabel icon={iconShapes.receipt} label={t("Acquisti scansionati")} />
         {/* The note about what is kept (the data read, never the photo) is gone (27 November, on request); only an error is shown here. */}
-        {remote.error && <RowBody><HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText></RowBody>}
-        {(remote.receipts.length > 0 || query !== '') && <RowBody>
-          <SearchField label={t("Cerca scansioni")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
-        </RowBody>}
-        {remote.ready && remote.receipts.length === 0 && <StatusRow icon={iconShapes.receipt} tone="secondary" title={t("Nessuna scansione.")} />}
-        {remote.receipts.length > 0 && receipts.length === 0 && <StatusRow icon={iconShapes.search} tone="secondary" title={t("Nessuna scansione corrisponde alla ricerca.")} />}
-        {receipts.length > 0 && <View role="list" accessibilityLabel={t("Acquisti scansionati")}>
-          {receipts.map((r, index) => {
+        {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
+        {(remote.receipts.length > 0 || query !== '') &&
+          <SearchField label={t("Cerca scansioni")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />}
+        {remote.ready && remote.receipts.length === 0 && <ListGroup><StatusRow icon={iconShapes.receipt} tone="secondary" title={t("Nessuna scansione.")} /></ListGroup>}
+        {remote.receipts.length > 0 && receipts.length === 0 && <ListGroup><StatusRow icon={iconShapes.search} tone="secondary" title={t("Nessuna scansione corrisponde alla ricerca.")} /></ListGroup>}
+        {receipts.length > 0 && <View role="list" accessibilityLabel={t("Acquisti scansionati")} style={[styles.grid, !compact && styles.gridWide]}>
+          {receipts.map((r) => {
             const title = r.merchant ?? t("Esercente non letto");
-            return <ListRow key={r.id} icon={linked.get(r.id)?.category?.icon ?? null} title={title} subtitle={subtitle(r)}
-              divider={index < receipts.length - 1} opens onPress={() => setOpenId(r.id)} pressLabel={t("Dettagli della scansione di {p0}", { p0: title })}
-              trailing={r.total_minor !== null ? <Text variant="bodyLarge" style={listRowStyles.amount}>{formatAmount(r.total_minor)}</Text> : undefined} />;
+            return <PaperReceipt key={r.id} icon={linked.get(r.id)?.category?.icon ?? null} title={title}
+              date={r.date ? formatDate(r.date, { day: 'numeric', month: 'short', year: 'numeric' }) : t("Data non letta")}
+              products={r.items.length === 0 ? t("Nessun prodotto letto") : count(r.items.length)}
+              totalLabel={r.total_minor === null ? t("Totale non letto") : t("Totale")} total={r.total_minor === null ? null : formatAmount(r.total_minor)}
+              label={t("Dettagli della scansione di {p0}", { p0: title })} onPress={() => setOpenId(r.id)} />;
           })}
         </View>}
-      </ListGroup>
+      </View>
       <ReceiptDetail receipt={open} linked={open ? linked.get(open.id) : undefined} onClose={() => setOpenId(null)} onRemove={remote.remove} />
     </ListGrid>
     </SameWidthGroup>
@@ -132,5 +133,9 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
 }
 
 const styles = StyleSheet.create({
+  group: { gap: spacing.md },
+  // Paper receipts, two in a row on phones, as many as fit from 200 dp in wider windows (like Templates).
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: spacing.md } as object,
+  gridWide: { gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' } as object,
   remove: { borderRadius: radius.pill },
 });

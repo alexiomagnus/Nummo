@@ -63,8 +63,9 @@ export function ReceiptAiCard() {
           "Archiviazione e backup" (user's request, 27 November: the page looked confused). */}
       <RowBody>
       <View style={{ gap: spacing.md, opacity: enabled ? 1 : 0.38 }} aria-disabled={!enabled} {...{ inert: enabled ? undefined : true }}>
-        <ChoiceChips label={t("Servizio AI")} options={options} value={provider === 'none' ? '' : provider} disabled={!enabled}
-          onChange={(value) => { if (value && value !== provider) ai.change({ provider: value, model: '' }); }} />
+        {/* A tap on the chosen service clears it (user's request, 26 December); its key stays saved for when it is chosen again. */}
+        <ChoiceChips label={t("Servizio AI")} options={options} value={provider === 'none' ? '' : provider} disabled={!enabled} allowDeselect
+          onChange={(value) => { const next = value || 'none'; if (next !== provider) ai.change({ provider: next, model: '' }); }} />
         {provider !== 'none' && <View style={{ gap: spacing.md }}>
           <TextField label={t("Chiave API")} accessibilityLabel={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
             secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
@@ -74,7 +75,7 @@ export function ReceiptAiCard() {
           {ai.keyStorageError && <HelperText type="error" accessibilityRole="alert">
             {t("Il browser non ha aggiornato la chiave salvata. Riprova.")}
           </HelperText>}
-          <SelectField panel whole keepLabel label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
+          <SelectField panel whole label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
             onChange={(value) => ai.change({ model: value })} />
           {list.status === 'loading' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} accessibilityRole="progressbar" aria-live="polite">
             <ActivityIndicator size={16} />
