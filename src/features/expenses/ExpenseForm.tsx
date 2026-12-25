@@ -8,6 +8,7 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
+import { glassSurface } from '../../theme/theme';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
@@ -24,6 +25,7 @@ import { todayInRome } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useAppLock } from '../lock/appLockStore';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
@@ -218,9 +220,14 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   return (
     <View style={styles.page}>
     <View style={[styles.form, roomy && styles.formDesktop]}>
-      {recovered && !isEmptyDraft(draft) && <View role="status" style={styles.recovered}>
-        <Text variant="bodyMedium" style={styles.recoveredText}>{t("Bozza recuperata: non è ancora salvata.")}</Text>
-        <Button mode="text" disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
+      {/* A card like the fields, noticed for its icon (25 December, on request: the full tonal colour was too much). */}
+      {recovered && !isEmptyDraft(draft) && <View role="status" style={[styles.recovered, glassSurface(colors)]}>
+        <View aria-hidden style={[styles.recoveredIcon, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.pencil} size={18} color={colors.onPrimaryContainer} /></View>
+        <View style={styles.recoveredText}>
+          <Text variant="titleSmall">{t("Bozza recuperata")}</Text>
+          <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Non è ancora salvata")}</Text>
+        </View>
+        <Button mode="text" labelStyle={styles.recoveredAction} disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
@@ -289,7 +296,9 @@ const styles = StyleSheet.create({
   shortcut: { borderRadius: radius.pill },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
-  recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm },
+  recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.xs, borderRadius: radius.input },
+  recoveredIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  recoveredAction: { fontWeight: '700' },
   recoveredText: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row' },
   compactSubmitGap: { marginTop: spacing.sm },

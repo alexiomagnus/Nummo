@@ -36,6 +36,12 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
   const cell = columns ? styles.cell : undefined;
   return (
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
+      {/* First, on a row of its own (25 December, on request). */}
+      <View style={columns ? styles.whole : undefined}>
+        <TextRow placeholder={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} grows
+          max={expensePolicy.maxDescriptionLength} suggestions={descriptionMatches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
+          onChange={(text) => onChange('description', clipToLength(text, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
+      </View>
       <View style={cell}>
         <DateField row value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
         {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
@@ -56,19 +62,13 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>
       {fund && <View style={cell}>{fund}</View>}
-      {/* The whole row with a fund, the free half of the last one without. */}
-      <View style={columns ? (fund ? styles.whole : styles.cell) : undefined}>
-        <TextRow placeholder={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} grows
-          max={expensePolicy.maxDescriptionLength} suggestions={descriptionMatches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
-          onChange={(text) => onChange('description', clipToLength(text, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
-      </View>
     </View>
   );
 }
 
 // A text on the same kind of row, from its left edge: the name is there only until something is written (25 December, on request). The names
-// already used are proposed under it. `grows`: a long text takes more lines. The count of
-// characters shows only near the limit, so the row stays as clean as the others.
+// already used are proposed under it. `grows`: a taller row, and a long text takes more lines. `max`: the count of characters, always
+// there in the corner (25 December, on request).
 function TextRow({ placeholder, accessibilityLabel, value, error, disabled, grows = false, max, suggestions: matches, suggestionsLabel, suggestionsIcon, onChange, onBlur, ...input }: {
   placeholder: string; value: string; error?: string; disabled: boolean; grows?: boolean; max?: number; suggestions: readonly Suggestion[]; suggestionsLabel: string; suggestionsIcon: string;
   onChange: (value: string) => void; onBlur?: () => void;
@@ -86,9 +86,9 @@ function TextRow({ placeholder, accessibilityLabel, value, error, disabled, grow
           onFocus={() => { setFocused(true); suggestions.focus(); }} onBlur={() => { setFocused(false); suggestions.blur(); onBlur?.(); }}
           onKeyPress={suggestions.onKeyPress} {...{ role: 'combobox', 'aria-expanded': suggestions.open }} {...suggestions.aria}
           style={[fonts.bodyLarge as object, styles.input, grows && styles.growing, { color: colors.onSurface, caretColor: colors.primary } as object]} />
+        {max !== undefined && <Text variant="bodySmall" aria-hidden style={[styles.count, { color: colors.onSurfaceVariant }]}>{length}/{max}</Text>}
       </FieldBox>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {max !== undefined && length >= max * 0.8 && <Text variant="bodySmall" style={[styles.count, { color: colors.onSurfaceVariant }]}>{length}/{max}</Text>}
       {suggestions.list}
     </View>
   );
@@ -102,6 +102,7 @@ const styles = StyleSheet.create({
   whole: { flexBasis: '100%' },
   textRow: { flexDirection: 'row', alignItems: 'stretch' },
   input: { flex: 1, minWidth: 0, minHeight: fieldRowHeight - 2, paddingVertical: 0, paddingHorizontal: spacing.lg, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none' } as object,
-  growing: { paddingVertical: 13, maxHeight: 122, resize: 'none', fieldSizing: 'content' } as object,
-  count: { textAlign: 'right', paddingRight: spacing.lg, paddingTop: 2 },
+  // The count has the last line for itself.
+  growing: { minHeight: 70, paddingTop: 13, paddingBottom: 28, maxHeight: 138, resize: 'none', fieldSizing: 'content' } as object,
+  count: { position: 'absolute', right: spacing.lg, bottom: 7, pointerEvents: 'none', fontVariant: ['tabular-nums'] },
 });

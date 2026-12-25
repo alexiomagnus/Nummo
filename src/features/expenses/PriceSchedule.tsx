@@ -7,6 +7,7 @@ import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { Disclosure } from '../../components/Disclosure';
 import { FieldBox, fieldRowHeight } from '../../components/FieldRow';
+import { useFittingText } from '../../components/fittingText';
 import { SwitchRow } from '../../components/SwitchRow';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -14,6 +15,7 @@ import { parseAmountMinor } from '../../domain/expense';
 import { maxPromoAfter, type PriceChange, type PriceScope } from '../../domain/pricing';
 import { scheduleDateAt, type CalendarChange, type Recurrence } from '../../domain/recurrence';
 import { layout, radius, spacing } from '../../theme/tokens';
+import { useSizeClass } from '../../theme/useSizeClass';
 
 const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const formatLongDate = (date: string, locale: string) => dateFormat(locale).format(new Date(`${date}T00:00:00Z`));
@@ -51,8 +53,8 @@ function StepButton({ label, shape, disabled, onPress }: { label: string; shape:
   );
 }
 
-// Row of Nuova spesa with the name on the left and − [number] + on the right, the number still typeable; leaving it empty or at 0
-// restores the minimum, 1. A long name goes on two lines.
+// − [number] + in one pill, the number still typeable; leaving it empty or at 0 restores the minimum, 1. Its name is beside it where there
+// is room, otherwise under the title of the card (PromoField).
 function RenewalStepper({ label, value, error, disabled, onType, onStep }: {
   label: string; value: string; error: boolean; disabled?: boolean;
   onType: (value: string) => void; onStep: (delta: number) => void;
@@ -65,7 +67,6 @@ function RenewalStepper({ label, value, error, disabled, onType, onStep }: {
   return (
     <View ref={box}>
       <FieldBox error={error} focused={focused} disabled={disabled} style={styles.counter}>
-        <Text variant="bodyLarge" style={[styles.counterLabel, { color: error ? colors.error : colors.onSurfaceVariant }]} aria-hidden>{label}</Text>
         <StepButton label={t("Meno un rinnovo")} shape={iconShapes.minus} disabled={Boolean(disabled) || current <= 1} onPress={() => onStep(-1)} />
         <NativeInput value={value} onChangeText={onType} inputMode="numeric" maxLength={3} editable={!disabled}
           aria-disabled={disabled} aria-invalid={error} accessibilityLabel={label}
@@ -82,14 +83,18 @@ function NextAmountRow({ value, error, disabled, onChange }: { value: string; er
   const { colors, fonts } = useTheme();
   const [focused, setFocused] = useState(false);
   const type = useAmountText(value, onChange);
+  const name = useFittingText([t("Importo successivo"), t("Importo")], { variant: 'bodyLarge', inset: spacing.lg * 2 + 2 });
   return (
+    <View onLayout={name.onLayout}>
     <FieldBox error={error} focused={focused} disabled={disabled} style={styles.amountRow}>
       {value !== '' && <Text variant="bodyLarge" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>}
-      <NativeInput value={value} onChangeText={type} inputMode="decimal" autoComplete="off" placeholder={t("Importo successivo")} placeholderTextColor={error ? colors.error : colors.onSurfaceVariant}
+      <NativeInput value={value} onChangeText={type} inputMode="decimal" autoComplete="off" placeholder={name.text} placeholderTextColor={error ? colors.error : colors.onSurfaceVariant}
         readOnly={disabled} aria-disabled={disabled} aria-invalid={error} accessibilityLabel={t("Importo dopo il periodo promozionale, in euro")}
         onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={[fonts.bodyLarge as object, styles.amountText, { color: colors.onSurface, caretColor: colors.primary } as object]} />
     </FieldBox>
+    {name.probes}
+    </View>
   );
 }
 
@@ -113,6 +118,9 @@ export function PromoField({ value, amount, after, firstAmount, recurrence, star
   const { t, locale, formatAmount } = useI18n();
   const { colors } = useTheme();
   const current = /^\d{1,3}$/.test(after.trim()) ? Number(after) : 0;
+  const wide = useSizeClass() === 'expanded';
+  // The full name is only for screen readers; on screen "Rinnovi" is enough (25 December, on request).
+  const renewals = t("Rinnovi a prezzo promozionale");
   const step = (delta: number) => onChange({ promoAfter: String(Math.min(maxPromoAfter, Math.max(1, current + delta))) });
   const first = parseAmountMinor(firstAmount);
   const then = parseAmountMinor(amount);
@@ -120,19 +128,16 @@ export function PromoField({ value, amount, after, firstAmount, recurrence, star
     ? t("{p0} per {p1}, poi {p2} dal {p3}° rinnovo ({p4}).", { p0: formatAmount(first), p1: current === 1 ? t("il primo pagamento") : t("i primi {p0} pagamenti", { p0: current }), p2: formatAmount(then), p3: current, p4: renewalDate(startDate, recurrence, current, locale) }) : null;
   return (
     <View>
-      <SwitchRow label={t("Prezzo promozionale")} value={value} disabled={disabled} onChange={(promo) => onChange({ promo, ...(promo && current < 1 ? { promoAfter: '1' } : {}) })} />
+      <SwitchRow label={t("Prezzo promozionale")} supporting={value && !wide ? `${t("Rinnovi")}: ${Math.max(1, current)}` : undefined} value={value} disabled={disabled} onChange={(promo) => onChange({ promo, ...(promo && current < 1 ? { promoAfter: '1' } : {}) })} />
       <Disclosure open={value} style={styles.fields}>
         <View style={styles.row}>
           <View style={styles.amount}>
             <NextAmountRow value={amount} error={Boolean(errors.amount)} disabled={disabled} onChange={(promoAmount) => onChange({ promoAmount })} />
-            {errors.amount && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(errors.amount)}</HelperText>}
           </View>
-          <View style={styles.after}>
-            <RenewalStepper label={t("Rinnovi a prezzo promozionale")} value={after} error={Boolean(errors.after)} disabled={disabled}
-              onType={(promoAfter) => onChange({ promoAfter })} onStep={step} />
-            {errors.after && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(errors.after)}</HelperText>}
-          </View>
+          {wide && <Text variant="bodyLarge" aria-hidden style={{ color: colors.onSurfaceVariant }}>{t("Rinnovi")}</Text>}
+          <RenewalStepper label={renewals} value={after} error={Boolean(errors.after)} disabled={disabled} onType={(promoAfter) => onChange({ promoAfter })} onStep={step} />
         </View>
+        {[errors.amount, errors.after].map((problem) => problem && <HelperText key={problem} type="error" accessibilityRole="alert" style={styles.helper}>{t(problem)}</HelperText>)}
         {summary && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{summary}</Text>}
       </Disclosure>
     </View>
@@ -226,15 +231,13 @@ const styles = StyleSheet.create({
   nextText: { flex: 1, minWidth: 0 },
   nextAmount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   fields: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  // Amount and stepper side by side when both fit (≥ 2 × 240 + gap), stacked on phones.
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: spacing.md, rowGap: spacing.sm },
-  amount: { flexGrow: 1, flexBasis: 240, minWidth: 0 },
-  after: { flexGrow: 1, flexBasis: 240, minWidth: 0 },
+  // Amount and stepper on one row at every width (25 December, on request).
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  amount: { flex: 1, minWidth: 0 },
   helper: { paddingHorizontal: 0 },
   amountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   amountText: { flex: 1, minWidth: 0, height: fieldRowHeight - 2, padding: 0, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none' } as object,
-  counter: { flexDirection: 'row', alignItems: 'stretch', paddingLeft: spacing.lg },
-  counterLabel: { flex: 1, minWidth: 0, alignSelf: 'center', paddingVertical: spacing.xs },
+  counter: { flexDirection: 'row', alignItems: 'stretch', borderRadius: radius.pill },
   step: { width: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   count: { width: 40, textAlign: 'center', fontSize: 16, fontVariant: ['tabular-nums'], outlineWidth: 0 },
   scheduled: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
