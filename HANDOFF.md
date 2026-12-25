@@ -2,7 +2,7 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `03b9c2e` pubblicato il 26 dicembre e verificato. Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `ce15203` pubblicato il 26 dicembre e verificato. Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). SHA-256 `8fe5a1df…24ad` verificato. Aggiornamento provato sul telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
@@ -11,7 +11,7 @@
 - Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra: pubblicati, resta il telefono.
 - `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono. Neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu: idem.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md): resta il telefono.
-- **Da pubblicare**: [tour di benvenuto](docs/interfaccia.md), provato in Chromium. Restano Android e iPhone.
+- [Tour di benvenuto](docs/interfaccia.md): pubblicato, provato in Chromium. Restano Android e iPhone.
 - Verifiche: typecheck, 762 test, build demo, emulatore 41. Hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
