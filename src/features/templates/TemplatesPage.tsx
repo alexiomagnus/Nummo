@@ -29,15 +29,13 @@ type Props = {
   merchants: readonly RankedMerchant[];
   enabled: boolean;
   onToggle: (enabled: boolean) => void;
-  // Opens "Nuova spesa" filled from the template; nothing is saved.
-  onUse: (template: SyncedTemplate) => void;
 };
 
-// Page of the account menu (below Categories), redrawn as a grid on 25 December on request: a card per template, which fills "Nuova
-// spesa", then the dashed card of a new one. The title row, with the count, is drawn by the workspace. The switch only shows or hides the
-// Template button of Nuova spesa (off by default): the cards work either way. Templates are never spending by themselves.
+// Page of the account menu (below Categories), redrawn as a grid on 25 December on request: a card per template, which opens its
+// editor, then the dashed card of a new one. The switch shows or hides the Template button of Nuova spesa (off by default), where the
+// templates are used: off, the cards are grey but can still be edited. Templates are never spending by themselves.
 // Removed on 16 November 2026, reintroduced on 21 November on request (now with "Esercente").
-export function TemplatesPage({ remote, categories, fundChoices, fundNames, merchants, enabled, onToggle, onUse }: Props) {
+export function TemplatesPage({ remote, categories, fundChoices, fundNames, merchants, enabled, onToggle }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [editing, setEditing] = useState<SyncedTemplate | 'new' | null>(null);
@@ -53,7 +51,7 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={styles.grid}>
         {remote.templates.map((template) => <TemplateCard key={template.id} template={template} details={detailsOf(template)}
-          onUse={() => onUse(template)} onEdit={() => setEditing(template)} />)}
+          active={enabled} onEdit={() => setEditing(template)} />)}
         <NewTemplateCard disabled={!remote.ready || full} onPress={() => setEditing('new')} />
       </View>}
       {full && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text>}

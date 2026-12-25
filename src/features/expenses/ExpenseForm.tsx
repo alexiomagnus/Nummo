@@ -49,8 +49,6 @@ type Props = {
   templatesPending?: boolean;
   // The last prefill link opened (`#nuova?…`): its fields are filled once, when the form's data is ready.
   prefill?: PrefillLink | null;
-  // The template pressed in the Templates page, a new object at each press: fills the form once, whether or not `templates` is given.
-  chosenTemplate?: { template: TemplateRecord } | null;
 };
 
 
@@ -58,7 +56,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, chosenTemplate = null }: Props) {
+function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const size = useSizeClass();
@@ -140,9 +138,6 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   const applyTemplate = (id: string) => {
     const template = templates?.find((item) => item.id === id);
     if (!template) { clear(); return; }
-    fillFrom(template);
-  };
-  const fillFrom = (template: TemplateRecord) => {
     setTemplateId(template.id);
     const filled = draftOfTemplate(template);
     const fundId = template.fund_id === null ? noFund : fundChoices.some((choice) => choice.fund.id === template.fund_id) ? template.fund_id : '';
@@ -164,12 +159,6 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
     }
     if (ignored > 0) notify("Alcuni valori del link non sono stati usati: controlla i campi prima di salvare.", 'info');
   }, [prefill, enabled]);
-  const used = useRef<typeof chosenTemplate>(null);
-  useEffect(() => {
-    if (!chosenTemplate || chosenTemplate === used.current || !enabled) return;
-    used.current = chosenTemplate;
-    fillFrom(chosenTemplate.template);
-  }, [chosenTemplate, enabled]);
   // Leaving a field empty is not an error yet: missing values are reported on save.
   const validateField = (field: BaseField) => {
     if (!current[field].trim()) return;

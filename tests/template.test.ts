@@ -115,8 +115,8 @@ test('template dopo template: importo ed esercente lasciati dal precedente si to
 });
 
 test('template: "Mezzo (A - B)" diviso in etichetta e tratta, ogni altro nome resta intero', () => {
-  assert.deepEqual(templateRoute('Pullman (Isernia - Campobasso)'), { label: 'Pullman', from: 'Isernia', to: 'Campobasso' });
-  assert.deepEqual(templateRoute('Treno AV (Reggio-Emilia – Roma Termini)'), { label: 'Treno AV', from: 'Reggio-Emilia', to: 'Roma Termini' });
+  assert.deepEqual(templateRoute('Pullman (Isernia - Campobasso)'), { label: 'Pullman', route: 'Isernia - Campobasso' });
+  assert.deepEqual(templateRoute('Treno AV (Reggio-Emilia – Roma Termini)'), { label: 'Treno AV', route: 'Reggio-Emilia – Roma Termini' });
   for (const name of ['Caffè', 'Pullman (Isernia)', 'Pullman (Isernia-Campobasso)', 'Bus (A - B - C)', '(A - B)', 'Bus (A - )', 'Bus (A - B) ritorno', 'Pullman Isernia - Campobasso', 'Bus ((A - B))']) {
     assert.equal(templateRoute(name), null, name);
   }

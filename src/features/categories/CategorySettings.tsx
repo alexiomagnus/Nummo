@@ -108,10 +108,10 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
 
   return (
       <View style={styles.root}>
-        {/* First on the page, above the search (25 December, on request: at the foot it came after every category). */}
+        {createForm}
+        {/* Right above the search (25 December, on request: at the foot it came after every category). */}
         <TipNote id="categories.chart-limit" icon={iconShapes.chart}
           text={t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })} />
-        {createForm}
         {categories.length > 8 && (
           <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
             left={leadingIcon(iconShapes.search)}
