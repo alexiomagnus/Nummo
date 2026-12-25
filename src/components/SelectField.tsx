@@ -7,6 +7,7 @@ import { useSizeClass } from '../theme/useSizeClass';
 import { AnchoredMenu, BottomSheet, type MenuAnchor } from './Overlay';
 import { ChoiceScreen } from './ChoiceScreen';
 import { decorativeIcon } from './FieldIcon';
+import { FieldRow } from './FieldRow';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
@@ -23,6 +24,11 @@ type Props<T extends string> = {
   panel?: boolean;
   // With `panel`: opens to the full height on phones instead of in peek.
   whole?: boolean;
+  // On one line, the name on the left and the choice on the right (Nuova spesa). `emptyLabel`: shown there for the empty choice (the
+  // value '' or the one given as `emptyValue`), shorter than its name in the list.
+  row?: boolean;
+  emptyLabel?: string;
+  emptyValue?: T;
 };
 
 // Material 3 exposed dropdown: an outlined text field (label, trailing arrow). On phones the choices open in a modal
@@ -30,7 +36,7 @@ type Props<T extends string> = {
 // the field, below it or above when there is no room. The field is read-only and not focusable itself: the surrounding
 // button owns focus, press and accessibility; the overlay returns focus to it without scrolling.
 
-export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false }: Props<T>) {
+export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false, row = false, emptyLabel, emptyValue }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -43,6 +49,7 @@ export function SelectField<T extends string>({ label, options, value, onChange,
   };
   const closeMenu = () => setOpen(false);
   const current = options.find((option) => option.value === value);
+  const empty = current !== undefined && (value === '' || value === emptyValue);
   const rows = options.map((option) => {
     const selected = option.value === value;
     return (
@@ -63,10 +70,12 @@ export function SelectField<T extends string>({ label, options, value, onChange,
         accessibilityLabel={accessibilityLabel}>
         {/* `inert` excludes every descendant, including Paper surfaces that restore pointer events. */}
         <div inert>
-          <TextInput outlineStyle={inputOutline} label={label} value={current?.label ?? ''} mode="outlined" readOnly focusable={false} contentStyle={styles.value}
+          {row ? <FieldRow arrow label={label} error={Boolean(error)} disabled={disabled} icon={empty ? undefined : current?.icon}
+            value={empty && emptyLabel !== undefined ? emptyLabel : current?.label ?? t("Scegli")} />
+          : <TextInput outlineStyle={inputOutline} label={label} value={current?.label ?? ''} mode="outlined" readOnly focusable={false} contentStyle={styles.value}
             error={Boolean(error)} aria-disabled={disabled} showSoftInputOnFocus={false}
             left={current?.icon ? decorativeIcon(() => current.icon, false) : undefined}
-            right={decorativeIcon(({ size, color }) => <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={size} color={color} />, false)} />
+            right={decorativeIcon(({ size, color }) => <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={size} color={color} />, false)} />}
         </div>
       </Pressable>
       {panel

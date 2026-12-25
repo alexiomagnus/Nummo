@@ -542,6 +542,7 @@ export const english: Readonly<Record<string, string>> = {
   "Prossimo rinnovo": "Next renewal",
   "Rinnovi": "Renewals",
   "Nessuno": "None",
+  "Scegli": "Choose",
   "Riattiva": "Resume",
   "Annulla abbonamento": "Cancel subscription",
   "1 pagamento": "1 payment",

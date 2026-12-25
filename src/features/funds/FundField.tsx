@@ -12,8 +12,8 @@ export { noFund };
 
 // Fund paying the expense. Shown only when at least one fund exists, so the form is unchanged for those who do not use
 // funds. Nothing is written below it (no remaining or exceeded budget since 17 November); nothing is ever blocked.
-export function FundField({ choices, value, error, disabled, onChange }: {
-  choices: readonly FundChoice[]; value: string; error?: string; disabled?: boolean; onChange: (value: string) => void;
+export function FundField({ choices, value, error, disabled, row, onChange }: {
+  choices: readonly FundChoice[]; value: string; error?: string; disabled?: boolean; row?: boolean; onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const selected = choices.find((choice) => choice.fund.id === value);
@@ -24,7 +24,7 @@ export function FundField({ choices, value, error, disabled, onChange }: {
   ];
   return (
     <View>
-      <SelectField panel whole label={t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
+      <SelectField panel whole row={row} emptyLabel={t("Nessuno")} emptyValue={noFund} label={t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
       {/* No budget line under the field: "Budget residuo del mese" and "Budget del mese superato" were removed on request (17 November). */}
     </View>
   );

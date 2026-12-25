@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { amountInputFits, newDraft, padDecimals, parseAmountMinor, validateDraft } from '../src/domain/expense.ts';
+import { amountInputFits, newDraft, amountRest, padDecimals, parseAmountMinor, validateDraft } from '../src/domain/expense.ts';
 import { expensePolicy, todayInRome } from '../src/domain/policy.ts';
 
 const now = new Date('2026-11-02T12:00:00Z');
@@ -99,4 +99,8 @@ test('importo: la virgola appena digitata aggiunge i due decimali, una sola volt
   assert.deepEqual(padDecimals('7', '7.'), { text: '7.00', inserted: true });
   for (const [before, after] of [['', ','], ['12,00', '12,0'], ['12', '12'], ['12,5', '12,'], ['12,00', '12,00,'], ['1', '12,'], ['12,', '12,'], ['', '12,']] as const)
     assert.deepEqual(padDecimals(before, after), { text: after, inserted: false }, `${before} → ${after}`);
+});
+
+test('importo grande: la parte non ancora scritta completa i centesimi', () => {
+  for (const [typed, rest] of [['', ',00'], ['12', ',00'], ['12,', '00'], ['12,5', '0'], ['12.5', '0'], ['12,50', '']]) assert.equal(amountRest(typed!, ','), rest);
 });

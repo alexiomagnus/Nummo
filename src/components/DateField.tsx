@@ -6,6 +6,7 @@ import { Portal, Text, TextInput, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from './AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from './Button';
 import { leadingIcon } from './FieldIcon';
+import { FieldRow } from './FieldRow';
 import { expensePolicy, todayInRome } from '../domain/policy';
 import { inputOutline, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
@@ -25,8 +26,9 @@ const headlineFormat = (locale: string) => new Intl.DateTimeFormat(locale, { wee
 
 // Outlined read-only field showing the chosen date ("Oggi", "Ieri" or the date); opens the modal date picker.
 // An empty `value` means today (resolved at save time), as in the draft.
+// `row`: on one line, the name on the left and the date on the right (Nuova spesa).
 // `name` overrides the accessible name of the field (default: the expense date).
-export function DateField({ value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
+export function DateField({ row = false, value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { row?: boolean; value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const today = todayInRome();
@@ -37,8 +39,8 @@ export function DateField({ value, error, disabled, name, label, minDate = expen
         aria-disabled={disabled} aria-invalid={Boolean(error)} accessibilityLabel={name ? t("{p0}: {p1}. Cambia data", { p0: name, p1: shown }) : t("Data della spesa: {p0}. Cambia data", { p0: shown })}>
         {/* Keep the decorative input and calendar icon outside hit-testing and keyboard focus. */}
         <div inert>
-          <TextInput outlineStyle={inputOutline} label={label ?? t("Data")} value={shown} mode="outlined" readOnly focusable={false} error={error}
-            aria-disabled={disabled} showSoftInputOnFocus={false} left={leadingIcon(iconShapes.calendar)} />
+          {row ? <FieldRow label={label ?? t("Data")} value={shown} error={error} disabled={disabled} /> : <TextInput outlineStyle={inputOutline} label={label ?? t("Data")} value={shown} mode="outlined" readOnly focusable={false} error={error}
+            aria-disabled={disabled} showSoftInputOnFocus={false} left={leadingIcon(iconShapes.calendar)} />}
         </div>
       </Pressable>
       <DatePickerDialog visible={open} value={value} minDate={minDate} maxDate={maxDate} onDismiss={() => setOpen(false)}

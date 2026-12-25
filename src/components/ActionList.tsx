@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassOf, glassSurface } from '../theme/theme';
 import { groupGap, layout, radius, spacing } from '../theme/tokens';
+import { FieldBox } from './FieldRow';
 import { GlassCardTheme } from './GlassCardTheme';
 import { M3Switch } from './M3Switch';
 import { Spinner } from './Spinner';
@@ -34,6 +35,10 @@ export function ListGroup({ label, icon, plain = false, children, footer }: { la
 // padding) it is false again, so a padded row keeps its own rounded layer.
 const InCard = createContext(false);
 export const useInCard = () => useContext(InCard);
+
+// Rows in the outlined box of Nuova spesa's fields (Abbonamento and its options), flush to it like in a card.
+export const FieldCard = ({ children }: { children: ReactNode }) =>
+  <FieldBox style={styles.fieldCard}><InCard.Provider value>{children}</InCard.Provider></FieldBox>;
 
 // Heading of a section: the icon in the accent, the name as written (not in capitals) in the muted text colour.
 export function SectionLabel({ label, icon }: { label: string; icon?: string }) {
@@ -160,6 +165,7 @@ const rowSide = 18;
 const styles = StyleSheet.create({
   quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
+  fieldCard: { overflow: 'hidden' },
   deleteBox: { borderRadius: radius.group, overflow: 'hidden' },
   deleteAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1 },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },

@@ -42,8 +42,8 @@ export function TemplatePicker({ templates, categories, value, onChange, disable
       trailing: item.amount_minor === null ? undefined : <Text variant="titleMedium" style={{ color: colors.onSurface }}>{formatAmount(item.amount_minor)}</Text> }))];
   return (
     <View style={style}>
-      <StateLayerPressable layerColor={colors.onSurface} radius={radius.button} disabled={disabled} onPress={() => setOpen(true)}
-        style={[styles.button, { borderColor: color }, disabled && { opacity: stateOpacity.disabled }]}
+      <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
+        style={[styles.button, { borderColor: color, backgroundColor: colors.background }, disabled && { opacity: stateOpacity.disabled }]}
         accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled}
         accessibilityLabel={`${t("Template")}${chosen ? `: ${chosen.description}` : ''}`}>
         <View style={styles.lead}><SvgIcon shape={iconShapes.template} size={20} color={color} /></View>
@@ -65,7 +65,7 @@ function TemplateGlyph({ template, categories, size }: { template: TemplateRecor
 
 const styles = StyleSheet.create({
   // As tall as "Scansiona acquisto", with the corner of every button.
-  button: { minHeight: layout.minTouch, borderRadius: radius.button, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  button: { minHeight: layout.minTouch, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
   lead: { minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1 },
 });

@@ -1,11 +1,11 @@
-import { ListGroup, RowBody } from '../../components/ActionList';
+import { FieldCard } from '../../components/ActionList';
 import { transition } from '../../theme/motion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
-import { Button, compactIconPadding } from '../../components/Button';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { layout, radius, spacing } from '../../theme/tokens';
@@ -13,8 +13,10 @@ import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSiz
 import { newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
 import { isEmptyDraft, readExpenseDraft, writeExpenseDraft } from '../../services/expenseDraft';
-import { ExpenseFields, type BaseField } from './ExpenseFields';
+import { AmountHero } from './AmountHero';
+import type { BaseField } from './ExpenseFields';
 import type { ExpenseStore } from './expenseStore';
+import { NewExpenseFields } from './NewExpenseFields';
 import { PromoField } from './PriceSchedule';
 import { TrialField } from './TrialField';
 import { RepeatField } from './RepeatField';
@@ -22,7 +24,6 @@ import { todayInRome } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
@@ -60,10 +61,11 @@ const noMerchants: readonly RankedMerchant[] = [];
 function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
+  const { colors } = useTheme();
   const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
-  // Laptop windows (23 December, on request): tighter sections and a two-line description, so "Salva spesa" stays inside the panel.
+  // Laptop windows (23 December, on request): tighter sections, so "Salva spesa" stays inside the panel.
   const shortWindow = useShortWindow(comfortableHeight);
   const roomy = desktop && !shortWindow;
   // Half of a phone narrower than 380 px cannot hold "Scansiona acquisto" (measured: truncated at 360 px).
@@ -184,53 +186,50 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
 
   const startDate = draft.date || todayInRome();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
-  // Fondo follows Categoria: beside it, in halves, from medium; on its own row below it on phones (user's requests,
-  // 17 November), where the shorter description keeps "Salva" whole above the navigation.
-  const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
+  // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
+  const fundField = fundChoices.length > 0 ? <FundField row choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
   const repeat = (
     <RepeatField repeat={draft.repeat} recurrence={draft.recurrence}
       error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
       onRecurrenceChange={(recurrence) => update({ recurrence })}>
-      <ListGroup><TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
-        error={errors.firstPaymentDate} disabled={!enabled} onChange={update} /></ListGroup>
-      <ListGroup><PromoField value={draft.promo} amount={draft.promoAmount} after={draft.promoAfter} firstAmount={draft.amount}
+      <FieldCard><TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
+        error={errors.firstPaymentDate} disabled={!enabled} onChange={update} /></FieldCard>
+      <FieldCard><PromoField value={draft.promo} amount={draft.promoAmount} after={draft.promoAfter} firstAmount={draft.amount}
         recurrence={draft.recurrence} startDate={billingStart} disabled={!enabled}
-        errors={{ amount: errors.promoAmount, after: errors.promoAfter }} onChange={update} /></ListGroup>
+        errors={{ amount: errors.promoAmount, after: errors.promoAfter }} onChange={update} /></FieldCard>
     </RepeatField>
   );
 
   return (
     <View style={styles.page}>
     <View style={[styles.form, roomy && styles.formDesktop]}>
-      {/* "Scansiona acquisto" and "Template" share the first row (user's request, 21 November: the Template field above the
-          repeat pushed "Salva" under the navigation on phones); without the scan, Template takes its place. At every size each
-          is half of the row. In a box of its own, with the outline (user's request, 27 November). A scan only fills the fields after a review:
-          saving stays on "Salva". */}
       {recovered && !isEmptyDraft(draft) && <View role="status" style={styles.recovered}>
         <Text variant="bodyMedium" style={styles.recoveredText}>{t("Bozza recuperata: non è ancora salvata.")}</Text>
         <Button mode="text" disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
-      {(scanEnabled || templateShown) && <View><ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-        style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-        {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
-          compact={size === 'compact'} contentStyle={size === 'compact' && compactIconPadding.snug.content} labelStyle={size === 'compact' && compactIconPadding.snug.label}
-          accessibilityLabel={t("Scansiona acquisto")}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.receipt} size={size} color={color} />}>{narrow && templateShown ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
-        {templateShown && <TemplatePicker templates={templates} categories={categories} disabled={!enabled}
-          value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate}
-          style={styles.scanHalf} />}
-      </View></RowBody></ListGroup><SnowPile radius={radius.group} /></View>}
-      {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so "Salva spesa" fits above the navigation. */}
-      <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!roomy}>
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
-      <ExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled}
-        fund={fundField ?? undefined} fundBelow={size === 'compact'} inlineRow={desktop} short={desktop && shortWindow} descriptions={descriptions}
-        merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
-        onChange={(field, value) => update({ [field]: value })} onBlur={validateField} />
-      </RowBody></ListGroup>
+      {/* The amount first, large, with the shortcuts that fill the form under it. A scan only fills the fields after a review: saving stays on "Salva". */}
+      <View style={[styles.hero, roomy && styles.heroRoomy]}>
+        <AmountHero key={formKey} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
+        {(scanEnabled || templateShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+          style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+          {scanEnabled && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending}
+            onPress={() => setScanning(true)} style={styles.shortcut} accessibilityLabel={t("Scansiona acquisto")}>{narrow && templateShown ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
+          {templateShown && <TemplatePicker templates={templates} categories={categories} disabled={!enabled}
+            value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
+        </View>}
+      </View>
+      <View>
+        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={size !== 'compact'}
+          fund={fundField ?? undefined} merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
+          onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
+        {/* On the first row. On desktop it lies on the panel alone. */}
+        <SnowPile radius={radius.input} />
+      </View>
       {repeat}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {submission.status === 'rejected' && (
@@ -258,24 +257,28 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   );
 }
 
-// Below this window height the roomy desktop form (767 dp from the panel's top to the end of "Salva spesa") does not fit.
+// Below this window height the desktop form takes tighter gaps.
 const comfortableHeight = 820;
+// The widest the amount gets on large windows.
+const heroRoom = 560;
 
 // Scan and Template appear together, with a short fade, once the templates are known.
 const rowFade = transition(['opacity']);
 
 const styles = StyleSheet.create({
-  page: { width: '100%' },
-  form: { width: '100%', gap: spacing.md },
+  // As tall as the page: "Salva spesa" stays at its foot.
+  page: { width: '100%', flexGrow: 1 },
+  form: { width: '100%', flexGrow: 1, gap: spacing.sm },
+  hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.lg },
+  heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
+  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  shortcut: { borderRadius: radius.pill },
   formDesktop: { gap: spacing.xl },
-  footer: { gap: spacing.md },
+  footer: { gap: spacing.md, marginTop: 'auto' },
   recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm },
   recoveredText: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row' },
   compactSubmitGap: { marginTop: spacing.sm },
-  scan: { flexDirection: 'row', gap: spacing.md },
-  scanCompact: {},
-  scanHalf: { flex: 1, minWidth: 0 },
   // Full width at every size, pill-shaped (user's request, 21 November): the one primary action of the page.
   submit: { flexGrow: 1, borderRadius: radius.pill },
   label: { fontSize: 16, fontWeight: '600', letterSpacing: 0.1 },

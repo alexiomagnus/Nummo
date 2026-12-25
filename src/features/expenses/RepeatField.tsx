@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText } from 'react-native-paper';
-import { ListGroup } from '../../components/ActionList';
+import { FieldCard } from '../../components/ActionList';
 import { Disclosure } from '../../components/Disclosure';
 import { SwitchRow } from '../../components/SwitchRow';
 import type { Recurrence } from '../../domain/recurrence';
@@ -24,15 +24,13 @@ export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChang
   const { t } = useI18n();
   return (
     <View style={styles.section} role="group" aria-label={t("Pagamento ricorrente")}>
-      <ListGroup>
-        <View>
+      <FieldCard>
           <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
           <Disclosure open={repeat} style={styles.frequency}>
             <RecurrencePicker value={recurrence} error={Boolean(error)} disabled={disabled} onChange={onRecurrenceChange} />
             {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
           </Disclosure>
-        </View>
-      </ListGroup>
+      </FieldCard>
       <Disclosure open={repeat} style={styles.section}>{children}</Disclosure>
     </View>
   );

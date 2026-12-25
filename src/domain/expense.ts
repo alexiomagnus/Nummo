@@ -97,6 +97,12 @@ export function padDecimals(previous: string, next: string): { text: string; ins
   return typed ? { text: `${next}00`, inserted: true } : { text: next, inserted: false };
 }
 
+// The part of the amount not typed yet, shown muted: "" → "0" and ",00"; "12" → ",00"; "12,5" → "0".
+export function amountRest(amount: string, separator: string): string {
+  const at = amount.search(/[,.]/);
+  return at < 0 ? `${separator}00` : '0'.repeat(Math.max(0, 2 - (amount.length - at - 1)));
+}
+
 // Lives in policy.ts so trial.ts can use it without importing this module (no require cycle).
 export { isValidDate };
 
