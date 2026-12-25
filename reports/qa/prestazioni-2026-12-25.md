@@ -1,6 +1,6 @@
 # Prestazioni e fluidità, 25 dicembre 2026
 
-Base `9cd093c`, modifiche in `f978c27`. Hosting non ancora pubblicato. Misurate in emulatore e poi sul Pixel 8.
+Base `9cd093c`, modifiche in `f978c27`. Hosting `d08250c` pubblicato e verificato il 25 dicembre. Misurate in emulatore e poi sul Pixel 8.
 
 ## Problemi e soluzioni
 
