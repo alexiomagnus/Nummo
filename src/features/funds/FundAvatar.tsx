@@ -4,6 +4,7 @@ import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Fund } from '../../domain/funds';
 import { paletteColor } from '../../theme/chartPalette';
+import { dashedOutline } from '../../theme/tokens';
 
 // Fund identity: its palette colour as a ring and a soft fill, its icon (or a wallet) inside. Decorative: the name is
 // always written next to it.
@@ -22,7 +23,7 @@ export function FundAvatar({ fund, size = 40 }: { fund: Pick<Fund, 'icon' | 'col
 export function NoFundAvatar({ size = 40 }: { size?: number }) {
   const { colors } = useTheme();
   return (
-    <View aria-hidden style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, borderColor: colors.outline, borderStyle: 'dashed' }]}>
+    <View aria-hidden style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, borderColor: colors.outline }, dashedOutline]}>
       <SvgIcon shape={iconShapes.minus} size={Math.round(size * 0.55)} color={colors.onSurfaceVariant} />
     </View>
   );

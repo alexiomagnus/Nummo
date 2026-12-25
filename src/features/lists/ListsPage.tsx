@@ -15,7 +15,9 @@ import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
+import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { TipNote } from '../../components/TipNote';
 import { leadingIcon } from '../../components/FieldIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
@@ -124,15 +126,18 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   };
 
   return (
-    <View style={styles.root}>
-      <PageHeader title={t("Liste")} style={styles.overviewHeader} />
+    <View style={styles.overview}>
+      <PageHeader title={t("Liste")} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
       {remote.ready && remote.lists.length === 0 && <StartCard icon={iconShapes.checklist} title={t("Nessuna lista")}
         text={t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")} />}
-      {(remote.ready || remote.error || active.length > 0) && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>
+      {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>
         {active.map(card)}
-        <AddCard large={active.length === 0} label={t("Nuova lista")} onPress={newList} />
+        <AddCard label={t("Nuova lista")} onPress={newList} />
+      </View>
+        {/* On the first card of the page: with no list at all it is the StartCard above. */}
+        {!(remote.ready && remote.lists.length === 0) && <SnowPile radius={radius.group} />}
       </View>}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
@@ -142,6 +147,9 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
           icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />} onPress={() => setConfirmArchived(true)}>
           {t("Elimina le liste archiviate")}</DangerButton>}
       </View>}
+      {/* The two types of list (25 December, on request): only a tip, at the foot of the page as in Fondi. */}
+      {remote.ready && <TipNote id="lists.types" icon={iconShapes.checklist}
+        text={t("Con Lista rapida scrivi tu il totale alla fine. Con Lista dettagliata inserisci il prezzo dei prodotti e Nummo calcola il totale. Scegli il tipo quando crei la lista.")} />}
       <DeleteDialog visible={confirmArchived} name={t("le liste archiviate")}
         title={archived.length === 1 ? t("Eliminare 1 lista archiviata?") : t("Eliminare {p0} liste archiviate?", { p0: archived.length })}
         description={t("Le spese già registrate restano nella sezione Uscite con i loro prodotti. L’operazione non può essere annullata.")}
@@ -523,6 +531,8 @@ function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
 }
 
 const styles = StyleSheet.create({
+  // Same rhythm as Fondi.
+  overview: { width: '100%', gap: spacing.lg },
   root: { width: '100%', gap: layout.sectionGap },
   // List cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
@@ -538,8 +548,6 @@ const styles = StyleSheet.create({
   full: { alignSelf: 'stretch' },
   // Room between the last archived card and the red button (27 November, on request: they touched).
   archivedDelete: { marginTop: spacing.md },
-  // Title and lists are one block: `lg` between them instead of the page's section gap.
-  overviewHeader: { marginBottom: spacing.lg - layout.sectionGap },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginRight: -spacing.xs },

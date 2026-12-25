@@ -13,6 +13,7 @@ import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
+import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
@@ -139,9 +140,12 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
 
       {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
       {/* Until the funds are loaded the card would stand alone and then jump under them. */}
-      {(remote.ready || remote.error || active.length > 0) && <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
+      {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
         <AddCard label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
+      </View>
+        {/* On the first card of the page: with no fund at all it is the StartCard above. */}
+        {!(remote.ready && funds.length === 0) && <SnowPile radius={radius.group} />}
       </View>}
 
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
@@ -161,7 +165,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
 
       {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
       {remote.ready && <TipNote id="funds.income-split" icon={iconShapes.wallet}
-        text={t("Un’idea per dividere le entrate è la regola 65/20/15: 65% ai bisogni, 20% ai desideri e 15% ai risparmi. Puoi creare un fondo per ciascuno e adattare le percentuali.")} />}
+        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi. Crea un fondo e segui questa regola.")} />}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
       {detail && <FundDetail item={detail} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
@@ -278,7 +282,8 @@ const styles = StyleSheet.create({
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
   // Heading above the fund cards, as written; the root's gap is wider than the title needs to its cards.
-  listTitle: { paddingHorizontal: spacing.sm, marginBottom: -spacing.sm },
+  // 12 above the cards: room for the snow (SnowPile).
+  listTitle: { paddingHorizontal: spacing.sm, marginBottom: -spacing.xs },
   // The same box as the grouped rows of the other pages (ListGroup: dialog corner, level-1 fill, 1 px outline), so the cards and
   // "Tutte le operazioni" read as one family (user's request, 27 November).
   card: { borderRadius: radius.group, overflow: 'hidden' },

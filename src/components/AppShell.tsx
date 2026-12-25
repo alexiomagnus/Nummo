@@ -25,6 +25,7 @@ import { scrollToRendered } from './scrollToRendered';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
+import { SnowPile } from './SnowPile';
 import { currentAndroidWindowHeight, subscribeTopInset } from '../services/androidApp';
 
 export type Destination<T extends string = string> = { value: T; label: string; icon: string };
@@ -236,7 +237,9 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const panelTheme = useMemo(() => ({ ...theme, colors: { ...colors, background: panelBg } }), [theme, colors, panelBg]);
   // 16 around the panel on the right and below (32 until 24 November: a larger panel, user's request).
   // The desktop panel is opaque (28 November, on request): the background animation never shows behind the text.
-  const panel = !showPanel ? { borderRadius: 0 } : { borderRadius: radius.dialog, marginTop: spacing.md, marginRight: spacing.lg, marginBottom: spacing.lg, borderWidth: 1, borderColor: glass.glassBorder };
+  const panel = !showPanel ? { borderRadius: 0 } : { borderRadius: radius.dialog, borderWidth: 1, borderColor: glass.glassBorder };
+  // The margins are on a box around it, where the snow can lie on its top edge: the panel clips its own content.
+  const panelBox = showPanel && { marginTop: spacing.md, marginRight: spacing.lg, marginBottom: spacing.lg };
   // The scroller fills the rounded panel, which clips it: content scrolls out of view at the panel's own edge, never at
   // a line inside it. The scrollbar would run straight through the corners (browsers do not bend it to the radius):
   // `data-panel-scroll` lets GlobalStyle stop its track a corner radius short of both ends.
@@ -304,6 +307,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           {hasNav && size === 'medium' && <Rail destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} fab={fab} />}
           {hasNav && size === 'expanded' && <Drawer destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} fab={fab} folded={drawerToggle && drawerFolded} onToggle={drawerToggle ? toggleDrawer : undefined} />}
           {/* `appPanel`: the area a page-level layer covers from medium up (the expense detail, ExpenseDetail.tsx). */}
+          <View style={[styles.scroll, panelBox]}>
           <View {...{ dataSet: { appPanel: 'true' } }} style={[styles.scroll, panel, styles.panelClip, { backgroundColor: showPanel ? panelBg : 'transparent' }]}>
           <ScrollView ref={scroller} style={styles.scroll} {...scrollMarks} keyboardShouldPersistTaps="handled"
             contentContainerStyle={{ flexGrow: 1, padding, paddingTop: padding + (overlayBars ? topRoom : 0),
@@ -320,6 +324,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           {!navAway && !keyboard && !(fab && selected === fab.target) && <ThemeProvider theme={panelTheme}>
             <FastScrollbar scroller={scroller} bottomInset={bottomBar ? 0 : insets.bottom} />
           </ThemeProvider>}
+          </View>
+          {showPanel && <SnowPile panel radius={radius.dialog} />}
           </View>
         </View>
         {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={fab} hidden={keyboard} away={navAway} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}

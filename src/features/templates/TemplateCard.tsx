@@ -6,7 +6,7 @@ import { templateTint, type TemplateRecord } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
 import { templateTints } from '../../theme/palette';
 import { glassOf } from '../../theme/theme';
-import { radius, spacing } from '../../theme/tokens';
+import { dashedOutline, radius, spacing } from '../../theme/tokens';
 
 // One template of the grid: a single button that opens its editor, with the pencil as its sign (25 December, on request: at first the
 // card filled "Nuova spesa"). `active` false, the Template button of Nuova spesa being off: grey instead of its tint, still editable.
@@ -32,16 +32,16 @@ export function TemplateCard({ template, details, active, onEdit }: { template: 
   );
 }
 
-// The last cell of the grid.
-export function NewTemplateCard({ disabled, onPress }: { disabled: boolean; onPress: () => void }) {
+// The last cell of the grid, grey like the others when `active` is false (still pressable).
+export function NewTemplateCard({ active, disabled, onPress }: { active: boolean; disabled: boolean; onPress: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View role="listitem" style={styles.cell}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.large} accessibilityRole="button" accessibilityLabel={t("Nuovo template")} disabled={disabled}
         onPress={onPress} style={[styles.create, { borderColor: colors.outline }]}>
-        <SvgIcon shape={iconShapes.plus} size={28} color={colors.primary} />
-        <Text variant="titleMedium" style={[styles.createLabel, { color: colors.onSurface }]}>{t("Nuovo template")}</Text>
+        <SvgIcon shape={iconShapes.plus} size={28} color={active ? colors.primary : colors.onSurfaceVariant} />
+        <Text variant="titleMedium" style={[styles.createLabel, { color: active ? colors.onSurface : colors.onSurfaceVariant }]}>{t("Nuovo template")}</Text>
       </StateLayerPressable>
     </View>
   );
@@ -60,6 +60,6 @@ const styles = StyleSheet.create({
   wrap: { overflowWrap: 'anywhere' } as object,
   amount: { fontWeight: '700', lineHeight: 40, letterSpacing: -0.5, overflowWrap: 'anywhere' } as object,
   pencil: { position: 'absolute', top: spacing.lg, right: spacing.lg },
-  create: { flexGrow: 1, minHeight: cardHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg, borderWidth: 2, borderStyle: 'dashed' },
+  create: { flexGrow: 1, minHeight: cardHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg, ...dashedOutline },
   createLabel: { textAlign: 'center' },
 });

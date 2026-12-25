@@ -12,6 +12,7 @@ import { PageHeader } from '../../components/PageHeader';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { SyncChip } from '../../components/SyncChip';
 import { iconShapes } from '../../components/SvgIcon';
+import { TipNote } from '../../components/TipNote';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { describeSync, hasUsableCategorySnapshot } from './syncStatus';
 import { seededKey, shouldSeedDefaultCategories } from './seedDefaults';
@@ -493,10 +494,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // The tiles of the page side by side from medium, wrapping, one column on phones (27 November, on request).
   const backupPage = useMemo(() => (
     <ListGrid>
+      <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
       {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown, archive }) : storage}
       <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} />
     </ListGrid>
-  ), [storage, backend, synchronized, archive, backupShown, backupDownloaded]);
+  ), [t, storage, backend, synchronized, archive, backupShown, backupDownloaded]);
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}

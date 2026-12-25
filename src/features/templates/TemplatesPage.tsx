@@ -52,7 +52,7 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
       {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={styles.grid}>
         {remote.templates.map((template) => <TemplateCard key={template.id} template={template} details={detailsOf(template)}
           active={enabled} onEdit={() => setEditing(template)} />)}
-        <NewTemplateCard disabled={!remote.ready || full} onPress={() => setEditing('new')} />
+        <NewTemplateCard active={enabled} disabled={!remote.ready || full} onPress={() => setEditing('new')} />
       </View>}
       {full && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text>}
       {/* One box at the foot of the page: the switch and, under a line, the deletion of every template (22 November, on request). */}

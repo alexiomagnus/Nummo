@@ -7,9 +7,9 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
-- `AddCard` pubblicata, resta il telefono.
+- `AddCard`: tratteggio unico da pubblicare.
 - Arresto dello sfondo a scelta: resta il telefono.
-- Neve posata in Nuova spesa (`SnowPile`): pubblicata e provata sul telefono.
+- `SnowPile` anche con Filtri e su desktop, `TipNote`: da pubblicare.
 - Verifiche: typecheck, 741 test e build demo. Emulatore e hybrid: `034d716`.
 
 ## Funzioni da ricollaudare

@@ -18,7 +18,7 @@ import { aiProviderLabels, aiSetupProblem, receiptPrompt } from '../../domain/re
 import { useI18n } from '../../i18n/I18nProvider';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { glassSurface } from '../../theme/theme';
-import { layout, radius, spacing } from '../../theme/tokens';
+import { dashedOutline, layout, radius, spacing } from '../../theme/tokens';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { ExpenseFields } from '../expenses/ExpenseFields';
 import { useReceiptAi } from './aiSettings';
@@ -521,7 +521,7 @@ const styles = StyleSheet.create({
   pickContent: { flexGrow: 1, paddingBottom: spacing.xl },
   aboveActions: { paddingBottom: spacing.sm },
   pickCard: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, paddingVertical: spacing.xxl, paddingHorizontal: spacing.xl, borderRadius: radius.group },
-  dropArea: { borderWidth: 2, borderStyle: 'dashed' },
+  dropArea: { ...dashedOutline },
   pickIntro: { alignItems: 'center', gap: spacing.xl, maxWidth: '100%' },
   pickCardShort: { gap: spacing.lg, paddingVertical: spacing.lg, paddingHorizontal: spacing.lg },
   pickIntroShort: { gap: spacing.md },
@@ -538,7 +538,7 @@ const styles = StyleSheet.create({
   picture: { width: '100%', borderRadius: radius.group, overflow: 'hidden' },
   pictureGrow: { flexGrow: 1, minHeight: 240 },
   pictureGrowShort: { minHeight: 160 },
-  dropCover: { alignItems: 'center', justifyContent: 'center', padding: spacing.lg, borderWidth: 2, borderStyle: 'dashed', borderRadius: radius.group },
+  dropCover: { alignItems: 'center', justifyContent: 'center', padding: spacing.lg, ...dashedOutline, borderRadius: radius.group },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   pictureFill: { flex: 1, minHeight: 240 },
   progress: { height: 6, borderRadius: radius.pill },

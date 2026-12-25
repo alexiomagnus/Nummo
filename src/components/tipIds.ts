@@ -1,5 +1,5 @@
 // The informational tips of the app (`TipNote`). The IDs are saved with the preferences: never rename or reuse one.
-export const tipIds = ['funds.income-split', 'categories.chart-limit', 'expenses.threshold'] as const;
+export const tipIds = ['funds.income-split', 'categories.chart-limit', 'expenses.threshold', 'lists.types', 'backup.regular'] as const;
 export type TipId = (typeof tipIds)[number];
 
 // Untrusted input, like every preference: unknown and repeated IDs are dropped.

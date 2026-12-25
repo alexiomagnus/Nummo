@@ -9,6 +9,7 @@ import { EmptyNote } from '../../components/EmptyNote';
 import { useHaptics } from '../../components/Haptics';
 import { Reveal } from '../../components/Reveal';
 import { SlidingPanel } from '../../components/SlidingPanel';
+import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
@@ -74,12 +75,13 @@ function ResetFiltersButton({ active, onReset }: { active: number; onReset: () =
 // The rows opened by "Filtri" in Spese, Abbonamenti and Analisi: the height opens and closes with a fade, so what is below slides
 // instead of jumping (23 December, on request). The space above the rows is inside, so it opens and closes with them: the parent
 // must not add a gap between the card and the panel. Open or closed is known only here: a tap on "Filtri" must not draw the list again.
-// `card` places the button in the card above the rows.
+// `card` places the button in the card above the rows (corners `radius.group`: the snow settles on them).
 export function FiltersPanel({ active, onReset, card, children }: { active: number; onReset: () => void; card: (button: ReactElement, open: boolean) => ReactNode; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   return (
     <View>
       {card(<FiltersButton active={active} open={open} onToggle={() => setOpen((now) => !now)} />, open)}
+      <SnowPile radius={radius.group} />
       <SlidingPanel open={open}><PanelRows active={active} onReset={onReset}>{children}</PanelRows></SlidingPanel>
     </View>
   );

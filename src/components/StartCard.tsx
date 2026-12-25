@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassSurface } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
+import { SnowPile } from './SnowPile';
 import { SvgIcon } from './SvgIcon';
 
 // A page never used yet (Liste, and Fondi from 24 December, on request): what it is for. The AddCard under
@@ -12,10 +13,13 @@ export function StartCard({ icon, title, text }: {
 }) {
   const { colors } = useTheme();
   return (
+    <View>
     <View style={[styles.root, glassSurface(colors)]}>
       <SvgIcon shape={icon} size={32} color={colors.primary} />
       <Text variant="titleMedium">{title}</Text>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{text}</Text>
+    </View>
+    <SnowPile radius={radius.group} />
     </View>
   );
 }
