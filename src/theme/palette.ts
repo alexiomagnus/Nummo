@@ -275,7 +275,7 @@ export function glassColors(scheme: Scheme, dark: boolean): GlassColors {
 // the accent: the meaning must not change with the chosen colour. Contrast ≥ 4.5:1 on every surface (tests/theme.test.ts).
 export const positiveColors = { light: '#18692C', dark: '#7DD992' } as const;
 // The two tints of the template cards (25 December, on request), teal and blue, fixed like the green above. `label` is the ink of the
-// small heading and of the pencil; the other texts use onSurface and onSurfaceVariant. All ≥ 4.5:1 (tests/theme.test.ts).
+// pencil; the other texts use onSurface and onSurfaceVariant. All ≥ 4.5:1 (tests/theme.test.ts).
 export const templateTints = {
   light: [{ background: '#CFEDE8', label: '#0F5B51' }, { background: '#D8E4F9', label: '#274B82' }],
   dark: [{ background: '#17302E', label: '#7FD9C8' }, { background: '#1D2A40', label: '#A9C4EE' }],

@@ -28,8 +28,8 @@ export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<ty
       <Text variant="bodyMedium" style={[styles.text, { color: colors.onSecondaryContainer }]}>{text}</Text>
       <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Nascondi suggerimento")}
         onPress={hide} style={styles.close}>
-        {/* Larger and bolder than the other crosses, without a disc behind it (25 December, on request). */}
-        <SvgIcon shape={iconShapes.closeBold} size={26} color={colors.onSecondaryContainer} />
+        {/* Bolder than the other crosses, not larger, without a disc behind it (25 December, on request). */}
+        <SvgIcon shape={iconShapes.closeBold} size={20} color={colors.onSecondaryContainer} />
       </StateLayerPressable>
     </View>
   );

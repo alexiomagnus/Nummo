@@ -2,7 +2,7 @@ import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { templateRoute, templateTint, type TemplateRecord } from '../../domain/template';
+import { templateTint, type TemplateRecord } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
 import { templateTints } from '../../theme/palette';
 import { glassOf } from '../../theme/theme';
@@ -15,17 +15,14 @@ export function TemplateCard({ template, details, active, onEdit }: { template: 
   const theme = useTheme();
   const { colors } = theme;
   const tint = active ? templateTints[theme.dark ? 'dark' : 'light'][templateTint(template.id)] : { background: glassOf(colors).glassSolid, label: colors.onSurfaceVariant };
-  const route = templateRoute(template.description);
   const amount = template.amount_minor === null ? null : formatAmount(template.amount_minor);
   const ink = { color: active ? colors.onSurface : colors.onSurfaceVariant };
   return (
     <View role="listitem" style={[styles.card, { backgroundColor: tint.background }]}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.large} accessibilityRole="button" style={styles.press} onPress={onEdit}
         accessibilityLabel={[t("Modifica {p0}", { p0: template.description }), amount, details].filter(Boolean).join(', ')}>
-        <Text variant="labelMedium" style={[styles.label, { color: tint.label }]}>{route?.label ?? ''}</Text>
         <View style={styles.bottom}>
-          {route ? <Text variant="titleMedium" style={[styles.wrap, ink]}>{route.route}</Text>
-            : <Text variant="titleMedium" numberOfLines={3} style={[styles.wrap, ink]}>{template.description}</Text>}
+          <Text variant="titleMedium" numberOfLines={3} style={[styles.wrap, ink]}>{template.description}</Text>
           {amount !== null && <Text style={[styles.amount, priceSize(amount), ink]}>{amount}</Text>}
           <Text variant="bodyMedium" style={[styles.wrap, { color: colors.onSurfaceVariant }]}>{details}</Text>
         </View>
@@ -57,9 +54,8 @@ const cardHeight = 216;
 const styles = StyleSheet.create({
   cell: { minWidth: 0 },
   card: { minWidth: 0, borderRadius: radius.large },
-  press: { flexGrow: 1, minHeight: cardHeight, justifyContent: 'space-between', gap: spacing.md, padding: spacing.lg },
-  // Beside the pencil.
-  label: { textTransform: 'uppercase', letterSpacing: 0.8, fontWeight: '700', marginRight: spacing.xxl, overflowWrap: 'anywhere', hyphens: 'auto' } as object,
+  // The texts sit at the foot, never as high as the pencil (20 dp).
+  press: { flexGrow: 1, minHeight: cardHeight, justifyContent: 'flex-end', padding: spacing.lg, paddingTop: spacing.lg + 20 + spacing.md },
   bottom: { gap: spacing.xs, containerType: 'inline-size' } as unknown as ViewStyle,
   wrap: { overflowWrap: 'anywhere' } as object,
   amount: { fontWeight: '700', lineHeight: 40, letterSpacing: -0.5, overflowWrap: 'anywhere' } as object,

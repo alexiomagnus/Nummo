@@ -141,14 +141,6 @@ export const sameTemplateData = (a: TemplateData, b: TemplateData): boolean => a
   && a.date === b.date && a.category_id === b.category_id && a.fund_id === b.fund_id && (a.merchant ?? null) === (b.merchant ?? null);
 export const sameTemplate = (a: TemplateRecord, b: TemplateRecord): boolean => a.id === b.id && a.created_at === b.created_at && sameTemplateData(a, b);
 
-// A name written as "Mezzo (A - B)", split for the card of the page; null for any other name, or when the dash is not a single one
-// between spaces ("Reggio-Emilia" is one place). `route` is the text between the brackets exactly as typed. Only for display: the saved description never changes.
-export function templateRoute(description: string): { label: string; route: string } | null {
-  const match = /^([^()]+)\(([^()]+)\)$/.exec(description.trim());
-  const stops = match?.[2]!.split(/\s+[-–—]\s+/).map((stop) => stop.trim());
-  return match && stops?.length === 2 && stops[0] && stops[1] && match[1]!.trim() ? { label: match[1]!.trim(), route: match[2]!.trim() } : null;
-}
-
 // Which of the two card colours: from the ID, so it never changes when other templates are added, renamed or deleted (a strict
 // alternation by position would).
 export const templateTint = (id: string): 0 | 1 => ([...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) % 2) as 0 | 1;

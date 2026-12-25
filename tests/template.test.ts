@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
-import { sameTemplate, sameTemplateDraft, templateRoute, templateTint, sortTemplates, parseTemplate, templateFields, validateTemplateDraft, draftOfTemplate, newTemplateDraft, templateOptionalFields, type TemplateRecord } from '../src/domain/template.ts';
+import { sameTemplate, sameTemplateDraft, templateTint, sortTemplates, parseTemplate, templateFields, validateTemplateDraft, draftOfTemplate, newTemplateDraft, templateOptionalFields, type TemplateRecord } from '../src/domain/template.ts';
 import { parseSyncedTemplate } from '../src/domain/firestore.ts';
 
 const cat = '11111111-1111-4111-8111-111111111111';
@@ -112,14 +112,6 @@ test('template dopo template: importo ed esercente lasciati dal precedente si to
   // Values typed before any template stay as well.
   assert.deepEqual(templateOptionalFields(coffee, { amount: '3,00', merchant: 'Bar Roma' }, {}), { patch: { amount: '1,20' }, fill: { amount: '1,20' } });
   assert.deepEqual(templateOptionalFields(old, { amount: '3,00', merchant: 'Bar Roma' }, {}), { patch: {}, fill: {} });
-});
-
-test('template: "Mezzo (A - B)" diviso in etichetta e tratta, ogni altro nome resta intero', () => {
-  assert.deepEqual(templateRoute('Pullman (Isernia - Campobasso)'), { label: 'Pullman', route: 'Isernia - Campobasso' });
-  assert.deepEqual(templateRoute('Treno AV (Reggio-Emilia – Roma Termini)'), { label: 'Treno AV', route: 'Reggio-Emilia – Roma Termini' });
-  for (const name of ['Caffè', 'Pullman (Isernia)', 'Pullman (Isernia-Campobasso)', 'Bus (A - B - C)', '(A - B)', 'Bus (A - )', 'Bus (A - B) ritorno', 'Pullman Isernia - Campobasso', 'Bus ((A - B))']) {
-    assert.equal(templateRoute(name), null, name);
-  }
 });
 
 test('template: il colore dipende solo dall’ID e usa entrambe le tinte', () => {
