@@ -2,6 +2,9 @@
 
 Data: 24 dicembre 2026. Prove eseguite sull'APK installato su un telefono reale, collegato con ADB.
 
+> **Stato al 25 dicembre 2026.** Il testo sotto resta quello dell'audit. Corretti dopo: A1-A4 (`92633dd`, sito e APK 1.0.16), M2 e M3 (`1fe43fd`),
+> M4 (`31b2286`) e M1 (`0c9c5a4`), tutti pubblicati. A1-A4 sono da rivedere sul telefono. Restano aperti B1-B7.
+
 ## Sintesi
 
 Nessun problema critico: nessun crash, nessun ANR, nessuna spesa persa o duplicata nella configurazione di produzione. I problemi confermati sono 15: **4 di gravità alta, 4 media, 7 bassa**. Tre altri punti sono soltanto sospetti.

@@ -100,7 +100,11 @@ Letture oneste dei numeri:
    Per un confronto, costruire e misurare anche la versione precedente (`git stash` o un worktree) con gli stessi parametri.
 4. Arrestare gli emulatori (Ctrl+C) e rimuovere la config temporanea. Non usare 8180/9099 se l'utente ha `npm run dev` attivo.
 
-## Procedura sul Pixel 8 (da eseguire: nessuna misura reale dell'avvio finora)
+## Procedura sul Pixel 8
+
+L'[audit Android del 24 dicembre 2026](../reports/qa/audit-android-2026-12-24.md#prestazioni) ha misurato l'APK di debug 1.0.15 in Standard, con la build demo servita dal
+computer: avvio a freddo dell'activity 755 ms (mediana di 5) e modulo pronto in 1.230–1.286 ms con 7.515 spese. Restano da misurare la PWA,
+Avanzata e la rete mobile, con la procedura seguente.
 
 Build `cloud` pubblicata solo con autorizzazione (`deploy:hosting -- --channel anteprima` per non toccare il sito live).
 
@@ -119,7 +123,7 @@ Nel Pixel 8 virtuale con Android 15 e SwiftShader, il rientro dopo Home ha conse
 
 ## Limiti rimasti
 
-- Nessuna misura dell'avvio su dispositivo reale né su rete mobile reale; effetto di `preconnect` e della rimozione di gapi non quantificato.
+- Nessuna misura dell'avvio su rete mobile reale, della PWA o di Avanzata su telefono; effetto di `preconnect` e della rimozione di gapi non quantificato.
 - Splash Android: sfondo `#0F1115` (prima `#0F1511`) e icona statici (WebAPK aggiornato dal manifest solo periodicamente o dopo reinstallazione).
   Con tema chiaro la transizione splash scura → pagina chiara resta visibile.
 - Indizio presente ma sessione scaduta o revocata: il segnaposto compare e poi lascia il posto alla schermata di accesso (verificato
@@ -246,7 +250,7 @@ Limiti rimasti:
 - In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
 - Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
 - L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
-- Con questi volumi restano da misurare sul Pixel 8 fluidità, memoria nativa e batteria (procedura sopra, con `chrome://inspect`). Il [cambio pagina](#cambio-pagina) è misurato con meno di 900 spese.
+- Fluidità e memoria sul Pixel 8 con 7.515 e 30.000 spese sono nell'[audit Android](../reports/qa/audit-android-2026-12-24.md#prestazioni). Resta da misurare la batteria. Il [cambio pagina](#cambio-pagina) è misurato con meno di 900 spese.
 
 
 ### Uscite con righe a finestra

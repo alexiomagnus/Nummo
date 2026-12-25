@@ -7,7 +7,7 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: 724 test e build su `1ea1d47`, emulatore 40/40 su `29718d3`; hybrid 11/11 e accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
+- **Verifiche correnti**: 724 test, build, emulatore 40/40 e hybrid 11/11 su `01b98f4`; accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
 
 ## Funzioni da ricollaudare
 
@@ -22,7 +22,7 @@
 ## Attività aperte
 
 - Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
-- Vibrazione e barra di scorrimento dalla 1.0.9 alla 1.0.15: nessuna prova sul telefono o in emulatore Android.
+- Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4 online. Restano B1-B7.
@@ -36,6 +36,6 @@
 - Abbonamenti: `paused` letto come annullato (le Rules lo ammettono ancora), "Riattiva" con scelta del giorno, "Annullati (n)" nascondibile, "Prodotti acquistati" con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, "Aggiungi" e "Trasferisci" su una riga, azioni fisse nei dettagli, foto, impostazioni.
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
-- Tastiera con "Crea" fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: memoria nativa, batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
+- Tastiera con "Crea" fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
 [Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)
