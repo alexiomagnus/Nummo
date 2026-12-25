@@ -180,6 +180,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             </>;
           })()}
         </OptionRow>}
+        {preferences.background !== 'none' && <ToggleRow icon={iconShapes.clock} title={t("Ferma le animazioni dopo 15 secondi")} subtitle={t("Riduce il consumo della batteria")}
+          value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} />}
         <RowDivider />
         <OptionRow icon={iconShapes.palette} title={t("Colore")}>
           <ChoiceChips label={t("Modalità colore")} options={colorModeOptions().map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.colorMode === 'system' && !hasSystemColors() ? 'palette' : preferences.colorMode} onChange={(value) => value && onChange({ colorMode: value })} />

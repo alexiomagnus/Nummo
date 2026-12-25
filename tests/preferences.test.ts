@@ -223,6 +223,13 @@ test('prodotti non acquistati: include di base, solo i tre modi accettati', () =
   for (const bad of ['"leave"', '"all"', '0', 'null', 'true']) assert.equal(parsePreferences(`{"listUnchecked":${bad}}`).listUnchecked, 'include');
 });
 
+test('arresto dello sfondo a riposo: spento di base, anche con preferenze già salvate, poi vale la scelta', () => {
+  assert.equal(defaultPreferences.backgroundIdleStop, false);
+  assert.equal(parsePreferences('{"background":"snow","backgroundIntensity":60}').backgroundIdleStop, false);
+  assert.equal(parsePreferences(JSON.stringify({ ...defaultPreferences, backgroundIdleStop: true })).backgroundIdleStop, true);
+  for (const bad of ['"true"', '1', 'null']) assert.equal(parsePreferences(`{"backgroundIdleStop":${bad}}`).backgroundIdleStop, false);
+});
+
 test('scorrimento rapido: spento di base e per chi aveva salvato la vecchia preferenza, poi vale la scelta', () => {
   assert.equal(parsePreferences(null).fastScrollbar, false);
   assert.equal(parsePreferences('{"listJumpEnabled":true}').fastScrollbar, false);

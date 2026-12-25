@@ -199,7 +199,7 @@ Misure del 20 dicembre 2026 su Pixel 8 (Android 17, 120 Hz, WebView 159). APK di
 Release 1.0.0 sull'archivio Avanzata del proprietario, 20 cambi per prova con `gfxinfo`: 34 %, p50/p90/p99 9/13/17 ms prima; con Hosting `ab3091a` 10,3 %, 6–7/9/12 ms in due prove.
 
 - Cause misurate: `backdrop-filter: blur(22px)` della barra superiore e della pillola (solo nella WebView Android) sopra lo sfondo animato, ricalcolato a ogni frame. Senza sfocatura i frame oltre il budget durante i cambi scendevano da 31 a 6 % nella prova a variabili isolate; senza sfondo animato al 25 %. La release 1.0.0 sull'archivio Avanzata del proprietario dava 34 % e p90 13 ms.
-- A riposo il canvas Particelle fa disegnare circa 120 frame al secondo (0 con lo sfondo fermo): costo continuo di batteria, corretto il 24 dicembre con il limite di 30 fotogrammi al secondo e l'arresto a riposo (`backgroundPace`).
+- A riposo il canvas Particelle fa disegnare circa 120 frame al secondo (0 con lo sfondo fermo): costo continuo di batteria, corretto il 24 dicembre con il limite di 30 fotogrammi al secondo e l'arresto a riposo (`backgroundPace`). Dal 25 dicembre l'arresto è facoltativo e spento di base (`backgroundIdleStop`).
 - Il 20 dicembre restavano il ricalcolo delle pagine nascoste in `Activity`, l'indicatore della pillola animato in JS e le misure `onLayout`. Corretti il 23 dicembre il primo e quasi tutte le ultime, come segue. L'indicatore resta in JS.
 
 ### Pagine nascoste e icone (23 dicembre 2026)

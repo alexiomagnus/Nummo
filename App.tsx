@@ -77,7 +77,7 @@ export default function App() {
   // waiting for the phone's answer. A phone that changed in the meantime is corrected by the effect below.
   const phoneDark = useRef(preferences.theme === 'system' ? schemeDark : null);
   const { accent, colorMode, font, amoled, background, backgroundIntensity } = preferences;
-  const backgroundAnimation = useMemo(() => ({ kind: background, intensity: backgroundIntensity }), [background, backgroundIntensity]);
+  const backgroundAnimation = useMemo(() => ({ kind: background, intensity: backgroundIntensity, idleStop: preferences.backgroundIdleStop }), [background, backgroundIntensity, preferences.backgroundIdleStop]);
   // The interface scale (theme/uiScale.ts): the viewport tag, again when the screen turns.
   useEffect(() => watchUiScale(preferences.uiScale), [preferences.uiScale]);
   const theme = useMemo(() => createTheme(dark, reduceMotion, { accent, colorMode, font, amoled }), [dark, reduceMotion, accent, colorMode, font, amoled]);

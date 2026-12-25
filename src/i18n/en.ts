@@ -81,6 +81,8 @@ export const english: Readonly<Record<string, string>> = {
   "Grigio": "Grey",
   "Animazione dello sfondo": "Background animation",
   "Intensità dello sfondo": "Background intensity",
+  "Ferma le animazioni dopo 15 secondi": "Stop animations after 15 seconds",
+  "Riduce il consumo della batteria": "Reduces battery use",
   "Animazione": "Animation",
   "Material You": "Material You",
   "Salva spesa": "Save expense",

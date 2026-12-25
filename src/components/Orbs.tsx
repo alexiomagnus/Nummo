@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { useReducedMotion } from '../theme/useSizeClass';
 import { useTheme } from 'react-native-paper';
 import { radius } from '../theme/tokens';
-import { backgroundFrameMs, backgroundIntensity, backgroundPace, backgroundPausedAttribute, defaultBackground, type Background } from '../theme/background';
+import { backgroundFrameMs, backgroundIdleAttribute, backgroundIntensity, backgroundPace, backgroundPausedAttribute, backgroundUses, defaultBackground, idleAfterMs, type Background } from '../theme/background';
 
 // The background of the app (27 November, on request, after Morphe's "Animazione dello sfondo"): `circles` = a few large soft circles
 // drifting very slowly (GlobalStyle, `data-orb`); `rings`, `space`, `snow` and `particles` are drawn on a canvas; `none` draws nothing
@@ -17,8 +17,8 @@ const orbLayout = [
   { size: 0.9, top: 0.78, left: 0.45 },
 ] as const;
 
-// The `background` preference (App.tsx).
-const BackgroundChoice = createContext<{ kind: Background; intensity: number }>({ kind: defaultBackground, intensity: backgroundIntensity.default });
+// The `background` preferences (App.tsx). `idleStop`: still after 15 seconds without use.
+const BackgroundChoice = createContext<{ kind: Background; intensity: number; idleStop: boolean }>({ kind: defaultBackground, intensity: backgroundIntensity.default, idleStop: false });
 export const OrbsProvider = BackgroundChoice.Provider;
 const coveredAttribute = 'data-page-background-covered';
 let coveringScreens = 0;
@@ -48,9 +48,35 @@ export function Orbs({ color, page = false, stableViewport = false }: { color: s
 
 function Circles({ color, opacity, stableViewport }: { color: string; opacity: number; stableViewport: boolean }) {
   const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+  const { idleStop } = useBackgroundAnimation();
+  const host = useRef<unknown>(null);
+  useEffect(() => {
+    const node = host.current as HTMLElement | null;
+    if (!node || !idleStop) return;
+    let timer: ReturnType<typeof setTimeout> | undefined, last = -Infinity;
+    const onUse = () => {
+      const now = performance.now();
+      // Moves and scrolls come in bursts: one restart of the wait every half second is enough.
+      if (now - last < 500) return;
+      last = now;
+      clearTimeout(timer);
+      node.removeAttribute(backgroundIdleAttribute);
+      timer = setTimeout(() => node.setAttribute(backgroundIdleAttribute, ''), idleAfterMs);
+    };
+    const onVisibility = () => { if (!document.hidden) onUse(); };
+    for (const type of backgroundUses) window.addEventListener(type, onUse, { capture: true, passive: true });
+    document.addEventListener('visibilitychange', onVisibility);
+    onUse();
+    return () => {
+      clearTimeout(timer);
+      node.removeAttribute(backgroundIdleAttribute);
+      for (const type of backgroundUses) window.removeEventListener(type, onUse, { capture: true });
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, [idleStop]);
   const side = box ? Math.max(Math.min(box.width, 900), 360) : 0;
   return (
-    <View pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight, { opacity }]} onLayout={(event) => setBox(event.nativeEvent.layout)}>
+    <View ref={host as never} pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight, { opacity }]} onLayout={(event) => setBox(event.nativeEvent.layout)}>
       {box && orbLayout.map((orb, index) => (
         <View key={index} {...{ dataSet: { orb: String(index) } }} style={[styles.orb, {
           backgroundColor: color, width: side * orb.size, height: side * orb.size,
@@ -75,6 +101,10 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
   const { colors } = useTheme();
   const host = useRef<unknown>(null);
   const reduce = useReducedMotion();
+  // Read by the running loop: changing the preference must not build a new animation.
+  const { idleStop } = useBackgroundAnimation();
+  const stopsIdle = useRef(idleStop);
+  const wake = useRef<(() => void) | null>(null);
   // Light ink on dark, dark ink on light: the dots and flakes read on either background.
   const ink = given ?? colors.onSurface;
   useEffect(() => {
@@ -168,7 +198,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     const tick = (now: number) => {
       frame = null;
       if (!canAnimate()) return;
-      const pace = backgroundPace(now - active);
+      const pace = backgroundPace(now - active, stopsIdle.current);
       if (pace === 0) return;
       const dt = Math.min(Math.max(now - last, 0) / 1000, 0.1) * pace;
       clock += dt;
@@ -203,8 +233,8 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
       syncAnimation();
     };
     const onUse = () => { active = performance.now(); syncAnimation(); };
-    const uses = ['pointerdown', 'pointermove', 'keydown', 'input', 'wheel', 'scroll'] as const;
-    if (!reduce) for (const type of uses) window.addEventListener(type, onUse, { capture: true, passive: true });
+    if (!reduce) wake.current = onUse;
+    if (!reduce) for (const type of backgroundUses) window.addEventListener(type, onUse, { capture: true, passive: true });
     document.addEventListener('visibilitychange', onVisibility);
     syncAnimation();
     // A full-screen backdrop is clipped above the IME. Only a real box resize needs a new bitmap.
@@ -214,13 +244,16 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     observer.observe(node);
     return () => {
       stop();
-      for (const type of uses) window.removeEventListener(type, onUse, { capture: true });
+      wake.current = null;
+      for (const type of backgroundUses) window.removeEventListener(type, onUse, { capture: true });
       document.removeEventListener('visibilitychange', onVisibility);
       revealObserver.disconnect();
       observer.disconnect();
       canvas.remove();
     };
   }, [kind, ink, page, reduce]);
+  // Applied at once: a stopped animation starts again.
+  useEffect(() => { stopsIdle.current = idleStop; wake.current?.(); }, [idleStop]);
   return <View ref={host as never} pointerEvents="none" aria-hidden style={[styles.orbs, stableViewport && stableHeight, { opacity }]} />;
 }
 
