@@ -3,7 +3,7 @@ import type { Category } from '../../domain/category';
 import { noFund } from '../../domain/funds';
 import { todayInRome } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
-import { draftOfTemplate, newTemplateDraft, validateTemplateDraft, type TemplateData, type TemplateDraft, type TemplateErrors, type TemplateRecord } from '../../domain/template';
+import { draftOfTemplate, newTemplateDraft, sameTemplateDraft, validateTemplateDraft, type TemplateData, type TemplateDraft, type TemplateErrors, type TemplateRecord } from '../../domain/template';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { ExpenseFields } from '../expenses/ExpenseFields';
 import { FundField, type FundChoice } from '../funds/FundField';
@@ -33,6 +33,7 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
     return { ...draft, fundId: initial.fund_id === null ? noFund : draft.fundId };
   };
   const [draft, setDraft] = useState<TemplateDraft>(start);
+  const [opened] = useState(draft);
   const [errors, setErrors] = useState<TemplateErrors>({});
   const update = (patch: Partial<TemplateDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
@@ -45,7 +46,7 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
     if (!result.ok) { setErrors(result.errors); return; }
     onSubmit(result.data);
   };
-  return { draft, errors, update, submit, categories, fundChoices, merchants };
+  return { draft, unsaved: !sameTemplateDraft(draft, opened), errors, update, submit, categories, fundChoices, merchants };
 }
 export type TemplateFormState = ReturnType<typeof useTemplateForm>;
 

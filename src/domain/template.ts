@@ -36,6 +36,10 @@ export type TemplateValidation = { ok: true; data: TemplateData } | { ok: false;
 
 export const newTemplateDraft = (today = todayInRome()): TemplateDraft => ({ description: '', amount: '', date: today, categoryId: '', fundId: '', merchant: '' });
 
+// Whether the form still holds what it opened with: closing a changed one asks first.
+export const sameTemplateDraft = (a: TemplateDraft, b: TemplateDraft): boolean =>
+  (Object.keys(a) as (keyof TemplateDraft)[]).every((field) => a[field] === b[field]);
+
 export function draftOfTemplate(template: TemplateData): TemplateDraft {
   const amount = template.amount_minor;
   return { description: template.description, categoryId: template.category_id, fundId: template.fund_id ?? '', date: template.date, merchant: template.merchant ?? '',

@@ -24,7 +24,7 @@ export function TemplateEditor({ template, categories, fundChoices, merchants, e
   const [deleting, setDeleting] = useState(false);
   const form = useTemplateForm({ categories, fundChoices, merchants, initial: template, onSubmit: (data) => { const saved = onSave(data); if (saved) close(); return saved; } });
   return <Portal>
-    <Dialog visible onDismiss={() => { if (!deleting) close(); }}>
+    <Dialog visible unsaved={form.unsaved && !deleting} onDismiss={() => { if (!deleting) close(); }}>
       <Dialog.Title>{template ? t("Modifica template") : t("Nuovo template")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <TemplateFields form={form} />

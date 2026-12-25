@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
-import { sameTemplate, sortTemplates, parseTemplate, templateFields, validateTemplateDraft, draftOfTemplate, newTemplateDraft, templateOptionalFields, type TemplateRecord } from '../src/domain/template.ts';
+import { sameTemplate, sameTemplateDraft, sortTemplates, parseTemplate, templateFields, validateTemplateDraft, draftOfTemplate, newTemplateDraft, templateOptionalFields, type TemplateRecord } from '../src/domain/template.ts';
 import { parseSyncedTemplate } from '../src/domain/firestore.ts';
 
 const cat = '11111111-1111-4111-8111-111111111111';
@@ -25,6 +25,14 @@ test('template: importo, descrizione, data e categoria obbligatori (importo dal 
   const bad = validateTemplateDraft({ ...ok, amount: 'abc', date: '2026-12-01', description: 'x'.repeat(101) }, categories, [], { fundChosen: false, now });
   assert.ok(!bad.ok && bad.errors.amount && bad.errors.date && bad.errors.description);
   assert.ok(!validateTemplateDraft({ ...ok, categoryId: '44444444-4444-4444-8444-444444444444' }, categories, [], { fundChosen: false, now }).ok, 'categoria inesistente');
+});
+
+test('template: il modulo risulta modificato per ogni campo diverso dall’apertura, non se il valore torna quello iniziale', () => {
+  const opened = draftOfTemplate(record({ amount_minor: 180, merchant: 'Bar' }));
+  assert.equal(sameTemplateDraft(opened, { ...opened }), true);
+  for (const field of Object.keys(opened) as (keyof typeof opened)[]) {
+    assert.equal(sameTemplateDraft({ ...opened, [field]: 'altro' }, opened), false, field);
+  }
 });
 
 test('template: Esercente facoltativo, solo un nome (spazi normalizzati, al massimo 60 caratteri)', () => {
