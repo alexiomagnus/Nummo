@@ -2,13 +2,13 @@
 
 ## Stato al 25 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `52373a6` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `034d716` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `8fe5a1df…24ad` verificati dopo download. Aggiornamento a 1.0.17 provato in emulatore e dal proprietario sul telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget: resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) (`f978c27`) e Filtri più rapidi (Pixel 8). 731 test, emulatore, hybrid. Resta il giudizio del proprietario.
-- **Da pubblicare**: Nuovo template in uno schermo, consigli in Fondi e Uscite. Chromium IT/EN.
+- **Pubblicati**: Nuovo template in uno schermo, consigli in Fondi e Uscite. Resta il telefono.
 
 ## Funzioni da ricollaudare
 
