@@ -2,15 +2,15 @@
 
 ## Stato al 25 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `127c164` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `93d3393` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). SHA-256 `8fe5a1df…24ad` verificato. Aggiornamento provato sul telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
-- `AddCard`: tratteggio unico da pubblicare.
+- `AddCard`, Esercenti: resta il telefono.
 - Arresto dello sfondo a scelta: resta il telefono.
-- `SnowPile` anche con Filtri e su desktop, `TipNote`: da pubblicare.
-- Verifiche: typecheck, 741 test e build demo. Emulatore e hybrid: `034d716`.
+- `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono.
+- Verifiche: typecheck, 743 test e build demo. Emulatore e hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
 
