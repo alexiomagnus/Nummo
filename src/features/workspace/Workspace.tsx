@@ -73,6 +73,7 @@ import { useBackLayer } from '../../components/BackNavigation';
 import { closeAllScreens } from '../../components/ScreenLayer';
 import { backLevels } from '../../theme/backStack';
 import { useRemoteLists, type RemoteLists } from '../lists/useRemoteLists';
+import type { TemplateRecord } from '../../domain/template';
 import { TemplatesPage } from '../templates/TemplatesPage';
 import { useRemoteTemplates, type RemoteTemplates } from '../templates/useRemoteTemplates';
 import { ReceiptsPage } from '../receipts/ReceiptsPage';
@@ -447,6 +448,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // is ready. Each link is a new object, so the same link opened twice fills the form twice.
   const [prefill, setPrefill] = useState<PrefillLink | null>(null);
   useEffect(() => onPrefillLink((link) => { setPrefill(link); onNavigate('expense'); }), [onNavigate]);
+  // A card of the Templates page pressed: the same, filled from that template.
+  const [chosenTemplate, setChosenTemplate] = useState<{ template: TemplateRecord } | null>(null);
+  const openTemplate = (template: TemplateRecord) => { setChosenTemplate({ template }); onNavigate('expense'); };
   const detailShown = section === 'list' && listView === 'expenses' && !starting ? detailItem : null;
   useEffect(() => { if (detailId && !detailShown) setDetailId(null); }, [detailId, detailShown]);
   const funds = fundState.funds;
@@ -501,6 +505,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   return <>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
     {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
+      subtitle={section !== 'templates' || !templateState.ready ? undefined : templateState.templates.length === 0 ? t("Nessun template salvato")
+        : templateState.templates.length === 1 ? t("1 salvato • tocca per usare") : t("{p0} salvati • tocca per usare", { p0: templateState.templates.length })}
       action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}
@@ -522,7 +528,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {formLoading && section === 'expense' && <View style={styles.startingOverlay}><Spinner label={t("Caricamento dei dati")} /></View>}
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
-          defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
+          defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill} chosenTemplate={chosenTemplate}
           templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
@@ -556,7 +562,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       exporting={exporting} onExport={() => void exportFromReminder()} />}
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={fundChoices}
       fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
-      onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
+      onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} onUse={openTemplate} />}
     {section === 'receipts' && !starting && <ReceiptsPage remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
     {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}

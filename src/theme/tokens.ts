@@ -66,6 +66,7 @@ export const radius = {
   // Grouped rows and connected choices (26 November, on request, after Morphe): every row is a card of its own, the outer
   // corners of the group large, the corners where two rows meet small.
   group: 24,
+  large: 28, // large cards of a grid (Templates)
   groupInner: 6,
 } as const;
 // Space between the cards of one group (rows, connected choices).

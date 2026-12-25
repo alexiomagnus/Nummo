@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, positiveColors, withAlpha } from '../src/theme/palette.ts';
+import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, positiveColors, templateTints, withAlpha } from '../src/theme/palette.ts';
 import { sizeClassOf, type Scheme } from '../src/theme/tokens.ts';
 
 // WCAG 2.x relative luminance and contrast ratio.
@@ -115,4 +115,14 @@ test('withAlpha: aggiunge il canale alfa a un colore #RRGGBB', () => {
   assert.equal(withAlpha('#102030', 0), '#10203000');
   assert.equal(withAlpha('#102030', 0.5), '#10203080');
   assert.equal(withAlpha('#10203040', 1), '#102030FF');
+});
+
+test('template: testi ed etichette leggibili sulle due tinte, in chiaro e scuro', () => {
+  for (const dark of [false, true]) for (const { background, label } of templateTints[dark ? 'dark' : 'light']) {
+    assert.ok(contrastRatio(label, background) >= 4.5, `etichetta ${label} su ${background}`);
+    for (const mode of ['mono', 'palette'] as const) for (const accent of accents) {
+      const s = buildScheme(accent, mode, dark);
+      for (const ink of ['onSurface', 'onSurfaceVariant'] as const) assert.ok(contrastRatio(s[ink], background) >= 4.5, `${accent}/${mode}/${dark}: ${ink} su ${background}`);
+    }
+  }
 });
