@@ -12,6 +12,7 @@ import { pauseBackground } from '../theme/background';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
 import { glassOf, panelColor } from '../theme/theme';
+import { observeTextSize } from '../theme/textSize';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { batchKeyboardReports, observeViewportShrink, revealFocusedField, observeVirtualKeyboard, type KeyboardState } from '../theme/viewport';
 import { readDrawerFolded, writeDrawerFolded } from '../services/drawerState';
@@ -386,7 +387,8 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
     };
     measure();
     document.fonts.addEventListener('loadingdone', measure);
-    return () => { document.fonts.removeEventListener('loadingdone', measure); probe.remove(); };
+    const stopTextSize = observeTextSize(measure);
+    return () => { stopTextSize(); document.fonts.removeEventListener('loadingdone', measure); probe.remove(); };
   }, [labels, fontFamily, fontSize, letterSpacing, smallSize]);
   const tight = labelWidth === null || labelWidth + spacing.xs > labelSlot;
   // With a large system text not even the small label fits: all of them shrink together to the slot instead of being cut.

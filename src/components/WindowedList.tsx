@@ -2,6 +2,7 @@ import { memo, useCallback, useLayoutEffect, useMemo, useRef, useState, type Com
 import { flushSync } from 'react-dom';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { registerScrollWindow } from './scrollToRendered';
+import { observeTextSize } from '../theme/textSize';
 import { rowOffsets, scrollAreaOf, visibleRange, type RowOffsets } from './windowing';
 
 type Props<T> = {
@@ -66,7 +67,7 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
     if (drawn.start !== next.start || drawn.end !== next.end) return { commit: () => setRange(next), uncovered };
   }, []);
 
-  // Scroll and size of the area: one update per frame at most. A new width re-measures the drawn rows (text may wrap).
+  // Scroll and size of the area: one update per frame at most. A new width or text size re-measures the drawn rows.
   useLayoutEffect(() => {
     const element = node();
     if (!element) return;
@@ -83,12 +84,15 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
         else change?.commit();
       });
     };
+    const remeasure = () => {
+      heights.current.clear();
+      typicalHeight.current = null;
+      setVersion((value) => value + 1);
+    };
     const resized = () => {
       if (element.offsetWidth !== width && element.offsetWidth > 0) {
         width = element.offsetWidth;
-        heights.current.clear();
-        typicalHeight.current = null;
-        setVersion((value) => value + 1);
+        remeasure();
       }
       schedule();
     };
@@ -98,8 +102,9 @@ export function WindowedList<T>({ items, keyOf, renderItem, estimate, gap = 0, l
     const resize = new ResizeObserver(resized);
     if (scroller) resize.observe(scroller);
     resize.observe(element);
+    const stopTextSize = observeTextSize(remeasure);
     prepare(scroller)?.commit();
-    return () => { unregister?.(); cancelAnimationFrame(frame); target.removeEventListener('scroll', schedule); resize.disconnect(); };
+    return () => { stopTextSize(); unregister?.(); cancelAnimationFrame(frame); target.removeEventListener('scroll', schedule); resize.disconnect(); };
   }, [prepare]);
 
   // New data or measurements: the wanted rows may change.

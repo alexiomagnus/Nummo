@@ -8,6 +8,7 @@ import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
@@ -38,6 +39,7 @@ import java.time.Duration
 import java.time.Instant
 import java.util.Locale
 import java.util.concurrent.Executors
+import kotlin.math.roundToInt
 
 // Nummo's Android app: the published site in a WebView, with a small native bridge (NummoBridge) for what a page cannot
 // do in Chrome: haptics through Android's touch feedback, the system bars in the page's colour, saving files and the
@@ -782,6 +784,14 @@ class MainActivity : Activity() {
     @Deprecated("Android 12 and earlier; Android 13+ uses registerBack")
     override fun onBackPressed() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) @Suppress("DEPRECATION") super.onBackPressed() else handleBack()
+    }
+
+    // A new WebView starts from the system's font size; the activity handles `fontScale` itself (manifest), so a change made while
+    // the app is open is passed on here. Same value as Android's own: the page looks the same as after a restart.
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        val zoom = (newConfig.fontScale * 100).roundToInt()
+        if (webView.settings.textZoom != zoom) webView.settings.textZoom = zoom
     }
 
     override fun onPause() {
