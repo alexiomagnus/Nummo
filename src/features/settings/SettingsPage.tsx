@@ -180,7 +180,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             </>;
           })()}
         </OptionRow>}
-        {preferences.background !== 'none' && <ToggleRow icon={iconShapes.clock} title={t("Ferma le animazioni dopo 15 secondi")} subtitle={t("Riduce il consumo della batteria")}
+        {preferences.background !== 'none' && <ToggleRow icon={iconShapes.clock} title={t("Risparmia batteria")} subtitle={t("Ferma le animazioni dopo 15 secondi")}
           value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} />}
         <RowDivider />
         <OptionRow icon={iconShapes.palette} title={t("Colore")}>

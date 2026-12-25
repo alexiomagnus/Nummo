@@ -149,7 +149,7 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
       </View>}
       {/* The two types of list (25 December, on request): only a tip, at the foot of the page as in Fondi. */}
       {remote.ready && <TipNote id="lists.types" icon={iconShapes.checklist}
-        text={t("Con Lista rapida scrivi tu il totale alla fine. Con Lista dettagliata inserisci il prezzo dei prodotti e Nummo calcola il totale. Scegli il tipo quando crei la lista.")} />}
+        text={t("Con la lista rapida inserisci solo il totale finale. Con quella dettagliata, Nummo calcola automaticamente il totale in base ai prezzi dei prodotti.")} />}
       <DeleteDialog visible={confirmArchived} name={t("le liste archiviate")}
         title={archived.length === 1 ? t("Eliminare 1 lista archiviata?") : t("Eliminare {p0} liste archiviate?", { p0: archived.length })}
         description={t("Le spese già registrate restano nella sezione Uscite con i loro prodotti. L’operazione non può essere annullata.")}

@@ -8,8 +8,8 @@
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - `AddCard`, Esercenti, arresto dello sfondo: resta il telefono.
-- `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono. Neve a grumi: da pubblicare.
-- Pubblicate le correzioni dell'[audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md), senza rilievi aperti. Resta il telefono.
+- `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono. Neve a grumi, `DeleteBox`: da pubblicare.
+- Pubblicate le correzioni dell'[audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md), chiuso. Resta il telefono.
 - Verifiche: typecheck, 751 test, build demo, emulatore 41. Hybrid: `034d716`.
 
 ## Funzioni da ricollaudare

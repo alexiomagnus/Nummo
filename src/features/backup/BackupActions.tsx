@@ -2,8 +2,8 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { Button, CancelButton, DangerButton } from '../../components/Button';
-import { ActionRow, ListGroup, RowBody, RowDivider } from '../../components/ActionList';
+import { Button, CancelButton } from '../../components/Button';
+import { ActionRow, DeleteBox, ListGroup, RowBody, RowDivider, StatusRow } from '../../components/ActionList';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { SwitchRow } from '../../components/SwitchRow';
 import { useSnackbar } from '../../components/SnackbarHost';
@@ -276,7 +276,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
     + replace.addMovements.length + replace.addLists.length + replace.addMerchants.length + replace.addTemplates.length + replace.addReceipts.length : 0;
   const finish = () => { setPreview(null); notify("Importazione completata."); };
   // Two tiles of the page's grid (27 November, on request: the card of loose buttons was redone as grouped rows, like "Info").
-  // "Elimina tutte le spese" stays the red pill of every deletion.
+  // "Elimina tutte le spese" is a box of its own like the one of Templates (25 December, on request).
   return <>
     <ListGroup icon={iconShapes.download} label={t("Backup")}>
       <ActionRow icon={iconShapes.download} title={t("Scarica backup (JSON)")} subtitle={t("Una copia completa dei tuoi dati.")}
@@ -309,14 +309,9 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
       </>}
     </ListGroup>
     {/* Only the expenses (user's request, 22 November): categories, funds, lists, templates and merchants stay. */}
-    <ListGroup icon={iconShapes.trash} label={t("Elimina le spese")}>
-      {/* One block (user's request, 27 November): what stays, in a line, and the button under it; no icon tile and no hairline between them. */}
-      <RowBody>
-        <Text variant="bodyMedium" style={{ color: theme.colors.onSurfaceVariant }}>{t("Restano categorie, fondi, liste ed esercenti.")}</Text>
-        <DangerButton icon={icon(iconShapes.trash)} disabled={!enabled || busy}
-          onPress={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>{t("Elimina tutte le spese")}</DangerButton>
-      </RowBody>
-    </ListGroup>
+    <DeleteBox label={t("Elimina tutte le spese")} disabled={!enabled || busy} onDelete={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>
+      <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste ed esercenti.")} />
+    </DeleteBox>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}
       confirmDisabled={saving || stale || (requireRecovery && !recoveryVerified)}

@@ -1,19 +1,17 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { ToggleRow } from '../../components/ActionList';
+import { DeleteBox, ToggleRow } from '../../components/ActionList';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { Spinner } from '../../components/Spinner';
-import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { SyncedTemplate } from '../../domain/firestore';
 import type { RankedMerchant } from '../../domain/merchant';
 import { templatePolicy } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
-import { glassOf, glassSurface } from '../../theme/theme';
-import { layout, radius, spacing } from '../../theme/tokens';
+import { layout, spacing } from '../../theme/tokens';
 import type { FundChoice } from '../funds/FundField';
 import { NewTemplateCard, TemplateCard } from './TemplateCard';
 import { TemplateEditor } from './TemplateEditor';
@@ -56,13 +54,9 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
       </View>}
       {full && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text>}
       {/* One box at the foot of the page: the switch and, under a line, the deletion of every template (22 November, on request). */}
-      <View style={[styles.box, glassSurface(colors)]}>
+      <DeleteBox label={t("Elimina tutti i template")} disabled={!remote.ready} onDelete={remote.templates.length > 0 ? () => setConfirmAll(true) : undefined} style={styles.box}>
         <ToggleRow icon={iconShapes.template} title={t("Pulsante in Nuova spesa")} value={enabled} onChange={onToggle} />
-        {remote.templates.length > 0 && <StateLayerPressable layerColor={colors.error} accessibilityRole="button" accessibilityLabel={t("Elimina tutti i template")}
-          disabled={!remote.ready} onPress={() => setConfirmAll(true)} style={[styles.removeAll, { borderTopColor: glassOf(colors).glassBorder }]}>
-          <Text variant="titleMedium" style={{ color: colors.error }}>{t("Elimina tutti i template")}</Text>
-        </StateLayerPressable>}
-      </View>
+      </DeleteBox>
       <DeleteDialog visible={confirmAll} name={t("tutti i template")}
         title={remote.templates.length === 1 ? t("Eliminare 1 template?") : t("Eliminare {p0} template?", { p0: remote.templates.length })}
         description={t("Le spese già salvate non cambiano. L’operazione non può essere annullata.")}
@@ -88,6 +82,5 @@ const styles = StyleSheet.create({
   root: { width: '100%', flexGrow: 1, gap: layout.sectionGap },
   // Rows as tall as their tallest card.
   grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: spacing.md } as object,
-  box: { marginTop: 'auto', borderRadius: radius.group, overflow: 'hidden' },
-  removeAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1 },
+  box: { marginTop: 'auto' },
 });

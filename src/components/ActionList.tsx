@@ -1,8 +1,8 @@
 import { createContext, useContext, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { glassSurface } from '../theme/theme';
-import { groupGap, radius, spacing } from '../theme/tokens';
+import { glassOf, glassSurface } from '../theme/theme';
+import { groupGap, layout, radius, spacing } from '../theme/tokens';
 import { GlassCardTheme } from './GlassCardTheme';
 import { M3Switch } from './M3Switch';
 import { Spinner } from './Spinner';
@@ -119,6 +119,21 @@ export function OptionRow({ children, disabled, ...content }: Content & { childr
 export const RowBody = ({ children, tight = false }: { children: ReactNode; tight?: boolean }) =>
   <View style={[styles.body, tight && styles.bodyTight]}><InCard.Provider value={false}>{children}</InCard.Provider></View>;
 
+// A box that ends with the deletion of everything of its kind (Templates; Archiviazione e backup from 25 December, on request): the row it
+// belongs to and, under a line, the action in the error colour across the whole width. Without `onDelete` only the row is there.
+export function DeleteBox({ children, label, disabled, onDelete, style }: { children: ReactNode; label: string; disabled?: boolean; onDelete?: () => void; style?: StyleProp<ViewStyle> }) {
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.deleteBox, glassSurface(colors), style]}>
+      {children}
+      {onDelete && <StateLayerPressable layerColor={colors.error} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onDelete}
+        style={[styles.deleteAll, { borderTopColor: glassOf(colors).glassBorder }]}>
+        <Text variant="titleMedium" style={{ color: colors.error }}>{label}</Text>
+      </StateLayerPressable>}
+    </View>
+  );
+}
+
 // The groups of a page, one under the other.
 export function ListGrid({ children }: { children: ReactNode }) {
   return <View style={styles.grid}>{children}</View>;
@@ -145,6 +160,8 @@ const rowSide = 18;
 const styles = StyleSheet.create({
   quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
+  deleteBox: { borderRadius: radius.group, overflow: 'hidden' },
+  deleteAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1 },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },
   group: { minWidth: 0, gap: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: rowSide + 3, minHeight: 24 },

@@ -7,7 +7,7 @@ export function CreatorCredit() {
   const { colors } = useTheme();
   return (
     <View style={styles.credit}>
-      <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>Made by love</Text>
+      <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>Built with Claude</Text>
       <View style={styles.heart}><SvgIcon shape={iconShapes.heart} size={14} color={colors.primary} /></View>
     </View>
   );

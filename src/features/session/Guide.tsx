@@ -40,7 +40,6 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
           <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Cos'è Nummo")}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, muted]}>
             {t("Nummo è un'app per registrare le spese di ogni giorno e capire dove vanno i tuoi soldi. Funziona nel browser, da computer e da telefono, anche senza account.")}</Text>
-          {fill && <Text variant="bodyMedium" style={[styles.paragraph, muted]}>{t("Se vuoi concentrarti sulle uscite più rilevanti, scegli una soglia indicativa, per esempio 5 o 10 euro, e lascia fuori le spese inferiori.")}</Text>}
         </View>
 
         <Section title={t("Le funzioni principali")}>
