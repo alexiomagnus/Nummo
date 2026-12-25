@@ -17,6 +17,8 @@ import { createImeAnticipation, createImeLift, imeEasing, imeLiftingAttribute, i
 // (`theme-color` follows `colors.background`, the colour of the top bar and navigation bar).
 type Props = { mode: BootTheme['mode']; accent: Accent; colorMode: ColorMode; amoled?: boolean };
 
+const navigationKeys: ReadonlySet<string> = new Set(['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Home', 'End', 'PageUp', 'PageDown']);
+
 export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) {
   const { colors, dark, fonts } = useTheme();
   const family = fonts.bodyMedium.fontFamily;
@@ -346,7 +348,12 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
   }, []);
   useEffect(() => {
     const root = document.documentElement;
-    const onKey = (event: KeyboardEvent) => { if (!event.metaKey && !event.ctrlKey && !event.altKey && event.key !== 'Shift') root.dataset.input = 'key'; };
+    // Only the keys that move around or press a control: typing, or the key of a screenshot, must not draw the ring (25 December, on report).
+    const onKey = (event: KeyboardEvent) => {
+      if (event.metaKey || event.ctrlKey || event.altKey || !navigationKeys.has(event.key)) return;
+      if (event.key === ' ' && (event.target as Element | null)?.matches?.('input, textarea')) return;
+      root.dataset.input = 'key';
+    };
     const onPointer = () => { root.dataset.input = 'pointer'; };
     window.addEventListener('keydown', onKey, true);
     window.addEventListener('pointerdown', onPointer, true);
