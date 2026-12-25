@@ -3,6 +3,7 @@ import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
 import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute } from './themeTransition';
+import { handleControlKey } from '../components/controlKeys';
 import { backgroundIdleAttribute, backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -338,6 +339,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     const names = ['gesturestart', 'gesturechange'] as const;
     for (const name of names) document.addEventListener(name, stop, { passive: false });
     return () => { for (const name of names) document.removeEventListener(name, stop); };
+  }, []);
+  useEffect(() => {
+    document.addEventListener('keydown', handleControlKey);
+    return () => document.removeEventListener('keydown', handleControlKey);
   }, []);
   useEffect(() => {
     const root = document.documentElement;

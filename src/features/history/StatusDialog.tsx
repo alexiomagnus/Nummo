@@ -42,6 +42,8 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
   const [date, setDate] = useState(today);
   const effective = resume && date < minDate ? minDate : date;
   const [busy, setBusy] = useState(false);
+  // Said here: the page's own error stays hidden under this sheet.
+  const [failed, setFailed] = useState(false);
   const from = when === 'today' && !resume ? today : effective;
   const reactivation = useMemo(() => resume ? applyReactivation(entry, from, restart) : null, [resume, entry, from, restart]);
   const next = useMemo(() => resume ? (reactivation?.ok ? reactivation.status_changes : null) : setStatus(changes, status, from), [resume, reactivation, changes, status, from]);
@@ -54,8 +56,8 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
   const title = cancel ? t("Annulla abbonamento") : t("Riattiva");
   const submit = async () => {
     if (busy || !next) return;
-    setBusy(true);
-    try { if (await onConfirm(from, restart)) close(); } finally { setBusy(false); }
+    setBusy(true); setFailed(false);
+    try { if (await onConfirm(from, restart)) close(); else setFailed(true); } finally { setBusy(false); }
   };
   return <Portal>
     <Dialog variant="sheet" visible onDismiss={() => { if (!busy) close(); }}>
@@ -100,6 +102,7 @@ export function StatusDialog({ summary, status, today, onConfirm, close }: Props
             : problem === 'too-many' || problem === 'calendar'
             ? t("Troppe variazioni di stato per questo abbonamento: per continuare creane uno nuovo.")
             : t("Questo abbonamento ha già un cambio di stato dopo questa data: scegline una dal {p0} in poi.", { p0: formatDate(minDate) })}</HelperText>}
+          {failed && !problem && <HelperText type="error" accessibilityRole="alert">{t("Modifica non salvata. Riprova.")}</HelperText>}
         </ScrollView>
       </Dialog.ScrollArea>
       <Dialog.Actions style={dialogActionsRow}>

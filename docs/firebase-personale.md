@@ -221,8 +221,8 @@ Da "Archiviazione e backup" (menu account) puoi esportare e importare i dati:
 
 **Importa backup (JSON)** legge file fino a 64 MB (circa 100.000 spese), valida ogni elemento (un solo errore rifiuta l'intero file), confronta
 il contenuto con i dati salvati sul server e mostra un riepilogo: elementi nel backup, da aggiungere, già presenti e
-identici, conflitti. "Unisci ai dati esistenti" aggiunge soltanto ciò che manca; un conflitto (stesso ID o stesso nome
-categoria con contenuto diverso) blocca l'unione prima di qualsiasi scrittura.
+identici, conflitti. "Unisci ai dati esistenti" aggiunge soltanto ciò che manca; una categoria con lo stesso nome di una già salvata
+diventa quella salvata, con la sua icona. Un conflitto (stesso ID con contenuto diverso, fondo omonimo o budget generale diverso) blocca l'unione prima di qualsiasi scrittura.
 Con "Sostituisci tutti i dati" in Avanzata scarica la copia di recupero JSON, poi seleziona il file salvato per verificarlo.
 All’avvio della sostituzione Nummo controlla che l’archivio coincida ancora con la copia. I gruppi vengono confermati uno alla volta.
 Se la sostituzione si interrompe, puoi ripeterla dal file sorgente o ripristinare la prima copia di recupero.

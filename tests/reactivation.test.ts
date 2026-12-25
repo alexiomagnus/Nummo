@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { expandOccurrences } from '../src/domain/history.ts';
+import { parseExpenseRequest } from '../src/domain/contract.ts';
+import { dataOf } from '../src/domain/expense.ts';
 import { applyReactivation, reactivationMinDate } from '../src/domain/reactivation.ts';
 import { parseCalendarChanges } from '../src/domain/recurrence.ts';
 import { parseStatusChanges } from '../src/domain/subscription.ts';
@@ -31,7 +33,7 @@ test('riattivazione "come prima": stesso calendario, pagamenti dal giorno dopo',
   const result = applyReactivation(entry, '2026-05-18', false);
   assert.ok(result.ok);
   assert.equal(result.schema_version, undefined);
-  assert.deepEqual(result.calendar_changes, []);
+  assert.equal('calendar_changes' in result, false);
   assert.deepEqual(dates({ ...entry, status_changes: result.status_changes }, '2026-07-31'), ['2026-01-05', '2026-02-05', '2026-03-05', '2026-06-05', '2026-07-05']);
 });
 
@@ -39,7 +41,7 @@ test('riattivazione: giorno già sul calendario = nessun cambio di calendario; l
   const entry = series();
   const same = applyReactivation(entry, '2026-05-05', true);
   assert.ok(same.ok);
-  assert.deepEqual(same.calendar_changes, []);
+  assert.equal('calendar_changes' in same, false);
   assert.equal(reactivationMinDate(entry, true), '2026-03-11');
   assert.equal(reactivationMinDate(entry, false), '2026-03-10');
   assert.deepEqual(applyReactivation(entry, '2026-03-10', true), { ok: false, error: 'before-last' });
@@ -58,4 +60,20 @@ test('riattivazione ripetuta: ogni ripresa si somma ai cambi di calendario senza
   assert.ok(second.ok);
   const after = { ...entry, status_changes: second.status_changes, calendar_changes: second.calendar_changes };
   assert.deepEqual(dates(after, '2026-11-30'), ['2026-01-05', '2026-02-05', '2026-03-05', '2026-05-18', '2026-06-18', '2026-07-18', '2026-10-02', '2026-11-02']);
+});
+
+test('riattivazione: il record risultante è accettato dal controllo prima del salvataggio, con o senza nuovo calendario', () => {
+  const base = { ...series(), currency: 'EUR' as const, price_changes: [], status_changes: [{ date: '2026-03-10', status: 'cancelled' as const }], fund_id: null, list_id: null, list_items: [],
+    source: 'web_app' as const, schema_version: 1 as const };
+  const trial = { ...base, schema_version: 2 as const, first_payment_date: '2026-02-05' };
+  for (const record of [base, trial]) {
+    // "Come prima" (also on the very day of the cancellation), a day already on the calendar, a new day.
+    for (const [date, restart] of [['2026-05-18', false], ['2026-03-10', false], ['2026-05-05', true], ['2026-05-18', true]] as const) {
+      const result = applyReactivation(record, date, restart);
+      assert.ok(result.ok);
+      const { ok: _, ...changes } = result;
+      const request = { ...dataOf(record), ...changes, expense_id: '11111111-1111-4111-8111-111111111111' };
+      assert.ok(parseExpenseRequest(request, new Date('2026-12-25T12:00:00Z')), `schema ${record.schema_version}, ${date}, ${restart}`);
+    }
+  }
 });

@@ -5,6 +5,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { choiceLabel, shapeMorph } from '../theme/motion';
 import { glassOf } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
+import { radioTabIndex } from './controlKeys';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon } from './SvgIcon';
 
@@ -29,6 +30,7 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
   const { colors } = useTheme();
   const glass = glassOf(colors);
   const last = options.length - 1;
+  const chosen = options.some((option) => option.value === value);
   return (
     <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option, index) => {
@@ -41,7 +43,7 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
         return (
           <StateLayerPressable key={option.value} layerColor={color} disabled={disabled} hitSlop={{ top: 2, bottom: 2 }}
             onPress={() => onChange(selected && allowDeselect ? '' : option.value)}
-            accessibilityRole="radio" aria-checked={selected} aria-disabled={disabled}
+            accessibilityRole="radio" tabIndex={disabled ? undefined : radioTabIndex(selected, chosen, index)} aria-checked={selected} aria-disabled={disabled}
             accessibilityLabel={`${option.label}${selected ? t(", selezionata") : ''}`}
             style={[styles.chip, corners, option.icon || option.shape ? styles.withIcon : null, selected
               ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }

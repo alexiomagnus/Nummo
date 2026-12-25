@@ -374,6 +374,23 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.equal(saved.calendar_changes?.length, 2);
       await owner.store.removeExpense(saved);
     });
+    await t.test('riattivazione "come prima" lo stesso giorno: schema e calendario originali', async () => {
+      const { expense_id, ...base } = expense();
+      const series = { ...base, recurrence: 'monthly' as const, expense_date: '2026-01-05', status_changes: [{ date: '2026-03-10', status: 'cancelled' as const }] };
+      await owner.store.createExpense({ expense_id, ...series, status_changes: [] });
+      let saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      await owner.store.updateExpense(saved, series);
+      saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      const result = applyReactivation(saved, '2026-03-10', false);
+      assert.ok(result.ok);
+      const { ok: _, ...changes } = result;
+      await owner.store.updateExpense(saved, { ...dataOf(saved), ...changes });
+      saved = (await owner.store.exportSnapshot()).expenses.find((r) => r.id === expense_id)!;
+      assert.equal(saved.schema_version, 1);
+      assert.equal(saved.calendar_changes, undefined);
+      assert.equal(saved.status_changes!.at(-1)?.status ?? 'active', 'active');
+      await owner.store.removeExpense(saved);
+    });
     await t.test('frequenza: calendario con cambi (schema 3), compatibilità, storico, versione non regredibile e budget Rules', async () => {
       const { expense_id, ...base } = expense();
       const series = { ...base, recurrence: 'monthly' as const, expense_date: '2026-08-15', amount_minor: 999 };
@@ -584,10 +601,14 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const preview = await owner.store.previewImport(backup);
       assert.deepEqual([preview.merge.addExpenses.length, preview.merge.sameExpenses, preview.merge.conflicts.length], [0, 1, 0]);
       await assert.rejects(owner.store.importRecords([{ ...records[0]!, amount_minor: 1 }], cats), /Importazione bloccata: 1 elementi/);
-      // A category with the same name but another ID also blocks the merge, before any write.
-      const before = (await owner.store.exportSnapshot()).expenses.length;
-      await assert.rejects(owner.store.importRecords([{ ...(({ expense_id, ...data }) => ({ ...data, id: expense_id }))(expense()), created_at: '2025-02-01T00:00:00.000Z' }], [{ id: randomUUID(), label: cats[0]!.label, icon: null }]), /Importazione bloccata/);
-      assert.equal((await owner.store.exportSnapshot()).expenses.length, before);
+      // A category with the same name but another ID becomes the saved one: no second category, the expense points to it.
+      const categoriesBefore = (await owner.store.exportSnapshot()).categories.length;
+      const twin = randomUUID();
+      const elsewhere = { ...(({ expense_id, ...data }) => ({ ...data, id: expense_id }))(expense()), category_id: twin, created_at: '2025-02-01T00:00:00.000Z' };
+      await owner.store.importRecords([elsewhere], [{ id: twin, label: cats[0]!.label, icon: null }]);
+      const joined = await owner.store.exportSnapshot();
+      assert.equal(joined.categories.length, categoriesBefore);
+      assert.equal(joined.expenses.find((r) => r.id === elsewhere.id)?.category_id, cats[0]!.id);
       const all = (await owner.store.exportSnapshot()).expenses;
       assert.equal(all.find((r) => r.id === expense_id)?.created_at, records[0]!.created_at);
       assert.equal(all.find((r) => r.id === expense_id)?.amount_minor, 1250);

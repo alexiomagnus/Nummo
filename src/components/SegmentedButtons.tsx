@@ -4,6 +4,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { choiceLabel, shapeMorph } from '../theme/motion';
 import { glassOf } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
+import { radioTabIndex } from './controlKeys';
 import { StateLayerPressable } from './StateLayerPressable';
 import { useHaptics } from './Haptics';
 
@@ -42,6 +43,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
   });
   const padding = paddings.find(fitsAt) ?? paddings[paddings.length - 1]!;
   const last = options.length - 1;
+  const chosen = options.some((option) => option.value === value);
   return (
     <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option, index) => {
@@ -53,7 +55,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
         };
         return (
           <StateLayerPressable key={option.value} disabled={disabled} layerColor={color} onPress={() => { if (haptic && option.value !== value) vibrate(); onChange(option.value); }}
-            accessibilityRole="radio" aria-checked={selected} aria-disabled={disabled} accessibilityLabel={option.accessibilityLabel ?? option.label}
+            accessibilityRole="radio" tabIndex={disabled ? undefined : radioTabIndex(selected, chosen, index)} aria-checked={selected} aria-disabled={disabled} accessibilityLabel={option.accessibilityLabel ?? option.label}
             onLayout={(event) => measure(option.value, 'segment', event.nativeEvent.layout.width)}
             style={[styles.segment, corners, { paddingHorizontal: padding },
               selected ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }

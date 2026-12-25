@@ -161,7 +161,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
           {steppable && inlineStepper && <View style={styles.wideStepper}>{stepper}</View>}
           <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
             {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
-              aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
+              tabIndex={value === chart ? 0 : -1} aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
               icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
           </View>
         </View>

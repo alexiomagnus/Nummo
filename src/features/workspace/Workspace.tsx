@@ -359,7 +359,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         : "Questo abbonamento ha già un cambio di stato dopo questa data.", 'error');
       return false;
     }
-    const calendar = resumed?.ok ? { calendar_changes: resumed.calendar_changes, ...(resumed.schema_version ? { schema_version: resumed.schema_version } : {}) } : {};
+    const calendar = resumed?.ok ? { ...(resumed.calendar_changes ? { calendar_changes: resumed.calendar_changes } : {}), ...(resumed.schema_version ? { schema_version: resumed.schema_version } : {}) } : {};
     const saved = await store.update(record, { ...dataOf(record), status_changes: changes, ...calendar });
     if (saved) notify(status === 'cancelled' ? "Abbonamento annullato." : "Abbonamento riattivato.");
     return saved;

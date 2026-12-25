@@ -91,11 +91,12 @@ export function openLocalDatabase(name = localDatabaseName, factory: IDBFactory 
           clear: (store) => { tx.objectStore(store).clear(); },
         };
         tx.oncomplete = () => done(result);
-        // An application error (conflict, validation) aborts on purpose and is reported as it is.
+        // An application error (conflict, validation) aborts on purpose and is reported as it is; one of the browser's own (technical,
+        // in English) becomes the message of the operation.
         tx.onabort = () => fail(reason ?? new Error(failure));
         work(api).then((value) => { result = value; }, (error: unknown) => {
-          reason = error;
-          try { tx.abort(); } catch { fail(error); }
+          reason = error instanceof DOMException ? new Error(failure, { cause: error }) : error;
+          try { tx.abort(); } catch { fail(reason); }
         });
       });
       resolve({

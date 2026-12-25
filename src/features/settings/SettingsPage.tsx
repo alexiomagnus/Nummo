@@ -276,7 +276,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.info} title={t("Mostra suggerimenti")} subtitle={t("I riquadri informativi in Uscite, Fondi e Categorie.")}
+        <ToggleRow icon={iconShapes.info} title={t("Mostra suggerimenti")} subtitle={t("I riquadri informativi nelle pagine.")}
           value={preferences.showTips} onChange={(showTips) => onChange({ showTips })} />
         <RowDivider />
         <ActionRow icon={iconShapes.rotateCcw} title={t("Ripristina suggerimenti")} subtitle={t("Mostra di nuovo quelli chiusi con la X.")}

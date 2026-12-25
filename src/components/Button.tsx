@@ -1,4 +1,4 @@
-import type { ComponentProps } from 'react';
+import { useLayoutEffect, useRef, type ComponentProps } from 'react';
 import { SvgIcon, iconShapes } from './SvgIcon';
 import { screenActionStyles, useScreenActions } from './screenActions';
 import { StyleSheet } from 'react-native';
@@ -12,10 +12,18 @@ import { useSizeClass } from '../theme/useSizeClass';
 // contained-tonal / outlined (secondary), text (tertiary), error colours (destructive).
 // Outlined buttons are filled with the background of the surface they sit on (28 November, on request): the background
 // animation never shows through them, as through fields and cards.
-export function Button({ contentStyle, style, buttonColor, ...rest }: ComponentProps<typeof PaperButton>) {
+// Paper puts every extra prop on the box around the button, where `aria-expanded` means nothing: it is set on the button itself.
+export function Button({ contentStyle, style, buttonColor, 'aria-expanded': expanded, ...rest }: ComponentProps<typeof PaperButton>) {
+  // Paper's type leaves out the null of an empty ref.
+  const touchable = useRef(null) as unknown as NonNullable<ComponentProps<typeof PaperButton>['touchableRef']>;
+  useLayoutEffect(() => {
+    const node = touchable.current as unknown;
+    if (!(node instanceof HTMLElement)) return;
+    if (expanded === undefined) node.removeAttribute('aria-expanded'); else node.setAttribute('aria-expanded', String(expanded));
+  }, [expanded]);
   const { colors } = useTheme();
   const fill = buttonColor ?? (rest.mode === 'outlined' ? colors.background : undefined);
-  return <PaperButton {...rest} buttonColor={fill} style={[{ borderRadius: radius.button }, style]} contentStyle={[{ minHeight: layout.minTouch }, contentStyle]} />;
+  return <PaperButton touchableRef={touchable} {...rest} buttonColor={fill} style={[{ borderRadius: radius.button }, style]} contentStyle={[{ minHeight: layout.minTouch }, contentStyle]} />;
 }
 
 // Balanced padding for `compact` buttons with a leading icon (phones). Paper puts the icon 8 dp from the edge with 8 dp on

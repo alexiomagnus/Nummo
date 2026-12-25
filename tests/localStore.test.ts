@@ -6,7 +6,7 @@ import { emptyFund } from '../src/domain/funds.ts';
 import { todayInRome } from '../src/domain/policy.ts';
 import type { DataStore, SnapshotState } from '../src/services/dataStore.ts';
 import { createMemoryDatabase, localMigrations, localSchemaVersion, localStoreNames, newerDatabase, pendingMigrations, type LocalDatabase } from '../src/services/localDatabase.ts';
-import { createLocalStore, type ChangeChannel } from '../src/services/localStore.ts';
+import { createLocalStore, patchRecords, type ChangeChannel } from '../src/services/localStore.ts';
 
 const today = todayInRome();
 const expense = (extra: Record<string, unknown> = {}) => ({ expense_id: randomUUID(), amount_minor: 1250, currency: 'EUR' as const, description: 'Caffè', category_id: null,
@@ -402,6 +402,25 @@ test('backup locale: esportazione e ripristino completo su un dispositivo vuoto,
   assert.deepEqual(await fresh.exportSnapshot(), before);
 });
 
+test('ripristino locale: unione su un altro dispositivo con le stesse categorie predefinite, ripetibile', async () => {
+  const { store } = open();
+  const [oldFood, newFood, own] = [randomUUID(), randomUUID(), randomUUID()];
+  await store.saveCategory(oldFood, 'Alimentari', 'cart');
+  await store.saveCategory(own, 'Viaggi', null);
+  await store.createExpense(expense({ description: 'Pane', category_id: oldFood }));
+  await store.createExpense(expense({ description: 'Treno', category_id: own }));
+  const json = makeBackup(await store.exportSnapshot());
+  const other = open().store;
+  await other.saveCategory(newFood, 'Alimentari', 'coffee');
+  await other.createExpense(expense({ description: 'Già qui', category_id: newFood }));
+  await restore(other, json, 'merge');
+  const after = await other.exportSnapshot();
+  assert.deepEqual(after.categories.map((c) => [c.id, c.label, c.icon]).sort(), [[newFood, 'Alimentari', 'coffee'], [own, 'Viaggi', null]].sort());
+  assert.deepEqual(Object.fromEntries(after.expenses.map((e) => [e.description, e.category_id])), { Pane: newFood, Treno: own, 'Già qui': newFood });
+  await restore(other, json, 'merge');
+  assert.deepEqual(await other.exportSnapshot(), after, 'una seconda unione non cambia nulla');
+});
+
 test('ripristino locale: unione bloccata dai conflitti senza modifiche, sostituzione che rende l’archivio uguale al file', async () => {
   const { store } = open();
   const categoryId = randomUUID();
@@ -488,6 +507,51 @@ test('più schede: una modifica avvisa le altre, che rileggono dal database cond
   const { id: _id, created_at: _c, revision: _r, updated_at: _u, ...data } = record;
   await second.updateExpense(record, { ...data, amount_minor: 1 });
   await assert.rejects(first.removeExpense(record), /altra scheda/);
+});
+
+test('salvataggio locale: gli osservatori ricevono solo le righe cambiate, uguali a una rilettura completa', async () => {
+  const memory = createMemoryDatabase();
+  let reads = 0;
+  const db: LocalDatabase = { ...memory, read: (work) => { reads++; return memory.read(work); } };
+  const channel: ChangeChannel = { postMessage: () => {}, onmessage: null, close: () => {} };
+  const store = createLocalStore(db, channel);
+  const seen = latest(store.watchExpenses);
+  const merchants = latest(store.watchMerchants);
+  await tick();
+  const requests = Array.from({ length: 6 }, (_, i) => expense({ description: `Spesa ${i}` }));
+  const start = reads;
+  for (const request of requests) await store.createExpense(request);
+  const records = () => seen.state.value!.records;
+  const { expense_id: _, ...data } = requests[2]!;
+  const untouched = records().find((r) => r.id === requests[0]!.expense_id);
+  await store.updateExpense(records().find((r) => r.id === requests[2]!.expense_id)!, { ...data, amount_minor: 77 });
+  await store.removeExpense(records().find((r) => r.id === requests[4]!.expense_id)!);
+  assert.equal(reads, start, 'nessuna rilettura');
+  assert.equal(merchants.state.calls, 1, 'un archivio non toccato non viene annunciato');
+  assert.equal(records().find((r) => r.id === requests[0]!.expense_id), untouched);
+  const byId = <T extends { id: string }>(rows: readonly T[]) => [...rows].sort((a, b) => (a.id < b.id ? -1 : 1));
+  const fresh = latest(createLocalStore(memory, null).watchExpenses);
+  await tick();
+  assert.deepEqual(byId(records()), byId(fresh.state.value!.records));
+  assert.equal(records().length, 5);
+
+  // Another tab writes and announces it while this one saves: the read under way began before this save, so all is read again.
+  await memory.write(async (tx) => { tx.put('expenses', { ...(await tx.get('expenses', requests[1]!.expense_id))!, description: 'Altra scheda', revision: 2 }); });
+  channel.onmessage!({ data: ['expenses'] });
+  const late = expense({ description: 'Durante la lettura' });
+  await store.createExpense(late);
+  await tick();
+  assert.deepEqual(records().map((r) => r.description).filter((d) => d === 'Altra scheda' || d === 'Durante la lettura').sort(), ['Altra scheda', 'Durante la lettura']);
+});
+
+test('righe cambiate: ordine per chiave, sostituzione, eliminazione, riga non valida', () => {
+  const parse = (value: unknown) => { const row = value as { id: string; bad?: boolean }; return row.bad ? null : row; };
+  const saved = [{ id: 'b' }, { id: 'd' }, { id: 'f' }];
+  assert.deepEqual(patchRecords(saved, new Map<string, { id: string } | null>([['g', { id: 'g' }], ['a', { id: 'a' }], ['e', { id: 'e' }], ['d', null], ['z', null]]), parse)!.map((r) => r.id), ['a', 'b', 'e', 'f', 'g']);
+  const replaced = { id: 'd', name: 'nuovo' };
+  assert.equal(patchRecords(saved, new Map([['d', replaced]]), parse)![1], replaced);
+  assert.equal(patchRecords(saved, new Map([['d', { id: 'd', bad: true }]]), parse), null);
+  assert.deepEqual(saved.map((r) => r.id), ['b', 'd', 'f']);
 });
 
 test('salvataggio locale: riuscito solo se la scrittura è confermata; un listener in errore non lo trasforma in fallimento', async () => {

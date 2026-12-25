@@ -168,12 +168,13 @@ test('anteprima: backup su archivio vuoto aggiunge tutto; sullo stesso archivio 
   }
 });
 
-test('anteprima unisci: conflitti per stesso ID, stesso nome con ID diverso bloccano senza scritture previste', () => {
+test('anteprima unisci: conflitto per stesso ID con contenuto diverso, stesso nome con ID diverso abbinato', () => {
   const data = { expenses: [record, expense(2)], categories };
   const current = { expenses: [{ ...record, amount_minor: 1 }], categories: [{ id: uuid(60), label: 'caffè', icon: null }] };
   const plan = planImport(data, current, 'merge');
-  assert.deepEqual(plan.conflicts.map((c) => c.kind).sort(), ['category', 'expense']);
-  assert.deepEqual(plan.addExpenses.map((e) => e.id), [uuid(2)]);
+  assert.deepEqual(plan.conflicts.map((c) => c.kind), ['expense']);
+  assert.deepEqual(plan.addCategories, []);
+  assert.deepEqual(plan.addExpenses.map((e) => [e.id, e.category_id]), [[uuid(2), uuid(60)]]);
   const sameIdOtherLabel = planImport(data, { expenses: [], categories: [{ ...categories[0]!, label: 'Altro' }] }, 'merge');
   assert.equal(sameIdOtherLabel.conflicts.length, 1);
   const full = Array.from({ length: 10 }, (_, i) => ({ id: uuid(200 + i), label: `Esistente ${i}`, icon: null }));
@@ -226,7 +227,7 @@ test('ripristino bloccato: al massimo tre elementi in conflitto nominati, poi qu
   assert.deepEqual(conflictPreview(plan.conflicts).shown.map((c) => c.label), ['Streaming']);
 });
 
-test('passaggio tra modalità: categorie con lo stesso nome diventano quella salvata, riferimenti ricollegati', () => {
+test('unione e passaggio tra modalità: categorie con lo stesso nome diventano quella salvata, riferimenti ricollegati', () => {
   const savedFood: Category = { id: uuid(100), label: 'Alimentari', icon: 'cart' };
   const savedOnly: Category = { id: uuid(101), label: 'Casa', icon: 'coffee' };
   const shared: Category = { id: uuid(102), label: 'Trasporti', icon: 'car' };
@@ -242,13 +243,14 @@ test('passaggio tra modalità: categorie con lo stesso nome diventano quella sal
   assert.equal(count, 1);
   assert.deepEqual(aligned.categories.map((c) => c.id), [otherNew.id, shared.id]);
   assert.deepEqual(aligned.expenses.map((e) => e.category_id), [savedFood.id, otherNew.id, shared.id, null]);
-  assert.equal(aligned.lists[0]!.category_id, savedFood.id);
+  assert.equal(aligned.lists![0]!.category_id, savedFood.id);
   assert.equal(aligned.templates![0]!.category_id, savedFood.id);
-  // Untouched input; and the plain merge would have blocked on the name, the aligned one adds without conflicts.
+  // Untouched input; and a merge aligns by itself, so the plan is the same; a replace keeps the file's IDs.
   assert.equal(data.expenses[0]!.category_id, otherFood.id);
   const current = { expenses: [], categories: [savedFood, savedOnly, shared] };
-  assert.deepEqual(planImport(data, current, 'merge').conflicts.map((c) => c.label), ['alimentari ']);
   const plan = planImport(aligned, current, 'merge');
+  assert.deepEqual(planImport(data, current, 'merge'), plan);
+  assert.deepEqual(planImport(data, current, 'replace').addExpenses.map((e) => e.category_id), [otherFood.id, otherNew.id, shared.id, null]);
   assert.deepEqual(plan.conflicts, []);
   assert.deepEqual(plan.addCategories.map((c) => c.id), [otherNew.id]);
   assert.equal(plan.sameCategories, 1);

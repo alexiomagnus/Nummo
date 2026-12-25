@@ -6,6 +6,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { transitions } from '../theme/motion';
 import { dialogColor } from '../theme/theme';
 import { motion, radius, spacing } from '../theme/tokens';
+import { useSizeClass } from '../theme/useSizeClass';
 import { useOverlayMotion, usePresence } from './Overlay';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -26,7 +27,7 @@ const enter = transitions([['opacity', motion.short], ['transform', motion.long,
 const leave = transitions([['opacity', motion.short], ['transform', motion.short, motion.exitEasing]]);
 
 // Transient notifications. `bottomOffset` keeps them above the navigation bar. A small centred card in the colours of the app's
-// panels, as wide as its text, with an icon for its tone and a cross (24 December, on request: Paper's white bar matched nothing).
+// panels (on desktop in the bottom corner: in the centre it covered the middle of the full-width buttons, 25 December), as wide as its text, with an icon for its tone and a cross (24 December, on request: Paper's white bar matched nothing).
 export function SnackbarProvider({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone; action?: NoticeAction; id: number } | null>(null);
   const [visible, setVisible] = useState(false);
@@ -40,13 +41,14 @@ export function SnackbarProvider({ bottomOffset, children }: { bottomOffset: num
     const timer = setTimeout(() => setVisible(false), noticeDuration);
     return () => clearTimeout(timer);
   }, [visible, id]);
+  const corner = useSizeClass() === 'expanded';
   const root = typeof document === 'undefined' ? null : document.getElementById('root');
   return (
     <SnackbarContext.Provider value={notify}>
       {children}
       {/* Screens and their exit copies can open after a message is shown. Keep the notification above both. */}
       {root && notice && createPortal(
-        <View pointerEvents="box-none" style={[styles.layer, { paddingBottom: bottomOffset + spacing.lg }]}>
+        <View pointerEvents="box-none" style={[styles.layer, corner && styles.corner, { paddingBottom: bottomOffset + spacing.lg }]}>
           <Notice key={notice.id} message={notice.message} tone={notice.tone} action={notice.action} visible={visible} onClose={() => setVisible(false)} />
         </View>,
         root,
@@ -82,6 +84,7 @@ function Notice({ message, tone, action, visible, onClose }: { message: string; 
 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1100, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: spacing.lg },
+  corner: { alignItems: 'flex-end', paddingHorizontal: spacing.xl },
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, maxWidth: 480, minHeight: 56, borderRadius: radius.group, borderWidth: 1,
     paddingVertical: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)' } as ViewStyle,
   icon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },

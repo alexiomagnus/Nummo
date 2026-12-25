@@ -6,13 +6,14 @@ import { paymentStart } from './trial.ts';
 // Reactivating a cancelled series on a chosen day (29 November, on request: it often resumes weeks later on another day).
 // `restart` makes the chosen day the first payment of a new calendar (same frequency, same prices, same history); without it the
 // series resumes on its original calendar from the day after. Both are stored as the usual status and calendar changes, so
-// the Rules and the backup format are untouched.
+// the Rules and the backup format are untouched. `calendar_changes` is present only when the series has one: records of schema 1
+// and 2 do not admit the field, not even empty (an empty one made every "Come prima" fail until 25 December).
 export type ReactivationSource = Readonly<{
   expense_date: string; recurrence: Recurrence | null; first_payment_date?: string;
   status_changes?: readonly StatusChange[]; calendar_changes?: readonly CalendarChange[];
 }>;
 export type ReactivationResult =
-  | { ok: true; status_changes: StatusChange[]; calendar_changes: readonly CalendarChange[]; schema_version?: 3 }
+  | { ok: true; status_changes: StatusChange[]; calendar_changes?: readonly CalendarChange[]; schema_version?: 3 }
   | { ok: false; error: 'before-last' | 'too-many' | 'calendar' };
 
 const dayBefore = (date: string) => new Date(Date.parse(`${date}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
@@ -28,7 +29,7 @@ export function reactivationMinDate(source: ReactivationSource, restart: boolean
 export function applyReactivation(source: ReactivationSource, date: string, restart: boolean): ReactivationResult {
   const changes = source.status_changes ?? [];
   const calendar = source.calendar_changes ?? [];
-  const unchanged = { calendar_changes: calendar };
+  const unchanged = calendar.length ? { calendar_changes: calendar } : {};
   if (!restart || !source.recurrence) {
     const status = setStatus(changes, 'active', date);
     return status ? { ok: true, status_changes: status, ...unchanged } : { ok: false, error: statusChangeProblem(changes, 'active', date) ?? 'too-many' };

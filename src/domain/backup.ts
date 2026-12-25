@@ -288,8 +288,11 @@ function planById<T extends { id: string }>(file: readonly T[], saved: readonly 
   return { add, identical, conflicts, remove };
 }
 
-export function planImport(data: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts'>>,
+// A merge first aligns the categories by name (25 December): every archive seeds the default ones with its own IDs, so a backup
+// could never be merged on a new device. A replace makes the archive equal to the file, IDs included.
+export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts'>>,
   current: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[] }, mode: ImportMode): ImportPlan {
+  const data = mode === 'merge' ? alignCategoriesByName(source, current.categories).data : source;
   // Merchants are identified by their name key: the same merchant in the file and in the archive is never a conflict. A
   // merge keeps the saved spelling of the name; a replace makes it equal to the file.
   const savedMerchants = new Map((current.merchants ?? []).map((m) => [m.id, m]));
@@ -337,8 +340,6 @@ export function planImport(data: Pick<ImportData, 'expenses' | 'categories'> & P
       if (sameCategory(saved, c)) sameCategories++;
       else if (mode === 'merge') conflicts.push({ kind: 'category', id: c.id, label: c.label });
       else addCategories.push(c);
-    } else if (mode === 'merge' && current.categories.some((o) => categoryNameKey(o.label) === categoryNameKey(c.label))) {
-      conflicts.push({ kind: 'category', id: c.id, label: c.label });
     } else addCategories.push(c);
   }
   const keptExpense = (e: ExpenseRecord) => { const f = fileExpenses.get(e.id); return !!f && sameExpense(e, f); };
@@ -367,12 +368,12 @@ export function archiveAsImport(snapshot: Parameters<typeof makeBackup>[0]): Imp
   return parseBackup(JSON.parse(makeBackup(snapshot)));
 }
 
-// Moving data between the two modes (21 November): both archives usually hold the same default categories under different
-// IDs, which a plain merge reports as conflicts. Here a category of the other archive whose name (same key as the unique
-// name index) is already used by a saved category becomes that saved one: its record is dropped and the expenses, lists
-// and templates moved over point to the saved ID. A category with the same ID is left to the plan (identical or a
-// conflict). Only for the move between modes: a backup file keeps the plain merge rules.
-export function alignCategoriesByName(data: ImportData, saved: readonly Category[]): { data: ImportData; aligned: number } {
+// Two archives usually hold the same default categories under different IDs. In a merge (a backup file, or the move between
+// modes) a category of the source whose name (same key as the unique name index) is already used by a saved category becomes
+// that saved one: its record is dropped (the saved icon stays) and the expenses, lists and templates point to the saved ID.
+// A category with the same ID is left to the plan (identical or a conflict).
+type CategoryHolders = Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'lists' | 'templates'>>;
+export function alignCategoriesByName<T extends CategoryHolders>(data: T, saved: readonly Category[]): { data: T; aligned: number } {
   const savedIds = new Set(saved.map((c) => c.id));
   const byName = new Map(saved.map((c) => [categoryNameKey(c.label), c.id]));
   const moved = new Map<string, string>();
@@ -389,7 +390,7 @@ export function alignCategoriesByName(data: ImportData, saved: readonly Category
       ...data,
       categories: data.categories.filter((c) => !moved.has(c.id)),
       expenses: data.expenses.map(point),
-      lists: data.lists.map(point),
+      ...(data.lists ? { lists: data.lists.map(point) } : {}),
       ...(data.templates ? { templates: data.templates.map(point) } : {}),
     },
   };

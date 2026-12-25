@@ -36,12 +36,36 @@ export type LocalStore = DataStore & {
   close(): void;
 };
 
-type Watcher = { store: LocalStoreName; seen: number; deliver: (rows: LocalRow[]) => void; fail: (reason: Error) => void };
+// Rows written (null: deleted) by one transaction, by ID.
+type Changes = ReadonlyMap<string, LocalRow | null>;
+// `load` takes the whole store; `patch` only what a write of this tab changed, false when the watcher has nothing valid to patch.
+// `reading`: whole reads under way, which may have started before that write.
+type Watcher = { store: LocalStoreName; seen: number; reading: number; load: (rows: LocalRow[]) => void; patch: (changes: Changes) => boolean; fail: (reason: Error) => void };
+// Beyond this many changes (an import, a merge of merchants) the store is simply read again.
+const maxPatched = 500;
 
 function parseAll<T>(rows: readonly LocalRow[], parse: (value: unknown) => T | null): T[] {
   const records = rows.map((row) => parse(row));
   if (records.some((record) => !record)) throw new Error(invalidArchive);
   return records as T[];
+}
+// The records after `changes`: untouched ones are the same objects, new ones go in key order as IndexedDB returns them. Null: a
+// written row does not read back as a valid record.
+export function patchRecords<T extends { id: string }>(records: readonly T[], changes: Changes, parse: (value: unknown) => T | null): T[] | null {
+  const added = new Map<string, T>();
+  for (const [id, row] of changes) if (row) { const record = parse(row); if (!record) return null; added.set(id, record); }
+  const next: T[] = [];
+  for (const record of records) {
+    if (!changes.has(record.id)) { next.push(record); continue; }
+    const written = added.get(record.id);
+    if (written) { next.push(written); added.delete(record.id); }
+  }
+  for (const record of added.values()) {
+    let low = 0, high = next.length;
+    while (low < high) { const middle = (low + high) >> 1; if (next[middle]!.id < record.id) low = middle + 1; else high = middle; }
+    next.splice(low, 0, record);
+  }
+  return next;
 }
 const fundFields = (data: FundData) => ({ name: data.name, icon: data.icon, color: data.color, initial_minor: data.initial_minor, start_date: data.start_date,
   recharges: [...data.recharges], budgets: [...data.budgets], budget_exceptions: [...data.budget_exceptions], archived: data.archived });
@@ -63,47 +87,79 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
   let sequence = 0;
 
   // Reads the named stores once and hands each watcher its rows. A slower, older read never replaces a newer one.
-  async function refresh(names: readonly LocalStoreName[], only?: Watcher) {
-    const targets = (only ? [only] : [...watchers]).filter((watcher) => names.includes(watcher.store));
+  async function refresh(targets: readonly Watcher[]) {
     if (targets.length === 0) return;
     const order = ++sequence;
     const stores = [...new Set(targets.map((watcher) => watcher.store))];
     let rows: Map<LocalStoreName, LocalRow[]>;
+    for (const watcher of targets) watcher.reading++;
     try {
       rows = await db.read(async (tx) => new Map(await Promise.all(stores.map(async (name) => [name, await tx.getAll(name)] as const))));
     } catch (reason) {
       for (const watcher of targets) if (watchers.has(watcher)) watcher.fail(reason instanceof Error ? reason : new Error(String(reason)));
       return;
-    }
+    } finally { for (const watcher of targets) watcher.reading--; }
     for (const watcher of targets) {
       if (!watchers.has(watcher) || watcher.seen > order) continue;
       watcher.seen = order;
-      watcher.deliver(rows.get(watcher.store)!);
+      watcher.load(rows.get(watcher.store)!);
     }
   }
-  function subscribe(store: LocalStoreName, deliver: (rows: LocalRow[]) => void, fail: (reason: Error) => void) {
-    const watcher: Watcher = { store, seen: 0, fail, deliver: (rows) => { try { deliver(rows); } catch (reason) { fail(reason as Error); } } };
+  const watching = (names: readonly LocalStoreName[]) => [...watchers].filter((watcher) => names.includes(watcher.store));
+  // After a write of this tab: the changed rows are enough (reading 50,000 expenses again took seconds at every save). The whole
+  // store is read when a read under way might miss this write or another tab's, and always without a channel to hear of those.
+  async function publish(names: readonly LocalStoreName[], written: ReadonlyMap<LocalStoreName, Changes> | null) {
+    const again: Watcher[] = [];
+    for (const watcher of watching(names)) {
+      const changes: Changes = written?.get(watcher.store) ?? new Map();
+      if (channel && written && watcher.reading === 0 && changes.size <= maxPatched && watcher.patch(changes)) watcher.seen = ++sequence;
+      else again.push(watcher);
+    }
+    await refresh(again);
+  }
+  function subscribe<T extends { id: string }>(store: LocalStoreName, parse: (value: unknown) => T | null, deliver: (records: T[]) => void, fail: (reason: Error) => void) {
+    let records: T[] | null = null;
+    const give = (next: () => T[]) => { records = null; try { const value = next(); deliver(value); records = value; } catch (reason) { fail(reason as Error); } };
+    const watcher: Watcher = { store, seen: 0, reading: 0, fail: (reason) => { records = null; fail(reason); },
+      load: (rows) => give(() => parseAll(rows, parse)),
+      patch: (changes) => {
+        if (!records) return false;
+        if (changes.size === 0) return true;
+        const next = patchRecords(records, changes, parse);
+        if (!next) return false;
+        give(() => next);
+        return true;
+      } };
     watchers.add(watcher);
-    void refresh([store], watcher);
+    void refresh([watcher]);
     return () => { watchers.delete(watcher); };
   }
-  const watch = <T>(store: LocalStoreName, parse: (value: unknown) => T | null) => (next: (value: { records: T[]; fromCache: boolean; pending: boolean; pendingIds: string[] }) => void, error: (reason: Error) => void) =>
-    subscribe(store, (rows) => next({ records: parseAll(rows, parse), fromCache: false, pending: false, pendingIds: [] }), error);
+  const watch = <T extends { id: string }>(store: LocalStoreName, parse: (value: unknown) => T | null) => (next: (value: { records: T[]; fromCache: boolean; pending: boolean; pendingIds: string[] }) => void, error: (reason: Error) => void) =>
+    subscribe(store, parse, (records) => next({ records, fromCache: false, pending: false, pendingIds: [] }), error);
   if (channel) channel.onmessage = (event) => {
     const names = Array.isArray(event.data) ? event.data as LocalStoreName[] : [];
-    void refresh(names);
+    void refresh(watching(names));
     for (const listener of changeListeners) listener();
   };
+
+  const settingsRow = (value: unknown) => value as LocalRow;
 
   // One atomic write, stamped with the time of the change; listeners hear of it before the caller is answered,
   // so a page that awaits a save already shows the saved data.
   async function commit<T>(stores: readonly LocalStoreName[], work: (tx: LocalTx) => Promise<T>): Promise<T> {
+    const written = new Map<LocalStoreName, Map<string, LocalRow | null>>();
+    let cleared = false;
+    const note = (store: LocalStoreName, id: string, row: LocalRow | null) => { if (!written.has(store)) written.set(store, new Map()); written.get(store)!.set(id, row); };
     const result = await db.write(async (tx) => {
-      const value = await work(tx);
+      const value = await work({ ...tx,
+        put: (store, row) => { tx.put(store, row); note(store, row.id, row); },
+        delete: (store, id) => { tx.delete(store, id); note(store, id, null); },
+        clear: (store) => { tx.clear(store); cleared = true; },
+      });
       tx.put('meta', { id: stateId, changed_at: now() });
       return value;
     });
-    await refresh(stores);
+    await publish(stores, cleared ? null : written);
     try { channel?.postMessage(stores); } catch { /* other tabs refresh when they next write or reload */ }
     // The write is already final: a failing listener must not turn it into a reported failure.
     for (const listener of changeListeners) { try { listener(); } catch { /* listener's own problem */ } }
@@ -178,7 +234,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     watchMerchants: watch('merchants', parseMerchant),
     watchTemplates: watch('templates', parseSyncedTemplate),
     watchReceipts: watch('receipts', parseScannedReceipt),
-    watchPreferredDefaults: (next, error) => subscribe('settings', (rows) => {
+    watchPreferredDefaults: (next, error) => subscribe('settings', settingsRow, (rows) => {
       const row = rows.find((item) => item.id === 'preferredDefaults');
       next(row ? parsePreferredDefaults(row) : null);
     }, error),
@@ -190,7 +246,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         tx.put('settings', { id: 'preferredDefaults', ...defaults });
       });
     },
-    watchBudget: (next, error) => subscribe('settings', (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),
+    watchBudget: (next, error) => subscribe('settings', settingsRow, (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),
 
     async confirmExpense(request) {
       const row = await db.read((tx) => tx.get('expenses', request.expense_id));
