@@ -5,21 +5,22 @@ import { backgroundFrameMs, backgroundPace, backgroundUses } from '../theme/back
 import { snowColors } from '../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { backgroundHeld, backgroundHoldAttributes, useBackgroundAnimation } from './Orbs';
-import { cornerDrop, settleSnow, snowCells, snowHeight, snowLevel, snowLip, snowPaths, wipeSnow } from './snowGeometry';
+import { breakSnow, createSnowBurst } from './snowBurst';
+import { cornerDrop, snowCells, snowGrowth, snowHeight, snowLevel, snowLip, snowPaths, wipedCells } from './snowGeometry';
 
 const growMs = 25_000;
 // The pace of the background, each step on a frame of the screen (ten a second were visible, 25 December); none once it is grown.
 const stepMs = backgroundFrameMs;
 const longestStepMs = 200; // a slow device catches up, a pause does not
-const againMs = 1_500; // a wiped stretch stays clean before the snow settles on it again
 // Wiping: half the width a pointer clears, and how far from the snow it still counts. A finger is wider and less precise.
 const brushes = { mouse: { half: 14, above: 4, below: 4 }, touch: { half: 20, above: 14, below: 8 } } as const;
 
 // Snow that settles on the top edge of a card while the background is "Neve" (25 December, on request). Put it beside the card, in a
 // parent of the same size: the card clips its own content. It takes no room and no touches, starts from nothing each time its page
 // opens, and grows only while the background moves; with reduced motion it is there from the start, still.
-// A finger passed over it, or the mouse pressed on it, wipes it away there (25 December, on request); after a moment it
-// settles again as it did at first. With reduced motion it comes back whole, after the same time.
+// A finger passed over it, or the mouse pressed on it, wipes it away there (25 December, on request): it breaks
+// into lumps that jump and fall behind the card (snowBurst.ts), and settles again at once, as it did at first. With reduced motion
+// there are no lumps, and it comes back whole after the same time.
 // On desktop it lies on the large panel of the page (`panel`, AppShell) and not on the cards inside it (25 December, on request).
 export function SnowPile({ radius, panel = false }: { radius: number; panel?: boolean }) {
   const desktop = useSizeClass() === 'expanded';
@@ -48,12 +49,15 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
     if (!node) return;
     const root = document.documentElement;
     let width = 0, last = 0, active = performance.now(), timer: ReturnType<typeof setTimeout> | null = null, frame = 0;
+    const growthOf = (ms: number) => reduce ? (ms < growMs ? 0 : 1) : snowGrowth(ms, growMs);
+    const layer = node.parentElement!;
+    const burst = createSnowBurst(layer, radius, { fill: dark ? snowColors.dark.top : snowColors.light.top, outline: dark ? null : snowColors.light.outline });
+    // The card is what this lies beside, or the first of a list (Fondi, Liste).
+    const cardSize = () => {
+      const beside = layer.previousElementSibling, card = beside?.getAttribute('role') === 'list' ? beside.firstElementChild : beside;
+      return { width, height: (card as HTMLElement | null)?.offsetHeight ?? 0 };
+    };
     const draw = () => {
-      const growthOf = (ms: number) => {
-        if (reduce) return ms < growMs ? 0 : 1;
-        const part = Math.min(1, Math.max(0, ms) / growMs);
-        return part * part * (3 - 2 * part); // slow at both ends
-      };
       const paths = snowPaths(width, radius, snowLevel(cells.current, growthOf));
       body.current?.setAttribute('d', paths.body);
       crest.current?.setAttribute('d', paths.crest);
@@ -68,7 +72,7 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
       const now = performance.now(), speed = pace(now);
       if (speed === 0) return;
       const passed = Math.min(now - last, longestStepMs) * speed;
-      cells.current = reduce ? cells.current.map((ms) => Math.min(growMs, ms + passed)) : settleSnow(cells.current, passed, growMs);
+      cells.current = cells.current.map((ms) => Math.min(growMs, ms + passed));
       last = now;
       draw();
       if (!settled()) next();
@@ -82,6 +86,7 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
     // No width = not shown: the next time it starts again.
     const size = new ResizeObserver(() => {
       width = node.clientWidth;
+      burst.stop(); // its canvas has the old size
       if (width === 0) { stop(); cells.current = []; return; }
       // Resized: what is there stays, the new room is as covered as the rest.
       const before = cells.current, fresh = before.length > 0 ? Math.max(...before) : reduce ? growMs : 0;
@@ -91,7 +96,7 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
     });
     size.observe(node);
     // Listened to on the window, so nothing is taken from the page and a finger may miss the snow a little. Touch events and not pointer ones, which end as soon as the page scrolls.
-    let from: number | null = null; // where the pointer was on the snow, to clear the whole way between two events
+    let from: { x: number; at: number } | null = null; // where the pointer was on the snow, to clear the whole way between two events
     const wipe = (clientX: number, clientY: number, target: EventTarget | null, brush: (typeof brushes)[keyof typeof brushes]): boolean => {
       const before = from;
       from = null;
@@ -102,8 +107,14 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
       if (x < 0 || x > width) return false;
       const y = clientY - box.top - cornerDrop(x, width, radius);
       if (y < -snowHeight - brush.above || y > snowLip + brush.below) return false;
-      from = x;
-      wipeSnow(cells.current, width, Math.min(x, before ?? x) - brush.half, Math.max(x, before ?? x) + brush.half, -againMs);
+      const at = performance.now(), start = before?.x ?? x;
+      from = { x, at };
+      const [first, last] = wipedCells(cells.current.length, width, Math.min(x, start) - brush.half, Math.max(x, start) + brush.half);
+      if (!reduce) {
+        const sweep = before ? (x - before.x) / Math.max(8, at - before.at) * 1000 : 0;
+        burst.add(breakSnow(cells.current.slice(first, last + 1).map(growthOf), first, width, radius, sweep), cardSize);
+      }
+      cells.current.fill(0, first, last + 1);
       draw();
       onUse();
       return true;
@@ -131,6 +142,7 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
     }
     return () => {
       stop();
+      burst.stop();
       size.disconnect();
       holds.disconnect();
       window.removeEventListener('mousedown', onMouseDown);
@@ -140,7 +152,7 @@ function Pile({ radius, idleStop }: { radius: number; idleStop: boolean }) {
       document.removeEventListener('visibilitychange', onUse);
       for (const type of backgroundUses) window.removeEventListener(type, onUse, { capture: true });
     };
-  }, [radius, reduce, idleStop]);
+  }, [radius, reduce, idleStop, dark]);
   return (
     <View pointerEvents="box-none" aria-hidden style={styles.layer}>
       <svg ref={svg} data-snow-pile focusable="false" style={{ display: 'block', width: '100%', height: 1, overflow: 'visible', pointerEvents: 'none' }}>

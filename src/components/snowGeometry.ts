@@ -4,8 +4,8 @@ export const snowHeight = 11; // tallest crest above the edge, fully grown: less
 export const snowLip = 2; // how far it hangs over the edge, fully grown
 const endInset = 6; // where it starts on the corner, from the card's side
 const endLength = 44; // how long an end takes to reach its full height
-const cornerReach = 34; // see `wipeSnow`
-const sideCells = 3; // on each side, see `snowLevel`
+const cornerReach = 34; // see `wipedCells`
+const slope = 10; // how far a stretch blends with what is beside it, see `snowLevel`
 const step = 4;
 const crestWidth = 1;
 
@@ -22,25 +22,26 @@ const swell = (x: number) => 0.74 + 0.13 * Math.sin(x / 21 + 1.3) + 0.05 * Math.
 // How long the snow has been falling on each stretch (`snowCell` px) of the edge, in ms: a stretch wiped away starts again on its own.
 export const snowCell = 2;
 export const snowCells = (width: number) => Math.ceil(width / snowCell) + 1;
-export function wipeSnow(cells: number[], width: number, from: number, to: number, value = 0): void {
+// The first and the last stretch a pointer clears going `from`…`to`.
+export function wipedCells(cells: number, width: number, from: number, to: number): [first: number, last: number] {
   // A pointer moving straight along the edge does not reach a rounded corner: what little is left there goes too.
   const start = from < cornerReach ? 0 : from, end = to > width - cornerReach ? width : to;
-  for (let cell = Math.ceil(start / snowCell); cell <= Math.min(cells.length - 1, end / snowCell); cell += 1) cells[cell] = value;
+  return [Math.ceil(start / snowCell), Math.min(cells - 1, Math.floor(end / snowCell))];
 }
-// `passed` ms more of snow on every stretch, up to `full`. What is higher also slides towards what is lower beside it, so a wiped stretch
-// fills from its sides too, without an edge. Averaging never lowers the lowest stretch: they all get to `full` in time.
-export function settleSnow(cells: readonly number[], passed: number, full: number): number[] {
-  const slide = Math.min(0.25, passed / 130);
-  return cells.map((ms, cell) => Math.min(full, ms + passed + slide * ((cells[cell - 1] ?? ms) + (cells[cell + 1] ?? ms) - 2 * ms)));
-}
-// The growth (0…1) at `x`, averaged with what is beside it: the sides of a wiped stretch slope instead of being cut straight.
+// From 0 to 1 in `full` ms: quick at once, then slower and slower (half in 5 of the 25 seconds; 25 December, on request, measured on a recording).
+const settling = 3.6;
+export const snowGrowth = (ms: number, full: number) => (1 - Math.exp(-settling * Math.min(1, Math.max(0, ms / full)))) / (1 - Math.exp(-settling));
+// The growth (0…1) at `x`, averaged with what is beside it, less the farther it is: a wiped stretch has soft sides instead of straight cuts.
 export function snowLevel(cells: readonly number[], growthOf: (ms: number) => number): (x: number) => number {
   const growth = cells.map(growthOf);
   return (x) => {
-    const middle = Math.round(x / snowCell);
-    let sum = 0, count = 0;
-    for (let cell = Math.max(0, middle - sideCells); cell <= Math.min(growth.length - 1, middle + sideCells); cell += 1) { sum += growth[cell]!; count += 1; }
-    return count === 0 ? 0 : sum / count;
+    let sum = 0, total = 0;
+    for (let cell = Math.max(0, Math.ceil((x - slope) / snowCell)); cell <= Math.min(growth.length - 1, (x + slope) / snowCell); cell += 1) {
+      const weight = slope - Math.abs(x - cell * snowCell);
+      sum += growth[cell]! * weight;
+      total += weight;
+    }
+    return total === 0 ? 0 : sum / total;
   };
 }
 
