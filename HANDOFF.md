@@ -1,13 +1,13 @@
 # HANDOFF — Nummo
 
-## Stato al 24 dicembre 2026
+## Stato al 25 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `1ea1d47` pubblicato il 24 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `cc5be9e` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
 - **Android**: Latest `android-v1.0.16` (versionCode 55) del 24 dicembre, asset `Nummo-1.0.16.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `b55f4167…5934` verificati dopo download. Da 1.0.7 a 1.0.8 provato in emulatore, resta il telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget provato in emulatore Android 15. Resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Verifiche correnti**: 724 test, build, emulatore 40/40 e hybrid 11/11 su `01b98f4`; accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
+- **Verifiche correnti**: 726 test e build su `cc5be9e`; emulatore 40/40 e hybrid 11/11 su `01b98f4`; accesso Google (proprietario) su `5a991b8`. Blocco del tema durante la dissolvenza provato dal proprietario sul telefono.
 
 ## Funzioni da ricollaudare
 
@@ -25,7 +25,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4 online. B1-B3 corretti, da pubblicare. Restano B4-B7.
+- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4 e B1-B3 online. Restano B4-B7.
 - Audit: nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
