@@ -155,11 +155,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 
         {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
             The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
-        <View style={styles.metricRow} onLayout={(event) => setMetricWidth(event.nativeEvent.layout.width)}>
-          <View style={styles.metric}>
+        <View style={[styles.metricRow, !wide && styles.metricRowWrap]} onLayout={(event) => setMetricWidth(event.nativeEvent.layout.width)}>
+          <View style={[styles.metric, !wide && styles.metricNatural]}>
             <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
             <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
-            <Text variant="bodyMedium" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+            <Text variant="bodyMedium" style={[muted, !wide && styles.metricDates]}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
           </View>
           {steppable && inlineStepper && <View style={styles.wideStepper}>{stepper}</View>}
           <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
@@ -260,6 +260,11 @@ const styles = StyleSheet.create({
   // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
   metric: { flex: 1, minWidth: 0, gap: spacing.xs, paddingHorizontal: spacing.sm },
   metricRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  // The total asks for its width on one line: where the icons leave less, they go under it instead of breaking the amount. The dates
+  // may wrap, so they do not count.
+  metricRowWrap: { flexWrap: 'wrap' },
+  metricNatural: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+  metricDates: { width: 0, minWidth: '100%' },
   chartSwitch: { flexDirection: 'row', flexShrink: 0 },
 });
 
@@ -281,7 +286,7 @@ function PeriodStepper({ period, offset, onOffset, occurrences }: { period: Peri
     : (current ? 'Anno in corso' : 'Anno concluso');
   const year = from.slice(0, 4) === to.slice(0, 4) ? from.slice(0, 4) : `${from.slice(0, 4)}–${to.slice(0, 4)}`;
   const status = period === 'week' ? `${t(kind)} • ${year}` : t(kind);
-  return <StepBar title={title} status={status} canPrevious={bucketsFor(period, today, offset - 1)[bucketsFor(period, today, offset - 1).length - 1]!.to >= earliest}
+  return <StepBar title={title} shortTitle={period === 'month' ? formatDate(from, { month: 'short', year: 'numeric' }) : undefined} status={status} canPrevious={bucketsFor(period, today, offset - 1)[bucketsFor(period, today, offset - 1).length - 1]!.to >= earliest}
     canNext={!current} onPrevious={() => onOffset(offset - 1)} onNext={() => onOffset(offset + 1)}
     previousLabel={t("Periodo precedente")} nextLabel={t("Periodo successivo")} onToday={current ? undefined : () => onOffset(0)} />;
 }

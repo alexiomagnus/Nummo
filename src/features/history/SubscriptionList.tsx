@@ -1,12 +1,12 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
 import { QuietToggle } from '../../components/ActionList';
 import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
-import { leadingIcon } from '../../components/FieldIcon';
+import { SearchField } from '../../components/SearchField';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
@@ -17,7 +17,7 @@ import { recurrenceLabels } from '../../domain/recurrence';
 import { statusLabels, type SubscriptionStatus } from '../../domain/subscription';
 import { MonthBar } from './MonthBar';
 import type { Month } from '../../domain/funds';
-import { groupGap, inputOutline, radius, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
 
 type Props = {
   subscriptions: readonly SubscriptionSummary[];
@@ -96,10 +96,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     <><MonthBar month={month} onMonth={onMonth} first={monthLimits.first} last={monthLimits.last} today={today} />{monthCard}</>
   );
   const searchField = (
-    <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
-        onChangeText={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} style={styles.grow} left={leadingIcon(iconShapes.search)}
-        right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setQuery('')}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
+    <SearchField value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
   const activeFilters = (fundSummary !== undefined ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);

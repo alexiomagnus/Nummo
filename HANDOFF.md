@@ -25,7 +25,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4 e B1-B3 online. Restano B4-B7.
+- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4 e B1-B3 online, B5 da pubblicare. Restano B4, B6, B7.
 - Audit: nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
@@ -36,6 +36,6 @@
 - Abbonamenti: `paused` letto come annullato (le Rules lo ammettono ancora), "Riattiva" con scelta del giorno, "Annullati (n)" nascondibile, "Prodotti acquistati" con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, "Aggiungi" e "Trasferisci" su una riga, azioni fisse nei dettagli, foto, impostazioni.
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
-- Tastiera con "Crea" fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: batteria. Fixture: [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
+- Tastiera con "Crea" fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: batteria. [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
 [Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)

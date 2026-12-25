@@ -97,10 +97,14 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, index, se
           (user's request, 27 November). A series without an icon keeps the square alone. */}
       <View style={[styles.swatch, { backgroundColor: seriesColor(item, colors) }]} />
       <View style={styles.icon}>{icon && <CategoryGlyph icon={icon} size={24} color={theme.colors.onSurfaceVariant} />}</View>
-      <Text variant="bodyMedium" numberOfLines={1} style={styles.label}>{seriesLabel(item, t)}</Text>
+      <View style={styles.figures}>
+      <View style={styles.name}>
+        <Text variant="bodyMedium" numberOfLines={1} style={styles.label}>{seriesLabel(item, t)}</Text>
       {expanded !== undefined && <SvgIcon shape={expanded ? iconShapes.chevronUp : iconShapes.chevronDown}
         size={22} color={theme.colors.onSurface} />}
-      <Text variant="bodyMedium" style={[styles.number, styles.amountColumn]}>{formatAmount(item.total)}</Text>
+      </View>
+      <Text variant="bodyMedium" style={[styles.number, styles.amount]}>{formatAmount(item.total)}</Text>
+      </View>
       {share}
     </StateLayerPressable>
   </View>;
@@ -121,8 +125,11 @@ const styles = StyleSheet.create({
   table: { flexDirection: 'row', alignItems: 'flex-start', columnGap: spacing.xxl },
   column: { flex: 1, minWidth: 0 },
   sharePill: { flexShrink: 0, minWidth: 48, alignItems: 'center', borderRadius: radius.pill, paddingHorizontal: spacing.sm, paddingVertical: 4 },
-  label: { flex: 1, minWidth: 0 },
-  amountColumn: { flexShrink: 0, minWidth: 88 },
+  // Name and amount on one line; where they do not fit, the amount goes under the name instead of cutting it.
+  figures: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md },
+  name: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0, flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  label: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
+  amount: { flexShrink: 0 },
   swatch: { width: 14, height: 14, borderRadius: 3 },
   icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   number: { fontVariant: ['tabular-nums'], textAlign: 'right' },

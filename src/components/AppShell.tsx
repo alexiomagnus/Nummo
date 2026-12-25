@@ -363,6 +363,8 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   const [labelWidth, setLabelWidth] = useState<number | null>(null);
   const labels = JSON.stringify(destinations.map(({ label }) => label));
   const { fontFamily, fontSize, letterSpacing } = fonts.labelMedium;
+  const smallSize = fonts.labelSmall.fontSize;
+  const [smallWidth, setSmallWidth] = useState(0);
   useLayoutEffect(() => {
     // Measure with the browser's font metrics, including the selected system fallback and the active (bold) weight.
     const probe = document.createElement('span');
@@ -373,18 +375,20 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
     probe.setAttribute('aria-hidden', 'true');
     document.body.appendChild(probe);
     const measure = () => {
-      let widest = 0;
-      for (const label of JSON.parse(labels) as string[]) {
-        probe.textContent = label;
-        widest = Math.max(widest, probe.getBoundingClientRect().width);
-      }
-      setLabelWidth(widest);
+      const widest = (size: number, spacingPx: number) => {
+        Object.assign(probe.style, { fontSize: `${size}px`, letterSpacing: `${spacingPx}px` });
+        return Math.max(0, ...(JSON.parse(labels) as string[]).map((label) => { probe.textContent = label; return probe.getBoundingClientRect().width; }));
+      };
+      setLabelWidth(widest(fontSize, letterSpacing));
+      setSmallWidth(widest(smallSize, 0));
     };
     measure();
     document.fonts.addEventListener('loadingdone', measure);
     return () => { document.fonts.removeEventListener('loadingdone', measure); probe.remove(); };
-  }, [labels, fontFamily, fontSize, letterSpacing]);
+  }, [labels, fontFamily, fontSize, letterSpacing, smallSize]);
   const tight = labelWidth === null || labelWidth + spacing.xs > labelSlot;
+  // With a large system text not even the small label fits: all of them shrink together to the slot instead of being cut.
+  const shrunk = labelSlot > 0 && smallWidth > labelSlot - 2 ? smallSize * (labelSlot - 2) / smallWidth : undefined;
   const index = destinations.findIndex((item) => item.value === selected);
   const { pill, indicator, focus, suppressPressed } = useSlidingIndicator(destinations, index, onSelect, reduceMotion, haptic);
   const shownIndex = focus ?? index;
@@ -413,7 +417,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
                 aria-current={item.value === selected ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => { haptic(); onSelect(item.value); }}
                 style={[styles.pillItem, active && !indicator && { backgroundColor: colors.primaryContainer, borderWidth: 1, borderColor: colors.primary }]}>
                 <SvgIcon shape={item.icon} size={24} color={color} />
-                <Text variant={tight ? 'labelSmall' : 'labelMedium'} numberOfLines={1} style={{ maxWidth: '100%', textAlign: 'center', color, fontWeight: active ? '700' : '500', ...(tight ? { letterSpacing: 0 } : null) }}>{item.label}</Text>
+                <Text variant={tight ? 'labelSmall' : 'labelMedium'} numberOfLines={1} style={{ maxWidth: '100%', textAlign: 'center', color, fontWeight: active ? '700' : '500', ...(tight ? { letterSpacing: 0, ...(shrunk ? { fontSize: shrunk } : null) } : null) }}>{item.label}</Text>
               </StateLayerPressable>
               </NavPresence>
             );

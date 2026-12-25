@@ -169,6 +169,7 @@ export const english: Readonly<Record<string, string>> = {
   ". Le spese in attesa restano in coda: non inserirle di nuovo.": ". Pending expenses remain queued: do not enter them again.",
   "Tutte": "All",
   "Cerca per nome": "Search by name",
+  "Cerca": "Search",
   "Nessun abbonamento corrisponde alla ricerca.": "No subscriptions match your search.",
   "Cancella ricerca": "Clear search",
   "Ordina": "Sort",

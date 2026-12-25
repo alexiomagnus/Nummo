@@ -59,8 +59,10 @@ export function BarChart({ rows, total, colors, categories, onOpen }: {
             style={[styles.card, glassSurface(theme.colors)]}>
             <View style={styles.header}>
               <IconTile icon={icons.get(series.key) ?? null} size={40} />
-              <Text variant="titleMedium" numberOfLines={1} style={styles.label}>{name}</Text>
-              <Text variant="titleMedium" style={styles.amount}>{amount}</Text>
+              <View style={styles.figures}>
+                <Text variant="titleMedium" numberOfLines={1} style={styles.label}>{name}</Text>
+                <Text variant="titleMedium" style={styles.amount}>{amount}</Text>
+              </View>
               <SvgIcon shape={iconShapes.chevronRight} size={24} color={theme.colors.onSurfaceVariant} />
             </View>
             <View style={styles.meter}>
@@ -87,7 +89,9 @@ const styles = StyleSheet.create({
   // The box of the grouped rows and cards of the other pages: dialog corner and a 1 px outline on every size (user's request, 27 November).
   card: { padding: spacing.lg, gap: spacing.md, borderRadius: radius.group, overflow: 'hidden' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  label: { flex: 1, minWidth: 0 },
+  // The amount goes under the name where both do not fit on one line.
+  figures: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md },
+  label: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto', minWidth: 0 },
   amount: { flexShrink: 0, fontWeight: '700', fontVariant: ['tabular-nums'] },
   meter: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   track: { flex: 1, height: 16, borderRadius: radius.pill, overflow: 'hidden' },

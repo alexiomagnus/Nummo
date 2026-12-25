@@ -1,19 +1,19 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import type { Category } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
 import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOption } from '../../domain/history';
-import { leadingIcon } from '../../components/FieldIcon';
+import { SearchField } from '../../components/SearchField';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { EmptyHistoryResults, FilterSummary, FiltersButton, FiltersPanel, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthBar } from './MonthBar';
@@ -98,11 +98,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <TextInput outlineStyle={inputOutline} label={t("Cerca per nome")} accessibilityLabel={t("Cerca per nome")} mode="outlined" value={query}
-      onChangeText={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} autoCorrect={false} style={styles.searchGrow}
-      left={leadingIcon(iconShapes.search)}
-      right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => { setQuery(''); setVisibleCount(pageSize); }}
-        icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
+    <SearchField value={query} style={styles.searchGrow}
+      onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} />
   );
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (

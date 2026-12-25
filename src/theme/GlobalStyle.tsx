@@ -141,6 +141,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
          see-through from 26 November). Paper paints their box with the theme's background, which is also the patch behind the
          floating label: the page colour on the page, the card's colour in a card (ListGroup), the panel's or the sheet's
          colour there, so the notch always matches. */
+      /* The floating label rises over the outline by half its height: with a large system text (WebView text zoom) that is more than
+         the room Paper leaves, and its box cut the top of the letters. The sides stay clipped. */
+      :has(> * > * > [data-testid$='-label-active']) { overflow-x: clip !important; overflow-y: visible !important; }
       /* Cards of a list (ListRow outlined, data-glass-item: Spese, Abbonamenti): consecutive cards form one group, broken by
          anything else (a month heading, "Carica altre"), so the outer corners of each run are large and the inner ones small.
          The spacers of a WindowedList stand for rows not drawn: they never break a run. */
