@@ -21,6 +21,7 @@ import { RepeatField } from './RepeatField';
 import { todayInRome } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
+import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
@@ -210,7 +211,7 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
         <Text variant="bodyMedium" style={styles.recoveredText}>{t("Bozza recuperata: non è ancora salvata.")}</Text>
         <Button mode="text" disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
-      {(scanEnabled || templateShown) && <ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+      {(scanEnabled || templateShown) && <View><ListGroup><RowBody tight><View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
         style={[styles.scan, size === 'compact' && styles.scanCompact, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
         {scanEnabled && <Button mode="contained-tonal" disabled={!enabled || templatesPending} onPress={() => setScanning(true)} style={styles.scanHalf}
           compact={size === 'compact'} contentStyle={size === 'compact' && compactIconPadding.snug.content} labelStyle={size === 'compact' && compactIconPadding.snug.label}
@@ -219,7 +220,7 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
         {templateShown && <TemplatePicker templates={templates} categories={categories} disabled={!enabled}
           value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate}
           style={styles.scanHalf} />}
-      </View></RowBody></ListGroup>}
+      </View></RowBody></ListGroup><SnowPile radius={radius.group} /></View>}
       {/* The fields in one grouped box, like the other pages, with its label from medium up: on phones it went (27 November) so "Salva spesa" fits above the navigation. */}
       <ListGroup icon={iconShapes.receipt} label={size === 'compact' ? undefined : t("Dettagli della spesa")}><RowBody tight={!roomy}>
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}

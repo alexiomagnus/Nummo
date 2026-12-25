@@ -116,5 +116,11 @@ export const motion = {
 // move, such as the navigation indicator. Expressed as RN Animated.spring parameters: damping = ratio · 2·√(stiffness·mass).
 export const spatialSpring = { stiffness: 380, damping: 0.8 * 2 * Math.sqrt(380), mass: 1 } as const;
 
+// Settled snow (SnowPile): slightly cool off-white. On light pages the shaded base and the outline make it readable.
+export const snowColors = {
+  dark: { top: '#F1F5F8', base: '#D3DBE1', outline: '#F8FAFC' },
+  light: { top: '#FCFDFE', base: '#DCE3E8', outline: '#A3AFB8' },
+} as const;
+
 // Neutral chart content/state-layer colors; tile text follows the selected page mode.
 export const chartTextColors = { dark: '#000000', light: '#FFFFFF' } as const;

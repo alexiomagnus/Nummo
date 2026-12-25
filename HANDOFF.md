@@ -6,10 +6,11 @@
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). SHA-256 `8fe5a1df…24ad` verificato. Aggiornamento provato sul telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili (in Categorie sopra la ricerca), resta il telefono.
-- "Nuovo fondo" e "Nuova lista" tratteggiati (`AddCard`): pubblicati, resta il telefono.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
+- `AddCard` pubblicata, resta il telefono.
 - Arresto dello sfondo a scelta: resta il telefono.
-- Verifiche: typecheck, 738 test e build demo. Emulatore e hybrid: `034d716`.
+- Neve posata in Nuova spesa (`SnowPile`): da pubblicare, resta il telefono.
+- Verifiche: typecheck, 741 test e build demo. Emulatore e hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
 

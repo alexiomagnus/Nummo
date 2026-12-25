@@ -23,6 +23,11 @@ export const OrbsProvider = BackgroundChoice.Provider;
 const coveredAttribute = 'data-page-background-covered';
 let coveringScreens = 0;
 
+// While the document carries one of these the background holds still (a page under a whole screen only counts for the page's own).
+export const backgroundHoldAttributes = [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute, coveredAttribute] as const;
+export const backgroundHeld = (root: HTMLElement, page: boolean) =>
+  backgroundHoldAttributes.some((name) => (page || name !== coveredAttribute) && root.hasAttribute(name));
+
 export function coverPageBackground(): () => void {
   const root = document.documentElement;
   if (++coveringScreens === 1) root.setAttribute(coveredAttribute, '');
@@ -184,8 +189,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
     };
     const root = document.documentElement;
     const covered = () => page && root.hasAttribute(coveredAttribute);
-    const canAnimate = () => !reduce && !document.hidden && !root.hasAttribute(themeRevealAttribute) && !root.hasAttribute(viewportMovingAttribute)
-      && !root.hasAttribute(backgroundPausedAttribute) && !covered();
+    const canAnimate = () => !reduce && !document.hidden && !backgroundHeld(root, page);
     let painted = false;
     // `clock` advances only with the drawing, so nothing jumps after a stop. The next frame is asked for only when it is due (a timer,
     // then the frame): a callback on every frame of the screen would keep the browser awake.
@@ -226,7 +230,7 @@ function Canvas({ kind, ink: given, opacity, page = false, stableViewport = fals
       frame = requestAnimationFrame(tick);
     };
     const revealObserver = new MutationObserver(syncAnimation);
-    if (!reduce) revealObserver.observe(root, { attributeFilter: page ? [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute, coveredAttribute] : [themeRevealAttribute, viewportMovingAttribute, backgroundPausedAttribute] });
+    if (!reduce) revealObserver.observe(root, { attributeFilter: backgroundHoldAttributes.filter((name) => page || name !== coveredAttribute) });
     const onVisibility = () => {
       if (reduce && !document.hidden) resize();
       active = performance.now();
