@@ -48,6 +48,9 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [role='dialog'] * { scrollbar-color: transparent transparent; }
       [role='dialog'] [${scrollingAttribute}] { scrollbar-color: ${colors.outline} transparent; }
       [data-screen-part='root'] { overflow: hidden; overflow: clip; }
+      /* clip, not hidden: with the keyboard open the navigation waits below the shell, and a scrollIntoView (a screen reader, the
+         browser) could scroll the whole shell by that much, its top bar over the status bar. */
+      [data-app-shell] { overflow: hidden; overflow: clip; }
       /* Desktop panel (AppShell): the track stops a corner radius short of both ends, so the bar runs only along the
          straight edge of the rounded panel. Track margins exist only for WebKit scrollbars, which Chromium ignores while
          scrollbar-width/color are set: reset them here. Firefox keeps the thin standard bar, clipped by the corners. */

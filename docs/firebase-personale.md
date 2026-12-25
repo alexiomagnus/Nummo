@@ -190,7 +190,8 @@ EXPO_PUBLIC_FIRESTORE_CACHE=persistent
 È la cache nativa dell'SDK Firestore, con supporto a più schede. Senza questa opzione la cache è in memoria.
 "In attesa di invio" indica che il server deve ancora confermare. Tieni aperta Nummo fino alla conferma.
 Durante l'attesa l'app chiede al browser di avvisarti se stai per chiudere o ricaricare. L'arresto del processo
-su mobile può saltare l'avviso e perdere la coda in memoria.
+su mobile può saltare l'avviso e perdere la coda in memoria: per l'app Android conviene la cache su disco.
+`build:cloud` avvisa quando l'opzione manca.
 La cache su disco contiene dati personali. "Esci" attende le scritture pendenti, termina Firestore e avvia la pulizia.
 Se una connessione IndexedDB resta aperta, dopo cinque secondi l’app si riavvia e mostra un avviso. Chiudi le altre
 schede di Nummo, poi accedi ed esci di nuovo per rimuovere la copia. Non cancellare dati del sito mentre ci sono

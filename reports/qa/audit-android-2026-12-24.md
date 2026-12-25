@@ -4,7 +4,7 @@ Data: 24 dicembre 2026. Prove eseguite sull'APK installato su un telefono reale,
 
 > **Stato al 25 dicembre 2026.** Il testo sotto resta quello dell'audit. Corretti dopo: A1-A4 (`92633dd`, sito e APK 1.0.16), M2 e M3 (`1fe43fd`),
 > M4 (`31b2286`) e M1 (`0c9c5a4`), tutti pubblicati. A1-A4 sono da rivedere sul telefono. B1-B3 corretti e pubblicati
-> il 25 dicembre (`cc5be9e`). B5 corretto e pubblicato il 25 dicembre (`2004236`). B4 e B6 corretti e pubblicati il 25 dicembre (`35d9707`). B7 corretto il 25 dicembre (`7348c5d`, sito e APK 1.0.17).
+> il 25 dicembre (`cc5be9e`). B5 corretto e pubblicato il 25 dicembre (`2004236`). B4 e B6 corretti e pubblicati il 25 dicembre (`35d9707`). B7 corretto il 25 dicembre (`7348c5d`, sito e APK 1.0.17). S1 e S2 confermati e corretti il 25 dicembre, da pubblicare; S3 resta una scelta di chi pubblica, ora segnalata da `build:cloud`.
 
 ## Sintesi
 

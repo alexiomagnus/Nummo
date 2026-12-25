@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
-import { AccessibilityInfo, Dimensions } from 'react-native';
+import { useCallback, useSyncExternalStore } from 'react';
+import { Dimensions } from 'react-native';
 import { sizeClassOf, type SizeClass } from './tokens';
 
 const widthSnapshot = () => Dimensions.get('window').width;
@@ -17,9 +17,7 @@ export function useWindowWidth(): number {
   return useSyncExternalStore(subscribeWindowDimensions, widthSnapshot, widthSnapshot);
 }
 
-// Window shorter than `height`, read from the layout viewport: a virtual keyboard that only covers the page does not change it.
-export function useShortWindow(height: number): boolean {
-  const query = `(max-height: ${height - 1}px)`;
+function useMediaQuery(query: string): boolean {
   const subscribe = useCallback((notify: () => void) => {
     const media = globalThis.matchMedia?.(query);
     media?.addEventListener('change', notify);
@@ -29,14 +27,13 @@ export function useShortWindow(height: number): boolean {
   return useSyncExternalStore(subscribe, matches, matches);
 }
 
+// Window shorter than `height`, read from the layout viewport: a virtual keyboard that only covers the page does not change it.
+export function useShortWindow(height: number): boolean {
+  return useMediaQuery(`(max-height: ${height - 1}px)`);
+}
+
+// Not React Native Web's AccessibilityInfo: it files its listeners under the text of the handler, the same for every state setter, so
+// removing one took away the latest added and left the others behind at every page change.
 export function useReducedMotion(): boolean {
-  // The WebView can read the system preference in the first render, before an opening starts in a layout effect.
-  const [reduced, setReduced] = useState(() => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => { if (live) setReduced(value); });
-    const subscription = AccessibilityInfo.addEventListener('reduceMotionChanged', setReduced);
-    return () => { live = false; subscription.remove(); };
-  }, []);
-  return reduced;
+  return useMediaQuery('(prefers-reduced-motion: reduce)');
 }

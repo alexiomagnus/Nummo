@@ -33,6 +33,10 @@ const problems = [
   ...conflictProblems(fromFile, fromShell), ...cloudEnvProblems(publicEnv),
 ];
 if (problems.length > 0) fail([...problems, `Variabili in ${FILE} (non versionato) o nella shell; vedi .env.example.`]);
+// Not a problem to stop at: the on-disk copy holds personal data, so whoever publishes chooses it (docs/firebase-personale.md, "Offline e dispositivi").
+if (publicEnv.EXPO_PUBLIC_FIRESTORE_CACHE !== 'persistent') {
+  console.warn('Attenzione: cache Firestore in memoria. In Avanzata una spesa in attesa di invio si perde se il telefono chiude Nummo. Su dispositivi fidati imposta EXPO_PUBLIC_FIRESTORE_CACHE=persistent.');
+}
 
 const childEnv = Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith('EXPO_PUBLIC_')));
 Object.assign(childEnv, publicEnv, { EXPO_NO_DOTENV: '1', NODE_ENV: 'production' });

@@ -270,7 +270,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const scrollMarks = hasNav ? { dataSet: showPanel ? { panelScroll: 'true', pageScroll: 'true' } : { pageScroll: 'true' } } : { dataSet: { pageScroll: 'true' } };
 
   return (
-    <View style={[styles.root, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
+    <View {...{ dataSet: { appShell: 'true' } }} style={[styles.root, { backgroundColor: colors.background, paddingLeft: insets.left, paddingRight: insets.right }]}>
       <Orbs page stableViewport color={glass.orb} />
       <SnackbarProvider bottomOffset={bottomBar ? barHeight : insets.bottom + spacing.lg}>
       {/* `appChrome`: faded out on phones while a whole screen is open (ScreenLayer, holdChrome). On phones a blurred glass bar
@@ -693,7 +693,8 @@ function Drawer<T extends string>({ entries, selected, onSelect, fab, folded, on
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, minWidth: 0, width: '100%', overflow: 'hidden' },
+  // Clipped by GlobalStyle (`appShell`).
+  root: { flex: 1, minWidth: 0, width: '100%' },
   overlayTop: { position: 'absolute', top: 0, zIndex: 2 },
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
