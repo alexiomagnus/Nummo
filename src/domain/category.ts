@@ -105,6 +105,11 @@ export const defaultCategories: readonly { label: string; icon: CategoryIcon }[]
   { label: 'Videogame', icon: 'gamepad' },
 ];
 
+// Alphabetical, as every list and menu shows them: the archive returns them by ID, which is random.
+export function sortCategories<T extends Category>(categories: readonly T[]): T[] {
+  return [...categories].sort((a, b) => a.label.localeCompare(b.label, 'it', { sensitivity: 'base' }) || a.id.localeCompare(b.id));
+}
+
 // How many expenses and subscriptions (recurring series) use each category: a category in use is not deleted (22 November,
 // user's choice): its records would keep pointing to nothing. Lists and templates already show a missing category, so they
 // do not count.

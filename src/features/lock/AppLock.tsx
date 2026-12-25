@@ -182,7 +182,7 @@ function LockView() {
 
 // Six digits, hidden, numeric keyboard on phones.
 function PinInput({ label, value, error, onChange, onSubmit }: { label: string; value: string; error?: boolean; onChange: (value: string) => void; onSubmit?: () => void }) {
-  return <TextInput outlineStyle={inputOutline} mode="outlined" label={label} value={value} error={error} secureTextEntry
+  return <TextInput outlineStyle={inputOutline} mode="outlined" label={label} accessibilityLabel={label} value={value} error={error} secureTextEntry
     keyboardType="number-pad" inputMode="numeric" autoComplete="off" maxLength={pinLength}
     onChangeText={(next) => onChange(pinInput(next))} onSubmitEditing={onSubmit} />;
 }

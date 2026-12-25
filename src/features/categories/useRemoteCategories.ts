@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Category, CategoryIcon } from '../../domain/category';
+import { sortCategories, type Category, type CategoryIcon } from '../../domain/category';
 import { parseSyncedCategory, type SyncedCategory } from '../../domain/firestore';
 import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
@@ -11,7 +11,7 @@ export function useRemoteCategories(backend: DataStore) {
   const [errors, setErrors] = useState(noDataErrors);
   const [sync, setSync] = useState({ fromCache: true, pending: false });
   useEffect(() => backend.watchCategories((s) => {
-    setCategories(s.records); setReady(true); setErrors((old) => snapshotReceived(old, 'categories'));
+    setCategories(sortCategories(s.records)); setReady(true); setErrors((old) => snapshotReceived(old, 'categories'));
     setSync({ fromCache: s.fromCache, pending: s.pending });
   }, (e) => { setCategories([]); setReady(false); setErrors((old) => listenerFailed(old, 'categories', message(e))); }), [backend]);
   const mutate = async (action: () => Promise<void>) => {

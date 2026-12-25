@@ -520,7 +520,6 @@ export const english: Readonly<Record<string, string>> = {
   "In attesa di conferma…": "Awaiting confirmation…",
   "Attivo": "Active",
   "Annullato": "Cancelled",
-  "Pagamenti ricorrenti": "Recurring payments",
   "Abbonamenti": "Subscriptions",
   "Vista della pagina Uscite": "Expenses page view",
   "Nessun abbonamento.": "No subscriptions.",

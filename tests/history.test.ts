@@ -54,6 +54,17 @@ test('ordinamento per data e importo, stabile a parità', () => {
   assert.deepEqual(ids('amount-desc'), ['c', 'a', 'b']);
   assert.deepEqual(ids('amount-asc'), ['b', 'a', 'c']);
 });
+test('stesso giorno: prima la spesa salvata per ultima, qualunque sia il suo ID', () => {
+  const at = (time: string) => `2026-11-02T${time}.000Z`;
+  const items = expandOccurrences([
+    entry({ id: 'm', created_at: at('09:00:00') }), entry({ id: 'z', created_at: at('08:00:00') }), entry({ id: 'a', created_at: at('10:00:00') }),
+  ], '2026-11-02');
+  const ids = (sort: Parameters<typeof searchAndSort>[2]) => searchAndSort(items, '', sort).map((item) => item.expenseId);
+  assert.deepEqual(ids('date-desc'), ['a', 'm', 'z']);
+  assert.deepEqual(ids('date-asc'), ['z', 'm', 'a']);
+  assert.deepEqual(ids('amount-desc'), ['a', 'm', 'z']);
+  assert.deepEqual(ids('amount-asc'), ['a', 'm', 'z']);
+});
 test('periodi: giorni del mese corrente e ultimi 3/12 mesi a cavallo d’anno', () => {
   assert.equal(bucketsFor('month', '2026-02-10').length, 28);
   assert.deepEqual(bucketsFor('quarter', '2026-02-15').map((bucket) => bucket.key), ['2025-12', '2026-01', '2026-02']);
@@ -120,7 +131,7 @@ test('colori: i casi della segnalazione (Casa, Ristorazione, Alimentari, Traspor
   const categories = ['Casa', 'Ristorazione', 'Alimentari', 'Trasporti'].map((label, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, label, icon: null }));
   const today = '2026-11-10';
   const items = categories.map((c, i) => ({ key: `${c.id}:x`, expenseId: `e${i}`, index: 0, date: i === 0 ? '2026-06-01' : '2026-11-05', amount_minor: 1000,
-    description: c.label, category_id: c.id, recurrence: null }));
+    description: c.label, category_id: c.id, recurrence: null, created_at: '2026-11-01T10:00:00.000Z' }));
   const month = breakdown(items, categories, 'month', today);
   const year = breakdown(items, categories, 'year', today);
   const slotOf = (b: typeof month, key: string) => b.series.find((s) => s.key === key)?.slot;

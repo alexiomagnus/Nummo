@@ -4,7 +4,8 @@ import { padDecimals } from '../domain/expense';
 
 // The amount fields of the app: typing the decimal separator adds the two zeros and selects them, so the next digits replace them
 // (30 November, on request). The text is the same string the field always held, parsed by `parseAmountMinor`.
-export function AmountInput({ onChangeText, value, ...props }: ComponentProps<typeof TextInput>) {
+// Paper does not tie its visible label to the field, so the label is also the accessible name unless a fuller one is given.
+export function AmountInput({ onChangeText, value, label, accessibilityLabel, ...props }: ComponentProps<typeof TextInput>) {
   // Selected in the same update that writes the zeros: a frame later, a digit typed quickly landed after them ("12,005") and was
   // refused, saving 12,00 for 12,50 (audit of 24 December).
   const padded = useRef<string | null>(null);
@@ -15,7 +16,7 @@ export function AmountInput({ onChangeText, value, ...props }: ComponentProps<ty
     const field = document.activeElement;
     if (field instanceof HTMLInputElement && field.value === value) field.setSelectionRange(value.length - 2, value.length);
   }, [value]);
-  return <TextInput inputMode="decimal" {...props} value={value} onChangeText={(next) => {
+  return <TextInput inputMode="decimal" {...props} label={label} accessibilityLabel={accessibilityLabel ?? (typeof label === 'string' ? label : undefined)} value={value} onChangeText={(next) => {
     const { text, inserted } = padDecimals(value ?? '', next);
     padded.current = inserted ? text : null;
     onChangeText?.(text);

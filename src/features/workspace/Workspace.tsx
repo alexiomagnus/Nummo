@@ -90,7 +90,7 @@ const destinations: readonly Destination<Section>[] = [
 // The Spese page has two views: one-off expenses and subscriptions (every recurring series), never both.
 type ListView = 'expenses' | 'subscriptions';
 // Short labels keep the segmented button on one line at every width; the accessible name of the second is the full one.
-const listViews = [{ value: 'expenses', label: 'Spese', full: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti', full: 'Pagamenti ricorrenti' }] as const;
+const listViews = [{ value: 'expenses', label: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti' }] as const;
 const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'Lista scansioni', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
 
 // The page the app opens on (Settings → Funzionalità); "Liste" switched off opens "Nuova spesa". The startup placeholder uses it too,
@@ -471,7 +471,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const outgoings = useMemo(() => (
     <View style={styles.list}>
       <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
-        options={listViews.map((view) => ({ value: view.value, label: t(view.label), accessibilityLabel: t(view.full) }))} />
+        options={listViews.map((view) => ({ value: view.value, label: t(view.label) }))} />
       {/* The fund filter is a row of the "Filtri" panel at every size (30 November, on request: the desktop toolbar was dropped). */}
       {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}

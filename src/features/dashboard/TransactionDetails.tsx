@@ -8,7 +8,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { WindowedList } from '../../components/WindowedList';
 import type { Category } from '../../domain/category';
 import type { Fund } from '../../domain/funds';
-import type { Occurrence } from '../../domain/history';
+import { byDate, type Occurrence } from '../../domain/history';
 import { useI18n } from '../../i18n/I18nProvider';
 import { groupGap, spacing } from '../../theme/tokens';
 import { FundAvatar } from '../funds/FundAvatar';
@@ -21,7 +21,7 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
   const { colors } = useTheme();
   const fundById = useMemo(() => new Map(funds.map((fund) => [fund.id, fund])), [funds]);
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
-  const sorted = useMemo(() => [...items].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)), [items]);
+  const sorted = useMemo(() => [...items].sort((a, b) => byDate(b, a)), [items]);
   const mixed = useMemo(() => new Set(items.map((item) => item.category_id ?? '')).size > 1, [items]);
   const total = useMemo(() => items.reduce((sum, item) => sum + item.amount_minor, 0), [items]);
   const count = items.length === 1 ? t('1 transazione') : t('{p0} transazioni', { p0: items.length });

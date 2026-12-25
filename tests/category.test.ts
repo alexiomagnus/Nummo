@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categoryIcons, categoryNameError, maxCategoryNameLength } from '../src/domain/category.ts';
+import { categoryIcons, categoryNameError, maxCategoryNameLength, sortCategories } from '../src/domain/category.ts';
 import { categoryGlyphs } from '../src/components/categoryGlyphs.ts';
 
 test('nomi vuoti o troppo lunghi sono rifiutati', () => {
@@ -12,6 +12,11 @@ test('i duplicati ignorano maiuscole, spazi e normalizzazione Unicode', () => {
   const existing = [{ id: 'first', label: 'Caffè', icon: null }];
   assert.match(categoryNameError('  CAFFÈ  ', existing) ?? '', /già/);
   assert.equal(categoryNameError('Casa', existing), null);
+});
+test('elenchi in ordine alfabetico, senza distinguere maiuscole e accenti, qualunque sia l’ID', () => {
+  const categories = ['Trasporti', 'casa', 'Èlite', 'Alimentari', 'Zoo'].map((label, i) => ({ id: String(9 - i), label, icon: null }));
+  assert.deepEqual(sortCategories(categories).map((category) => category.label), ['Alimentari', 'casa', 'Èlite', 'Trasporti', 'Zoo']);
+  assert.equal(categories[0]!.label, 'Trasporti');
 });
 test('ogni icona ammessa ha un glifo vettoriale e viceversa', () => {
   assert.deepEqual(Object.keys(categoryGlyphs).sort(), [...categoryIcons].sort());

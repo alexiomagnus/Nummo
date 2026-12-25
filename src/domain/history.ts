@@ -24,6 +24,8 @@ export type Occurrence = Readonly<{
   // `index`: number of the occurrence in its series (0 for a one-off expense), the one prices and removed payments refer to.
   key: string; expenseId: string; index: number; date: string; amount_minor: number;
   description: string; category_id: string | null; fund_id?: string | null; recurrence: Recurrence | null;
+  // When the expense was saved: orders the payments of the same day.
+  created_at: string;
 }>;
 
 function toOccurrence(entry: ExpenseEntry, date: string, index: number): Occurrence {
@@ -31,6 +33,7 @@ function toOccurrence(entry: ExpenseEntry, date: string, index: number): Occurre
     key: `${entry.id}:${date}`, expenseId: entry.id, index, date, amount_minor: priceAt(entry.amount_minor, entry.price_changes ?? [], index),
     description: entry.description, category_id: entry.category_id, fund_id: entry.fund_id ?? null,
     recurrence: entry.recurrence ? recurrenceAt(entry.recurrence, entry.calendar_changes ?? [], index) : null,
+    created_at: entry.created_at,
   };
 }
 
@@ -180,6 +183,10 @@ export function searchKey(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it').trim().replace(/\s+/gu, ' ');
 }
 
+// Oldest first; on the same day, in the order the expenses were saved (the key, a random UUID, only settles an exact tie).
+export const byDate = (a: Occurrence, b: Occurrence): number =>
+  a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at) || a.key.localeCompare(b.key);
+
 // Search by name only. Every word of the query must appear in the description.
 export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption): Occurrence[] {
   const words = searchKey(query).split(' ').filter(Boolean);
@@ -187,7 +194,6 @@ export function searchAndSort(items: readonly Occurrence[], query: string, sort:
     const text = searchKey(item.description);
     return words.every((word) => text.includes(word));
   }) : [...items];
-  const byDate = (a: Occurrence, b: Occurrence) => a.date.localeCompare(b.date) || a.key.localeCompare(b.key);
   const compare: Record<SortOption, (a: Occurrence, b: Occurrence) => number> = {
     'date-desc': (a, b) => byDate(b, a),
     'date-asc': byDate,

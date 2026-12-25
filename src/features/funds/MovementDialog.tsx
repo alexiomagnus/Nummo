@@ -83,7 +83,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
           onChange={(next) => { setTo(next); setErrors({ ...errors, to: undefined }); }} />
         <DateField value={date} disabled={blocked} name={t("Data del movimento")} onChange={setDate} />
         <View>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nota (facoltativa)")} value={note} readOnly={blocked} aria-disabled={blocked}
+          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nota (facoltativa)")} accessibilityLabel={t("Nota (facoltativa)")} value={note} readOnly={blocked} aria-disabled={blocked}
             error={Boolean(errors.note)} onChangeText={(next) => { setNote(next); setErrors({ ...errors, note: undefined }); }} />
           {errors.note && <HelperText type="error" accessibilityRole="alert">{t(errors.note)}</HelperText>}
         </View>

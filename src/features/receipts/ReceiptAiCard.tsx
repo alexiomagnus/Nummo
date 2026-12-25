@@ -65,7 +65,7 @@ export function ReceiptAiCard() {
         <ChoiceChips label={t("Servizio AI")} options={options} value={provider === 'none' ? '' : provider} disabled={!enabled}
           onChange={(value) => { if (value && value !== provider) ai.change({ provider: value, model: '' }); }} />
         {provider !== 'none' && <View style={{ gap: spacing.md }}>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
+          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Chiave API")} accessibilityLabel={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
             secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
           <SwitchRow label={t("Ricorda la chiave API su questo dispositivo")}
             supporting={t("Con l’opzione disattivata, la chiave resta in memoria fino alla ricarica, alla chiusura o all’uscita dall’account.")}
