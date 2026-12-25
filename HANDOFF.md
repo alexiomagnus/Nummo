@@ -7,8 +7,8 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
 - Avviso di budget: resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Pubblicato**: [cambio pagina più rapido](reports/qa/prestazioni-2026-12-25.md) (`f978c27`), misurato sul Pixel 8. Resta il giudizio del proprietario.
-- **Pubblicato**: [Filtri](docs/avvio-prestazioni.md) più pronti, misurati sul Pixel 8. 731 test, emulatore, hybrid.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) (`f978c27`) e Filtri più rapidi (Pixel 8). 731 test, emulatore, hybrid. Resta il giudizio del proprietario.
+- **Da pubblicare**: Nuovo template in uno schermo, consigli in Fondi e Uscite. Chromium IT/EN.
 
 ## Funzioni da ricollaudare
 

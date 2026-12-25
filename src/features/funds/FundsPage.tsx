@@ -13,6 +13,7 @@ import { SelectField } from '../../components/SelectField';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { TipNote } from '../../components/TipNote';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
   addMonths, firstOverviewMonth, fundInUse, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
@@ -155,6 +156,10 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
           if (done) notify(movement.kind === 'transfer' ? "Trasferimento eliminato." : "Entrata eliminata.");
           return done;
         }} />}
+
+      {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
+      {remote.ready && <TipNote icon={iconShapes.wallet}
+        text={t("Un’idea per dividere le entrate è la regola 65/20/15: 65% ai bisogni, 20% ai desideri e 15% ai risparmi. Puoi creare un fondo per ciascuno e adattare le percentuali.")} />}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
       {detail && <FundDetail item={detail} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}

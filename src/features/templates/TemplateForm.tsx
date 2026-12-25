@@ -16,12 +16,12 @@ type Options = {
   merchants: readonly RankedMerchant[];
   // Editing: the template to start from; absent = a new one, starting from today.
   initial?: TemplateRecord;
-  // Called with the validated data; returns true when it was accepted (a new template then clears the form).
+  // Called with the validated data; returns true when it was accepted.
   onSubmit: (data: TemplateData) => boolean;
 };
 
 // State of a template form: the draft, its errors and the validated submit. The fields (below) and the buttons are drawn by
-// the caller, so the page and the edit dialog (fields in its scroll area, buttons outside) can share it.
+// the caller (TemplateEditor), which keeps the buttons outside the fields.
 export function useTemplateForm({ categories, fundChoices, merchants, initial, onSubmit }: Options) {
   const funds = fundChoices.map((choice) => choice.fund);
   // "Nessun fondo" is an explicit choice, like in the expense form; an edited template without a fund already made it.
@@ -34,8 +34,6 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
   };
   const [draft, setDraft] = useState<TemplateDraft>(start);
   const [errors, setErrors] = useState<TemplateErrors>({});
-  // Remounts the fields after a saved template, so they start again from the cleared draft.
-  const [formKey, setFormKey] = useState(0);
   const update = (patch: Partial<TemplateDraft>) => {
     setDraft((previous) => ({ ...previous, ...patch }));
     setErrors((previous) => { const next = { ...previous }; for (const key of Object.keys(patch) as (keyof TemplateDraft)[]) delete next[key]; return next; });
@@ -45,21 +43,21 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
     // the save, and "Nuova spesa" never takes it from a template.
     const result = validateTemplateDraft({ ...draft, date: todayInRome(), fundId: draft.fundId === noFund ? '' : draft.fundId }, categories, funds, { fundChosen: draft.fundId !== '' });
     if (!result.ok) { setErrors(result.errors); return; }
-    if (onSubmit(result.data) && !initial) { setDraft(blank()); setErrors({}); setFormKey((key) => key + 1); }
+    onSubmit(result.data);
   };
-  return { draft, errors, update, submit, formKey, categories, fundChoices, merchants };
+  return { draft, errors, update, submit, categories, fundChoices, merchants };
 }
 export type TemplateFormState = ReturnType<typeof useTemplateForm>;
 
 // The fields of a template: the very same ones as "Nuova spesa" (amount on the first row, description, merchant, category
 // with the fund beside it or below it on phones), minus the date (22 November, on request) and the repeat: a recurring expense already repeats by
 // itself. Only the merchant may stay empty (the amount is required since 21 November, on request).
-export function TemplateFields({ form, disabled, dense, editor }: { form: TemplateFormState; disabled?: boolean; dense?: boolean; editor?: boolean }) {
-  const { draft, errors, update, formKey, categories, fundChoices, merchants } = form;
+export function TemplateFields({ form }: { form: TemplateFormState }) {
+  const { draft, errors, update, categories, fundChoices, merchants } = form;
   const size = useSizeClass();
   return (
-    <ExpenseFields dense={dense ?? size === 'expanded'} editor={editor} key={formKey} values={draft} errors={errors} categories={categories} disabled={disabled}
-      fund={fundChoices.length > 0 ? <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} disabled={disabled}
+    <ExpenseFields dense editor values={draft} errors={errors} categories={categories}
+      fund={fundChoices.length > 0 ? <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId}
         onChange={(fundId) => update({ fundId })} /> : undefined} fundBelow={size === 'compact'} withoutDate
       merchant={{ value: draft.merchant, merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
       onChange={(field, value) => update({ [field]: value })} onBlur={() => {}} />

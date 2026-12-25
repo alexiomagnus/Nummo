@@ -473,7 +473,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <View style={styles.list}>
       <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
         options={listViews.map((view) => ({ value: view.value, label: t(view.label) }))} />
-      {/* The fund filter is a row of the "Filtri" panel at every size (30 November, on request: the desktop toolbar was dropped). */}
+      {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
       {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}

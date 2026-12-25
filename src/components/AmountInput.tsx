@@ -3,7 +3,7 @@ import { TextInput } from 'react-native-paper';
 import { padDecimals } from '../domain/expense';
 
 // The amount fields of the app: typing the decimal separator adds the two zeros and selects them, so the next digits replace them
-// (30 November, on request). The text is the same string the field always held, parsed by `parseAmountMinor`.
+// (29 November, on request). The text is the same string the field always held, parsed by `parseAmountMinor`.
 // Paper does not tie its visible label to the field, so the label is also the accessible name unless a fuller one is given.
 export function AmountInput({ onChangeText, value, label, accessibilityLabel, ...props }: ComponentProps<typeof TextInput>) {
   // Selected in the same update that writes the zeros: a frame later, a digit typed quickly landed after them ("12,005") and was

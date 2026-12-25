@@ -3,7 +3,7 @@ import { recurrenceAt, scheduleDateAt, switchFrequency, type CalendarChange, typ
 import { setStatus, statusChangeProblem, type StatusChange } from './subscription.ts';
 import { paymentStart } from './trial.ts';
 
-// Reactivating a cancelled series on a chosen day (30 November, on request: it often resumes weeks later on another day).
+// Reactivating a cancelled series on a chosen day (29 November, on request: it often resumes weeks later on another day).
 // `restart` makes the chosen day the first payment of a new calendar (same frequency, same prices, same history); without it the
 // series resumes on its original calendar from the day after. Both are stored as the usual status and calendar changes, so
 // the Rules and the backup format are untouched.

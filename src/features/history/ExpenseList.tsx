@@ -9,6 +9,7 @@ import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOptio
 import { SearchField } from '../../components/SearchField';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { TipNote } from '../../components/TipNote';
 import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
@@ -183,6 +184,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         </Text>
         <Button mode="outlined" style={styles.more} onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button>
       </View>}
+      {/* After the last expense of the month (25 December, on request): a habit to consider, away from the form and the figures. */}
+      {results.length > 0 && !searching && results.length <= visibleCount && <TipNote icon={iconShapes.euro}
+        text={t("Se vuoi concentrarti sulle uscite più rilevanti, scegli una soglia indicativa, per esempio 5 o 10 euro, e lascia fuori le spese inferiori.")} />}
     </View>
   );
 }

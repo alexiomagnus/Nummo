@@ -12,7 +12,7 @@ import { defaultIconStyle, iconStyles, type IconStyle } from '../../components/c
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type FontChoice = 'google' | 'system';
-// The page the app opens on (30 November, on request): "Nuova spesa" by default. `lists` falls back on it while the Liste page is off.
+// The page the app opens on (29 November, on request): "Nuova spesa" by default. `lists` falls back on it while the Liste page is off.
 export const startPages = ['expense', 'list', 'dashboard', 'funds', 'lists'] as const;
 export type StartPage = typeof startPages[number];
 export const chartTypes = ['donut', 'bars', 'blocks'] as const;

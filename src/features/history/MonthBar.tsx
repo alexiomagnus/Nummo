@@ -18,12 +18,12 @@ type StepProps = {
 };
 
 // "< period >" bar, without a card: an arrow on each side of the title with its status line under it, "Oggi" in the slot to the right
-// of the arrows. Shared by Uscite (months) and Analisi (week, month, year). Larger than it was (30 November, on request: the arrows and the
+// of the arrows. Shared by Uscite (months) and Analisi (week, month, year). Larger than it was (29 November, on request: the arrows and the
 // title were too small): 48 dp arrows with a 24 dp icon, the large title at every size.
 export function StepBar({ title, shortTitle, status, forecast = false, canPrevious, canNext, onPrevious, onNext, previousLabel, nextLabel, onToday }: StepProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // From medium up the bar is larger: a wider bar, 64 dp arrows with a 32 dp icon, a headline title (30 November, on request).
+  // From medium up the bar is larger: a wider bar, 64 dp arrows with a 32 dp icon, a headline title (29 November, on request).
   // Only where the bar itself has room for it: beside the total of Analisi at 1024 dp the large arrows and slots left the
   // title a few letters ("Di…", 19 December, on request), so a narrower bar keeps the phone sizes.
   const [width, setWidth] = useState<number | null>(null);

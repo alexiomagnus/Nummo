@@ -76,7 +76,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const [sort, setSort] = useState<SubscriptionSort>('renewal');
   const [showCancelled, setShowCancelled] = useState(false);
   const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
-  // Cancelled series wait in their own collapsed section (30 November, on request), so a new subscription with the same name
+  // Cancelled series wait in their own collapsed section (29 November, on request), so a new subscription with the same name
   // does not appear twice among the active ones.
   const subscriptions = useMemo(() => found.filter((item) => item.status === 'active'), [found]);
   const cancelled = useMemo(() => found.filter((item) => item.status !== 'active'), [found]);

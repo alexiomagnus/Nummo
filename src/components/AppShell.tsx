@@ -431,7 +431,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected: show
       <View aria-hidden={hidden || away} {...{ inert: hidden || away ? true : undefined, dataSet: { imeNavigation: nativeIme ? 'true' : undefined } }} pointerEvents={hidden || away ? 'none' : 'auto'}
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
         style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, !nativeIme && hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
-        {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
+        {/* Opaque pill over the page, which scrolls under it (26 November, on request, after Morphe; without blur since 20 December). */}
         <View ref={pill} role="navigation" aria-label={t("Sezioni")}
           style={[styles.pill, { backgroundColor: glass.glassSolid }]}>
           {/* Hairline outline drawn as an overlay, so the border does not change the geometry the indicator is measured on. */}

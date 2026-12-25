@@ -13,30 +13,35 @@ import { spacing } from '../../theme/tokens';
 import type { FundChoice } from '../funds/FundField';
 import { TemplateFields, useTemplateForm } from './TemplateForm';
 
-// Edit dialog of one template, with its deletion (confirmed) on the left like in the expense editor.
+// A new template or a saved one, on the screen of the other editors. A saved one also has its deletion (confirmed) on the left,
+// like in the expense editor.
 export function TemplateEditor({ template, categories, fundChoices, merchants, error, onSave, onDelete, close }: {
-  template: SyncedTemplate; categories: readonly Category[]; fundChoices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; error: string | null;
-  onSave: (data: TemplateData) => boolean; onDelete: () => boolean; close: () => void;
+  // Absent: a new template.
+  template?: SyncedTemplate; categories: readonly Category[]; fundChoices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; error: string | null;
+  onSave: (data: TemplateData) => boolean; onDelete?: () => boolean; close: () => void;
 }) {
   const { t } = useI18n();
   const [deleting, setDeleting] = useState(false);
   const form = useTemplateForm({ categories, fundChoices, merchants, initial: template, onSubmit: (data) => { const saved = onSave(data); if (saved) close(); return saved; } });
   return <Portal>
     <Dialog visible onDismiss={() => { if (!deleting) close(); }}>
-      <Dialog.Title>{t("Modifica template")}</Dialog.Title>
+      <Dialog.Title>{template ? t("Modifica template") : t("Nuovo template")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
-        <TemplateFields form={form} dense editor />
+        <TemplateFields form={form} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {/* Buttons as direct children of Dialog.Actions (it clones each one): never a Fragment. */}
-      <Dialog.Actions style={dialogActionsRow}>
+      {template && onDelete ? <Dialog.Actions style={dialogActionsRow}>
         <View style={styles.remove}><DeleteAction labeled="wide" name={template.description} onOpenChange={setDeleting}
           onDelete={() => { const removed = onDelete(); if (removed) close(); return removed; }} /></View>
         <View style={dialogActionPair}>
           <CancelButton narrowOnPhone disabled={deleting} onPress={close}>{t("Annulla")}</CancelButton>
           <ConfirmButton narrowOnPhone disabled={deleting} onPress={form.submit}>{t("Salva")}</ConfirmButton>
         </View>
-      </Dialog.Actions>
+      </Dialog.Actions> : <Dialog.Actions style={dialogActionsRow}>
+        <CancelButton onPress={close}>{t("Annulla")}</CancelButton>
+        <ConfirmButton onPress={form.submit}>{t("Crea")}</ConfirmButton>
+      </Dialog.Actions>}
     </Dialog>
   </Portal>;
 }

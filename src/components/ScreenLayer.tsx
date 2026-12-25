@@ -489,7 +489,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       <View ref={surface} {...part('surface')} style={sheet
         ? [styles.sheet, styles.surface, { backgroundColor: background, maxHeight: `max(0px, 100% - ${insets.top + spacing.xxxl}px)` as unknown as number }]
         : [StyleSheet.absoluteFill, styles.surface, { borderRadius: frameRadius, backgroundColor: background }]}>
-        {/* No animated background behind a screen, a sheet or a panel (30 November, on request: it distracted from forms and lists); the page under it is covered. */}
+        {/* No animated background behind a screen, a sheet or a panel (29 November, on request: it distracted from forms and lists); the page under it is covered. */}
         <View {...part('content')} style={sheet ? styles.sheetContent : styles.content}>
           {sheet ? <View style={[styles.sheetTop, { paddingLeft: padding + side, paddingRight: padding + side }]}>
             {/* The drag handle (user's request, 23 November: "per buttare giù la scheda"); a wide hit area around the small bar. */}
