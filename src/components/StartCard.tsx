@@ -3,12 +3,12 @@ import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassSurface } from '../theme/theme';
 import { radius, spacing } from '../theme/tokens';
-import { Button } from './Button';
-import { SvgIcon, iconShapes } from './SvgIcon';
+import { SvgIcon } from './SvgIcon';
 
-// A page never used yet (Liste, and Fondi from 24 December, on request): what it is for and the button that creates the first item.
-export function StartCard({ icon, title, text, action, disabled, onPress }: {
-  icon: ComponentProps<typeof SvgIcon>['shape']; title: string; text: string; action: string; disabled?: boolean; onPress: () => void;
+// A page never used yet (Liste, and Fondi from 24 December, on request): what it is for. The AddCard under
+// it creates the first item (25 December: it had a button of its own).
+export function StartCard({ icon, title, text }: {
+  icon: ComponentProps<typeof SvgIcon>['shape']; title: string; text: string;
 }) {
   const { colors } = useTheme();
   return (
@@ -16,7 +16,6 @@ export function StartCard({ icon, title, text, action, disabled, onPress }: {
       <SvgIcon shape={icon} size={32} color={colors.primary} />
       <Text variant="titleMedium">{title}</Text>
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{text}</Text>
-      <Button mode="contained-tonal" disabled={disabled} onPress={onPress} icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{action}</Button>
     </View>
   );
 }

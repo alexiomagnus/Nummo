@@ -7,6 +7,7 @@
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato dal proprietario sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili (in Categorie sopra la ricerca), resta il telefono.
+- **Non pubblicato**: "Nuovo fondo" e "Nuova lista" tratteggiati (`AddCard`), visti in Chromium.
 - Verifiche: typecheck, 736 test e build demo. Emulatore e hybrid non ripetuti dopo `034d716`.
 
 ## Funzioni da ricollaudare
@@ -21,7 +22,7 @@
 
 ## Attività aperte
 
-- Pannello "Modifica esercente": sale con la tastiera, misurato in Chromium con il ponte simulato. Da vedere sul telefono.
+- Pannello "Modifica esercente": sale con la tastiera. Da vedere sul telefono.
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.

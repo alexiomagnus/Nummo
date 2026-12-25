@@ -4,10 +4,11 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
+import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
 import { StartCard } from '../../components/StartCard';
 import { QuietToggle } from '../../components/ActionList';
-import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
+import { PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -110,13 +111,12 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
 
   return (
     <View style={styles.root}>
-      <PageHeader title={t("Fondi")} action={<HeaderCreateButton label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />} />
+      <PageHeader title={t("Fondi")} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {/* No fund, or every fund archived (24 December, on request): said first, under the title. */}
       {remote.ready && active.length === 0 && (funds.length === 0
         ? <StartCard icon={iconShapes.wallet} title={t("Nessun fondo")}
-          text={t("Dividi il denaro in fondi, per esempio casa o vacanze, e assegna a ciascuno le sue spese. Sono facoltativi: Nummo funziona anche senza.")}
-          action={t("Crea il tuo primo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
+          text={t("Dividi il denaro in fondi, per esempio casa o vacanze, e assegna a ciascuno le sue spese. Sono facoltativi: Nummo funziona anche senza.")} />
         : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* Short visible labels keep the actions on one row; accessible names stay complete. */}
@@ -138,8 +138,10 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       </View>}
 
       {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
-      {active.length > 0 && <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
+      {/* Until the funds are loaded the card would stand alone and then jump under them. */}
+      {(remote.ready || remote.error || active.length > 0) && <View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
+        <AddCard label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
       </View>}
 
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>

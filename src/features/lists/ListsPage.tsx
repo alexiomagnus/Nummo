@@ -1,7 +1,7 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AmountInput } from '../../components/AmountInput';
-import { EmptyNote } from '../../components/EmptyNote';
+import { AddCard } from '../../components/AddCard';
 import { StartCard } from '../../components/StartCard';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
@@ -10,7 +10,7 @@ import { Button, DangerButton } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
-import { HeaderCreateButton, PageHeader } from '../../components/PageHeader';
+import { PageHeader } from '../../components/PageHeader';
 import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -125,14 +125,15 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
 
   return (
     <View style={styles.root}>
-      <PageHeader title={t("Liste")} style={styles.overviewHeader} action={<HeaderCreateButton label={t("Nuova lista")} onPress={newList} />} />
+      <PageHeader title={t("Liste")} style={styles.overviewHeader} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
       {remote.ready && remote.lists.length === 0 && <StartCard icon={iconShapes.checklist} title={t("Nessuna lista")}
-        text={t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")}
-        action={t("Crea la prima lista")} onPress={newList} />}
-      {active.length > 0 && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>{active.map(card)}</View>}
-      {remote.ready && remote.lists.length > 0 && active.length === 0 && <EmptyNote icon={iconShapes.checklist} title={t("Nessuna lista attiva.")} />}
+        text={t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")} />}
+      {(remote.ready || remote.error || active.length > 0) && <View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>
+        {active.map(card)}
+        <AddCard large={active.length === 0} label={t("Nuova lista")} onPress={newList} />
+      </View>}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
         {showArchived && <Reveal role="list" accessibilityLabel={t("Liste archiviate")} style={styles.list}>{archived.map(card)}</Reveal>}
