@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { SearchField } from '../../components/TextField';
 import { Button, DangerButton } from '../../components/Button';
-import { ListGrid, ListGroup, SectionLabel, StatusRow } from '../../components/ActionList';
+import { ListGrid, SectionLabel } from '../../components/ActionList';
+import { EmptyNote } from '../../components/EmptyNote';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { SameWidthGroup } from '../../components/SameWidth';
@@ -64,8 +65,9 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
         {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
         {(remote.receipts.length > 0 || query !== '') &&
           <SearchField label={t("Cerca scansioni")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />}
-        {remote.ready && remote.receipts.length === 0 && <ListGroup><StatusRow icon={iconShapes.receipt} tone="secondary" title={t("Nessuna scansione.")} /></ListGroup>}
-        {remote.receipts.length > 0 && receipts.length === 0 && <ListGroup><StatusRow icon={iconShapes.search} tone="secondary" title={t("Nessuna scansione corrisponde alla ricerca.")} /></ListGroup>}
+        {remote.ready && remote.receipts.length === 0 && <EmptyNote icon={iconShapes.receipt} title={t("Nessuna scansione")}
+          text={t("Gli acquisti scansionati in Nuova spesa compaiono qui.")} />}
+        {remote.receipts.length > 0 && receipts.length === 0 && <EmptyNote icon={iconShapes.search} title={t("Nessuna scansione corrisponde alla ricerca.")} />}
         {receipts.length > 0 && <View role="list" accessibilityLabel={t("Acquisti scansionati")} style={[styles.grid, !compact && styles.gridWide]}>
           {receipts.map((r) => {
             const title = r.merchant ?? t("Esercente non letto");

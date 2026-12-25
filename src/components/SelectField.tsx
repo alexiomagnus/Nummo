@@ -60,7 +60,8 @@ export function SelectField<T extends string>({ label, options, value, onChange,
       </StateLayerPressable>
     );
   });
-  const accessibilityLabel = `${label}${current ? `: ${current.label}` : t(", obbligatoria, nessuna selezione")}`;
+  // The announced name holds the text shown.
+  const accessibilityLabel = `${label}${current ? `: ${empty && emptyLabel !== undefined ? emptyLabel : current.label}` : t(", obbligatoria, nessuna selezione")}`;
   return (
     <View>
       <Pressable ref={anchorRef} style={styles.anchor} disabled={disabled} onPress={openMenu}

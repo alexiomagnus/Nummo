@@ -12,7 +12,6 @@ import type { RankedMerchant } from '../../domain/merchant';
 import { clipToLength, expensePolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
-import { NoFundAvatar } from '../funds/FundAvatar';
 import type { BaseField } from './ExpenseFields';
 import { MerchantField } from './MerchantField';
 import { SuggestField } from './SuggestField';
@@ -29,10 +28,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
   const { t } = useI18n();
   const { colors } = useTheme();
   const descriptionMatches = useMemo(() => suggestDescriptions(descriptions, values.description), [descriptions, values.description]);
-  const options = useMemo(() => [
-    { value: '', label: t("Nessuna categoria"), icon: <NoFundAvatar size={24} /> },
-    ...categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined })),
-  ], [categories, t]);
+  const options = useMemo(() => categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined })), [categories]);
   const cell = columns ? styles.cell : undefined;
   return (
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
@@ -56,7 +52,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
           <FieldRow label={t("Categoria")} value={t("Nessuna")} error={Boolean(errors.categoryId)} />
           <HelperText type={errors.categoryId ? 'error' : 'info'} accessibilityRole={errors.categoryId ? 'alert' : undefined} style={{ color: errors.categoryId ? colors.error : colors.onSurfaceVariant }}>
             {t("Serve almeno una categoria per salvare la spesa: creala nella pagina Categorie.")}</HelperText>
-        </View> : <SelectField panel whole emptyLabel={t("Nessuna")} label={t("Categoria")} options={options} value={values.categoryId}
+        </View> : <SelectField panel whole label={t("Categoria")} options={options} value={values.categoryId}
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>
       {fund && <View style={cell}>{fund}</View>}

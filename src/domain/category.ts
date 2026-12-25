@@ -125,7 +125,7 @@ export function categoryUsage(records: readonly { category_id: string | null; re
 }
 
 // A default category, recognised by its name (case and spaces ignored), in Italian or in the current language (`translate`): the
-// Categories page marks it "Predefinita" (user's request, 25 November).
+// Categories page lists them apart from the user's own (26 December, on request).
 export function isDefaultCategory(label: string, translate: (label: string) => string): boolean {
   const key = (value: string) => normalizeCategoryName(value).toLowerCase();
   const name = key(label);

@@ -14,7 +14,6 @@ import { SelectField } from '../../components/SelectField';
 import { iconShapes } from '../../components/SvgIcon';
 import { radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { NoFundAvatar } from '../funds/FundAvatar';
 import type { RankedMerchant } from '../../domain/merchant';
 import { suggestDescriptions, type RankedDescription } from '../../domain/description';
 import { MerchantField } from './MerchantField';
@@ -55,14 +54,10 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const matches = useMemo(() => descriptions ? suggestDescriptions(descriptions, values.description) : [], [descriptions, values.description]);
-  // "Nessuna categoria" (the dashed icon of "Nessun fondo") is what an empty choice shows: no preferred
-  // category means no category picked yet, never the first one of the list. Saving still asks for a category.
-  const options = useMemo(() => [
-    { value: '', label: t("Nessuna categoria"), icon: <NoFundAvatar size={24} /> },
-    ...categories.map((category) => ({
-      value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined,
-    })),
-  ], [categories, t]);
+  // Only real categories (26 December, on request): an empty choice shows "Scegli", never the first one of the list, and saving asks for one.
+  const options = useMemo(() => categories.map((category) => ({
+    value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined,
+  })), [categories]);
   const merchantField = merchant ? <MerchantField value={merchant.value} merchants={merchant.merchants} error={merchant.error} disabled={disabled} onChange={merchant.onChange} /> : null;
   return (
     <View style={[styles.layout, (dense || fundBelow) && styles.denseLayout]} aria-busy={dataState === 'loading'}>
@@ -99,7 +94,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
             {errors.categoryId && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(errors.categoryId)}</HelperText>}
           </View>
         ) : (
-          <SelectField panel whole emptyLabel={t("Nessuna")} label={t("Categoria")} options={options} value={values.categoryId} onChange={(id) => onChange('categoryId', id)}
+          <SelectField panel whole label={t("Categoria")} options={options} value={values.categoryId} onChange={(id) => onChange('categoryId', id)}
             disabled={disabled} error={errors.categoryId} />
         )}
         </View>

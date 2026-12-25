@@ -3,7 +3,8 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text } from 'react-native-paper';
 import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
+import { DeleteAction } from '../../components/DeleteAction';
 import { categoryNameError, maxCategoryNameLength, type Category, type CategoryIcon } from '../../domain/category';
 import { clipToLength } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -18,17 +19,20 @@ type Props = {
   error: string | null;
   // Resolves true once saved (the dialog then closes); false keeps it open with `error`.
   onSave: (name: string, icon: CategoryIcon | null) => boolean | Promise<boolean>;
+  // Deletion of `record`, asked for confirmation; `blocked` says why it is refused (a category in use), `disabled` while the use is unknown.
+  deletion?: { title: string; blocked?: string; disabled: boolean; run: () => boolean | Promise<boolean> };
   close: () => void;
 };
 
 
 // Name and icon of a category, the only data a category has; same validation for creation and editing.
-export function CategoryEditor({ record, categories, ready, error, onSave, close }: Props) {
+export function CategoryEditor({ record, categories, ready, error, onSave, deletion, close }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState(record?.label ?? '');
   const [icon, setIcon] = useState<CategoryIcon | null>(record?.icon ?? null);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const blocked = busy || !ready;
   const save = async () => {
     if (blocked) return;
@@ -40,7 +44,7 @@ export function CategoryEditor({ record, categories, ready, error, onSave, close
     finally { setBusy(false); }
   };
   return <Portal>
-    <Dialog visible detents fitPeek onDismiss={() => { if (!busy) close(); }}>
+    <Dialog visible detents fitPeek onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t('Modifica categoria') : t('Nuova categoria')}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <TextField label={t('Nome')} value={name}
@@ -52,15 +56,25 @@ export function CategoryEditor({ record, categories, ready, error, onSave, close
         <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
-      <Dialog.Actions style={dialogActionsRow}>
+      {/* Buttons as direct children of Dialog.Actions (it clones each one): never a Fragment. */}
+      {record && deletion ? <Dialog.Actions style={dialogActionsRow}>
+        <View style={styles.remove}><DeleteAction labeled="wide" name={record.label} title={deletion.title} blocked={deletion.blocked} disabled={busy || deletion.disabled} onOpenChange={setDeleting}
+          description={t('L’operazione non può essere annullata.')} onDelete={async () => { const removed = await deletion.run(); if (removed) close(); return removed; }} /></View>
+        <View style={dialogActionPair}>
+          <CancelButton narrowOnPhone disabled={busy || deleting} onPress={close}>{t('Annulla')}</CancelButton>
+          <ConfirmButton narrowOnPhone disabled={blocked || deleting} loading={busy} onPress={() => void save()}>{t('Salva')}</ConfirmButton>
+        </View>
+      </Dialog.Actions> : <Dialog.Actions style={dialogActionsRow}>
         <CancelButton disabled={busy} onPress={close}>{t('Annulla')}</CancelButton>
-        <ConfirmButton disabled={blocked} loading={busy} onPress={() => void save()}>{t('Salva')}</ConfirmButton>
-      </Dialog.Actions>
+        <ConfirmButton disabled={blocked} loading={busy} onPress={() => void save()}>{t('Crea')}</ConfirmButton>
+      </Dialog.Actions>}
     </Dialog>
   </Portal>;
 }
 
 const styles = StyleSheet.create({
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
+  // Like the other editors: Elimina at its natural width, on the left.
+  remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
   content: { paddingVertical: spacing.sm, gap: spacing.md },
 });
