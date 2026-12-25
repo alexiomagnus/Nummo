@@ -9,7 +9,7 @@
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - `AddCard` pubblicata, resta il telefono.
 - Arresto dello sfondo a scelta: resta il telefono.
-- Neve posata in Nuova spesa (`SnowPile`): resta il telefono.
+- Neve posata in Nuova spesa (`SnowPile`): pubblicata e provata sul telefono.
 - Verifiche: typecheck, 741 test e build demo. Emulatore e hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
