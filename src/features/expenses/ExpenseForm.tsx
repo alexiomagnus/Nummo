@@ -219,8 +219,8 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
       {/* The amount first, large, with the shortcuts that fill the form under it. A scan only fills the fields after a review: saving stays on "Salva". */}
-      <View style={[styles.hero, roomy && styles.heroRoomy]}>
-        <AmountHero key={formKey} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+      <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
+        <AmountHero key={formKey} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
         {(scanEnabled || templateShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
@@ -251,7 +251,7 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
             <View style={styles.actions}><Button mode="contained" onPress={store.retry}>{t("Verifica sul server")}</Button></View>
           </>
         ) : (
-          <View style={[styles.actions, !desktop && styles.compactSubmitGap]}>
+          <View style={[styles.actions, size === 'medium' && styles.mediumSubmitGap]}>
             <Button mode="contained" onPress={() => { haptic(); save(); }} disabled={!enabled} loading={submission.status === 'sending'}
               contentStyle={styles.button} labelStyle={styles.label} style={styles.submit}>
               {submission.status === 'sending' ? t("In attesa di conferma…") : t("Salva spesa")}
@@ -277,6 +277,8 @@ const styles = StyleSheet.create({
   page: { width: '100%', flexGrow: 1 },
   form: { width: '100%', flexGrow: 1, gap: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.lg },
+  // Phones: on a Pixel 8 with its system bars "Salva spesa" ended against the navigation (26 December, user's report).
+  heroTight: { paddingBottom: spacing.xs },
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
   shortcuts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   shortcut: { borderRadius: radius.pill },
@@ -287,7 +289,7 @@ const styles = StyleSheet.create({
   recoveredAction: { fontWeight: '700' },
   recoveredText: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row' },
-  compactSubmitGap: { marginTop: spacing.sm },
+  mediumSubmitGap: { marginTop: spacing.sm },
   // Full width at every size, pill-shaped (user's request, 21 November): the one primary action of the page.
   submit: { flexGrow: 1, borderRadius: radius.pill },
   label: { fontSize: 16, fontWeight: '600', letterSpacing: 0.1 },
