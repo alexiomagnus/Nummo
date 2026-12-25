@@ -11,7 +11,7 @@ export const subscriptionStatuses = ['active', 'cancelled'] as const;
 export type SubscriptionStatus = (typeof subscriptionStatuses)[number];
 export type StatusChange = Readonly<{ date: string; status: SubscriptionStatus }>;
 export const statusLabels: Record<SubscriptionStatus, string> = { active: 'Attivo', cancelled: 'Annullato' };
-// "In pausa" was removed on 30 November (on request: only cancelling and reactivating). Stored records and backups may still
+// "In pausa" was removed on 29 November (on request: only cancelling and reactivating). Stored records and backups may still
 // say 'paused'; it has always counted no payments, like a cancellation, so every reader maps it to 'cancelled'.
 const legacyPaused = 'paused';
 
