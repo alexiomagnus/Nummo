@@ -1,19 +1,19 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { AmountInput } from '../../components/AmountInput';
+import { useAmountText } from '../../components/AmountInput';
 import { dateTimeFormat } from '../../i18n/translate';
 import { useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, TextInput as NativeInput, View } from 'react-native';
 import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
 import { ChoiceChips } from '../../components/ChoiceChips';
 import { Disclosure } from '../../components/Disclosure';
-import { leadingIcon } from '../../components/FieldIcon';
+import { FieldBox, fieldRowHeight } from '../../components/FieldRow';
 import { SwitchRow } from '../../components/SwitchRow';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseAmountMinor } from '../../domain/expense';
 import { maxPromoAfter, type PriceChange, type PriceScope } from '../../domain/pricing';
 import { scheduleDateAt, type CalendarChange, type Recurrence } from '../../domain/recurrence';
-import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 
 const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const formatLongDate = (date: string, locale: string) => dateFormat(locale).format(new Date(`${date}T00:00:00Z`));
@@ -51,8 +51,8 @@ function StepButton({ label, shape, disabled, onPress }: { label: string; shape:
   );
 }
 
-// Compact stepper: − [number] + in one 48 dp pill, the number still typeable; leaving it empty or at 0 restores the minimum, 1. The visible label sits beside it,
-// like the switch rows, so the long label never has to fit inside a field.
+// Row of Nuova spesa with the name on the left and − [number] + on the right, the number still typeable; leaving it empty or at 0
+// restores the minimum, 1. A long name goes on two lines.
 function RenewalStepper({ label, value, error, disabled, onType, onStep }: {
   label: string; value: string; error: boolean; disabled?: boolean;
   onType: (value: string) => void; onStep: (delta: number) => void;
@@ -62,18 +62,34 @@ function RenewalStepper({ label, value, error, disabled, onType, onStep }: {
   const [focused, setFocused] = useState(false);
   const box = useWheelStep(value, onStep);
   const current = /^\d{1,3}$/.test(value.trim()) ? Number(value) : 0;
-  const border = error ? colors.error : focused ? colors.primary : colors.outline;
   return (
-    <View ref={box} style={styles.counter}>
-      <Text variant="bodyLarge" style={styles.counterLabel} aria-hidden>{label}</Text>
-      <View style={[styles.stepper, { borderColor: border }, (focused || error) && styles.stepperStrong]}>
+    <View ref={box}>
+      <FieldBox error={error} focused={focused} disabled={disabled} style={styles.counter}>
+        <Text variant="bodyLarge" style={[styles.counterLabel, { color: error ? colors.error : colors.onSurfaceVariant }]} aria-hidden>{label}</Text>
         <StepButton label={t("Meno un rinnovo")} shape={iconShapes.minus} disabled={Boolean(disabled) || current <= 1} onPress={() => onStep(-1)} />
         <NativeInput value={value} onChangeText={onType} inputMode="numeric" maxLength={3} editable={!disabled}
           aria-disabled={disabled} aria-invalid={error} accessibilityLabel={label}
           onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); if (current < 1) onType('1'); }} style={[styles.count, { color: colors.onSurface, fontFamily: fonts.bodyLarge.fontFamily }]} />
         <StepButton label={t("Più un rinnovo")} shape={iconShapes.plus} disabled={Boolean(disabled) || current >= maxPromoAfter} onPress={() => onStep(1)} />
-      </View>
+      </FieldBox>
     </View>
+  );
+}
+
+// The later price on the same kind of row as the texts of Nuova spesa: its name is there until something is written, then "€" says what it is.
+function NextAmountRow({ value, error, disabled, onChange }: { value: string; error: boolean; disabled?: boolean; onChange: (value: string) => void }) {
+  const { t } = useI18n();
+  const { colors, fonts } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const type = useAmountText(value, onChange);
+  return (
+    <FieldBox error={error} focused={focused} disabled={disabled} style={styles.amountRow}>
+      {value !== '' && <Text variant="bodyLarge" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>}
+      <NativeInput value={value} onChangeText={type} inputMode="decimal" autoComplete="off" placeholder={t("Importo successivo")} placeholderTextColor={error ? colors.error : colors.onSurfaceVariant}
+        readOnly={disabled} aria-disabled={disabled} aria-invalid={error} accessibilityLabel={t("Importo dopo il periodo promozionale, in euro")}
+        onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        style={[fonts.bodyLarge as object, styles.amountText, { color: colors.onSurface, caretColor: colors.primary } as object]} />
+    </FieldBox>
   );
 }
 
@@ -108,9 +124,7 @@ export function PromoField({ value, amount, after, firstAmount, recurrence, star
       <Disclosure open={value} style={styles.fields}>
         <View style={styles.row}>
           <View style={styles.amount}>
-            <AmountInput outlineStyle={inputOutline} label={t("Importo successivo")} value={amount} mode="outlined" inputMode="decimal" placeholder={locale === 'it-IT' ? '0,00' : '0.00'}
-              onChangeText={(promoAmount) => onChange({ promoAmount })} error={Boolean(errors.amount)} readOnly={disabled} aria-disabled={disabled}
-              left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Importo dopo il periodo promozionale, in euro")} />
+            <NextAmountRow value={amount} error={Boolean(errors.amount)} disabled={disabled} onChange={(promoAmount) => onChange({ promoAmount })} />
             {errors.amount && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(errors.amount)}</HelperText>}
           </View>
           <View style={styles.after}>
@@ -213,16 +227,14 @@ const styles = StyleSheet.create({
   nextAmount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   fields: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
   // Amount and stepper side by side when both fit (≥ 2 × 240 + gap), stacked on phones.
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: spacing.xl, rowGap: spacing.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-start', columnGap: spacing.md, rowGap: spacing.sm },
   amount: { flexGrow: 1, flexBasis: 240, minWidth: 0 },
   after: { flexGrow: 1, flexBasis: 240, minWidth: 0 },
   helper: { paddingHorizontal: 0 },
-  // Same 50 dp box and 6 dp top offset as Paper's outlined field beside it, so both align on wide screens.
-  // On the narrowest phones the label takes its own line and the stepper moves under it, still at the end.
-  counter: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.sm, minHeight: layout.fieldBoxHeight, marginTop: 6 },
-  counterLabel: { flexGrow: 1, flexShrink: 1, flexBasis: 136, minWidth: 0 },
-  stepper: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'stretch', height: layout.fieldBoxHeight, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 1 },
-  stepperStrong: { borderWidth: 2, paddingHorizontal: 0 },
+  amountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  amountText: { flex: 1, minWidth: 0, height: fieldRowHeight - 2, padding: 0, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none' } as object,
+  counter: { flexDirection: 'row', alignItems: 'stretch', paddingLeft: spacing.lg },
+  counterLabel: { flex: 1, minWidth: 0, alignSelf: 'center', paddingVertical: spacing.xs },
   step: { width: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   count: { width: 40, textAlign: 'center', fontSize: 16, fontVariant: ['tabular-nums'], outlineWidth: 0 },
   scheduled: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },

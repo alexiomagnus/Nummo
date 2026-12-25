@@ -508,8 +508,8 @@ function InlineItemPrice({ item, onSave }: {
   return <View style={styles.inlinePrice}>
     <View style={styles.inlineAmountRow}>
       <AmountInput dense mode="flat" value={draft ?? typedTotal(price)} style={styles.inlineAmount}
-        contentStyle={styles.inlineAmountText} underlineColor="transparent" activeUnderlineColor={colors.primary}
-        placeholder="—" accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} error={error} selectTextOnFocus
+        contentStyle={styles.inlineAmountText} underlineStyle={styles.noUnderline}
+        placeholder="—" accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} error={error}
         onChangeText={(value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } }}
         onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
       <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>
@@ -561,6 +561,8 @@ const styles = StyleSheet.create({
   inlinePrice: { width: 104 },
   inlineAmountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   inlineAmount: { flex: 1, minWidth: 0, height: layout.minTouch, backgroundColor: 'transparent' },
+  // No line and no selected text on focus: the cursor says enough (25 December, on request).
+  noUnderline: { display: 'none' },
   inlineAmountText: { paddingHorizontal: spacing.xs, fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] },
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   addContent: { height: '100%' },

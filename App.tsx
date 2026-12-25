@@ -276,7 +276,7 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
   const [infoRequest, setInfoRequest] = useState(0);
   const [released, setReleased] = useState(false);
   const openBackup = () => setBackupRequest((n) => n + 1);
-  const menu = <AccountMenu email={null} photoURL={null} avatar={(size) => <StandardAvatar size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
+  const menu = <AccountMenu userName={preferences.userName} photoURL={null} avatar={(size) => <StandardAvatar size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
     onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)} onOpenBackup={openBackup}
     onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} />;
   return (

@@ -70,7 +70,7 @@ export function SelectField<T extends string>({ label, options, value, onChange,
         accessibilityLabel={accessibilityLabel}>
         {/* `inert` excludes every descendant, including Paper surfaces that restore pointer events. */}
         <div inert>
-          {row ? <FieldRow arrow label={label} error={Boolean(error)} disabled={disabled} icon={empty ? undefined : current?.icon}
+          {row ? <FieldRow arrow chosen={current !== undefined && !empty} label={label} error={Boolean(error)} disabled={disabled} icon={empty ? undefined : current?.icon}
             value={empty && emptyLabel !== undefined ? emptyLabel : current?.label ?? t("Scegli")} />
           : <TextInput outlineStyle={inputOutline} label={label} value={current?.label ?? ''} mode="outlined" readOnly focusable={false} contentStyle={styles.value}
             error={Boolean(error)} aria-disabled={disabled} showSoftInputOnFocus={false}

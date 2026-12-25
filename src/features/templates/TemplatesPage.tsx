@@ -12,6 +12,7 @@ import type { RankedMerchant } from '../../domain/merchant';
 import { templatePolicy } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, spacing } from '../../theme/tokens';
+import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
 import { NewTemplateCard, TemplateCard } from './TemplateCard';
 import { TemplateEditor } from './TemplateEditor';
@@ -36,6 +37,7 @@ type Props = {
 export function TemplatesPage({ remote, categories, fundChoices, fundNames, merchants, enabled, onToggle }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const compact = useSizeClass() !== 'compact';
   const [editing, setEditing] = useState<SyncedTemplate | 'new' | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const notify = useSnackbar();
@@ -47,10 +49,10 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
   return (
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-      {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={styles.grid}>
+      {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={[styles.grid, compact && styles.gridWide]}>
         {remote.templates.map((template) => <TemplateCard key={template.id} template={template} details={detailsOf(template)}
-          active={enabled} onEdit={() => setEditing(template)} />)}
-        <NewTemplateCard active={enabled} disabled={!remote.ready || full} onPress={() => setEditing('new')} />
+          active={enabled} compact={compact} onEdit={() => setEditing(template)} />)}
+        <NewTemplateCard active={enabled} compact={compact} disabled={!remote.ready || full} onPress={() => setEditing('new')} />
       </View>}
       {full && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text>}
       {/* One box at the foot of the page: the switch and, under a line, the deletion of every template (22 November, on request). */}
@@ -82,5 +84,7 @@ const styles = StyleSheet.create({
   root: { width: '100%', flexGrow: 1, gap: layout.sectionGap },
   // Rows as tall as their tallest card.
   grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: spacing.md } as object,
+  // Beyond a phone, as many small cards as fit in a row (25 December, on request).
+  gridWide: { gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' } as object,
   box: { marginTop: 'auto' },
 });

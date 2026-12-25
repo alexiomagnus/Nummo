@@ -20,7 +20,7 @@ type Props = {
 export function TrialField({ enabled, firstPaymentDate, startDate, error, disabled, existing, locked, onChange }: Props) {
   const { t } = useI18n();
   const dayAfterStart = isValidDate(startDate) ? new Date(Date.parse(startDate + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) : todayInRome();
-  const date = <DateField name={t('Primo pagamento')} label={t('Primo pagamento')} value={firstPaymentDate} minDate={dayAfterStart} maxDate={maxFirstPaymentDate}
+  const date = <DateField row={!existing} name={t('Primo pagamento')} label={t('Primo pagamento')} value={firstPaymentDate} minDate={dayAfterStart} maxDate={maxFirstPaymentDate}
     error={Boolean(error)} disabled={disabled || locked} onChange={(value) => onChange({ firstPaymentDate: value || todayInRome() })} />;
   // Edit dialog: a saved trial cannot be removed, so a title replaces the switch and the date follows it directly.
   if (existing) return <View style={styles.group}>

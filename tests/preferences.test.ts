@@ -255,3 +255,10 @@ test('suggerimenti: valori corrotti, ID sconosciuti e ripetuti scartati; ID pubb
   for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showTips":${bad}}`).showTips, true);
   for (const id of ['funds.income-split', 'categories.chart-limit', 'expenses.threshold', 'lists.types', 'backup.regular']) assert.ok((tipIds as readonly string[]).includes(id), id);
 });
+
+test('nome nel menu: vuoto di base, testo valido conservato e limitato', () => {
+  assert.equal(parsePreferences(null).userName, '');
+  assert.equal(parsePreferences('{"userName":"Ada"}').userName, 'Ada');
+  assert.equal(parsePreferences('{"userName":7}').userName, '');
+  assert.equal(parsePreferences(JSON.stringify({ userName: 'a'.repeat(90) })).userName.length, 40);
+});

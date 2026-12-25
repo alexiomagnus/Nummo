@@ -121,7 +121,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
       {/* The grouped rows of "Lista scansioni" and "Info" (user's request, 27 November), one column at every size: each setting is a
           row with a tonal tile and its choices under it. */}
-      {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} />}
+      {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} name={preferences.userName} onName={(userName) => onChange({ userName })} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
         <OptionRow icon={iconShapes.globe} title={t("Lingua")}>
           <ChoiceChips label={t("Lingua")} options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}

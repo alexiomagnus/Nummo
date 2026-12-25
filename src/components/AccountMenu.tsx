@@ -10,12 +10,14 @@ import { TopPanel } from './Overlay';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
+// The panel reads the same in both modes (25 December, on request): "Menu", the name chosen in Settings ("Utente" without one), the mode and
+// where the data are, without the address of the account.
 // Without `signedIn` there is no account (Standard mode, data on this device): the menu keeps only its pages. "Esci" is not in
 // the menu any more (27 November, on request): it is in "Archiviazione e backup", Advanced mode.
 // `avatar`: the picture chosen in Settings at a given size, drawn instead of the person glyph and the Google photo; with it the menu says
 // nothing about the Google photo (loading, missing, "Riprova foto"). `ring`: the colour of a ring around the picture, the
 // mark of the Advanced mode (22 November; never in the Standard mode; colour chosen in Settings, the main one by default).
-type Props = { name?: string | null; email: string | null; photoURL: string | null; avatar?: (size: number) => ReactNode; ring?: string; signedIn?: boolean; onOpenSettings: () => void; onOpenNotifications: () => void; onOpenCategories: () => void; onOpenTemplates: () => void; onOpenReceipts: () => void; onOpenBackup: () => void; onOpenMerchants: () => void; onOpenInfo: () => void };
+type Props = { userName: string; photoURL: string | null; avatar?: (size: number) => ReactNode; ring?: string; signedIn?: boolean; onOpenSettings: () => void; onOpenNotifications: () => void; onOpenCategories: () => void; onOpenTemplates: () => void; onOpenReceipts: () => void; onOpenBackup: () => void; onOpenMerchants: () => void; onOpenInfo: () => void };
 
 const buttonPicture = 36;
 const panelPicture = 64;
@@ -23,7 +25,7 @@ const panelPicture = 64;
 // Account avatar → panel from the top edge with who is signed in and the pages of the app that are not in the navigation (TopPanel;
 // 24 December, on request, in place of the small anchored menu). The pages are one column on phones, two from medium and four
 // from expanded, where the panel is as wide as the window.
-export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = false, onOpenSettings, onOpenNotifications, onOpenCategories, onOpenTemplates, onOpenReceipts, onOpenBackup, onOpenMerchants, onOpenInfo }: Props) {
+export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false, onOpenSettings, onOpenNotifications, onOpenCategories, onOpenTemplates, onOpenReceipts, onOpenBackup, onOpenMerchants, onOpenInfo }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -55,25 +57,25 @@ export function AccountMenu({ name, email, photoURL, avatar, ring, signedIn = fa
   const rows = Array.from({ length: pages.length / columns }, (_, index) => pages.slice(index * columns, (index + 1) * columns));
   // One group whatever the columns: only its four outer corners are large.
   const corner = (outer: boolean) => outer ? radius.group : radius.groupInner;
-  const title = signedIn ? name || email || t("Account senza e-mail") : t("Modalità Standard");
-  const detail = signedIn ? (name ? email ?? t("Account senza e-mail") : null) : t("Dati su questo dispositivo");
+  const place = !signedIn ? t("Dati salvati su questo dispositivo") : t("Dati salvati in cloud");
   return (
     <>
       <View>
         <StateLayerPressable layerColor={colors.onSurfaceVariant} radius={24} bleed={4} accessibilityRole="button"
-          aria-haspopup="dialog" aria-expanded={open} accessibilityLabel={signedIn ? `Account${email ? `: ${email}` : ''}` : t("Menu")}
+          aria-haspopup="dialog" aria-expanded={open} accessibilityLabel={t("Menu")}
           onPress={() => setOpen(true)} style={styles.trigger}>
           <View style={[styles.ring, { borderColor: ring ?? 'transparent' }]}>{picture(buttonPicture)}</View>
         </StateLayerPressable>
       </View>
-      <TopPanel visible={open} onDismiss={() => setOpen(false)} label={signedIn ? 'Account' : t("Menu")}>
+      <TopPanel visible={open} onDismiss={() => setOpen(false)} label={t("Menu")}>
         <View style={styles.info}>
-          <Text variant="labelMedium" style={[styles.kicker, { color: colors.primary }]}>{signedIn ? t("Account Google") : t("Menu")}</Text>
+          <Text variant="labelMedium" style={[styles.kicker, { color: colors.primary }]}>{t("Menu")}</Text>
           <View style={styles.person}>
-            {picture(panelPicture)}
+            {ring ? <View style={[styles.panelRing, { borderColor: ring }]}>{picture(panelPicture)}</View> : picture(panelPicture)}
             <View style={styles.names}>
-              <Text variant={signedIn && !name ? 'titleMedium' : 'headlineSmall'} numberOfLines={1} selectable={signedIn}>{title}</Text>
-              {detail !== null && <Text variant="bodyMedium" numberOfLines={1} selectable={signedIn} style={{ color: colors.onSurfaceVariant }}>{detail}</Text>}
+              <Text variant="headlineSmall" numberOfLines={1}>{userName.trim() || t("Utente")}</Text>
+              <Text variant="titleSmall">{signedIn ? t("Modalità Avanzata") : t("Modalità Standard")}</Text>
+              <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{place}</Text>
               {signedIn && !avatar && (!photoURL || photoFailed || !photoLoaded) && <Text variant="bodySmall" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
                 {!photoURL ? t('Nessuna foto profilo disponibile per questo account.')
                   : photoFailed ? t('La foto profilo non si è caricata.') : t('Caricamento foto profilo…')}
@@ -108,6 +110,8 @@ const styles = StyleSheet.create({
   // Centred, not padded: at a fractional display scale (125%) the browser rounds the border down, and a padded picture sat towards
   // the top left (24 December, on request).
   ring: { width: 44, height: 44, borderRadius: 22, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  // The same mark around the larger picture of the panel (25 December, on request), as in the preview of Settings.
+  panelRing: { width: panelPicture + 12, height: panelPicture + 12, borderRadius: panelPicture / 2 + 6, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   avatar: { overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
   info: { gap: spacing.md },
   kicker: { textTransform: 'uppercase', letterSpacing: 2 },

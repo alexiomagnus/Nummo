@@ -1,13 +1,16 @@
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
-import { HelperText, useTheme } from 'react-native-paper';
+import { HelperText, TextInput, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { ListGroup, RowBody } from '../../components/ActionList';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { fillTransition } from '../../theme/motion';
-import { motion, radius, spacing } from '../../theme/tokens';
+import { inputOutline, motion, radius, spacing } from '../../theme/tokens';
+import { leadingIcon } from '../../components/FieldIcon';
+import { clipToLength } from '../../domain/policy';
+import { maxUserNameLength } from './preferences';
 import { prepareAvatar } from '../receipts/image';
 import { profileAvatarLabels, profileAvatars, profileAvatarSvg } from './profileAvatars';
 import { accentSwatchColor } from '../../theme/theme';
@@ -65,9 +68,9 @@ export function StandardAvatar({ size = accountAvatarSize }: { size?: number }) 
   return <ProfileAvatar image={useProfileImage(localProfileScope)} size={size} />;
 }
 
-// Settings card, both modes (the Advanced one since 22 November, on request): there "nothing chosen" is the Google photo.
+// Settings card with the name and the picture of the account menu, both modes (the Advanced one since 22 November, on request): there "nothing chosen" is the Google photo.
 // Every choice applies at once. The preview has the ring of the account button in the Advanced mode (any scope but `local`).
-export function ProfileImageCard({ scope, googlePhoto }: ProfileScope) {
+export function ProfileImageCard({ scope, googlePhoto, name, onName }: ProfileScope & { name: string; onName: (name: string) => void }) {
   const ring = scope !== localProfileScope;
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -94,7 +97,11 @@ export function ProfileImageCard({ scope, googlePhoto }: ProfileScope) {
     </StateLayerPressable>
   );
   return (
-    <ListGroup icon={iconShapes.face} label={t("Immagine del profilo")}>
+    <ListGroup icon={iconShapes.face} label={t("Profilo")}>
+      <RowBody>
+        <TextInput mode="outlined" outlineStyle={inputOutline} label={t("Il tuo nome")} accessibilityLabel={t("Il tuo nome")} value={name} placeholder={t("Utente")}
+          onChangeText={(text) => onName(clipToLength(text, maxUserNameLength))} autoComplete="off" autoCapitalize="words" autoCorrect={false} left={leadingIcon(iconShapes.user)} />
+      </RowBody>
       <RowBody>
       <View style={styles.current}>
         <View style={[styles.ring, fillTransition, { borderColor: ring ? ringColor : 'transparent' }]}>

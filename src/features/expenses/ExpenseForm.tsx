@@ -2,8 +2,8 @@ import { FieldCard } from '../../components/ActionList';
 import { transition } from '../../theme/motion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { existingCategory } from '../categories/preferredCategories';
-import { memo, useEffect, useRef, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { memo, useEffect, useRef, useState, type ComponentRef } from 'react';
+import { StyleSheet, View, type TextInput } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
@@ -24,6 +24,7 @@ import { todayInRome } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
+import { useAppLock } from '../lock/appLockStore';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
@@ -51,6 +52,8 @@ type Props = {
   templatesPending?: boolean;
   // The last prefill link opened (`#nuova?…`): its fields are filled once, when the form's data is ready.
   prefill?: PrefillLink | null;
+  // The page is the one on screen (it stays mounted under the others).
+  active: boolean;
 };
 
 
@@ -58,7 +61,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null }: Props) {
+function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, active }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -94,6 +97,17 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
   const dataState = store.ready ? 'ready' : store.error ? 'error' : 'loading';
   const enabled = dataState === 'ready' && !busy;
+
+  // The amount is ready to be typed each time the page opens (25 December, on request), once: not after a save, nor behind the app lock.
+  const amountField = useRef<ComponentRef<typeof TextInput>>(null);
+  const amountOffered = useRef(false);
+  const { locked } = useAppLock();
+  useEffect(() => {
+    if (!active) { amountOffered.current = false; return; }
+    if (!enabled || locked || amountOffered.current) return;
+    amountOffered.current = true;
+    (amountField.current as HTMLInputElement | null)?.focus({ preventScroll: true });
+  }, [active, enabled, locked]);
 
   const notify = useSnackbar();
   const clear = () => {
@@ -213,7 +227,7 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
       {/* The amount first, large, with the shortcuts that fill the form under it. A scan only fills the fields after a review: saving stays on "Salva". */}
       <View style={[styles.hero, roomy && styles.heroRoomy]}>
-        <AmountHero key={formKey} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+        <AmountHero key={formKey} field={amountField} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
         {(scanEnabled || templateShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>

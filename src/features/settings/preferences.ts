@@ -7,6 +7,7 @@ import { periods, type Period } from '../../domain/history.ts';
 import type { Language } from '../../i18n/translate.ts';
 import { timeFormats, type TimeFormat } from '../../domain/timeFormat.ts';
 import { autoTimeZone, parseTimeZoneChoice } from '../../domain/timeZones.ts';
+import { clipToLength } from '../../domain/policy.ts';
 import { listTotalModes, uncheckedModes, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList.ts';
 import { parseDismissedTips, type TipId } from '../../components/tipIds.ts';
 import { defaultIconStyle, iconStyles, type IconStyle } from '../../components/categoryIconSets.ts';
@@ -37,7 +38,10 @@ export type ChartType = (typeof chartTypes)[number];
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
 export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
-export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle };
+export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle; userName: string };
+
+// `userName`: the name shown in the account menu, the same in both modes and kept on this device (25 December, on request); empty = "Utente".
+export const maxUserNameLength = 40;
 
 export const preferencesKey = 'nummo.preferences.v1';
 // `accent`: "Grigio" (`graphite`) by default since 27 November (user's request; before "Blu"), a saved choice stays. `amoled`: true black
@@ -48,7 +52,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // request: until then it always stopped).
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -89,5 +93,6 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     haptics: typeof o.haptics === 'boolean' ? o.haptics : defaultPreferences.haptics,
     timeFormat: oneOf(timeFormats, o.timeFormat, defaultPreferences.timeFormat),
     timeZone: parseTimeZoneChoice(o.timeZone),
+    userName: typeof o.userName === 'string' ? clipToLength(o.userName, maxUserNameLength) : defaultPreferences.userName,
   };
 }

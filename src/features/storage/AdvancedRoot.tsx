@@ -111,7 +111,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const advancedSettings = (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) =>
     renderSettings(onDone, archiveSections, onResetArchive, session.status === 'signed-in' ? { scope: session.user.uid, googlePhoto: session.user.photoURL } : undefined);
   const account = session.status === 'signed-in'
-    ? <AccountMenu key={`${session.user.uid}:${session.user.photoURL ?? ''}`} name={session.user.name} email={session.user.email} photoURL={session.user.photoURL} ring={ringColor} signedIn
+    ? <AccountMenu key={`${session.user.uid}:${session.user.photoURL ?? ''}`} userName={preferences.userName} photoURL={session.user.photoURL} ring={ringColor} signedIn
       avatar={chosenAvatar.kind === 'none' ? undefined : (size) => <ProfileAvatar image={chosenAvatar} size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
       onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)}
       onOpenBackup={openBackup} onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} /> : null;
