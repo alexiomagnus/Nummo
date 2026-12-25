@@ -1,6 +1,6 @@
 # Prestazioni e fluidità, 25 dicembre 2026
 
-Base `9cd093c`. Modifiche in locale, non pubblicate. **Nessuna prova sul Pixel 8 fisico**: non era collegato.
+Base `9cd093c`, modifiche in `f978c27`. Hosting non ancora pubblicato. Misurate in emulatore e poi sul Pixel 8.
 
 ## Problemi e soluzioni
 
@@ -13,7 +13,25 @@ Base `9cd093c`. Modifiche in locale, non pubblicate. **Nessuna prova sul Pixel 8
 
 File: `AppShell.tsx`, `navIndicator.ts`, `Workspace.tsx`, `tests/navIndicator.test.ts`, `scripts/measure-navigation.mjs` (nuovo).
 
-## Misure
+## Misure sul Pixel 8
+
+Android 17, 120 Hz, WebView 159, app di debug 1.0.16 con build demo, 1.012 spese sintetiche (210 nel mese), tocchi `adb`. Tre prove per versione, 15 cambi ciascuna dopo il primo giro, in ordine prima, dopo, dopo, prima, prima, dopo. Stato termico 0 alla fine.
+
+| | Prima | Dopo |
+| --- | --- | --- |
+| Tocco → destinazione segnata, mediana | 57 / 54 / 56 ms | 41 / 37 / 42 ms |
+| Massimo | 70 / 69 / 69 ms | 51 / 42 / 49 ms |
+| Tocco → la nuova pagina compare | 57 / 54 / 56 ms | 62 / 63 / 64 ms |
+| Tocco → oltre il 50% di opacità | 225 / 224 / 223 ms | 62 / 65 / 67 ms |
+| Lo stesso, prima visita | 266 / 270 / 265 ms | 63 / 73 / 52 ms |
+| Fotogrammi `gfxinfo` p50 | 6 / 7 / 7 ms | 7 / 7 / 7 ms |
+| p90 | 9 / 10 / 9 ms | 10 / 9 / 9 ms |
+| p99 | 18 / 17 / 15 ms | 17 / 18 / 13 ms |
+| Oltre la scadenza (su circa 1.150) | 29 / 22 / 5 | 19 / 17 / 6 |
+
+La reattività migliora in tutte le prove. La nuova pagina compare 5-10 ms più tardi, circa un fotogramma. Sui fotogrammi non c'è un peggioramento, ma la variazione fra prove uguali (da 5 a 29) è troppo ampia per dichiarare un guadagno. Il campionamento nella pagina è uguale per le due versioni e ha un suo costo.
+
+## Misure in emulatore
 
 WebView 124, Pixel virtuale Android 15 con **rendering software**, 1.012 spese sintetiche (210 nel mese), tocchi `adb`. Mediane di due prove per versione, 15 cambi ciascuna dopo il primo giro.
 
@@ -45,11 +63,11 @@ Escludere le icone dall'attesa delle immagini di React (`onLoad`): nessuna diffe
 - Typecheck, 729 test (uno nuovo sulla geometria), build demo, emulatore 40/40, hybrid 11/11, audit del dominio con l'eccezione R3 già accettata.
 - `check-navigation` in Avanzata: chiaro a 412 px, scuro con movimento ridotto a 360 px. `check-keyboard` (WebView simulata) e `check-ime-transitions` senza errori.
 - A 360, 412, 800 e 1280 px: tocchi, tocchi rapidi, Indietro, invio da tastiera, rotazione. Trascinamento anche annullato a 360 e 412 px. Una spesa salvata compare in Uscite mai aperta e in Analisi.
-- Non provati: telefono, 90 e 120 Hz, batteria, ritorno dal secondo piano, passaggio offline/online, interfaccia inglese (testi invariati).
+- Non provati: 60 e 90 Hz, batteria, ritorno dal secondo piano, passaggio offline/online, interfaccia inglese (testi invariati).
 
 ## Limiti e prossimi passi
 
-1. Ripetere la misura sul Pixel 8 prima di pubblicare: il 23 dicembre un'altra modifica all'indicatore era migliore al computer e peggiore sul telefono.
+1. Dopo la pubblicazione, giudizio a vista del proprietario sulla sua app.
 2. Le etichette dei campi Paper ripetono l'animazione quando la pagina torna visibile: un render per fotogramma per circa 150 ms su Uscite. Correggerlo richiede di intervenire su Paper.
 3. Il pulsante Nuova spesa cambia larghezza, quindi il layout si ricalcola a ogni fotogramma. Serve ad allargare la pillola.
 4. Profilare l'apertura del dettaglio, se il ritardo si nota sul telefono.

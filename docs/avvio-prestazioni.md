@@ -220,13 +220,15 @@ Pixel 8, app di debug, Standard con 862 spese sintetiche, build demo non minific
 
 ### Risposta al tocco (25 dicembre 2026)
 
-WebView 124 in un Pixel virtuale (Android 15, rendering software), 1.012 spese sintetiche, 15 cambi per prova, due prove per versione. Metodo, tabelle e limiti nel [rapporto](../reports/qa/prestazioni-2026-12-25.md). Da confermare sul Pixel 8.
+Pixel 8 (Android 17, 120 Hz, WebView 159), app di debug, 1.012 spese sintetiche, 15 cambi per prova, tre prove per versione. Metodo, emulatore e limiti nel [rapporto](../reports/qa/prestazioni-2026-12-25.md).
 
 | Mediana | Prima | Dopo |
 | --- | --- | --- |
-| Tocco → destinazione segnata | 184 / 176 ms | 101 / 95 ms |
-| Tocco → pagina oltre il 50% di opacità | 395 / 356 ms | 141 / 142 ms |
-| Pagina sotto il 50% di opacità | 213 / 197 ms | 0 / 0 ms |
+| Tocco → destinazione segnata | 57 / 54 / 56 ms | 41 / 37 / 42 ms |
+| Tocco → la nuova pagina compare | 57 / 54 / 56 ms | 62 / 63 / 64 ms |
+| Tocco → pagina oltre il 50% di opacità | 225 / 224 / 223 ms | 62 / 65 / 67 ms |
+| Pagina sotto il 50% di opacità | 175 / 179 / 175 ms | 0 ms |
+| Fotogrammi oltre la scadenza (su circa 1.150) | 29 / 22 / 5 | 19 / 17 / 6 |
 
 - `useMarked` (`AppShell.tsx`) usa `useOptimistic`: si ridisegna solo la navigazione, il segno decade quando la pagina è pronta. `onSelect` resta fuori dalla transizione perché chiude anche gli schermi aperti.
 - `Animated.View` sul web disegna ogni fotogramma con un render React sincrono, che rimandava il render della pagina. Indicatore e pulsante Nuova spesa scrivono gli stili sul nodo (`useFrameStyle`). La molla resta in JS.
