@@ -6,7 +6,6 @@ import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
-import { StartCard } from '../../components/StartCard';
 import { QuietToggle } from '../../components/ActionList';
 import { PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
@@ -116,8 +115,8 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {/* No fund, or every fund archived (24 December, on request): said first, under the title. */}
       {remote.ready && active.length === 0 && (funds.length === 0
-        ? <StartCard icon={iconShapes.wallet} title={t("Nessun fondo")}
-          text={t("Dividi il denaro in fondi, per esempio casa o vacanze, e assegna a ciascuno le sue spese. Sono facoltativi: Nummo funziona anche senza.")} />
+        ? <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo")}
+          text={t("Dividi il denaro in fondi, come casa o vacanze, e assegna le spese a ciascuno. Sono facoltativi.")} />
         : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* Short visible labels keep the actions on one row; accessible names stay complete. */}
@@ -144,8 +143,8 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
         <AddCard label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
       </View>
-        {/* On the first card of the page: with no fund at all it is the StartCard above. */}
-        {!(remote.ready && funds.length === 0) && <SnowPile radius={radius.group} />}
+        {/* On the first card of the page, "Nuovo fondo" when there is no other. */}
+        <SnowPile radius={radius.group} />
       </View>}
 
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
@@ -165,7 +164,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
 
       {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
       {remote.ready && <TipNote id="funds.income-split" icon={iconShapes.wallet}
-        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi. Crea un fondo e segui questa regola.")} />}
+        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi. Crea un fondo e prova a seguire questa regola.")} />}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
       {detail && <FundDetail item={detail} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}

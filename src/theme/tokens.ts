@@ -74,8 +74,6 @@ export const groupGap = 3;
 // Every dashed outline (new item cards, image area, "Nessun fondo"): the same dashes, coloured `outline`. Thinner than 2 they
 // become dots. Only an image dragged over the area turns them `primary`.
 export const dashedOutline = { borderWidth: 2, borderStyle: 'dashed' } as const;
-// Spread on every outlined TextInput (Paper takes the field radius from `outlineStyle`).
-export const inputOutline = { borderRadius: radius.input } as const;
 // Paper derives its radii from one `roundness` number: Button = 5×, Dialog = 7×.
 export const paperRoundness = radius.control / 5;
 
@@ -89,8 +87,8 @@ export const layout = {
   // Gap between the blocks of a page (toolbar, cards, panels).
   sectionGap: spacing.xxl,
   controlHeight: 56,
-  // Visible box of an outlined TextInput (Paper's 56 dp container reserves 6 dp on top for the floating label).
-  fieldBoxHeight: 50,
+  // Height of a field (FieldBox) and of the buttons beside it.
+  fieldBoxHeight: 52,
   minTouch: 48,
 } as const;
 

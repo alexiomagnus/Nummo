@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
-import { HelperText, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, useTheme } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { ListGroup, RowBody } from '../../components/ActionList';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { fillTransition } from '../../theme/motion';
-import { inputOutline, motion, radius, spacing } from '../../theme/tokens';
-import { leadingIcon } from '../../components/FieldIcon';
+import { motion, radius, spacing } from '../../theme/tokens';
 import { clipToLength } from '../../domain/policy';
 import { maxUserNameLength } from './preferences';
 import { prepareAvatar } from '../receipts/image';
@@ -99,8 +99,8 @@ export function ProfileImageCard({ scope, googlePhoto, name, onName }: ProfileSc
   return (
     <ListGroup icon={iconShapes.face} label={t("Profilo")}>
       <RowBody>
-        <TextInput mode="outlined" outlineStyle={inputOutline} label={t("Il tuo nome")} accessibilityLabel={t("Il tuo nome")} value={name} placeholder={t("Utente")}
-          onChangeText={(text) => onName(clipToLength(text, maxUserNameLength))} autoComplete="off" autoCapitalize="words" autoCorrect={false} left={leadingIcon(iconShapes.user)} />
+        <TextField label={t("Il tuo nome")} accessibilityLabel={t("Il tuo nome")} value={name}
+          onChangeText={(text) => onName(clipToLength(text, maxUserNameLength))} autoComplete="off" autoCapitalize="words" autoCorrect={false} icon={iconShapes.user} />
       </RowBody>
       <RowBody>
       <View style={styles.current}>

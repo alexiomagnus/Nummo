@@ -1,13 +1,13 @@
 import { useMemo, useState, type ComponentProps } from 'react';
 import { flushSync } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
+import { SearchField, TextField } from '../../components/TextField';
 import { ListGroup } from '../../components/ActionList';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { DeleteAction } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
-import { leadingIcon } from '../../components/FieldIcon';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -16,7 +16,7 @@ import { merchantPolicy, renamedMerchant, type RankedMerchant } from '../../doma
 import { clipToLength, searchPolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
 
 type Props = {
@@ -55,10 +55,7 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
       {merchants.length === 0 && <EmptyNote icon={iconShapes.store} title={t("Nessun esercente")}
         text={t("Compaiono qui quando salvi una spesa, oppure puoi crearli tu.")} action={create(styles.createFirst)} />}
       {merchants.length > 0 && <View style={styles.tools}>
-        <TextInput style={styles.search} outlineStyle={inputOutline} label={t("Cerca esercente")} accessibilityLabel={t("Cerca esercente")} mode="outlined" value={filter}
-          onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} left={leadingIcon(iconShapes.search)}
-          right={filter ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setFilter('')}
-            icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
+        <SearchField style={styles.search} label={t("Cerca esercente")} value={filter} onChange={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} />
         {create(styles.create)}
       </View>}
       {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
@@ -115,8 +112,8 @@ function MerchantDialog({ visible, merchant, merchants, backend, notify, close }
       <CancelButton style={dialogFrameStyles.equal} disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
       <ConfirmButton style={dialogFrameStyles.equal} disabled={busy} loading={busy} onPress={() => void save()}>{!merchant ? t("Crea") : other ? t("Unisci") : t("Salva")}</ConfirmButton>
     </>}>
-      <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome")} value={name} autoCorrect={false}
-        accessibilityLabel={merchant ? t("Nuovo nome per {p0}", { p0: merchant.name }) : t("Nome dell’esercente, obbligatorio")} readOnly={busy} aria-disabled={busy} error={Boolean(error)}
+      <TextField label={t("Nome")} value={name} autoCorrect={false}
+        accessibilityLabel={merchant ? t("Nuovo nome per {p0}", { p0: merchant.name }) : t("Nome dell’esercente, obbligatorio")} disabled={busy} error={Boolean(error)}
         onChangeText={(next) => { setName(clipToLength(next, merchantPolicy.maxTypedLength)); setError(null); }} onSubmitEditing={() => void save()} />
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {merchant && other && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
@@ -132,8 +129,8 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },
   search: { flexGrow: 999, flexBasis: 280, minWidth: 0 },
   // The outlined field is 50 tall under 6 of room for its label: the button matches the box.
-  create: { flexGrow: 1, borderRadius: radius.pill, marginTop: 6 },
+  create: { flexGrow: 1, borderRadius: radius.pill },
   // Under the note of the empty page, as wide as its label at every size.
   createFirst: { borderRadius: radius.pill, paddingHorizontal: spacing.sm },
-  createContent: { minHeight: 50 },
+  createContent: { minHeight: layout.fieldBoxHeight },
 });

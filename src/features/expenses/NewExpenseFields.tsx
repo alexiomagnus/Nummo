@@ -1,24 +1,25 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
-import { HelperText, Text, useTheme } from 'react-native-paper';
+import { useMemo, type ReactNode } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { HelperText, useTheme } from 'react-native-paper';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DateField } from '../../components/DateField';
-import { FieldBox, FieldRow, fieldRowHeight } from '../../components/FieldRow';
+import { FieldRow } from '../../components/FieldRow';
 import { SelectField } from '../../components/SelectField';
 import { iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { suggestDescriptions, type RankedDescription } from '../../domain/description';
-import { merchantPolicy, suggestMerchants, type RankedMerchant } from '../../domain/merchant';
+import type { RankedMerchant } from '../../domain/merchant';
 import { clipToLength, expensePolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { NoFundAvatar } from '../funds/FundAvatar';
 import type { BaseField } from './ExpenseFields';
-import { useSuggestions, type Suggestion } from './useSuggestions';
+import { MerchantField } from './MerchantField';
+import { SuggestField } from './SuggestField';
 
 const noDescriptions: readonly RankedDescription[] = [];
 
-// The rows under the amount of Nuova spesa (25 December, on request, after a drawing): choices with the name on the left and the value on the right, in two
+// The rows under the amount of Nuova spesa (25 December, on request, after a drawing): in two
 // columns where there is room. The editors keep their own form (ExpenseFields). `fund`: the fund row, when there are funds.
 export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
   values: Record<BaseField, string>; errors: Partial<Record<BaseField, string>>; categories: readonly Category[]; dataState: 'loading' | 'ready' | 'error'; disabled: boolean;
@@ -27,7 +28,6 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const merchantMatches = useMemo(() => suggestMerchants(merchants, merchant), [merchants, merchant]);
   const descriptionMatches = useMemo(() => suggestDescriptions(descriptions, values.description), [descriptions, values.description]);
   const options = useMemo(() => [
     { value: '', label: t("Nessuna categoria"), icon: <NoFundAvatar size={24} /> },
@@ -38,18 +38,16 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
       {/* First, on a row of its own (25 December, on request). */}
       <View style={columns ? styles.whole : undefined}>
-        <TextRow placeholder={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} grows
+        <SuggestField label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} lines={1}
           max={expensePolicy.maxDescriptionLength} suggestions={descriptionMatches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
           onChange={(text) => onChange('description', clipToLength(text, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       </View>
       <View style={cell}>
-        <DateField row value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
+        <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
         {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
       </View>
       <View style={cell}>
-        <TextRow placeholder={t("Esercente")} accessibilityLabel={t("Esercente, facoltativo")} value={merchant} error={merchantError} disabled={disabled}
-          suggestions={merchantMatches} suggestionsLabel={t("Esercenti già usati")} suggestionsIcon={iconShapes.store} autoCapitalize="words" autoCorrect={false}
-          onChange={(text) => onMerchant(clipToLength(text, merchantPolicy.maxTypedLength))} />
+        <MerchantField value={merchant} merchants={merchants} error={merchantError} disabled={disabled} onChange={onMerchant} />
       </View>
       <View style={cell}>
         {dataState !== 'ready' ? <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
@@ -58,38 +56,10 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
           <FieldRow label={t("Categoria")} value={t("Nessuna")} error={Boolean(errors.categoryId)} />
           <HelperText type={errors.categoryId ? 'error' : 'info'} accessibilityRole={errors.categoryId ? 'alert' : undefined} style={{ color: errors.categoryId ? colors.error : colors.onSurfaceVariant }}>
             {t("Serve almeno una categoria per salvare la spesa: creala nella pagina Categorie.")}</HelperText>
-        </View> : <SelectField panel whole row emptyLabel={t("Nessuna")} label={t("Categoria")} options={options} value={values.categoryId}
+        </View> : <SelectField panel whole emptyLabel={t("Nessuna")} label={t("Categoria")} options={options} value={values.categoryId}
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>
       {fund && <View style={cell}>{fund}</View>}
-    </View>
-  );
-}
-
-// A text on the same kind of row, from its left edge: the name is there only until something is written (25 December, on request). The names
-// already used are proposed under it. `grows`: a taller row, and a long text takes more lines. `max`: the count of characters, always
-// there in the corner (25 December, on request).
-function TextRow({ placeholder, accessibilityLabel, value, error, disabled, grows = false, max, suggestions: matches, suggestionsLabel, suggestionsIcon, onChange, onBlur, ...input }: {
-  placeholder: string; value: string; error?: string; disabled: boolean; grows?: boolean; max?: number; suggestions: readonly Suggestion[]; suggestionsLabel: string; suggestionsIcon: string;
-  onChange: (value: string) => void; onBlur?: () => void;
-} & Pick<TextInputProps, 'accessibilityLabel' | 'autoCapitalize' | 'autoCorrect'>) {
-  const { t } = useI18n();
-  const { colors, fonts } = useTheme();
-  const [focused, setFocused] = useState(false);
-  const suggestions = useSuggestions({ value, suggestions: matches, label: suggestionsLabel, icon: suggestionsIcon, disabled, onPick: onChange });
-  const length = Array.from(value).length;
-  return (
-    <View>
-      <FieldBox error={Boolean(error)} focused={focused} disabled={disabled} style={styles.textRow}>
-        <TextInput {...input} placeholder={placeholder} placeholderTextColor={error ? colors.error : colors.onSurfaceVariant} value={value} multiline={grows} rows={grows ? 1 : undefined} autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={Boolean(error)}
-          accessibilityLabel={accessibilityLabel} onChangeText={(text) => { onChange(text); suggestions.changed(); }}
-          onFocus={() => { setFocused(true); suggestions.focus(); }} onBlur={() => { setFocused(false); suggestions.blur(); onBlur?.(); }}
-          onKeyPress={suggestions.onKeyPress} {...{ role: 'combobox', 'aria-expanded': suggestions.open }} {...suggestions.aria}
-          style={[fonts.bodyLarge as object, styles.input, grows && styles.growing, { color: colors.onSurface, caretColor: colors.primary } as object]} />
-        {max !== undefined && <Text variant="bodySmall" aria-hidden style={[styles.count, { color: colors.onSurfaceVariant }]}>{length}/{max}</Text>}
-      </FieldBox>
-      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {suggestions.list}
     </View>
   );
 }
@@ -100,9 +70,4 @@ const styles = StyleSheet.create({
   // Two in a row whatever the width: more than a third, less than a half with the gap.
   cell: { flexGrow: 1, flexShrink: 1, flexBasis: '40%', minWidth: 0 },
   whole: { flexBasis: '100%' },
-  textRow: { flexDirection: 'row', alignItems: 'stretch' },
-  input: { flex: 1, minWidth: 0, minHeight: fieldRowHeight - 2, paddingVertical: 0, paddingHorizontal: spacing.lg, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none' } as object,
-  // The count has the last line for itself.
-  growing: { minHeight: 70, paddingTop: 13, paddingBottom: 28, maxHeight: 138, resize: 'none', fieldSizing: 'content' } as object,
-  count: { position: 'absolute', right: spacing.lg, bottom: 7, pointerEvents: 'none', fontVariant: ['tabular-nums'] },
 });

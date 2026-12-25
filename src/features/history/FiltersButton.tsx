@@ -17,8 +17,7 @@ import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 
 // "Filtri" button of Spese and Abbonamenti on phones, beside the search: tonal when filters are on ("Filtri • n") or the panel is
-// open. As tall as the visible box of the search field next to it: its 56 dp include 6 dp above the outline (the label notch),
-// so the box is `fieldBoxHeight` (50), the border inside (ListsPage does the same for "Aggiungi").
+// open. As tall as the visible box of the search field next to it: `fieldBoxHeight`.
 function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const haptic = useHaptics();
@@ -95,8 +94,8 @@ function PanelRows({ active, onReset, children }: { active: number; onReset: () 
   );
 }
 
-// The search and "Filtri" in a glass card (4 December, on request), as the filters of Analisi. The outlined field takes its fill and its label
-// notch from the card's colour, as inside a ListGroup.
+// The search and "Filtri" in a glass card (4 December, on request), as the filters of Analisi. The outlined button takes its fill
+// from the card's colour, as inside a ListGroup.
 export function SearchCard({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   return <GlassCardTheme><View style={[styles.searchCard, glassSurface(colors)]}>{children}</View></GlassCardTheme>;
@@ -116,7 +115,7 @@ const styles = StyleSheet.create({
   summaryIcon: { width: 24, height: 24, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   summaryText: { flexShrink: 1, minWidth: 0 },
   summaryTextMobile: { flex: 1 },
-  searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md, paddingTop: spacing.md - 6 },
+  searchCard: { gap: spacing.md, borderRadius: radius.group, padding: spacing.md },
   // Oval, like the other pills of the app (4 December, on request).
   reset: { alignSelf: 'stretch', marginTop: spacing.md, borderRadius: radius.pill },
   panel: { paddingTop: spacing.md },

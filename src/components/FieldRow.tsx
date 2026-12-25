@@ -7,7 +7,7 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 
 export const fieldRowHeight = 52;
 
-// The box of a row of Nuova spesa: the surface and the quiet edge of the app's cards (25 December, on request: the outline of the text fields was too bright). The test ID is the one of Paper's outline: the keyboard focus of GlobalStyle colours both.
+// The box of every field of the app (TextField, SelectField, DateField): the surface and the quiet edge of the app's cards (25 December, on request: the outline of the text fields was too bright). The keyboard focus of GlobalStyle finds it by its test ID.
 export function FieldBox({ error = false, focused = false, disabled = false, children, style }: { error?: boolean; focused?: boolean; disabled?: boolean; children: ReactNode; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
@@ -19,10 +19,10 @@ export function FieldBox({ error = false, focused = false, disabled = false, chi
 
 function FieldLabel({ children, error = false }: { children: string; error?: boolean }) {
   const { colors } = useTheme();
-  return <Text variant="bodyLarge" style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{children}</Text>;
+  return <Text variant="bodyLarge" numberOfLines={2} style={[styles.label, { color: error ? colors.error : colors.onSurfaceVariant }]}>{children}</Text>;
 }
 
-// A choice on one line (Nuova spesa, 25 December, on request, after a drawing): the name on the left, the value on the right. Once something
+// A choice on one line (25 December, on request, after a drawing; first in Nuova spesa, then everywhere): the name on the left, the value on the right. Once something
 // is `chosen` the name goes and the choice takes its place, like the text rows (25 December, on request). Only the look: DateField and SelectField put it inside their own button.
 export function FieldRow({ label, value, icon, arrow = false, chosen = false, error, disabled }: { label: string; value: string; chosen?: boolean; icon?: ReactNode; arrow?: boolean; error?: boolean; disabled?: boolean }) {
   const { colors } = useTheme();
@@ -42,7 +42,9 @@ const styles = StyleSheet.create({
   box: { minHeight: fieldRowHeight, borderWidth: 1, borderRadius: radius.input },
   disabled: { opacity: 0.6 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingHorizontal: spacing.lg },
-  value: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
+  label: { flexShrink: 1, minWidth: 0 },
+  // Shrinks after a long name has gone on two lines.
+  value: { flexGrow: 1, flexShrink: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   text: { flexShrink: 1, minWidth: 0 },
   chosen: { justifyContent: 'flex-start' },
   // The arrow stays at the right edge.

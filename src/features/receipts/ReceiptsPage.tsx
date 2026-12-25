@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { SearchField } from '../../components/TextField';
 import { Button, DangerButton } from '../../components/Button';
 import { ListGrid, ListGroup, RowBody, StatusRow } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
-import { leadingIcon } from '../../components/FieldIcon';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SameWidthGroup } from '../../components/SameWidth';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -16,7 +16,7 @@ import { clipToLength, searchPolicy } from '../../domain/policy';
 import { aiProviderLabels } from '../../domain/receiptAi';
 import type { ScannedReceipt } from '../../domain/scannedReceipt';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inputOutline, radius } from '../../theme/tokens';
+import { radius } from '../../theme/tokens';
 import { DetailHero, DetailScreen, InfoGroup, InfoRow } from '../history/DetailScreen';
 import { ProductsDialog } from '../history/ProductsDialog';
 import { ReceiptAiCard } from './ReceiptAiCard';
@@ -63,11 +63,7 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
         {/* The note about what is kept (the data read, never the photo) is gone (27 November, on request); only an error is shown here. */}
         {remote.error && <RowBody><HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText></RowBody>}
         {(remote.receipts.length > 0 || query !== '') && <RowBody>
-          <TextInput mode="outlined" outlineStyle={inputOutline} label={t("Cerca scansioni")} accessibilityLabel={t("Cerca scansioni")}
-            value={query} onChangeText={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))}
-            autoCorrect={false} left={leadingIcon(iconShapes.search)}
-            right={query ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setQuery('')}
-              icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
+          <SearchField label={t("Cerca scansioni")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
         </RowBody>}
         {remote.ready && remote.receipts.length === 0 && <StatusRow icon={iconShapes.receipt} tone="secondary" title={t("Nessuna scansione.")} />}
         {remote.receipts.length > 0 && receipts.length === 0 && <StatusRow icon={iconShapes.search} tone="secondary" title={t("Nessuna scansione corrisponde alla ricerca.")} />}

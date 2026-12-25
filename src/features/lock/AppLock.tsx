@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { useBackLayer } from '../../components/BackNavigation';
 import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
@@ -13,7 +14,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { createLockCredential, platformLockAvailable, verifyLockCredential, type LockOutcome } from '../../services/platformLock';
 import { setAndroidLockEnabled } from '../../services/androidApp';
 import { backLevels } from '../../theme/backStack';
-import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { appLockState, disableAppLock, lockApp, saveAppLock, setLockRecovery, unlockApp, useAppLock } from './appLockStore';
 
@@ -182,7 +183,7 @@ function LockView() {
 
 // Six digits, hidden, numeric keyboard on phones.
 function PinInput({ label, value, error, onChange, onSubmit }: { label: string; value: string; error?: boolean; onChange: (value: string) => void; onSubmit?: () => void }) {
-  return <TextInput outlineStyle={inputOutline} mode="outlined" label={label} accessibilityLabel={label} value={value} error={error} secureTextEntry
+  return <TextField label={label} accessibilityLabel={label} value={value} error={error} secureTextEntry
     keyboardType="number-pad" inputMode="numeric" autoComplete="off" maxLength={pinLength}
     onChangeText={(next) => onChange(pinInput(next))} onSubmitEditing={onSubmit} />;
 }

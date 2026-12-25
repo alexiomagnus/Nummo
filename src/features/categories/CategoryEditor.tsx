@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, TextInput } from 'react-native-paper';
+import { HelperText, Portal, Text } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { categoryNameError, maxCategoryNameLength, type Category, type CategoryIcon } from '../../domain/category';
 import { clipToLength } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inputOutline, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { IconPicker } from './IconPicker';
 
 type Props = {
@@ -42,9 +43,9 @@ export function CategoryEditor({ record, categories, ready, error, onSave, close
     <Dialog visible detents fitPeek onDismiss={() => { if (!busy) close(); }}>
       <Dialog.Title>{record ? t('Modifica categoria') : t('Nuova categoria')}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
-        <TextInput outlineStyle={inputOutline} mode="outlined" label={t('Nome')} value={name}
+        <TextField label={t('Nome')} value={name}
           accessibilityLabel={record ? t('Nuovo nome per {p0}', { p0: record.label }) : t('Nome della nuova categoria, obbligatorio')}
-          readOnly={blocked} aria-disabled={blocked} error={Boolean(validationError)}
+          disabled={blocked} error={Boolean(validationError)}
           onChangeText={(next) => { setName(clipToLength(next, maxCategoryNameLength)); setValidationError(null); }} onSubmitEditing={() => void save()} />
         {validationError && <HelperText type="error" accessibilityRole="alert">{t(validationError)}</HelperText>}
         <Text variant="labelLarge">{t('Icona')}</Text>

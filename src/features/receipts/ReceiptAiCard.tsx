@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
-import { ActivityIndicator, HelperText, Text, TextInput, useTheme } from 'react-native-paper';
+import { ActivityIndicator, HelperText, Text, useTheme } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { ActionRow, ListGroup, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
 import { iconShapes } from '../../components/SvgIcon';
@@ -9,7 +10,7 @@ import { ChoiceChips } from '../../components/ChoiceChips';
 import { SelectField } from '../../components/SelectField';
 import { aiProviderLabels, aiProviders, recommendedModel } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { useSameWidth } from '../../components/SameWidth';
 import { useReceiptAi } from './aiSettings';
@@ -65,7 +66,7 @@ export function ReceiptAiCard() {
         <ChoiceChips label={t("Servizio AI")} options={options} value={provider === 'none' ? '' : provider} disabled={!enabled}
           onChange={(value) => { if (value && value !== provider) ai.change({ provider: value, model: '' }); }} />
         {provider !== 'none' && <View style={{ gap: spacing.md }}>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Chiave API")} accessibilityLabel={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
+          <TextField label={t("Chiave API")} accessibilityLabel={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
             secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
           <SwitchRow label={t("Ricorda la chiave API su questo dispositivo")}
             supporting={t("Con l’opzione disattivata, la chiave resta in memoria fino alla ricarica, alla chiusura o all’uscita dall’account.")}
@@ -73,7 +74,7 @@ export function ReceiptAiCard() {
           {ai.keyStorageError && <HelperText type="error" accessibilityRole="alert">
             {t("Il browser non ha aggiornato la chiave salvata. Riprova.")}
           </HelperText>}
-          <SelectField panel whole label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
+          <SelectField panel whole keepLabel label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
             onChange={(value) => ai.change({ model: value })} />
           {list.status === 'loading' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} accessibilityRole="progressbar" aria-live="polite">
             <ActivityIndicator size={16} />

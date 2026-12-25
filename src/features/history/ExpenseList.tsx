@@ -1,3 +1,4 @@
+import { SearchField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -6,7 +7,6 @@ import { Button } from '../../components/Button';
 import type { Category } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
 import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOption } from '../../domain/history';
-import { SearchField } from '../../components/SearchField';
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
@@ -100,7 +100,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <SearchField value={query} style={styles.searchGrow}
+    <SearchField label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.searchGrow}
       onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} />
   );
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.

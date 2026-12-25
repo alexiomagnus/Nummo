@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
-import { AmountInput } from '../../components/AmountInput';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { AmountField, TextField } from '../../components/TextField';
 import { ListGroup } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
-import { leadingIcon } from '../../components/FieldIcon';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { SwitchRow } from '../../components/SwitchRow';
@@ -17,7 +16,7 @@ import { budgetFor, currentRecharge, fundFromForm, fundNameError, fundPolicy, mo
 import { todayInRome } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { IconPicker } from '../categories/IconPicker';
 import { glassSurface } from '../../theme/theme';
@@ -105,9 +104,9 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
         {/* The fund as it will look, once and on its own (4 December, on request): it follows the colour and the icon chosen below. */}
         <View style={styles.preview}><FundAvatar fund={{ icon, color }} size={72} /></View>
         <View>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome del fondo")} value={name} readOnly={blocked} aria-disabled={blocked}
+          <TextField label={t("Nome del fondo")} value={name} disabled={blocked}
             accessibilityLabel={t("Nome del fondo, obbligatorio")} error={Boolean(errors.name)}
-            placeholder={t("Es. Risparmi")} onChangeText={(value) => { setName(value); setErrors({ ...errors, name: undefined }); }} />
+            onChangeText={(value) => { setName(value); setErrors({ ...errors, name: undefined }); }} />
           {field('name')}
         </View>
         <View style={cardStyle}>
@@ -144,8 +143,8 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
             <SwitchRow label={t("Saldo iniziale")} supporting={t("Il denaro già presente nel fondo quando lo crei.")}
               value={initialOn} disabled={blocked} onChange={setInitialOn} />
             {initialOn && <View ref={initialFields} style={styles.optionFields}>
-              <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} accessibilityLabel={t("Importo del saldo iniziale")} value={initial} inputMode="decimal" placeholder="0,00"
-                readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.initial)} left={leadingIcon(iconShapes.euro)}
+              <AmountField label={t("Importo")} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
+                disabled={blocked} error={Boolean(errors.initial)}
                 onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
               {field('initial')}
             </View>}
@@ -157,14 +156,14 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               value={rechargeOn} disabled={blocked} onChange={setRechargeOn} />
             {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
               <View style={styles.grow}>
-                <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount} inputMode="decimal" placeholder="0,00"
-                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeAmount)} left={leadingIcon(iconShapes.euro)}
+                <AmountField label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount}
+                  disabled={blocked} error={Boolean(errors.rechargeAmount)}
                   onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
                 {field('rechargeAmount')}
               </View>
               <View style={styles.day}>
-                <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Giorno")} value={rechargeDay} inputMode="numeric"
-                  readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
+                <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
+                  disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
                   onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
                 {field('rechargeDay')}
               </View>
@@ -176,8 +175,8 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
             <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite di spesa indicativo per il mese, non blocca le spese.")}
               value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
             {budgetOn && <View ref={budgetFields} style={styles.optionFields}>
-              <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} accessibilityLabel={t("Importo del budget")} value={budgetAmount} inputMode="decimal" placeholder="0,00"
-                readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.budgetAmount)} left={leadingIcon(iconShapes.euro)}
+              <AmountField label={t("Importo")} accessibilityLabel={t("Importo del budget")} value={budgetAmount}
+                disabled={blocked} error={Boolean(errors.budgetAmount)}
                 onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
               {field('budgetAmount')}
             </View>}
@@ -246,5 +245,5 @@ const styles = StyleSheet.create({
   swatch: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, alignItems: 'flex-start' },
   grow: { flexGrow: 1, flexBasis: 160, minWidth: 0 },
-  day: { width: 96 },
+  day: { width: 128 },
 });

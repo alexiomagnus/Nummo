@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { BackButton } from '../../components/BackButton';
 import { Button } from '../../components/Button';
 import { Disclosure } from '../../components/Disclosure';
@@ -10,7 +11,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { FirebaseWebConfig } from '../../services/backendConfig';
 import { parseFirebaseConfig, sameFirebaseProject, type CustomFirebaseTarget } from '../../services/customFirebase';
-import { inputOutline, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { openExternal } from '../../services/browserLinks';
 import { androidGoogleClientId } from '../../services/androidApp';
 import { Section } from './Guide';
@@ -248,10 +249,10 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
         </View>
       </Section>
       <Section title={t("Incolla e collega")} style={styles.roomy}>
-        <TextInput nativeID={configFieldId} mode="outlined" outlineStyle={inputOutline} multiline numberOfLines={6} value={text} disabled={busy} error={error !== null && error.fields !== undefined}
+        <TextField nativeID={configFieldId} lines={6} value={text} disabled={busy} error={error !== null && error.fields !== undefined}
           label={t("firebaseConfig")} accessibilityLabel={t("Configurazione del progetto Firebase")}
-          placeholder={'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  appId: "…"\n};'}
-          autoCapitalize="none" autoCorrect={false} spellCheck={false} style={styles.code}
+          example={'const firebaseConfig = {\n  apiKey: "…",\n  authDomain: "…",\n  projectId: "…",\n  appId: "…"\n};'}
+          autoCapitalize="none" autoCorrect={false} spellCheck={false}
           onChangeText={(value) => { setText(value); setError(null); }} />
         {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error.message, { p0: error.fields ?? '' })}</HelperText>}
         <Text variant="bodyMedium" style={muted}>
@@ -350,7 +351,6 @@ const styles = StyleSheet.create({
   value: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, borderRadius: radius.tile, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.xs },
   valueText: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0, paddingVertical: spacing.xs },
   valueActions: { flexDirection: 'row', alignItems: 'center', marginLeft: 'auto' },
-  code: { minHeight: 140 },
   helper: { paddingHorizontal: 0 },
   // Side by side when they fit.
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

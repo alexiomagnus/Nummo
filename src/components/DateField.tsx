@@ -1,14 +1,13 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { Pressable } from 'react-native';
-import { Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from './AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from './Button';
-import { leadingIcon } from './FieldIcon';
 import { FieldRow } from './FieldRow';
 import { expensePolicy, todayInRome } from '../domain/policy';
-import { inputOutline, radius, spacing } from '../theme/tokens';
+import { radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
 import { useSizeClass } from '../theme/useSizeClass';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -24,11 +23,12 @@ const labelOf = (selected: string, today: string, locale: string) =>
 
 const headlineFormat = (locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 
-// Outlined read-only field showing the chosen date ("Oggi", "Ieri" or the date); opens the modal date picker.
+// Field showing the chosen date ("Oggi", "Ieri" or the date); opens the modal date picker.
 // An empty `value` means today (resolved at save time), as in the draft.
-// `row`: on one line (Nuova spesa). The day stands alone, from the left edge, without the name (25 December, on request).
+// The day stands alone, from the left edge (25 December, on request); with a `label` the name stays on its left, where the day alone would
+// not say what it is.
 // `name` overrides the accessible name of the field (default: the expense date).
-export function DateField({ row = false, value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { row?: boolean; value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
+export function DateField({ value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
   const today = todayInRome();
@@ -39,8 +39,7 @@ export function DateField({ row = false, value, error, disabled, name, label, mi
         aria-disabled={disabled} aria-invalid={Boolean(error)} accessibilityLabel={name ? t("{p0}: {p1}. Cambia data", { p0: name, p1: shown }) : t("Data della spesa: {p0}. Cambia data", { p0: shown })}>
         {/* Keep the decorative input and calendar icon outside hit-testing and keyboard focus. */}
         <div inert>
-          {row ? <FieldRow label={label ?? t("Data")} value={shown} chosen error={error} disabled={disabled} /> : <TextInput outlineStyle={inputOutline} label={label ?? t("Data")} value={shown} mode="outlined" readOnly focusable={false} error={error}
-            aria-disabled={disabled} showSoftInputOnFocus={false} left={leadingIcon(iconShapes.calendar)} />}
+          <FieldRow label={label ?? ''} value={shown} chosen={!label} error={error} disabled={disabled} />
         </div>
       </Pressable>
       <DatePickerDialog visible={open} value={value} minDate={minDate} maxDate={maxDate} onDismiss={() => setOpen(false)}

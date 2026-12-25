@@ -1,8 +1,9 @@
+import { SearchField, TextField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useState } from 'react';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
 import { ListGroup, RowBody } from '../../components/ActionList';
 import { Button, ResetButton } from '../../components/Button';
 import { searchKey } from '../../domain/history';
@@ -11,11 +12,10 @@ import { clipToLength, searchPolicy } from '../../domain/policy';
 import { DeleteAction } from '../../components/DeleteAction';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ListRow, listRowStyles } from '../../components/ListRow';
-import { decorativeIcon, leadingIcon } from '../../components/FieldIcon';
 import type { Notify } from '../../components/SnackbarHost';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { inputOutline, layout, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { IconPicker } from './IconPicker';
 import { CategoryEditor } from './CategoryEditor';
 import { categoryChartEntryLimit } from '../dashboard/categoryPresentation';
@@ -87,10 +87,10 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
     <ListGroup icon={iconShapes.plus} label={t("Nuova categoria")}><RowBody><View style={styles.createPanel}>
       <View style={styles.createRow}>
         <View style={[styles.nameField, styles.nameFieldCompact]}>
-          <TextInput outlineStyle={inputOutline} label={t("Nuova categoria")} accessibilityLabel={t("Nome della nuova categoria, obbligatorio")} mode="outlined" value={name}
+          <TextField label={t("Nuova categoria")} accessibilityLabel={t("Nome della nuova categoria, obbligatorio")} value={name}
             onChangeText={(value) => { setName(clipToLength(value, maxCategoryNameLength)); setNameError(null); }}
             onSubmitEditing={create} error={Boolean(nameError)} disabled={!ready}
-            left={icon ? decorativeIcon(() => <CategoryGlyph icon={icon} size={24} />) : undefined} />
+            icon={icon ? <CategoryGlyph icon={icon} size={24} /> : undefined} />
           {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
         </View>
         {iconButton}
@@ -110,10 +110,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
       <View style={styles.root}>
         {createForm}
         {categories.length > 8 && (
-          <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
-            left={leadingIcon(iconShapes.search)}
-            right={filter ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setFilter('')}
-              icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
+          <SearchField label={t("Cerca categoria")} value={filter} onChange={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} />
         )}
         {categories.length === 0 && ready && (
           <View style={styles.empty}>
@@ -169,8 +166,8 @@ const styles = StyleSheet.create({
   addCompact: { marginTop: 0 },
   addPill: { borderRadius: radius.pill },
   nameField: { flexGrow: 1, flexBasis: '100%', minWidth: 0 },
-  // Paper's outlined field is 56 dp with 6 dp reserved above its box: buttons take the same 50 dp box and offset.
-  create: { marginTop: 6, height: layout.fieldBoxHeight },
+  // As tall as the field beside them.
+  create: { height: layout.fieldBoxHeight },
   iconWide: { minWidth: 160 },
   createContent: { height: '100%' },
   empty: { gap: spacing.sm },

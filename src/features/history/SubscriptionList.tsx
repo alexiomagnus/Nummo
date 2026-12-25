@@ -1,3 +1,4 @@
+import { SearchField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -6,7 +7,6 @@ import { Reveal } from '../../components/Reveal';
 import { QuietToggle } from '../../components/ActionList';
 import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
-import { SearchField } from '../../components/SearchField';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
@@ -95,7 +95,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     <><MonthBar month={month} onMonth={onMonth} first={monthLimits.first} last={monthLimits.last} today={today} />{monthCard}</>
   );
   const searchField = (
-    <SearchField value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
+    <SearchField label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
   const activeFilters = (fundSummary !== undefined ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);

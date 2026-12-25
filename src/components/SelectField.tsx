@@ -1,12 +1,11 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { HelperText, Text, TextInput, useTheme } from 'react-native-paper';
-import { inputOutline, radius, spacing } from '../theme/tokens';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { radius, spacing } from '../theme/tokens';
 import { useSizeClass } from '../theme/useSizeClass';
 import { AnchoredMenu, BottomSheet, type MenuAnchor } from './Overlay';
 import { ChoiceScreen } from './ChoiceScreen';
-import { decorativeIcon } from './FieldIcon';
 import { FieldRow } from './FieldRow';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -24,19 +23,19 @@ type Props<T extends string> = {
   panel?: boolean;
   // With `panel`: opens to the full height on phones instead of in peek.
   whole?: boolean;
-  // On one line, the name on the left and the choice on the right (Nuova spesa). `emptyLabel`: shown there for the empty choice (the
-  // value '' or the one given as `emptyValue`), shorter than its name in the list.
-  row?: boolean;
+  // The name stays beside the choice, where two fields would look the same without it.
+  keepLabel?: boolean;
+  // Shown for the empty choice (the value '' or the one given as `emptyValue`), shorter than its name in the list.
   emptyLabel?: string;
   emptyValue?: T;
 };
 
-// Material 3 exposed dropdown: an outlined text field (label, trailing arrow). On phones the choices open in a modal
+// Material 3 exposed dropdown on the shared row (FieldRow: name, choice, arrow). On phones the choices open in a modal
 // bottom sheet (long lists, never over the navigation or the form's buttons); from medium width in a menu as wide as
-// the field, below it or above when there is no room. The field is read-only and not focusable itself: the surrounding
+// the field, below it or above when there is no room. The row is only the look: the surrounding
 // button owns focus, press and accessibility; the overlay returns focus to it without scrolling.
 
-export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false, row = false, emptyLabel, emptyValue }: Props<T>) {
+export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false, keepLabel = false, emptyLabel, emptyValue }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -70,12 +69,8 @@ export function SelectField<T extends string>({ label, options, value, onChange,
         accessibilityLabel={accessibilityLabel}>
         {/* `inert` excludes every descendant, including Paper surfaces that restore pointer events. */}
         <div inert>
-          {row ? <FieldRow arrow chosen={current !== undefined && !empty} label={label} error={Boolean(error)} disabled={disabled} icon={empty ? undefined : current?.icon}
+          <FieldRow arrow chosen={!keepLabel && current !== undefined && !empty} label={label} error={Boolean(error)} disabled={disabled} icon={empty ? undefined : current?.icon}
             value={empty && emptyLabel !== undefined ? emptyLabel : current?.label ?? t("Scegli")} />
-          : <TextInput outlineStyle={inputOutline} label={label} value={current?.label ?? ''} mode="outlined" readOnly focusable={false} contentStyle={styles.value}
-            error={Boolean(error)} aria-disabled={disabled} showSoftInputOnFocus={false}
-            left={current?.icon ? decorativeIcon(() => current.icon, false) : undefined}
-            right={decorativeIcon(({ size, color }) => <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={size} color={color} />, false)} />}
         </div>
       </Pressable>
       {panel
@@ -89,10 +84,8 @@ export function SelectField<T extends string>({ label, options, value, onChange,
 }
 
 const styles = StyleSheet.create({
-  // The shared keyboard focus style colours Paper's own outline without moving the input or its label.
+  // The shared keyboard focus style colours the box.
   anchor: { borderRadius: radius.input },
-  // A value longer than the field ends in "…" instead of a hard cut.
-  value: { textOverflow: 'ellipsis' } as object,
   menu: { borderRadius: radius.card },
   item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 48, paddingHorizontal: spacing.lg },
   icon: { width: 24, height: 24, alignItems: 'center', justifyContent: 'center' },

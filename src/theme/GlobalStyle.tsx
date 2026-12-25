@@ -94,19 +94,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       /* Paper puts keyboard focus on an inner ripple, while its outer Surface owns the rounded shape. */
       [data-testid$='-container'] > [role='button']:focus-visible { border-radius: inherit; outline-offset: -3px; }
       input:focus-visible, textarea:focus-visible { outline: none; }
-      /* Colour Paper's own outline and label: a second ring cannot follow its floating-label notch. */
+      /* Colour the edge of the field's own box (FieldBox). */
       [data-focus-ring='field']:focus-visible { outline: none; }
       html[data-input='key'] [data-focus-ring='field']:focus-visible [data-testid='text-input-outline'] {
         border-color: ${colors.primary} !important; border-width: 2px !important;
       }
-      html[data-input='key'] [data-focus-ring='field']:focus-visible [data-testid$='-label-inactive'] {
-        color: ${colors.primary} !important;
-      }
       html[data-input='key'] [data-focus-ring='field'][aria-invalid='true']:focus-visible [data-testid='text-input-outline'] {
         border-color: ${colors.error} !important;
-      }
-      html[data-input='key'] [data-focus-ring='field'][aria-invalid='true']:focus-visible [data-testid$='-label-inactive'] {
-        color: ${colors.error} !important;
       }
       /* Tab must not land a field under a sticky bottom bar (see reserveScrollPadding in viewport.ts). */
       html[data-input='key'] [style*='${stickyBottomProperty}'] { scroll-padding-bottom: var(${stickyBottomProperty}); }

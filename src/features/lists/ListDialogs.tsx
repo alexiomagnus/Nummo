@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, TextInput } from 'react-native-paper';
+import { HelperText, Portal, Text } from 'react-native-paper';
+import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -13,7 +14,7 @@ import { duplicateItemNameError, itemNameError, listNameError, type ListTotalMod
 import { existingCategory } from '../categories/preferredCategories';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inputOutline, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 
 export function ListTotalModePicker({ value, onChange, disabled }: { value: ListTotalMode; onChange: (mode: ListTotalMode) => void; disabled?: boolean }) {
   const { t } = useI18n();
@@ -55,7 +56,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
     <Dialog.Title>{record && !copying ? t("Modifica lista") : t("Nuova lista")}</Dialog.Title>
     <Dialog.Content style={styles.content}>
       <View>
-        <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nome della lista")} value={name} error={Boolean(error)}
+        <TextField label={t("Nome della lista")} value={name} error={Boolean(error)}
           onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxNameLength)); setError(null); }} onSubmitEditing={save} accessibilityLabel={t("Nome della lista, obbligatorio")} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
@@ -97,7 +98,7 @@ export function ItemEditor({ item, items, onSave, close }: {
     <ScrollView keyboardShouldPersistTaps="handled" style={styles.productScroll}>
       <Dialog.Title style={{ marginTop: 0 }}>{t("Modifica prodotto")}</Dialog.Title>
       <Dialog.Content style={styles.content}>
-        <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Prodotto")} value={name} error={Boolean(error)}
+        <TextField label={t("Prodotto")} value={name} error={Boolean(error)}
           onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setError(null); }} onSubmitEditing={save} accessibilityLabel={t("Nome del prodotto, obbligatorio")} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </Dialog.Content>

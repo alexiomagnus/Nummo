@@ -1,5 +1,4 @@
-import { useLayoutEffect, useRef, type ComponentProps } from 'react';
-import { TextInput } from 'react-native-paper';
+import { useLayoutEffect, useRef } from 'react';
 import { padDecimals } from '../domain/expense';
 
 // Typing the decimal separator in an amount adds the two zeros and selects them, so the next digits replace them (29 November, on
@@ -20,11 +19,4 @@ export function useAmountText(value: string | undefined, onChangeText: ((text: s
     padded.current = inserted ? text : null;
     onChangeText?.(text);
   };
-}
-
-// The amount fields of the app (Nuova spesa has its own: AmountHero).
-// Paper does not tie its visible label to the field, so the label is also the accessible name unless a fuller one is given.
-export function AmountInput({ onChangeText, value, label, accessibilityLabel, ...props }: ComponentProps<typeof TextInput>) {
-  const type = useAmountText(value, onChangeText);
-  return <TextInput inputMode="decimal" {...props} label={label} accessibilityLabel={accessibilityLabel ?? (typeof label === 'string' ? label : undefined)} value={value} onChangeText={type} />;
 }

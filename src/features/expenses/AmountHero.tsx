@@ -1,14 +1,13 @@
-import { type ComponentRef, type Ref } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { useAmountText } from '../../components/AmountInput';
+import { useAmountText } from '../../components/amountText';
 import { amountInputFits, amountRest } from '../../domain/expense';
 import { useI18n } from '../../i18n/I18nProvider';
 
 const largest = 64, smallest = 28;
 // The amount as the protagonist of Nuova spesa (25 December, on request, after a drawing): large and centred, without a box. What is seen
 // is a text; the real field lies under it, the same size, with only its caret showing.
-export function AmountHero({ field, value, error, disabled, room, onChange, onBlur }: { field?: Ref<ComponentRef<typeof TextInput>>; value: string; error?: string; disabled?: boolean; room: number; onChange: (value: string) => void; onBlur: () => void }) {
+export function AmountHero({ value, error, disabled, room, onChange, onBlur }: { value: string; error?: string; disabled?: boolean; room: number; onChange: (value: string) => void; onBlur: () => void }) {
   const { t, locale } = useI18n();
   const { colors, fonts } = useTheme();
   const change = useAmountText(value, (next) => { if (amountInputFits(next)) onChange(next); });
@@ -24,7 +23,7 @@ export function AmountHero({ field, value, error, disabled, room, onChange, onBl
       <View style={styles.line}>
         <Text aria-hidden style={[digit, { color: ink }]}>{'€\u00a0'}</Text>
         <View>
-          <TextInput ref={field} value={value} onChangeText={change} inputMode="decimal" autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={Boolean(error)}
+          <TextInput value={value} onChangeText={change} inputMode="decimal" autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={Boolean(error)}
             accessibilityLabel={t("Importo in euro, obbligatorio")} onBlur={onBlur}
             style={[digit, styles.input, { caretColor: colors.primary } as object]} />
           <Text aria-hidden style={[digit, styles.shown, { color: ink }]}>{value || '0'}<Text style={[digit, { color: colors.onSurfaceVariant, opacity: 0.7 }]}>{rest}</Text></Text>

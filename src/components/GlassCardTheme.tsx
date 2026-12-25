@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { ThemeProvider, useTheme } from 'react-native-paper';
 import { glassOf } from '../theme/theme';
 
-// Outlined fields use the card's fill for their background and label notch.
+// Outlined buttons and switch rows take the card's fill for their background.
 export function GlassCardTheme({ children }: { children: ReactNode }) {
   const theme = useTheme();
   const { colors } = theme;

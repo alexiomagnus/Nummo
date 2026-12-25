@@ -1,11 +1,12 @@
 import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
-import { AmountInput } from '../../components/AmountInput';
+import { AmountField, TextField } from '../../components/TextField';
+import { useAmountText } from '../../components/amountText';
 import { AddCard } from '../../components/AddCard';
-import { StartCard } from '../../components/StartCard';
+import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
-import { StyleSheet, View, type ViewStyle } from 'react-native';
-import { ActivityIndicator, HelperText, IconButton, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { StyleSheet, View, type ViewStyle, TextInput as NativeInput } from 'react-native';
+import { ActivityIndicator, HelperText, IconButton, Portal, Text, useTheme } from 'react-native-paper';
 import { Button, DangerButton } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
@@ -18,7 +19,6 @@ import type { Notify } from '../../components/SnackbarHost';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { leadingIcon } from '../../components/FieldIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -27,7 +27,7 @@ import type { SyncedList, SyncedListItem } from '../../domain/firestore';
 import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
-import { groupGap, inputOutline, layout, radius, spacing } from '../../theme/tokens';
+import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
 import { ItemEditor, ListEditor } from './ListDialogs';
@@ -130,14 +130,14 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
       <PageHeader title={t("Liste")} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
-      {remote.ready && remote.lists.length === 0 && <StartCard icon={iconShapes.checklist} title={t("Nessuna lista")}
-        text={t("Prepara la lista prima di uscire, spunta i prodotti mentre fai la spesa e registra il totale come una sola spesa.")} />}
+      {remote.ready && remote.lists.length === 0 && <EmptyNote icon={iconShapes.checklist} title={t("Nessuna lista")}
+        text={t("Prepara la lista, spunta i prodotti mentre compri e registra il totale come una sola spesa.")} />}
       {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>
         {active.map(card)}
         <AddCard label={t("Nuova lista")} onPress={newList} />
       </View>
-        {/* On the first card of the page: with no list at all it is the StartCard above. */}
-        {!(remote.ready && remote.lists.length === 0) && <SnowPile radius={radius.group} />}
+        {/* On the first card of the page, "Nuova lista" when there is no other. */}
+        <SnowPile radius={radius.group} />
       </View>}
       {showArchivedLists && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
@@ -252,7 +252,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     }
   };
   const addButton = <Button mode="contained-tonal" compact={sizeClass === 'medium'}
-    style={compact ? styles.fullWidthAction : styles.addInlineButton} contentStyle={compact ? styles.addContent : undefined}
+    style={compact ? styles.fullWidthAction : styles.addInlineButton} contentStyle={styles.addContent}
     icon={compact ? undefined : ({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}
     onPress={add}>{t("Aggiungi")}</Button>;
   // Save drafts on blur; registration stores the final total with the expense.
@@ -400,10 +400,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
 
       {editable && <View style={styles.addForm}>
         <View style={styles.addRow}>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Aggiungi prodotto")} value={name} style={styles.grow}
+          <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow}
             onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
-            error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} left={leadingIcon(iconShapes.plus)} />
-          {automatic && <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Prezzo (€)")} accessibilityLabel={t("Prezzo (€)")} value={priceText} style={styles.priceInput}
+            error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} icon={iconShapes.plus} />
+          {automatic && <AmountField label={t("Prezzo (€)")} accessibilityLabel={t("Prezzo (€)")} value={priceText} style={styles.priceInput}
             onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
           {!compact && addButton}
         </View>
@@ -504,13 +504,13 @@ function InlineItemPrice({ item, onSave }: {
     setError(invalid);
     if (onSave(item, minor, invalid)) setDraft(null);
   };
-  const { colors } = useTheme();
+  const { colors, fonts } = useTheme();
+  const type = useAmountText(draft ?? typedTotal(price), (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
   return <View style={styles.inlinePrice}>
     <View style={styles.inlineAmountRow}>
-      <AmountInput dense mode="flat" value={draft ?? typedTotal(price)} style={styles.inlineAmount}
-        contentStyle={styles.inlineAmountText} underlineStyle={styles.noUnderline}
-        placeholder="—" accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} error={error}
-        onChangeText={(value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } }}
+      <NativeInput value={draft ?? typedTotal(price)} inputMode="decimal" autoComplete="off" placeholder="—" placeholderTextColor={colors.onSurfaceVariant}
+        accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} aria-invalid={error} onChangeText={type}
+        style={[fonts.bodyLarge as object, styles.inlineAmount, { color: error ? colors.error : colors.onSurface, caretColor: colors.primary } as object]}
         onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
       <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>
     </View>
@@ -523,8 +523,8 @@ function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
 }) {
   const { t } = useI18n();
   return <View>
-    <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Totale spesa")} value={value} inputMode="decimal"
-      placeholder="0,00" error={Boolean(error)} left={leadingIcon(iconShapes.euro)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
+    <AmountField keepLabel label={t("Totale spesa")} value={value}
+      error={Boolean(error)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
       onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
   </View>;
@@ -556,14 +556,12 @@ const styles = StyleSheet.create({
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
   addForm: { gap: spacing.sm },
   fullWidthAction: { alignSelf: 'stretch', height: layout.fieldBoxHeight },
-  addInlineButton: { alignSelf: 'center', marginTop: 6, flexShrink: 0 },
+  addInlineButton: { height: layout.fieldBoxHeight, flexShrink: 0 },
   priceInput: { flex: 0.6, minWidth: 0 },
   inlinePrice: { width: 104 },
   inlineAmountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  inlineAmount: { flex: 1, minWidth: 0, height: layout.minTouch, backgroundColor: 'transparent' },
-  // No line and no selected text on focus: the cursor says enough (25 December, on request).
-  noUnderline: { display: 'none' },
-  inlineAmountText: { paddingHorizontal: spacing.xs, fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  // Bare in its row: the cursor says enough (25 December, on request).
+  inlineAmount: { flex: 1, minWidth: 0, height: layout.minTouch, paddingVertical: 0, paddingHorizontal: spacing.xs, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] } as object,
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
   addContent: { height: '100%' },
   itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 56 },

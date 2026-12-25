@@ -1,18 +1,16 @@
 import { useRef, useState } from 'react';
-import { AmountInput } from '../../components/AmountInput';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, TextInput, useTheme } from 'react-native-paper';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { AmountField, TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { DateField } from '../../components/DateField';
-import { leadingIcon } from '../../components/FieldIcon';
 import { SelectField } from '../../components/SelectField';
-import { iconShapes } from '../../components/SvgIcon';
 import { normalizeDescription } from '../../domain/expense';
 import { fundPolicy, parseMoneyMinor, type Fund, type MovementData, type MovementKind } from '../../domain/funds';
 import { todayInRome } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
-import { inputOutline, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { FundAvatar } from './FundAvatar';
 
 type Props = {
@@ -68,22 +66,22 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
       <Dialog.Title>{kind === 'income' ? t("Aggiungi denaro") : t("Trasferisci tra fondi")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <View>
-          <AmountInput outlineStyle={inputOutline} mode="outlined" label={t("Importo")} value={amount} inputMode="decimal" placeholder="0,00"
-            readOnly={blocked} aria-disabled={blocked} error={Boolean(errors.amount)} left={leadingIcon(iconShapes.euro)}
+          <AmountField label={t("Importo")} value={amount}
+            disabled={blocked} error={Boolean(errors.amount)}
             accessibilityLabel={t("Importo in euro, obbligatorio")} onChangeText={(next) => { setAmount(next); setErrors({ ...errors, amount: undefined }); }} />
           {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         </View>
         {kind === 'transfer' && <View style={styles.field}>
-          <SelectField panel whole label={t("Dal fondo")} value={from} options={options} disabled={blocked} error={errors.from}
+          <SelectField panel whole keepLabel label={t("Dal fondo")} value={from} options={options} disabled={blocked} error={errors.from}
             onChange={(next) => { setFrom(next); setErrors({ ...errors, from: undefined, to: undefined }); }} />
           {value !== null && from && value > fromBalance && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
             {t("Il fondo di origine scenderà sotto zero ({p0}).", { p0: formatAmount(fromBalance - value) })}</Text>}
         </View>}
-        <SelectField panel whole label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={options} disabled={blocked} error={errors.to}
+        <SelectField panel whole keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={options} disabled={blocked} error={errors.to}
           onChange={(next) => { setTo(next); setErrors({ ...errors, to: undefined }); }} />
         <DateField value={date} disabled={blocked} name={t("Data del movimento")} onChange={setDate} />
         <View>
-          <TextInput outlineStyle={inputOutline} mode="outlined" label={t("Nota (facoltativa)")} accessibilityLabel={t("Nota (facoltativa)")} value={note} readOnly={blocked} aria-disabled={blocked}
+          <TextField label={t("Nota (facoltativa)")} accessibilityLabel={t("Nota (facoltativa)")} value={note} disabled={blocked}
             error={Boolean(errors.note)} onChangeText={(next) => { setNote(next); setErrors({ ...errors, note: undefined }); }} />
           {errors.note && <HelperText type="error" accessibilityRole="alert">{t(errors.note)}</HelperText>}
         </View>
