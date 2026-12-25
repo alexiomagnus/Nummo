@@ -52,7 +52,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
   const options = categories.map((category) => ({
     value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined,
   }));
-  return <Portal><Dialog visible onDismiss={close} focusTextEntry={record ? false : 'touch'}>
+  return <Portal><Dialog visible fastScroll={false} onDismiss={close} focusTextEntry={record ? false : 'touch'}>
     <Dialog.Title>{record && !copying ? t("Modifica lista") : t("Nuova lista")}</Dialog.Title>
     <Dialog.Content style={styles.content}>
       <View>

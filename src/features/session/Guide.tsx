@@ -65,7 +65,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </Section>
 
         <Section title={t("Avvisi e promemoria")}>
-          {p(t("Dalla pagina Notifiche ricevi un riepilogo periodico delle spese, un avviso il giorno prima del rinnovo di un abbonamento, uno quando superi il budget mensile di un fondo e, in Standard, un promemoria di backup quando i dati cambiano. Arrivano anche ad app chiusa."))}
+          {p(t("Dalla pagina Notifiche ricevi un riepilogo periodico delle spese, un avviso il giorno prima del rinnovo di un abbonamento, uno quando superi il budget mensile di un fondo e, in Standard, un promemoria di backup quando i dati cambiano. Arrivano anche ad app chiusa. Le attivi e le spegni anche dalle Impostazioni, dove puoi rivedere il tour iniziale."))}
         </Section>
       </View>
     </View>

@@ -1,5 +1,7 @@
 import { useCallback, useState } from 'react';
-import { parsePreferences, preferencesKey, type Preferences } from './preferences';
+import { readSessionHint } from '../../services/sessionHint';
+import { initialStorageMode, readStorageMode } from '../../services/storageMode';
+import { parsePreferences, preferencesKey, tourAlreadySeen, type Preferences } from './preferences';
 
 function initialLanguage(): Preferences['language'] {
   // Keep the first-launch rule in public/offline.html in sync.
@@ -10,7 +12,7 @@ function initialLanguage(): Preferences['language'] {
 function load(): Preferences {
   let saved: string | null = null;
   try { saved = localStorage.getItem(preferencesKey); } catch { /* session-only */ }
-  return parsePreferences(saved, initialLanguage());
+  return { ...parsePreferences(saved, initialLanguage()), tourSeen: tourAlreadySeen(saved, initialStorageMode(readStorageMode(), readSessionHint()) !== null) };
 }
 
 // Preferences persisted in this browser only (not synced). Storage may be denied: the choice
@@ -23,6 +25,9 @@ export function usePreferences(): [Preferences, (change: PreferencesChange) => v
   const update = useCallback((change: PreferencesChange) => {
     setPreferences((current) => { const next = { ...current, ...(typeof change === 'function' ? change(current) : change) }; save(next); return next; });
   }, []);
-  const reset = useCallback(() => { const next = parsePreferences(null, initialLanguage()); setPreferences(next); save(next); }, []);
+  // The tour already seen is a fact, not a choice: "Ripristina predefiniti" does not bring it back.
+  const reset = useCallback(() => {
+    setPreferences((current) => { const next = { ...parsePreferences(null, initialLanguage()), tourSeen: current.tourSeen }; save(next); return next; });
+  }, []);
   return [preferences, update, reset];
 }

@@ -67,8 +67,8 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
   );
 }
 
-// Icon buttons of a dense tile: a small drawing in a target still comfortable to touch.
-export const smallIcon = { glyph: 18, width: 32, height: 40 } as const;
+// The bin of a dense tile: a small drawing in a target still comfortable to touch.
+const smallIcon = { glyph: 18, width: 32, height: 40 } as const;
 
 // The confirmation "Elimina" is a red pill like every other "Elimina" (DangerButton); "Annulla" and "Chiudi" beside it are pills too
 // (user's request, 24 November), with their outline.
@@ -93,7 +93,7 @@ const styles = StyleSheet.create({
 // was opened is the one confirmed, even if the parent re-renders with newer data meanwhile.
 // `labeled="wide"`: "Elimina" with its label from medium, only the outlined trash icon (error colour, 48×48) on phones, where the
 // label next to "Annulla"/"Salva" did not fit and the row wrapped, leaving Elimina alone on a line (user's choice, 21 November).
-// `small`: the trash of a dense tile (Esercenti), beside a pencil of the same size (`smallIcon`).
+// `small`: the trash of a dense tile (Esercenti, `smallIcon`).
 export function DeleteAction({ name, title, description, blocked, onDelete, labeled: labeledProp, disabled, small, onOpenChange }: { small?: boolean; name: string; title?: string; description?: string; blocked?: string; onDelete: () => boolean | Promise<boolean>; labeled?: boolean | 'wide'; disabled?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t } = useI18n();
   const phone = useSizeClass() === 'compact';

@@ -10,8 +10,9 @@
 - `AddCard`, arresto dello sfondo: resta il telefono.
 - Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra: pubblicati, resta il telefono.
 - `SnowPile` anche con Filtri e su desktop, `TipNote`: resta il telefono. Neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu: idem.
-- Pubblicate le correzioni dell'[audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md), chiuso. Resta il telefono.
-- Verifiche: typecheck, 755 test, build demo, emulatore 41. Hybrid: `034d716`.
+- [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md): resta il telefono.
+- **Da pubblicare**: [tour di benvenuto](docs/interfaccia.md), provato in Chromium. Restano Android e iPhone.
+- Verifiche: typecheck, 762 test, build demo, emulatore 41. Hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
 
@@ -29,7 +30,6 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit Android](reports/qa/audit-android-2026-12-24.md): chiuso.
 - [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).

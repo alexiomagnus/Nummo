@@ -9,6 +9,7 @@ import { Card } from '../../components/Card';
 import { MenuSelect } from '../../components/MenuSelect';
 import { EmptyNote } from '../../components/EmptyNote';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { TipNote } from '../../components/TipNote';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { glassSurface } from '../../theme/theme';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -175,6 +176,8 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
               compact={compact} wide={wide} onOpen={openCategory} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
+      <TipNote id="funds.income-split" icon={iconShapes.wallet}
+        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
 
     </View>

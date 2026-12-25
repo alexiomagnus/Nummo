@@ -1,14 +1,15 @@
 import { useMemo, useState, type ComponentProps } from 'react';
 import { flushSync } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
 import { SearchField, TextField } from '../../components/TextField';
 import { SectionLabel } from '../../components/ActionList';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
-import { DeleteAction, smallIcon } from '../../components/DeleteAction';
+import { DeleteAction } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
 import type { Notify } from '../../components/SnackbarHost';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { searchKey } from '../../domain/history';
 import { merchantPolicy, renamedMerchant, type RankedMerchant } from '../../domain/merchant';
@@ -31,8 +32,8 @@ type Props = {
 };
 
 // "Esercenti" (account menu, under "Archiviazione e backup"; 22 November, on request): the merchants learned for the
-// suggestions of the "Esercente" field, with how many expenses use each. "Nuovo esercente" adds one (24 December, on request). The pencil renames one (into an existing name:
-// the two become one, after saying so); the bin removes it, and the expenses that used it stay without a merchant.
+// suggestions of the "Esercente" field, with how many expenses use each. "Nuovo esercente" adds one (24 December, on request). A tap on its tile renames one
+// (26 December, on request, in place of a pencil; into an existing name: the two become one, after saying so); the bin removes it, and the expenses that used it stay without a merchant.
 export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -64,15 +65,16 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
       {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
       {shown.length > 0 && <View style={styles.group}>
         <SectionLabel icon={iconShapes.store} label={t("Esercenti")} />
-        {/* Joined tiles, two in a row on phones (26 December, on request, chosen among six drawings): name, uses and the two small actions. */}
+        {/* Joined tiles, two in a row on phones (26 December, on request, chosen among six drawings): name, uses and a small bin. The button that opens the panel lies
+            under them, as large as the tile: the bin is not inside another button. */}
         <View role="list" aria-label={t("Esercenti")} style={[styles.grid, { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` } as object]}>
         {shown.map((m, index) => (
           <View key={m.id} role="listitem" style={[styles.tile, glassSurface(colors), tileCorners(index, shown.length, columns)]}>
-            <Text variant="bodyLarge" numberOfLines={2} style={styles.name}>{m.name}</Text>
-            <View style={styles.foot}>
-              <Text variant="bodySmall" style={[styles.uses, { color: colors.onSurfaceVariant }]}>{uses(m)}</Text>
-              <IconButton size={smallIcon.glyph} icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />} style={styles.iconButton}
-                disabled={!canWrite} aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => edit(m)} />
+            <StateLayerPressable layerColor={colors.onSurface} style={[StyleSheet.absoluteFill, tileCorners(index, shown.length, columns)]} disabled={!canWrite}
+              accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={t("Modifica {p0}", { p0: m.name })} onPress={() => edit(m)} />
+            <Text variant="bodyLarge" numberOfLines={2} style={[styles.name, styles.through]}>{m.name}</Text>
+            <View pointerEvents="box-none" style={styles.foot}>
+              <Text variant="bodySmall" style={[styles.uses, styles.through, { color: colors.onSurfaceVariant }]}>{uses(m)}</Text>
               <DeleteAction small name={m.name} disabled={!canWrite} title={t("Eliminare l’esercente {p0}?", { p0: m.name })}
                 description={m.uses === 0 ? t("L’operazione non può essere annullata.")
                   : m.uses === 1 ? t("Lo usa 1 spesa, che resterà senza esercente. L’operazione non può essere annullata.")
@@ -138,12 +140,13 @@ const tileColumns = { compact: 2, medium: 3, expanded: 4 } as const;
 const styles = StyleSheet.create({
   group: { gap: spacing.sm },
   grid: { display: 'grid', gap: groupGap } as object,
-  // The actions keep their room at the foot, so a name has the whole width; tiles of a row are equally tall.
+  // The bin keeps its room at the foot, so a name has the whole width; tiles of a row are equally tall.
   tile: { minWidth: 0, justifyContent: 'space-between', paddingTop: spacing.md, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingBottom: spacing.xs },
   name: { paddingRight: spacing.sm, overflowWrap: 'anywhere' } as object,
   foot: { flexDirection: 'row', alignItems: 'center' },
   uses: { flex: 1, minWidth: 0 },
-  iconButton: { margin: 0, width: smallIcon.width, height: smallIcon.height, borderRadius: 4 },
+  // The texts over the button of the tile leave it the press.
+  through: { pointerEvents: 'none' },
   root: { gap: spacing.lg },
   // Search and "Nuovo esercente" on one row; on a phone the button goes under the field, the whole width.
   tools: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md },

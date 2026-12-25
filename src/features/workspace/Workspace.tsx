@@ -51,6 +51,8 @@ import { BackupActions, download, downloadBackup, unsavedReason } from '../backu
 import { ListGrid } from '../../components/ActionList';
 import { message } from '../expenses/useRemoteExpenses';
 import { NotificationsPage } from '../notifications/NotificationsPage';
+import { TourSettings } from '../tour/TourSettings';
+import { WelcomeTour } from '../tour/WelcomeTour';
 import { useNotifications, type LocalArchive } from '../notifications/useNotifications';
 import { onNotificationOpened, type OpenedNotification } from '../../services/pushNotifications';
 import { onPrefillLink } from '../../services/prefillLink';
@@ -426,6 +428,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // System notifications (backup reminder in the Standard mode, spending summary, renewals and budgets in both) and the Notifications page.
   const notifications = useNotifications({ scope: uid, expenses: store.expenses, funds: fundState.funds, categories: categoryState.categories,
     ready: !starting && store.ready && categoryState.ready && (fundState.fundsReady || fundState.error !== null), archive: localArchive, timeZone: dashboardPreferences.timeZone });
+  // The welcome tour: by itself at the first start, once the first page is in place; then from Impostazioni.
+  const [tour, setTour] = useState(() => !dashboardPreferences.tourSeen);
+  const closeTour = useCallback(() => { setTour(false); onChangeDashboardPreferences({ tourSeen: true }); }, [onChangeDashboardPreferences]);
   const [exporting, setExporting] = useState(false);
   const exportFromReminder = async () => {
     if (exporting) return;
@@ -547,8 +552,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>
     <VisitedSection active={section === 'dashboard' && !starting} prepared={prepared > 1}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={fundState.funds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
+    <WelcomeTour visible={tour && !starting && !formLoading && !error} onClose={closeTour} push={notifications.push}
+      showTips={dashboardPreferences.showTips} onShowTips={(showTips) => onChangeDashboardPreferences({ showTips })} />
     {section === 'settings' && !starting && renderSettings?.(onDone,
       <>
+        <TourSettings push={notifications.push} onOpenNotifications={() => onNavigate('notifications')} onReplay={() => setTour(true)} />
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}

@@ -18,7 +18,6 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { TipNote } from '../../components/TipNote';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -148,8 +147,6 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
           {t("Elimina le liste archiviate")}</DangerButton>}
       </View>}
       {/* The two types of list (25 December, on request): only a tip, at the foot of the page as in Fondi. */}
-      {remote.ready && <TipNote id="lists.types" icon={iconShapes.checklist}
-        text={t("Con la lista rapida inserisci solo il totale finale. Con quella dettagliata, Nummo calcola automaticamente il totale in base ai prezzi dei prodotti.")} />}
       <DeleteDialog visible={confirmArchived} name={t("le liste archiviate")}
         title={archived.length === 1 ? t("Eliminare 1 lista archiviata?") : t("Eliminare {p0} liste archiviate?", { p0: archived.length })}
         description={t("Le spese già registrate restano nella sezione Uscite con i loro prodotti. L’operazione non può essere annullata.")}

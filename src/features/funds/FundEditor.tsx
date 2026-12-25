@@ -98,7 +98,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
   const cardStyle = [styles.pickerCard, glassSurface(colors)];
   const field = (key: keyof Errors) => errors[key] ? <HelperText type="error" accessibilityRole="alert">{t(errors[key]!)}</HelperText> : null;
   return <Portal>
-    <Dialog visible onDismiss={() => { if (!busy) close(); }} focusTextEntry={!record}>
+    <Dialog visible fastScroll={false} onDismiss={() => { if (!busy) close(); }} focusTextEntry={!record}>
       <Dialog.Title>{record ? t("Modifica fondo") : t("Nuovo fondo")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         {/* The fund as it will look, once and on its own (4 December, on request): it follows the colour and the icon chosen below. */}

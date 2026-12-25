@@ -253,7 +253,8 @@ test('suggerimenti: valori corrotti, ID sconosciuti e ripetuti scartati; ID pubb
   for (const bad of ['"funds.income-split"', 'null', '{}', '3']) assert.deepEqual(parsePreferences(`{"dismissedTips":${bad}}`).dismissedTips, []);
   assert.deepEqual(parsePreferences('{"dismissedTips":["x",7,"expenses.threshold","expenses.threshold"]}').dismissedTips, ['expenses.threshold']);
   for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showTips":${bad}}`).showTips, true);
-  for (const id of ['funds.income-split', 'categories.chart-limit', 'expenses.threshold', 'lists.types', 'backup.regular']) assert.ok((tipIds as readonly string[]).includes(id), id);
+  assert.deepEqual(parsePreferences('{"dismissedTips":["lists.types","backup.regular"]}').dismissedTips, ['backup.regular'], 'consiglio ritirato');
+  for (const id of ['funds.income-split', 'categories.chart-limit', 'expenses.threshold', 'backup.regular']) assert.ok((tipIds as readonly string[]).includes(id), id);
 });
 
 test('nome nel menu: vuoto di base, testo valido conservato e limitato', () => {

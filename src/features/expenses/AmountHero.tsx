@@ -1,6 +1,7 @@
 import { StyleSheet, TextInput, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { useAmountText } from '../../components/amountText';
+import { tourMark } from '../../components/tourMark';
 import { amountInputFits, amountRest } from '../../domain/expense';
 import { useI18n } from '../../i18n/I18nProvider';
 
@@ -19,7 +20,7 @@ export function AmountHero({ value, error, disabled, room, tight = false, onChan
   const digit = [styles.type, { fontFamily: fonts.bodyLarge.fontFamily, fontSize, lineHeight: largest * (tight ? 1 : 1.15) }];
   const ink = error ? colors.error : colors.onSurface;
   return (
-    <View style={styles.root}>
+    <View {...tourMark('amount')} style={styles.root}>
       <Text variant={tight ? 'bodyMedium' : 'bodyLarge'} style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{t("Importo")}</Text>
       <View style={styles.line}>
         <Text aria-hidden style={[digit, { color: ink }]}>{'€\u00a0'}</Text>

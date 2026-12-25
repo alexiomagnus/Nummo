@@ -174,7 +174,11 @@ function Root(props: RootProps) {
   const [mode, setMode] = useState(startMode);
   // A mode inferred from an earlier Firebase session is saved, so that it no longer depends on staying signed in.
   useEffect(() => { if (startMode && !readStorageMode()) writeStorageMode(startMode); }, []);
-  const changeMode = (next: StorageMode | null) => { writeStorageMode(next); setMode(next); };
+  const changeMode = (next: StorageMode | null) => {
+    // First choice of a mode: the welcome tour is still to be seen (preferences.ts, `tourAlreadySeen`).
+    if (next && !preferences.tourSeen) onChangePreferences({ tourSeen: false });
+    writeStorageMode(next); setMode(next);
+  };
   const themeToggle = (
     <View {...themeControl}><IconButton size={24} style={styles.touch} icon={({ size, color }) => <ThemeIcon dark={dark} size={size} color={color} />}
       onPress={onToggleTheme} accessibilityLabel={dark ? t("Attiva tema chiaro") : t("Attiva tema scuro")} /></View>

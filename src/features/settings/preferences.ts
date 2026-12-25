@@ -24,6 +24,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `showArchivedFunds` the archived funds of the Funds page, `showCancelledSubscriptions` the "Annullati" section of Abbonamenti,
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour ("auto" = the device's, or an IANA name).
 // `showTips`: the informational tips (on by default); `dismissedTips` those closed with their cross, kept while the switch is off.
+// `tourSeen`: the welcome tour was skipped or finished; it opens by itself only until then (`tourAlreadySeen` for who came before it).
 // `templatesEnabled`: the Template field of "Nuova spesa" (off by default; the saved templates are archive data). Reintroduced
 // on 21 November 2026: a value saved before the 16 November removal applies again.
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
@@ -37,7 +38,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
-export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
+export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle; userName: string };
 
 // `userName`: the name shown in the account menu, the same in both modes and kept on this device (25 December, on request); empty = "Utente".
@@ -52,7 +53,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // request: until then it always stopped).
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -85,6 +86,7 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     showCancelledSubscriptions: typeof o.showCancelledSubscriptions === 'boolean' ? o.showCancelledSubscriptions : defaultPreferences.showCancelledSubscriptions,
     showTips: typeof o.showTips === 'boolean' ? o.showTips : defaultPreferences.showTips,
     dismissedTips: parseDismissedTips(o.dismissedTips),
+    tourSeen: typeof o.tourSeen === 'boolean' ? o.tourSeen : defaultPreferences.tourSeen,
     fastScrollbar: typeof o.fastScrollbar === 'boolean' ? o.fastScrollbar : defaultPreferences.fastScrollbar,
     templatesEnabled: typeof o.templatesEnabled === 'boolean' ? o.templatesEnabled : defaultPreferences.templatesEnabled,
     drawerToggle: typeof o.drawerToggle === 'boolean' ? o.drawerToggle : defaultPreferences.drawerToggle,
@@ -95,4 +97,14 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     timeZone: parseTimeZoneChoice(o.timeZone),
     userName: typeof o.userName === 'string' ? clipToLength(o.userName, maxUserNameLength) : defaultPreferences.userName,
   };
+}
+
+// The welcome tour is for the first start only: a browser already in use before the tour existed (`returning`: a mode was chosen, or
+// preferences were saved) has no `tourSeen` of its own and does not get it. A new one saves `false` with the choice of the mode
+// (App.tsx), so a tour interrupted by closing the app is offered again.
+export function tourAlreadySeen(raw: string | null, returning: boolean): boolean {
+  let data: unknown;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  const saved = typeof data === 'object' && data !== null ? (data as Record<string, unknown>).tourSeen : undefined;
+  return typeof saved === 'boolean' ? saved : returning || raw !== null;
 }

@@ -1,6 +1,6 @@
 # Notifiche di sistema (Web Push)
 
-Nummo usa solo notifiche di sistema. Il browser usa Web Push e richiede il permesso da un gesto nella pagina Notifiche. L’app Android pianifica notifiche locali con il ponte nativo. La sezione "Notifiche di sistema" compare solo se sono spente, bloccate, non disponibili o in errore. Per pubblicazione e prove correnti consultare [HANDOFF](../HANDOFF.md).
+Nummo usa solo notifiche di sistema. Il browser usa Web Push e richiede il permesso solo da un gesto: nella pagina Notifiche, in Impostazioni → Notifiche e tour o nella prima scheda del tour di benvenuto. I motivi per cui non si possono attivare sono in `pushMessage.ts`, comuni ai tre punti. L’interruttore delle Impostazioni spegne anche l’iscrizione del dispositivo. L’app Android pianifica notifiche locali con il ponte nativo. La sezione "Notifiche di sistema" compare solo se sono spente, bloccate, non disponibili o in errore. Per pubblicazione e prove correnti consultare [HANDOFF](../HANDOFF.md).
 
 ## Come funziona
 

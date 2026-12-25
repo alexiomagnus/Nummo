@@ -25,6 +25,7 @@ import { scrollToRendered } from './scrollToRendered';
 import { StateLayerPressable } from './StateLayerPressable';
 import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
+import { tourMark } from './tourMark';
 import { SnowPile } from './SnowPile';
 import { currentAndroidWindowHeight, subscribeTopInset } from '../services/androidApp';
 
@@ -450,7 +451,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected: show
             const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
             return (
               <NavPresence key={item.value} present={present} enter={enter} row>
-              <StateLayerPressable layerColor={focus === null ? color : 'transparent'} radius={radius.pill} accessibilityRole="button"
+              <StateLayerPressable {...tourMark(item.value)} layerColor={focus === null ? color : 'transparent'} radius={radius.pill} accessibilityRole="button"
                 suppressPressed={suppressPressed}
                 aria-current={item.value === selected ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => { haptic(); onSelect(item.value); }}
                 style={styles.pillItem}>
@@ -465,7 +466,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected: show
           // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open "Nuova"),
           // and aria-hidden on a focused element is blocked by the browser. inert also drops the focus and the a11y node.
           <View ref={actionSlot} pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }} style={styles.actionSlot}>
-            <StateLayerPressable layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
+            <StateLayerPressable {...tourMark(action.target)} layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
               tabIndex={visible ? 0 : -1}
               onPress={() => { haptic(); onSelect(action.target); }} style={[styles.roundAction, { backgroundColor: colors.primary }]}>
               <SvgIcon shape={action.icon} size={28} color={colors.onPrimary} />
@@ -649,15 +650,17 @@ function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPa
     <ScrollView role="navigation" aria-label={t("Sezioni")} style={styles.rail}
       contentContainerStyle={styles.railContent} keyboardShouldPersistTaps="handled">
       {fab && (
-        <FAB mode="flat" icon={fabIcon} accessibilityLabel={fab.label}
-          onPress={() => onSelect(fab.target)} color={colors.onPrimaryContainer}
-          style={[styles.railFab, { backgroundColor: colors.primaryContainer }]} />
+        <View {...tourMark(fab.target)} style={styles.railFabBox}>
+          <FAB mode="flat" icon={fabIcon} accessibilityLabel={fab.label}
+            onPress={() => onSelect(fab.target)} color={colors.onPrimaryContainer}
+            style={[styles.railFab, { backgroundColor: colors.primaryContainer }]} />
+        </View>
       )}
       {entries.map(({ item, present, enter }) => {
         const active = item.value === selected;
         return (
           <NavPresence key={item.value} present={present} enter={enter}>
-          <StateLayerPressable layerColor="transparent" accessibilityRole="button"
+          <StateLayerPressable {...tourMark(item.value)} layerColor="transparent" accessibilityRole="button"
             aria-current={active ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => onSelect(item.value)} style={styles.railItem}>
             {(state) => <>
             <View style={[styles.railIndicator, active && { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]}>
@@ -685,7 +688,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
   const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
-      {fab && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.button}
+      {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={colors.onPrimaryContainer} radius={radius.button}
         accessibilityRole="button" accessibilityLabel={fab.label} onPress={() => onSelect(fab.target)}
         style={[styles.drawerFab, folded && styles.drawerFabFolded, drawerMotion, { backgroundColor: colors.primaryContainer }]}>
         <SvgIcon shape={fab.icon} size={24} color={colors.onPrimaryContainer} />
@@ -697,7 +700,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
         const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
         return (
           <NavPresence key={item.value} present={present} enter={enter}>
-          <StateLayerPressable layerColor={color} accessibilityRole="button" radius={radius.pill}
+          <StateLayerPressable {...tourMark(item.value)} layerColor={color} accessibilityRole="button" radius={radius.pill}
             aria-current={active ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => onSelect(item.value)}
             style={[styles.drawerItem, { borderColor: active ? colors.primary : 'transparent' }, active && { backgroundColor: colors.primaryContainer }]}>
             <SvgIcon shape={item.icon} size={24} color={color} />
@@ -754,7 +757,8 @@ const styles = StyleSheet.create({
   roundAction: { width: layout.floatingBar, height: layout.floatingBar, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   rail: { width: layout.railWidth, flexGrow: 0, flexShrink: 0 },
   railContent: { paddingTop: spacing.lg, paddingBottom: spacing.lg, alignItems: 'center', gap: spacing.lg + 4 },
-  railFab: { marginTop: spacing.lg, marginBottom: spacing.md, borderRadius: radius.button },
+  railFabBox: { marginTop: spacing.lg, marginBottom: spacing.md },
+  railFab: { borderRadius: radius.button },
   railItem: { width: layout.railWidth - spacing.sm, alignItems: 'center', gap: spacing.xs, paddingVertical: 4 },
   railIndicator: { overflow: 'hidden', width: 56, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },

@@ -40,6 +40,11 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   // The form differs from what it opened with: every way out of a full screen (Back, Escape, the system Back) asks before losing it
   // (audit of 24 December). Not for sheets and panels, already dragged away when they ask to close.
   unsaved?: boolean;
+  // False: a form without the bar of "Scorrimento rapido" (26 December, on request: Nuovo fondo, Nuova lista).
+  fastScroll?: boolean;
+  // A form laid out to fit the screen (26 December, on request: Modifica categoria): its block takes the room left, and the page does
+  // not move under the keyboard either, so its text fields must be at the top. It still scrolls if the window is too short for it.
+  fits?: boolean;
   children: ReactNode;
 };
 
@@ -60,7 +65,7 @@ function AppDialogRoot(props: Props) {
 // Editors and content panels as screens: Title goes into the top bar beside Back, the other blocks (Content, ScrollArea)
 // fill the screen. Form actions follow the fields in the same scroller, filling the screen when content is short.
 // Back, Escape and the system Back dismiss it, unless `dismissable` is false (an operation running).
-function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, unsaved = false, children }: Props) {
+function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, unsaved = false, fastScroll = true, fits = false, children }: Props) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   // A sheet only on phones; from medium every screen fills the content panel (user's request, 24 November: Nuova lista and the
@@ -104,12 +109,13 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
     onEscape={dismiss} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
       {formScroll ? <><ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
+        scrollEnabled={!fits || floor.minHeight === undefined}
         {...{ dataSet: { screenScroll: 'true' } }} contentContainerStyle={[screenStyles.formContent, floor.minHeight !== undefined && { minHeight: floor.minHeight }]}>
         {blocks}
         {footers}
       </ScrollView>
       {/* Panels and sheets are dragged from anywhere: no bar there. */}
-      {!sheet && !detents && <FastScrollbar scroller={scroller} />}</> : <>{blocks}{footers}</>}
+      {!sheet && !detents && fastScroll && !fits && <FastScrollbar scroller={scroller} />}</> : <>{blocks}{footers}</>}
       <DiscardDialog visible={asking} onKeep={() => setAsking(false)} onDiscard={() => { setAsking(false); onDismiss?.(); }} />
     </View>
   </ScreenLayer>;

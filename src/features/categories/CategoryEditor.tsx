@@ -25,7 +25,8 @@ type Props = {
 };
 
 
-// Name and icon of a category, the only data a category has; same validation for creation and editing.
+// Name and icon of a category, the only data a category has; same validation for creation and editing. A full screen with Back that
+// does not scroll (26 December, on request; it was a dragged panel): the icons take the room left and shrink where it is short.
 export function CategoryEditor({ record, categories, ready, error, onSave, deletion, close }: Props) {
   const { t } = useI18n();
   const [name, setName] = useState(record?.label ?? '');
@@ -44,7 +45,7 @@ export function CategoryEditor({ record, categories, ready, error, onSave, delet
     finally { setBusy(false); }
   };
   return <Portal>
-    <Dialog visible detents fitPeek onDismiss={() => { if (!busy && !deleting) close(); }}>
+    <Dialog visible fits onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t('Modifica categoria') : t('Nuova categoria')}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <TextField label={t('Nome')} value={name}
@@ -53,7 +54,7 @@ export function CategoryEditor({ record, categories, ready, error, onSave, delet
           onChangeText={(next) => { setName(clipToLength(next, maxCategoryNameLength)); setValidationError(null); }} onSubmitEditing={() => void save()} />
         {validationError && <HelperText type="error" accessibilityRole="alert">{t(validationError)}</HelperText>}
         <Text variant="labelLarge">{t('Icona')}</Text>
-        <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
+        <IconPicker fit value={icon} onChange={setIcon} disabled={blocked} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {/* Buttons as direct children of Dialog.Actions (it clones each one): never a Fragment. */}
@@ -73,7 +74,7 @@ export function CategoryEditor({ record, categories, ready, error, onSave, delet
 }
 
 const styles = StyleSheet.create({
-  area: { minHeight: 0, paddingHorizontal: spacing.xl },
+  area: { flexGrow: 1, paddingHorizontal: spacing.xl },
   // Like the other editors: Elimina at its natural width, on the left.
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
   content: { paddingVertical: spacing.sm, gap: spacing.md },

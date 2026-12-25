@@ -9,6 +9,7 @@ import { Button } from './Button';
 import { TopPanel } from './Overlay';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
+import { tourMark } from './tourMark';
 
 // The panel reads the same in both modes (25 December, on request): "Menu", the name chosen in Settings ("Utente" without one), the mode and
 // where the data are, without the address of the account.
@@ -60,7 +61,7 @@ export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false
   const place = !signedIn ? t("Dati salvati su questo dispositivo") : t("Dati salvati in cloud");
   return (
     <>
-      <View>
+      <View {...tourMark('menu')}>
         <StateLayerPressable layerColor={colors.onSurfaceVariant} radius={24} bleed={4} accessibilityRole="button"
           aria-haspopup="dialog" aria-expanded={open} accessibilityLabel={t("Menu")}
           onPress={() => setOpen(true)} style={styles.trigger}>

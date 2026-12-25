@@ -16,6 +16,7 @@ import { androidNotifications } from '../../services/androidApp';
 import type { OpenedNotification } from '../../services/pushNotifications';
 import { layout, spacing } from '../../theme/tokens';
 import type { Notifications } from './useNotifications';
+import { pushBlocked, pushFailed } from './pushMessage';
 import type { PushState } from './usePushNotifications';
 
 const icon = (shape: string) => ({ size, color }: { size: number; color: string }) => <SvgIcon shape={shape} size={size} color={color} />;
@@ -42,24 +43,22 @@ function SystemNotifications({ push }: { push: PushState }) {
       : result === 'gone' ? t("Questo dispositivo non è più iscritto: riattiva le notifiche di sistema.") : t("Il servizio delle notifiche non risponde. Riprova più tardi."), 'error');
   };
   let body;
-  if (support === 'unsupported') body = line(t("Questo browser non supporta le notifiche di sistema."));
-  else if (support === 'needs-install') body = line(t("Su iPhone e iPad le notifiche arrivano solo se aggiungi Nummo alla schermata Home: tocca Condividi, poi Aggiungi alla schermata Home, e apri Nummo da lì."));
-  else if (support === 'unconfigured') body = line(t("Le notifiche di sistema non sono configurate in questa installazione di Nummo."));
-  else if (status === null) body = line(t("Controllo in corso…"));
-  else if (status === 'denied') {
-    // Android app: blocked in Android's settings, which the app can open (services/androidApp.ts).
-    const android = androidNotifications();
-    body = android ? <>
-      {line(t("Le notifiche di Nummo sono bloccate nelle impostazioni di Android. Consentile lì, poi torna qui."))}
+  // Android app: blocked in Android's settings, which the app can open (services/androidApp.ts).
+  const android = androidNotifications();
+  const blocked = pushBlocked(support, status, android !== undefined);
+  const failed = pushFailed(failure);
+  if (blocked) {
+    body = android && status === 'denied' ? <>
+      {line(t(blocked))}
       <View style={styles.actions}>
         <Button mode="contained-tonal" icon={icon(iconShapes.bell)} onPress={() => android.openNotificationSettings()}>{t("Apri le impostazioni")}</Button>
       </View>
-    </> : line(t("Le notifiche sono bloccate per questo sito. Per attivarle consenti le notifiche nelle impostazioni del browser, poi torna qui."));
+    </> : line(t(blocked));
   }
+  else if (status === null) body = line(t("Controllo in corso…"));
   else if (status === 'off') body = <>
     {line(t("Spente su questo dispositivo. Attivale per ricevere promemoria e riepiloghi."))}
-    {failure === 'browser' && line(t("Il browser non è riuscito a iscriversi al proprio servizio di notifiche. Riprova più tardi o con un altro browser."), true)}
-    {failure === 'service' && line(t("Il servizio delle notifiche non risponde. Riprova più tardi."), true)}
+    {failed && line(t(failed), true)}
     <View style={styles.actions}>
       <Button mode="contained-tonal" icon={icon(iconShapes.bell)} loading={busy} disabled={busy} onPress={() => void push.enable()}>{t("Attiva notifiche di sistema")}</Button>
     </View>
