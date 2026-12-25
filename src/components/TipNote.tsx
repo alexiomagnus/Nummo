@@ -1,16 +1,35 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { radius, spacing } from '../theme/tokens';
-import { SvgIcon } from './SvgIcon';
+import { useI18n } from '../i18n/I18nProvider';
+import { layout, radius, spacing } from '../theme/tokens';
+import { useSnackbar } from './SnackbarHost';
+import { StateLayerPressable } from './StateLayerPressable';
+import { SvgIcon, iconShapes } from './SvgIcon';
+import { tipVisible, type TipId } from './tipIds';
+import { useTips } from './Tips';
 
-// A tip at the foot of a page (Categorie, Fondi, Uscite): an icon and a line or two in the tonal colour. Nothing to press.
-export function TipNote({ icon, text }: { icon: ComponentProps<typeof SvgIcon>['shape']; text: string }) {
+// A tip at the foot of a page (Categorie, Fondi, Uscite): an icon and a line or two in the tonal colour. The cross
+// hides it until "Ripristina suggerimenti" in Impostazioni; the message that follows can undo it at once.
+export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<typeof SvgIcon>['shape']; text: string }) {
+  const { t, language } = useI18n();
   const { colors } = useTheme();
+  const { show, dismissed, setDismissed } = useTips();
+  const notify = useSnackbar();
+  if (!tipVisible(show, dismissed, id)) return null;
+  const hide = () => {
+    setDismissed(id, true);
+    // Not `t("Annulla")`: in English that is "Cancel", the button of the dialogs.
+    notify("Suggerimento nascosto", 'success', { label: language === 'en' ? 'Undo' : 'Annulla', onPress: () => setDismissed(id, false) });
+  };
   return (
     <View role="note" style={[styles.root, { backgroundColor: colors.secondaryContainer }]}>
       <View aria-hidden style={styles.icon}><SvgIcon shape={icon} size={20} color={colors.onSecondaryContainer} /></View>
       <Text variant="bodyMedium" style={[styles.text, { color: colors.onSecondaryContainer }]}>{text}</Text>
+      <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Nascondi suggerimento")}
+        onPress={hide} style={styles.close}>
+        <SvgIcon shape={iconShapes.close} size={20} color={colors.onSecondaryContainer} />
+      </StateLayerPressable>
     </View>
   );
 }
@@ -19,4 +38,6 @@ const styles = StyleSheet.create({
   root: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
   icon: { flexShrink: 0 },
   text: { flex: 1, minWidth: 0 },
+  // A full touch target without making the card taller or its margin wider.
+  close: { width: layout.minTouch, height: layout.minTouch, margin: -spacing.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 });

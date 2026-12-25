@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { defaultPreferences, parsePreferences } from '../src/features/settings/preferences.ts';
+import { tipIds, tipVisible } from '../src/components/tipIds.ts';
 
 test('preferenze: assenti o corrotte → predefinite', () => {
   assert.deepEqual(parsePreferences(null), defaultPreferences);
@@ -226,4 +227,24 @@ test('scorrimento rapido: spento di base e per chi aveva salvato la vecchia pref
   assert.equal(parsePreferences(null).fastScrollbar, false);
   assert.equal(parsePreferences('{"listJumpEnabled":true}').fastScrollbar, false);
   assert.equal(parsePreferences('{"listJumpEnabled":true,"fastScrollbar":true}').fastScrollbar, true);
+});
+
+test('suggerimenti: visibile = interruttore acceso e ID non chiuso; l’interruttore non tocca i chiusi', () => {
+  assert.equal(defaultPreferences.showTips, true);
+  assert.deepEqual(parsePreferences('{}').dismissedTips, []);
+  const [first, second] = tipIds;
+  assert.equal(tipVisible(true, [], first), true);
+  assert.equal(tipVisible(true, [first], first), false);
+  assert.equal(tipVisible(true, [first], second), true);
+  for (const dismissed of [[], [first]]) assert.equal(tipVisible(false, dismissed, first), false);
+  const saved = { ...defaultPreferences, showTips: false, dismissedTips: [first] };
+  assert.deepEqual(parsePreferences(JSON.stringify(saved)), saved);
+  assert.deepEqual(parsePreferences(JSON.stringify({ ...saved, showTips: true })).dismissedTips, [first]);
+});
+
+test('suggerimenti: valori corrotti, ID sconosciuti e ripetuti scartati; ID pubblicati stabili', () => {
+  for (const bad of ['"funds.income-split"', 'null', '{}', '3']) assert.deepEqual(parsePreferences(`{"dismissedTips":${bad}}`).dismissedTips, []);
+  assert.deepEqual(parsePreferences('{"dismissedTips":["x",7,"expenses.threshold","expenses.threshold"]}').dismissedTips, ['expenses.threshold']);
+  for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"showTips":${bad}}`).showTips, true);
+  for (const id of ['funds.income-split', 'categories.chart-limit', 'expenses.threshold']) assert.ok((tipIds as readonly string[]).includes(id), id);
 });

@@ -15,11 +15,13 @@ function load(): Preferences {
 
 // Preferences persisted in this browser only (not synced). Storage may be denied: the choice
 // then still applies for the session.
-export function usePreferences(): [Preferences, (change: Partial<Preferences>) => void, () => void] {
+// A function receives the latest preferences, for a change that depends on them.
+export type PreferencesChange = Partial<Preferences> | ((current: Preferences) => Partial<Preferences>);
+export function usePreferences(): [Preferences, (change: PreferencesChange) => void, () => void] {
   const [preferences, setPreferences] = useState<Preferences>(load);
   const save = (next: Preferences) => { try { localStorage.setItem(preferencesKey, JSON.stringify(next)); } catch { /* session-only */ } };
-  const update = useCallback((change: Partial<Preferences>) => {
-    setPreferences((current) => { const next = { ...current, ...change }; save(next); return next; });
+  const update = useCallback((change: PreferencesChange) => {
+    setPreferences((current) => { const next = { ...current, ...(typeof change === 'function' ? change(current) : change) }; save(next); return next; });
   }, []);
   const reset = useCallback(() => { const next = parsePreferences(null, initialLanguage()); setPreferences(next); save(next); }, []);
   return [preferences, update, reset];

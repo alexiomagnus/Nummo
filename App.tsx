@@ -11,6 +11,8 @@ import { AppShell } from './src/components/AppShell';
 import { Button } from './src/components/Button';
 import { Card } from './src/components/Card';
 import { IconStyleProvider } from './src/components/CategoryGlyph';
+import { TipsProvider } from './src/components/Tips';
+import type { TipId } from './src/components/tipIds';
 import { HapticsProvider } from './src/components/Haptics';
 import { AppUpdateCheck } from './src/features/update/AppUpdateCheck';
 import { ThemeIcon } from './src/components/ThemeIcon';
@@ -98,6 +100,8 @@ export default function App() {
       else switchTheme(document, () => flushSync(apply), { reducedMotion: reduceMotion, dark: nextDark });
     }, delay);
   }, [systemDark, reduceMotion, updatePreferences]);
+  const setTipDismissed = useCallback((id: TipId, dismissed: boolean) => updatePreferences(({ dismissedTips }) => ({
+    dismissedTips: [...dismissedTips.filter((other) => other !== id), ...(dismissed ? [id] : [])] })), [updatePreferences]);
   const toggleTheme = () => changePreferences({ theme: dark ? 'light' : 'dark' }, 0);
   // The device's theme differs from the one on the page. A change just reported is shown at once; right after a choice of
   // "Sistema" the report may still be on its way, so an old value waits before it is believed. The Android app asks for it only after the
@@ -124,6 +128,7 @@ export default function App() {
     <I18nProvider language={preferences.language}>
       <IconStyleProvider style={preferences.iconStyle}>
         <HapticsProvider enabled={preferences.haptics}>
+        <TipsProvider show={preferences.showTips} dismissed={preferences.dismissedTips} setDismissed={setTipDismissed}>
         <FastScrollProvider value={!desktop && preferences.fastScrollbar}>
         <OrbsProvider value={backgroundAnimation}>
         <SafeAreaProvider initialMetrics={safeArea}>
@@ -139,6 +144,7 @@ export default function App() {
         </SafeAreaProvider>
         </OrbsProvider>
         </FastScrollProvider>
+        </TipsProvider>
         </HapticsProvider>
       </IconStyleProvider>
     </I18nProvider>

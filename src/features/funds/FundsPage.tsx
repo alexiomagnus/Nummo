@@ -158,7 +158,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
         }} />}
 
       {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
-      {remote.ready && <TipNote icon={iconShapes.wallet}
+      {remote.ready && <TipNote id="funds.income-split" icon={iconShapes.wallet}
         text={t("Un’idea per dividere le entrate è la regola 65/20/15: 65% ai bisogni, 20% ai desideri e 15% ai risparmi. Puoi creare un fondo per ciascuno e adattare le percentuali.")} />}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}

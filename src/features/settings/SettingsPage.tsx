@@ -4,7 +4,8 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { ConfirmButton, ResetButton } from '../../components/Button';
-import { ListGroup, OptionRow, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
+import { ActionRow, ListGroup, OptionRow, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
+import { useSnackbar } from '../../components/SnackbarHost';
 import { DoneButton } from '../../components/DoneButton';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { iconStyles, iconStyleText } from '../../components/categoryIconSets';
@@ -102,6 +103,12 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   const [intensityPending, setIntensityPending] = useState<number | null>(null);
   const [stylePending, setStylePending] = useState<typeof preferences.iconStyle | null>(null);
   const resetAll = () => { onReset(); resetAppLockDelay(); if (profile) saveProfileImage(noProfileImage, profile.scope); onResetArchive?.(); };
+  const notify = useSnackbar();
+  const restoreTips = () => {
+    if (preferences.dismissedTips.length === 0) { notify("Nessun suggerimento da ripristinare", 'info'); return; }
+    onChange({ dismissedTips: [] });
+    notify("Suggerimenti ripristinati");
+  };
   const { t } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
@@ -266,6 +273,12 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.info} title={t("Mostra suggerimenti")} subtitle={t("I riquadri informativi in Uscite, Fondi e Categorie.")}
+          value={preferences.showTips} onChange={(showTips) => onChange({ showTips })} />
+        <RowDivider />
+        <ActionRow icon={iconShapes.rotateCcw} title={t("Ripristina suggerimenti")} subtitle={t("Mostra di nuovo quelli chiusi con la X.")}
+          arrow={false} disabled={!preferences.showTips} onPress={restoreTips} />
       </ListGroup>
       <AppLockCard requirePin={lockPin} />
       {archiveSections}

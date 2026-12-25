@@ -12,7 +12,9 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 
 // `success`: something was done; `info`: something to know; `error`: it was not done.
 export type NoticeTone = 'success' | 'info' | 'error';
-export type Notify = (message: string, tone?: NoticeTone) => void;
+// One action beside the message ("Annulla" after hiding a tip); its label is already in the language of the interface.
+export type NoticeAction = { label: string; onPress: () => void };
+export type Notify = (message: string, tone?: NoticeTone, action?: NoticeAction) => void;
 const SnackbarContext = createContext<Notify>(() => {});
 export const useSnackbar = (): Notify => useContext(SnackbarContext);
 
@@ -26,10 +28,10 @@ const leave = transitions([['opacity', motion.short], ['transform', motion.short
 // Transient notifications. `bottomOffset` keeps them above the navigation bar. A small centred card in the colours of the app's
 // panels, as wide as its text, with an icon for its tone and a cross (24 December, on request: Paper's white bar matched nothing).
 export function SnackbarProvider({ bottomOffset, children }: { bottomOffset: number; children: ReactNode }) {
-  const [notice, setNotice] = useState<{ message: string; tone: NoticeTone; id: number } | null>(null);
+  const [notice, setNotice] = useState<{ message: string; tone: NoticeTone; action?: NoticeAction; id: number } | null>(null);
   const [visible, setVisible] = useState(false);
-  const notify = useCallback<Notify>((message, tone = 'success') => {
-    setNotice((previous) => ({ message, tone, id: (previous?.id ?? 0) + 1 }));
+  const notify = useCallback<Notify>((message, tone = 'success', action) => {
+    setNotice((previous) => ({ message, tone, action, id: (previous?.id ?? 0) + 1 }));
     setVisible(true);
   }, []);
   const id = notice?.id;
@@ -45,7 +47,7 @@ export function SnackbarProvider({ bottomOffset, children }: { bottomOffset: num
       {/* Screens and their exit copies can open after a message is shown. Keep the notification above both. */}
       {root && notice && createPortal(
         <View pointerEvents="box-none" style={[styles.layer, { paddingBottom: bottomOffset + spacing.lg }]}>
-          <Notice key={notice.id} message={notice.message} tone={notice.tone} visible={visible} onClose={() => setVisible(false)} />
+          <Notice key={notice.id} message={notice.message} tone={notice.tone} action={notice.action} visible={visible} onClose={() => setVisible(false)} />
         </View>,
         root,
       )}
@@ -53,7 +55,7 @@ export function SnackbarProvider({ bottomOffset, children }: { bottomOffset: num
   );
 }
 
-function Notice({ message, tone, visible, onClose }: { message: string; tone: NoticeTone; visible: boolean; onClose: () => void }) {
+function Notice({ message, tone, action, visible, onClose }: { message: string; tone: NoticeTone; action?: NoticeAction; visible: boolean; onClose: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { mounted, shown } = usePresence(visible, motion.short, useOverlayMotion());
@@ -67,6 +69,10 @@ function Notice({ message, tone, visible, onClose }: { message: string; tone: No
         { opacity: shown ? 1 : 0, transform: [{ translateY: shown ? 0 : 16 }, { scale: shown ? 1 : 0.96 }] }, shown ? enter : leave]}>
       <View style={[styles.icon, { backgroundColor: fill }]}><SvgIcon shape={shape} size={20} color={ink} /></View>
       <Text variant="bodyMedium" style={[styles.text, { color: colors.onSurface }]}>{t(message)}</Text>
+      {action && <StateLayerPressable layerColor={colors.primary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
+        onPress={() => { onClose(); action.onPress(); }} style={styles.action}>
+        <Text variant="labelLarge" style={{ color: colors.primary, fontWeight: '700' }}>{action.label}</Text>
+      </StateLayerPressable>}
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Chiudi")} onPress={onClose} style={styles.close}>
         <SvgIcon shape={iconShapes.close} size={20} color={colors.onSurfaceVariant} />
       </StateLayerPressable>
@@ -80,5 +86,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)' } as ViewStyle,
   icon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   text: { flexShrink: 1, minWidth: 0, paddingVertical: spacing.sm, fontWeight: '500' },
+  action: { minHeight: 44, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 });
