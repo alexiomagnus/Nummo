@@ -10,6 +10,11 @@ export function pillGeometry(width: number, count: number, padding: number, gap:
   return slot > 0 ? { slot, step: slot + gap } : null;
 }
 
+// The active indicator in shares of the pill and of itself, for a pill without gaps (one slot = one step): the browser follows the pill
+// as it widens and narrows with the round action. Measured in React, every frame of that animation drew the navigation again.
+export const indicatorWidth = (count: number, padding: number): string => `calc((100% - ${padding * 2}px) / ${Math.max(count, 1)})`;
+export const indicatorShift = (position: number): string => `${position * 100}%`;
+
 // Fractional slot under the finger (x relative to the pill's left edge): the indicator is centred on the finger and
 // clamped to the first/last slot, so it never leaves the pill.
 export function slotAt(x: number, width: number, count: number, padding: number, gap: number): number {

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isHorizontalDrag, pillGeometry, slotAt } from '../src/components/navIndicator.ts';
+import { indicatorShift, indicatorWidth, isHorizontalDrag, pillGeometry, slotAt } from '../src/components/navIndicator.ts';
 import { spatialSpring } from '../src/theme/tokens.ts';
 
 test('pillola: slot uguali con spaziatura e margine, nessuna geometria prima della misura', () => {
@@ -9,6 +9,17 @@ test('pillola: slot uguali con spaziatura e margine, nessuna geometria prima del
   assert.equal(pillGeometry(Number.NaN, 4, 4, 4), null);
   assert.equal(pillGeometry(10, 4, 4, 4), null);
   assert.equal(pillGeometry(300, 0, 4, 4), null);
+});
+
+test('pillola: l\'indicatore in percentuale coincide con la geometria misurata', () => {
+  for (const count of [3, 4]) for (const width of [240, 331.5, 396]) {
+    const [, padding, slots] = /^calc\(\(100% - (\d+)px\) \/ (\d+)\)$/.exec(indicatorWidth(count, 4))!;
+    const own = (width - Number(padding)) / Number(slots);
+    const { slot, step } = pillGeometry(width, count, 4, 0)!;
+    assert.ok(Math.abs(own - slot) < 1e-9);
+    for (const position of [0, 0.4, 1, 2.05]) assert.ok(Math.abs(parseFloat(indicatorShift(position)) / 100 * own - position * step) < 1e-9);
+  }
+  assert.equal(indicatorWidth(0, 4), 'calc((100% - 8px) / 1)');
 });
 
 test('pillola: il dito al centro di uno slot lo seleziona, ai bordi resta sul primo/ultimo', () => {

@@ -1,8 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Logo } from './Logo';
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
+import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
-import { Animated, Easing, ScrollView, StyleSheet, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { FAB, Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { layerTransition, transitions } from '../theme/motion';
@@ -10,7 +10,7 @@ import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
 import { pauseBackground } from '../theme/background';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
-import { floatingBarBottomSpace, floatingBarSideSpace, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
+import { floatingBarBottomSpace, floatingBarSideSpace, indicatorShift, indicatorWidth, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
 import { glassOf, panelColor } from '../theme/theme';
 import { observeTextSize } from '../theme/textSize';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
@@ -173,14 +173,15 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     if (!changed || reduceMotion || theme.animation.scale === 0 || !node?.animate) return;
     // Every page enters fully: first the account menu's pages (Impostazioni, Notifiche, Categorie…, user's request, 23
     // November), then also the destinations and Nuova spesa (user's request, 24 November): from slightly smaller and lower on
-    // the screens' spring, its opacity a little quicker.
+    // the screens' spring. The old page is already gone, so the new one starts well visible and is solid at once: from 0 over
+    // 300 ms the screen went nearly empty at every change, and blinked with quick taps (25 December, on request).
     const spring = springEasing(detailSpring);
     const easing = typeof CSS !== 'undefined' && CSS.supports?.('animation-timing-function', 'linear(0, 1)') ? spring.easing : `cubic-bezier(${motion.enter.join(',')})`;
     // The animated background holds still until the page is in place (theme/background.ts, pauseBackground).
     const resume = pauseBackground();
     const moves = [
       node.animate([{ transform: `translateY(${spacing.xl}px) scale(0.97)` }, { transform: 'translateY(0) scale(1)' }], { duration: spring.duration, easing, fill: 'both' }),
-      node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: motion.long, easing: 'linear', fill: 'both' }),
+      node.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: motion.short, easing: 'linear', fill: 'both' }),
     ];
     void Promise.all(moves.map((animation) => animation.finished)).then(() => moves.forEach((animation) => animation.cancel()), () => undefined)
       .finally(resume);
@@ -213,7 +214,6 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const barBottom = floatingBarBottomSpace(insets.bottom, spacing.md, iPhone);
   const barHeight = layout.floatingBar + spacing.md + barBottom;
   const nativeBarBottom = `calc(${spacing.md}px + var(--nummo-navigation-inset, 0px))` as unknown as number;
-  const showFab = fab && selected !== fab.target;
   // Phones: the top bar and the navigation float over the page, which scrolls under them; the page keeps their room as padding.
   // Opaque everywhere: the blurred glass of the Android app (26 November, on request) is gone (20 December): with the animated
   // background behind it, the blur was recomputed at every frame and took most of a 120 Hz frame on a Pixel 8
@@ -322,7 +322,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           </ThemeProvider>}
           </View>
         </View>
-        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={showFab ? fab : undefined} reserveFab={Boolean(fab)} hidden={keyboard} away={navAway} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
+        {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={fab} hidden={keyboard} away={navAway} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
       </SnackbarProvider>
     </View>
   );
@@ -335,10 +335,39 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
 }
 
 type Fab<T extends string> = { label: string; icon: string; target: T };
+// The destination just pressed is marked at once, while its page is still being drawn. The state lives here and not in the shell: only the
+// navigation renders for it. React drops it when the page is in place, or if the page did not change (a screen that cannot close).
+function useMarked<T extends string>(selected: T | undefined, onSelect: (value: T) => void): [T | undefined, (value: T) => void] {
+  const [marked, mark] = useOptimistic(selected);
+  // `onSelect` stays outside: it also closes the open screens, which cannot wait. Transitions of one event share a lane, so the mark
+  // lasts exactly until the page change commits.
+  const press = useCallback((value: T) => { startTransition(() => mark(value)); onSelect(value); }, [mark, onSelect]);
+  return [marked, press];
+}
+// Styles that follow `Animated` values, written on the node at each frame. `Animated.View` on the web draws every frame with a synchronous
+// React render, and the page being opened, a transition, waited until the navigation had stopped moving (docs/avvio-prestazioni.md,
+// "Cambio pagina"). `values` and `draw` are read once; the styles written here must not appear in the element's `style`.
+function useFrameStyle(values: readonly Animated.Value[], initial: readonly number[], draw: (style: CSSStyleDeclaration, now: readonly number[]) => void) {
+  const fixed = useRef({ values, draw }).current;
+  const now = useRef([...initial]).current;
+  const node = useRef<HTMLElement | null>(null);
+  useLayoutEffect(() => {
+    const ids = fixed.values.map((value, at) => value.addListener((next) => {
+      now[at] = next.value;
+      if (node.current) fixed.draw(node.current.style, now);
+    }));
+    return () => fixed.values.forEach((value, at) => value.removeListener(ids[at]!));
+  }, [fixed, now]);
+  return useCallback((next: ComponentRef<typeof View> | null) => {
+    node.current = next as unknown as HTMLElement | null;
+    if (node.current) fixed.draw(node.current.style, now);
+  }, [fixed, now]);
+}
 type NavProps<T extends string> = { destinations: readonly Destination<T>[]; entries: NavEntry<T>[]; selected?: T; onSelect: (value: T) => void; fab?: Fab<T> };
 
-function NavigationBar<T extends string>({ destinations, entries, selected, onSelect, bottomSpace, fab, reserveFab, hidden, away, reserveSpace, nativeIme }: NavProps<T> & { bottomSpace: number; reserveFab: boolean; hidden: boolean; away: boolean; reserveSpace: boolean; nativeIme: boolean }) {
+function NavigationBar<T extends string>({ destinations, entries, selected: shownPage, onSelect: openPage, bottomSpace, fab, hidden, away, reserveSpace, nativeIme }: NavProps<T> & { bottomSpace: number; hidden: boolean; away: boolean; reserveSpace: boolean; nativeIme: boolean }) {
   const { t } = useI18n();
+  const [selected, onSelect] = useMarked(shownPage, openPage);
   const { colors, fonts } = useTheme();
   const glass = glassOf(colors);
   const reduceMotion = useReducedMotion();
@@ -347,22 +376,21 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
   const haptic = useHaptics();
   // The round action enters/leaves with width, opacity and scale; the pill is flex: 1, so it widens/narrows with it.
   // The action stays mounted until its exit animation has finished (an interrupted one must not unmount it).
-  const lastFab = useRef(fab);
-  if (fab) lastFab.current = fab;
-  const [mounted, setMounted] = useState(Boolean(fab));
-  const progress = useRef(new Animated.Value(fab ? 1 : 0)).current;
-  const visible = Boolean(fab);
+  const visible = Boolean(fab) && selected !== fab?.target;
+  const [mounted, setMounted] = useState(visible);
+  const progress = useRef(new Animated.Value(visible ? 1 : 0)).current;
+  const actionSlot = useFrameStyle([progress], [visible ? 1 : 0], drawAction);
   useEffect(() => {
     if (visible) setMounted(true);
     Animated.timing(progress, {
       toValue: visible ? 1 : 0, duration: reduceMotion ? 0 : motion.medium, easing: Easing.bezier(...motion.easing), useNativeDriver: false,
     }).start(({ finished }) => { if (finished && !visible) setMounted(false); });
   }, [visible, progress, reduceMotion]);
-  const action = fab ?? lastFab.current;
+  const action = fab;
   const [barWidth, setBarWidth] = useState(0);
   // Size for the narrowest pill (with the primary action), even on New expense. This keeps typography stable throughout
   // the action's width animation. onLayout includes the shell's safe-area constraints, unlike window dimensions.
-  const labelSlot = pillGeometry(barWidth - barSide * 2 - (reserveFab ? layout.floatingBar + spacing.xs : 0), destinations.length, pillPadding, pillGap)?.slot ?? 0;
+  const labelSlot = pillGeometry(barWidth - barSide * 2 - (fab ? layout.floatingBar + spacing.xs : 0), destinations.length, pillPadding, pillGap)?.slot ?? 0;
   const [labelWidth, setLabelWidth] = useState<number | null>(null);
   const labels = JSON.stringify(destinations.map(({ label }) => label));
   const { fontFamily, fontSize, letterSpacing } = fonts.labelMedium;
@@ -404,13 +432,13 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
         onLayout={(event) => setBarWidth(event.nativeEvent.layout.width)}
         style={[styles.floating, { paddingBottom: bottomSpace, paddingHorizontal: barSide }, !nativeIme && hidden && (reserveSpace ? { opacity: 0 } : styles.hidden)]}>
         {/* Blurred glass pill over the page, which scrolls under it (26 November, on request, after Morphe). */}
-        <View ref={pill.ref} onLayout={pill.onLayout} role="navigation" aria-label={t("Sezioni")}
+        <View ref={pill} role="navigation" aria-label={t("Sezioni")}
           style={[styles.pill, { backgroundColor: glass.glassSolid }]}>
           {/* Hairline outline drawn as an overlay, so the border does not change the geometry the indicator is measured on. */}
           <View pointerEvents="none" style={[styles.pillOutline, { borderColor: glass.glassBorder }]} />
           {/* One active indicator for the whole pill: it slides between destinations (and follows a finger dragged along
-              the pill) instead of each item switching its own fill. Until the pill is measured, the item draws it. */}
-          {indicator && <Animated.View pointerEvents="none" style={[styles.indicator, indicator.style, { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]} />}
+              the pill) instead of each item switching its own fill. */}
+          <View ref={indicator} pointerEvents="none" style={[styles.indicator, { width: indicatorWidth(destinations.length, pillPadding) as unknown as number }, { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]} />
           {entries.map(({ item, present, enter, visible: i }) => {
             const active = present && i === shownIndex;
             const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
@@ -419,7 +447,7 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
               <StateLayerPressable layerColor={focus === null ? color : 'transparent'} radius={radius.pill} accessibilityRole="button"
                 suppressPressed={suppressPressed}
                 aria-current={item.value === selected ? 'page' : undefined} accessibilityLabel={item.label} onPress={() => { haptic(); onSelect(item.value); }}
-                style={[styles.pillItem, active && !indicator && { backgroundColor: colors.primaryContainer, borderWidth: 1, borderColor: colors.primary }]}>
+                style={styles.pillItem}>
                 <SvgIcon shape={item.icon} size={24} color={color} />
                 <Text variant={tight ? 'labelSmall' : 'labelMedium'} numberOfLines={1} style={{ maxWidth: '100%', textAlign: 'center', color, fontWeight: active ? '700' : '500', ...(tight ? { letterSpacing: 0, ...(shrunk ? { fontSize: shrunk } : null) } : null) }}>{item.label}</Text>
               </StateLayerPressable>
@@ -430,18 +458,13 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
         {mounted && action && (
           // `inert`, not aria-hidden: the button usually still has focus when it hides (it was just pressed to open "Nuova"),
           // and aria-hidden on a focused element is blocked by the browser. inert also drops the focus and the a11y node.
-          <Animated.View pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }}
-            style={[styles.actionSlot, {
-              width: progress.interpolate({ inputRange: [0, 1], outputRange: [0, layout.floatingBar] }),
-              marginLeft: progress.interpolate({ inputRange: [0, 1], outputRange: [0, spacing.xs] }),
-              opacity: progress, transform: [{ scale: progress.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }],
-            }]}>
+          <View ref={actionSlot} pointerEvents={visible ? 'auto' : 'none'} {...{ inert: visible ? undefined : true }} style={styles.actionSlot}>
             <StateLayerPressable layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={action.label}
               tabIndex={visible ? 0 : -1}
               onPress={() => { haptic(); onSelect(action.target); }} style={[styles.roundAction, { backgroundColor: colors.primary }]}>
               <SvgIcon shape={action.icon} size={28} color={colors.onPrimary} />
             </StateLayerPressable>
-          </Animated.View>
+          </View>
         )}
       </View>
       </View>
@@ -452,6 +475,16 @@ function NavigationBar<T extends string>({ destinations, entries, selected, onSe
 const awayTransition = transitions([['transform', motion.long], ['opacity', motion.medium]]);
 const pillPadding = spacing.xs;
 const pillGap = 0;
+const drawIndicator = (style: CSSStyleDeclaration, [position = 0, shown = 0, lift = 0]: readonly number[]) => {
+  style.opacity = String(shown);
+  style.transform = `translateX(${indicatorShift(position)}) scale(${1 + lift * 0.06}, ${1 + lift * 0.1})`;
+};
+const drawAction = (style: CSSStyleDeclaration, [progress = 0]: readonly number[]) => {
+  style.width = `${progress * layout.floatingBar}px`;
+  style.marginLeft = `${progress * spacing.xs}px`;
+  style.opacity = String(progress);
+  style.transform = `scale(${0.6 + progress * 0.4})`;
+};
 
 // Sliding active indicator of the compact pill, with drag-to-switch: press anywhere on the pill and slide horizontally,
 // the indicator follows the finger (slightly lifted), the destination under it is highlighted, and releasing opens it.
@@ -459,9 +492,7 @@ const pillGap = 0;
 // spatial spring; with reduced motion the indicator jumps. Web only: native pointer events on the pill's DOM node.
 function useSlidingIndicator<T extends string>(destinations: readonly Destination<T>[], index: number, onSelect: (value: T) => void, reduceMotion: boolean,
   haptic: () => void) {
-  const count = destinations.length;
   const ref = useRef<ComponentRef<typeof View>>(null);
-  const [width, setWidth] = useState(0);
   const [focus, setFocus] = useState<number | null>(null);
   // Keep a completed/cancelled drag suppressed until the next press: restoring the colour at pointerup can otherwise
   // reveal the origin's still-pressed layer for a frame, followed by its 100 ms fade. Hover feedback stays independent.
@@ -469,6 +500,7 @@ function useSlidingIndicator<T extends string>(destinations: readonly Destinatio
   const position = useRef(new Animated.Value(Math.max(index, 0))).current;
   const shown = useRef(new Animated.Value(index >= 0 ? 1 : 0)).current;
   const lift = useRef(new Animated.Value(0)).current;
+  const indicator = useFrameStyle([position, shown, lift], [Math.max(index, 0), index >= 0 ? 1 : 0, 0], drawIndicator);
   const dragging = useRef(false);
   const goal = useRef<number | null>(index >= 0 ? index : null);
   // Latest values for the native listeners, which are attached once.
@@ -588,20 +620,8 @@ function useSlidingIndicator<T extends string>(destinations: readonly Destinatio
     };
   }, [position, moveTo, fade, setLift]);
 
-  const geometry = pillGeometry(width, count, pillPadding, pillGap);
-  const indicator = geometry ? {
-    style: {
-      width: geometry.slot,
-      opacity: shown,
-      transform: [
-        { translateX: Animated.multiply(position, geometry.step) },
-        { scaleX: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.06] }) },
-        { scaleY: lift.interpolate({ inputRange: [0, 1], outputRange: [1, 1.1] }) },
-      ],
-    },
-  } : null;
   return {
-    pill: { ref, onLayout: (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width) },
+    pill: ref,
     indicator,
     focus,
     suppressPressed,
@@ -614,7 +634,8 @@ function useIconSource(shape: string | undefined) {
   return useCallback(({ size, color }: { size: number; color: string }) => <SvgIcon shape={shape ?? ''} size={size} color={color} />, [shape]);
 }
 
-function Rail<T extends string>({ entries, selected, onSelect, fab }: NavProps<T>) {
+function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab }: NavProps<T>) {
+  const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
   const fabIcon = useIconSource(fab?.icon);
@@ -651,7 +672,8 @@ const drawerMotion = transitions([['width', motion.long]]);
 const labelMotion = transitions([['opacity', motion.short]]);
 const drawerChevronMotion = transitions([['transform', motion.long]]);
 
-function Drawer<T extends string>({ entries, selected, onSelect, fab, folded, onToggle }: NavProps<T> & { folded: boolean; onToggle?: () => void }) {
+function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, folded, onToggle }: NavProps<T> & { folded: boolean; onToggle?: () => void }) {
+  const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
   const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');

@@ -375,6 +375,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (saved) notify("Pagamento eliminato.");
     return saved;
   };
+  const prepared = usePreparedPages(!starting);
   const heading = t(headings[section]);
   // Expenses and subscriptions per category, once they are loaded: a category in use is not deleted (22 November).
   const usedCategories = useMemo(() => store.ready ? categoryUsage(store.expenses) : null, [store.ready, store.expenses]);
@@ -526,7 +527,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
     </View>
-    <VisitedSection active={section === 'list' && !starting}>{outgoings}</VisitedSection>
+    <VisitedSection active={section === 'list' && !starting} prepared={prepared > 0}>{outgoings}</VisitedSection>
     {/* Preserve import previews and in-flight actions when leaving this page; no reads until an explicit action. */}
     <View style={section === 'backup' && !starting ? styles.backupPage : styles.hidden}>
       {backupPage}
@@ -536,13 +537,13 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <SubscriptionDetail value={seriesDetail} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
-    {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
+    {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting} prepared={prepared > 3}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
       fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
       showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} defaultTotalMode={dashboardPreferences.listTotalMode} /></VisitedSection>}
-    <VisitedSection active={section === 'funds' && !starting}><FundsPage remote={fundState} expenses={store.expenses} today={today} canWrite={synchronized}
+    <VisitedSection active={section === 'funds' && !starting} prepared={prepared > 2}><FundsPage remote={fundState} expenses={store.expenses} today={today} canWrite={synchronized}
       defaultFundId={defaultFundId} onFundArchived={clearArchivedFund} notify={notify}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>
-    <VisitedSection active={section === 'dashboard' && !starting}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={fundState.funds}
+    <VisitedSection active={section === 'dashboard' && !starting} prepared={prepared > 1}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={fundState.funds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
     {section === 'settings' && !starting && renderSettings?.(onDone,
       <>
@@ -568,12 +569,27 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   </>;
 }
 
-// Mount on the first visit only. Hidden activities preserve the page's state/DOM while suspending effects and portals;
-// the UID-keyed workspace still discards everything on account change. No background preloading during startup.
-function VisitedSection({ active, children }: { active: boolean; children: ReactNode }) {
+// Once the first page is in use, the destinations are drawn hidden one at a time while the browser is idle: the first visit of a page
+// took several times as long as the next ones (docs/avvio-prestazioni.md, "Cambio pagina"). Never during startup.
+const prepareAfterMs = 1500, prepareGapMs = 400, preparedPages = 4;
+function usePreparedPages(started: boolean): number {
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!started || count >= preparedPages) return undefined;
+    let idle = 0;
+    const next = () => setCount(count + 1); // the hidden page itself is drawn at React's lowest priority: a tap goes first
+    const timer = setTimeout(() => { if (typeof requestIdleCallback === 'function') idle = requestIdleCallback(next); else next(); }, count === 0 ? prepareAfterMs : prepareGapMs);
+    return () => { clearTimeout(timer); if (idle) cancelIdleCallback(idle); };
+  }, [started, count]);
+  return count;
+}
+
+// Mounted on the first visit, or earlier when `prepared`. Hidden activities preserve the page's state/DOM while suspending effects and
+// portals; the UID-keyed workspace still discards everything on account change.
+function VisitedSection({ active, prepared, children }: { active: boolean; prepared: boolean; children: ReactNode }) {
   const [visited, setVisited] = useState(active);
   useEffect(() => { if (active) setVisited(true); }, [active]);
-  return active || visited ? <Activity mode={active ? 'visible' : 'hidden'}>{children}</Activity> : null;
+  return active || visited || prepared ? <Activity mode={active ? 'visible' : 'hidden'}>{children}</Activity> : null;
 }
 
 const styles = StyleSheet.create({

@@ -218,6 +218,21 @@ Pixel 8, app di debug, Standard con 862 spese sintetiche, build demo non minific
 - Le icone (`SvgImage` in `SvgIcon.tsx`) sono un solo `<img>`. `Image` di react-native-web registra sempre `onLayout`: al ritorno su Uscite rimisurava oltre cento icone.
 - **Indicatore in CSS provato e scartato.** Una transizione su `transform` con la stessa molla dimezza lo script, ma da sola aggiunge i fotogrammi lenti della tabella. Non li tolgono né `will-change: transform` né lo spostamento in pixel. La causa nel compositore non è accertata. In Chromium sul computer la stessa modifica sembrava solo un guadagno: provare sul telefono ogni animazione spostata in CSS.
 
+### Risposta al tocco (25 dicembre 2026)
+
+WebView 124 in un Pixel virtuale (Android 15, rendering software), 1.012 spese sintetiche, 15 cambi per prova, due prove per versione. Metodo, tabelle e limiti nel [rapporto](../reports/qa/prestazioni-2026-12-25.md). Da confermare sul Pixel 8.
+
+| Mediana | Prima | Dopo |
+| --- | --- | --- |
+| Tocco → destinazione segnata | 184 / 176 ms | 101 / 95 ms |
+| Tocco → pagina oltre il 50% di opacità | 395 / 356 ms | 141 / 142 ms |
+| Pagina sotto il 50% di opacità | 213 / 197 ms | 0 / 0 ms |
+
+- `useMarked` (`AppShell.tsx`) usa `useOptimistic`: si ridisegna solo la navigazione, il segno decade quando la pagina è pronta. `onSelect` resta fuori dalla transizione perché chiude anche gli schermi aperti.
+- `Animated.View` sul web disegna ogni fotogramma con un render React sincrono, che rimandava il render della pagina. Indicatore e pulsante Nuova spesa scrivono gli stili sul nodo (`useFrameStyle`). La molla resta in JS.
+- `usePreparedPages` disegna nascoste Uscite, Analisi, Fondi e Liste a pagina ferma, da 1,5 s dopo l'avvio.
+- Misura ripetibile: `node scripts/measure-navigation.mjs DIST BACKUP.json`. Il backup deve avere spese nel mese corrente, altrimenti Uscite e Analisi sono vuote.
+
 ## Volumi di dati
 
 Audit del 29 novembre 2026 con dati sintetici (100–50.000 spese, [fixture](testing/README.md)). Misure in emulazione: build di produzione demo, modalità Standard, Chromium headless 412×915 (DPR 2,625), CPU 4×, rendering software, import dall'interfaccia. Numeri in ms dal tocco allo stato visibile per due fotogrammi. Non sono misure su Pixel 8.
