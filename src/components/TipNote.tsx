@@ -9,7 +9,7 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 import { tipVisible, type TipId } from './tipIds';
 import { useTips } from './Tips';
 
-// A tip at the foot of a page (Categorie, Fondi, Uscite): an icon and a line or two in the tonal colour. The cross
+// A tip of a page (at the top of Categorie, at the foot of Fondi and Uscite): an icon and a line or two in the tonal colour. The cross
 // hides it until "Ripristina suggerimenti" in Impostazioni; the message that follows can undo it at once.
 export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<typeof SvgIcon>['shape']; text: string }) {
   const { t, language } = useI18n();
@@ -28,7 +28,8 @@ export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<ty
       <Text variant="bodyMedium" style={[styles.text, { color: colors.onSecondaryContainer }]}>{text}</Text>
       <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Nascondi suggerimento")}
         onPress={hide} style={styles.close}>
-        <SvgIcon shape={iconShapes.close} size={20} color={colors.onSecondaryContainer} />
+        {/* A solid disc in the ink of the text: the bare cross was easy to miss (25 December, on request). */}
+        <View style={[styles.disc, { backgroundColor: colors.onSecondaryContainer }]}><SvgIcon shape={iconShapes.close} size={20} color={colors.secondaryContainer} /></View>
       </StateLayerPressable>
     </View>
   );
@@ -39,5 +40,6 @@ const styles = StyleSheet.create({
   icon: { flexShrink: 0 },
   text: { flex: 1, minWidth: 0 },
   // A full touch target without making the card taller or its margin wider.
+  disc: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   close: { width: layout.minTouch, height: layout.minTouch, margin: -spacing.sm, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
 });

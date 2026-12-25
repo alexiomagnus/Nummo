@@ -108,6 +108,9 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
 
   return (
       <View style={styles.root}>
+        {/* First on the page, above the search (25 December, on request: at the foot it came after every category). */}
+        <TipNote id="categories.chart-limit" icon={iconShapes.chart}
+          text={t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })} />
         {createForm}
         {categories.length > 8 && (
           <TextInput outlineStyle={inputOutline} label={t("Cerca categoria")} accessibilityLabel={t("Cerca categoria")} mode="outlined" value={filter} onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false}
@@ -139,8 +142,6 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
           })}
         </View></ListGroup>}
         {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
-        <TipNote id="categories.chart-limit" icon={iconShapes.chart}
-          text={t("Nella pagina Analisi, il grafico a ciambella e a blocchi mostrano fino a {p0} voci. Le categorie con meno spese possono confluire nella sezione Altre categorie.", { p0: categoryChartEntryLimit })} />
         {/* Restores the default categories that are missing by name, including when the list is empty. */}
         {onResetDefaults && <View style={compact ? undefined : styles.start}>
           <ResetButton disabled={!canAddDefaults || busy}
