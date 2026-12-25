@@ -35,6 +35,9 @@ export function androidKeyboardInset(windowDp: number, height: number, scale?: n
 // viewport, iOS only the visual one; both are covered). A rotation or window resize changes the width and resets the
 // reference; browser bars and pinch zoom stay below the threshold or are ignored.
 export const keyboardHeightRatio = 0.8;
+// A window lower than this without the keyboard (a phone on its side, a split screen): with the keyboard open only a strip of
+// about 150 px is left, and the shell gives the top bar's room to the form.
+export const shortScreenHeight = 480;
 // Longest time the navigation stays hidden while the keyboard closes. Wait for the full height
 // within pixel rounding, with a fallback if browser chrome or an Android task switch changed the reference height.
 export const keyboardClosingLimit = 1000;
@@ -85,8 +88,9 @@ export function initialFocusAllowed(element: FocusTarget, touchFirst: boolean, t
   return !(touchFirst && isTextEntry(element) && textEntry !== 'touch');
 }
 
-// `update` hides navigation immediately; `onConfirmedChange` permits layout changes only after viewport confirmation.
-export function observeVirtualKeyboard(target: Window, update: (open: boolean) => void, onConfirmedChange?: (confirmed: boolean) => void): () => void {
+// `update` hides navigation immediately; `onConfirmedChange` permits layout changes only after viewport confirmation. Its `short`
+// compares the height without the keyboard, so it is settled when the keyboard starts and does not change during its animation.
+export function observeVirtualKeyboard(target: Window, update: (open: boolean) => void, onConfirmedChange?: (confirmed: boolean, short: boolean) => void): () => void {
   const visual = target.visualViewport;
   const doc = target.document;
   const touchCapable = target.matchMedia?.('(any-pointer: coarse)');
@@ -96,11 +100,19 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   let opening = false;
   let confirmed = false;
   let publishedConfirmed = false;
+  let publishedShort = false;
   let openingTimer: ReturnType<typeof setTimeout> | undefined;
   let closingTimer: ReturnType<typeof setTimeout> | undefined;
   const publish = (next: boolean) => {
     if (next !== open) { open = next; update(open); }
-    if (confirmed !== publishedConfirmed) { publishedConfirmed = confirmed; onConfirmedChange?.(confirmed); }
+    const windowDp = currentAndroidWindowHeight();
+    const full = windowDp > 0 ? androidViewportHeight(windowDp) : reference?.tallest ?? Infinity;
+    const short = confirmed && full < shortScreenHeight;
+    if (confirmed !== publishedConfirmed || short !== publishedShort) {
+      publishedConfirmed = confirmed;
+      publishedShort = short;
+      onConfirmedChange?.(confirmed, short);
+    }
   };
   const evaluate = () => {
     const windowDp = currentAndroidWindowHeight();
@@ -212,14 +224,14 @@ export function observeVirtualKeyboard(target: Window, update: (open: boolean) =
   };
 }
 
-export type KeyboardState = Readonly<{ open: boolean; confirmed: boolean }>;
+export type KeyboardState = Readonly<{ open: boolean; confirmed: boolean; short: boolean }>;
 
 // observeVirtualKeyboard reports `open` and `confirmed` one at a time, and window and visual viewport fire their own
 // resize events for one keyboard change. Gather every report made before `queue` runs into a single `commit` of the
 // latest state, so the shell renders once (AppShell commits it with flushSync from a microtask, still before the paint:
 // the same frame as the new viewport height). `cancel` drops a pending commit (unmount).
 export function batchKeyboardReports(commit: (state: KeyboardState) => void, queue: (run: () => void) => void = queueMicrotask) {
-  let next: KeyboardState = { open: false, confirmed: false };
+  let next: KeyboardState = { open: false, confirmed: false, short: false };
   let queued = false;
   let live = true;
   const schedule = (change: Partial<KeyboardState>) => {
@@ -230,7 +242,7 @@ export function batchKeyboardReports(commit: (state: KeyboardState) => void, que
   };
   return {
     open: (open: boolean) => schedule({ open }),
-    confirmed: (confirmed: boolean) => schedule({ confirmed }),
+    confirmed: (confirmed: boolean, short: boolean) => schedule({ confirmed, short }),
     cancel: () => { live = false; },
   };
 }
@@ -247,6 +259,15 @@ export function nextFormFloor(previous: FormFloor | null, width: number, height:
   return { width, height, held: false };
 }
 
+// How far to scroll so that a field stands `margin` above `bottom`, never past the top of the visible area: where there is no room
+// for both (a phone on its side with the keyboard open) the start of the field counts, with its first line of text. A tall field
+// also keeps its floating label, half of which stands above its box; a single line needs that room for itself.
+const floatingLabelRoom = 8;
+export function revealDelta(field: { top: number; bottom: number }, top: number, bottom: number, margin: number, singleLine: boolean): number {
+  if (field.top < top) return field.top - top;
+  return Math.max(0, Math.min(field.bottom - (bottom - margin), field.top - top - (singleLine ? 0 : floatingLabelRoom)));
+}
+
 // Reveal inside the actual scrolling container. scrollIntoView also scrolls overflow:hidden ancestors and can
 // shift a clipping frame or the document while an editor is translated.
 export function revealFocusedField(doc: Document, margin: number, within?: Element | null, behavior: 'auto' | 'smooth' = 'auto'): void {
@@ -259,11 +280,13 @@ export function revealFocusedField(doc: Document, margin: number, within?: Eleme
     if (!/^(auto|scroll)$/.test(style.overflowY)) continue;
     const bounds = node.getBoundingClientRect();
     const top = bounds.top + node.clientTop + (parseFloat(style.scrollPaddingTop) || 0);
-    const bottom = bounds.top + node.clientTop + node.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0) - margin;
-    const delta = field.top < top ? field.top - top : Math.max(0, field.bottom - bottom);
+    const bottom = bounds.top + node.clientTop + node.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0);
+    const delta = revealDelta(field, top, bottom, margin, active.tagName !== 'TEXTAREA');
     if (Math.abs(delta) > 1) {
       // Smooth: the Android keyboard announces its height before it rises (imeTransition.ts), the field moves up with it.
-      if (behavior === 'smooth') node.scrollTo({ top: node.scrollTop + delta, behavior });
+      // `scroll`, not `scrollTo`: React Native Web replaces the latter on its scrollers with a method that reads `y` and, given
+      // `top`, went to the top of the page.
+      if (behavior === 'smooth') node.scroll({ top: node.scrollTop + delta, behavior });
       else node.scrollTop += delta;
     }
     return;

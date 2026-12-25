@@ -25,7 +25,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4, B1-B3 e B5 online. Restano B4, B6, B7.
+- [Audit Android](reports/qa/audit-android-2026-12-24.md): A1-A4 corretti in 1.0.16, da vedere sul telefono. M1-M4, B1-B3 e B5 online, B4 e B6 da pubblicare. Resta B7.
 - Audit: nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).

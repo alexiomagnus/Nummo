@@ -183,6 +183,14 @@ export function searchKey(value: string): string {
   return value.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase('it').trim().replace(/\s+/gu, ' ');
 }
 
+// Normalising the names is nearly the whole cost of a search over a large archive: each expense keeps its key while it is in memory.
+const nameKeys = new WeakMap<Occurrence, string>();
+function nameKey(item: Occurrence): string {
+  let key = nameKeys.get(item);
+  if (key === undefined) { key = searchKey(item.description); nameKeys.set(item, key); }
+  return key;
+}
+
 // Oldest first; on the same day, in the order the expenses were saved (the key, a random UUID, only settles an exact tie).
 export const byDate = (a: Occurrence, b: Occurrence): number =>
   a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at) || a.key.localeCompare(b.key);
@@ -191,7 +199,7 @@ export const byDate = (a: Occurrence, b: Occurrence): number =>
 export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption): Occurrence[] {
   const words = searchKey(query).split(' ').filter(Boolean);
   const found = words.length ? items.filter((item) => {
-    const text = searchKey(item.description);
+    const text = nameKey(item);
     return words.every((word) => text.includes(word));
   }) : [...items];
   const compare: Record<SortOption, (a: Occurrence, b: Occurrence) => number> = {

@@ -1,5 +1,5 @@
 import { useI18n } from '../../i18n/I18nProvider';
-import { memo, useCallback, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactElement, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -70,6 +70,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
   const theme = useTheme();
   const [query, setQuery] = useState('');
+  // The field shows each letter at once; the list follows in a render that a new letter can interrupt (large archives).
+  const searched = useDeferredValue(query);
   const [sort, setSort] = useState<SortOption>('date-desc');
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
   const [visibleCount, setVisibleCount] = useState(pageSize);
@@ -82,10 +84,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     const scoped = filter === ALL ? occurrences
       : occurrences.filter((item) => item.category_id === filter);
     // A search looks through every month; otherwise the list is the month chosen in the bar (3 December, on request).
-    const inMonth = query.trim() === '' ? scoped.filter((item) => monthOf(item.date) === month) : scoped;
-    return searchAndSort(inMonth, query, sort);
-  }, [occurrences, filter, query, sort, month]);
-  const searching = query.trim() !== '';
+    const inMonth = searched.trim() === '' ? scoped.filter((item) => monthOf(item.date) === month) : scoped;
+    return searchAndSort(inMonth, searched, sort);
+  }, [occurrences, filter, searched, sort, month]);
+  const searching = searched.trim() !== '';
   // The month's expenses of the chosen category (and fund), whatever the search says.
   const monthItems = useMemo(() => occurrences.filter((item) => monthOf(item.date) === month && (filter === ALL || item.category_id === filter)), [occurrences, filter, month]);
   const monthTotal = useMemo(() => monthItems.reduce((sum, item) => sum + item.amount_minor, 0), [monthItems]);

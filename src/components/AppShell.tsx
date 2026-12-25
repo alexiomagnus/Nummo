@@ -113,7 +113,7 @@ export function useHiddenNavigation() {
 }
 
 function useVirtualKeyboard() {
-  const [state, setState] = useState<KeyboardState>({ open: false, confirmed: false });
+  const [state, setState] = useState<KeyboardState>({ open: false, confirmed: false, short: false });
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
     // Commit in the same frame as the viewport change. The keyboard resizes the viewport in the browser's resize step
@@ -124,7 +124,7 @@ function useVirtualKeyboard() {
     // synchronous render, which also runs the shell's layout effect (focused field scrolled into view). Only DOM events
     // and timers call back here, never a render.
     const reports = batchKeyboardReports((value) => flushSync(() => setState((previous) =>
-      (previous.open === value.open && previous.confirmed === value.confirmed ? previous : value))));
+      (previous.open === value.open && previous.confirmed === value.confirmed && previous.short === value.short ? previous : value))));
     const stop = observeVirtualKeyboard(window, reports.open, reports.confirmed);
     return () => { reports.cancel(); stop(); };
   }, []);
@@ -141,7 +141,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const { colors } = theme;
   const size = useSizeClass();
   const reduceMotion = useReducedMotion();
-  const { open: keyboard, confirmed: keyboardConfirmed } = useVirtualKeyboard();
+  const { open: keyboard, confirmed: keyboardConfirmed, short: barAway } = useVirtualKeyboard();
   // Once the keyboard changes the layout, bring the focused field back into view. The confirmation is committed with
   // flushSync inside the viewport's resize event (see useVirtualKeyboard), so the layout is final here: scrolling now
   // lands in the same frame as the new height (a frame later the field would show cut by the keyboard for a frame).
@@ -222,7 +222,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   const navRoom = navMounted && !navAway && (bottomBar || (keyboard && !keyboardConfirmed));
   const animatedNavRoom = nativeIme && navMounted && !navAway
     ? `max(0px, ${layout.floatingBar + 2 * spacing.md}px + var(--nummo-navigation-inset, 0px) - var(--nummo-ime-offset, 0) * 1px)` : null;
-  const topRoom = layout.topBarHeight + insets.top;
+  // On a phone on its side the keyboard leaves a strip: the top bar gives its room to the field until the keyboard closes.
+  const topRoom = (barAway ? 0 : layout.topBarHeight) + insets.top;
   const padding = size === 'compact' ? spacing.md : size === 'medium' ? spacing.xl : spacing.xxl;
   const compact = size === 'compact';
   const expanded = size === 'expanded';
@@ -275,7 +276,8 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           over the page; elsewhere in the flow, on the background. */}
       <View role="banner" {...{ dataSet: { appChrome: 'true' } }}
         style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: colors.background, left: insets.left, right: insets.right }] : null,
-          { paddingTop: insets.top, paddingHorizontal: padding, height: topRoom }]}>
+          { paddingTop: insets.top, paddingHorizontal: padding, height: topRoom }, barAway && styles.barAway]}
+        {...(barAway ? { inert: true } : null)}>
         {fab && hasNav ? (
           // The brand leads to the primary screen (new expense); on it, it does nothing.
           <StateLayerPressable layerColor="transparent" accessibilityRole="button" accessibilityLabel={`Nummo, ${fab.label}`}
@@ -694,6 +696,8 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
   },
+  // Only the status bar's room is left: the contents start under it and are clipped.
+  barAway: { alignItems: 'flex-start', overflow: 'hidden' },
   // The logo shows no hover/pressed layer and no focus ring (clicking it must leave no highlight).
   noRing: { outlineStyle: 'none' } as object,
   brand: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, flexShrink: 1, minHeight: layout.minTouch, paddingHorizontal: spacing.sm, marginLeft: -spacing.sm },

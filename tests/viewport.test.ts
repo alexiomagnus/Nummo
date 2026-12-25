@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, revealDelta, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
   const input = { tagName: 'INPUT' };
@@ -333,20 +333,37 @@ test('barre di scorrimento dei dialoghi: visibili solo durante lo scorrimento', 
   assert.ok(!attrs.has(scrollingAttribute) && listener === null, 'arresto pulito');
 });
 
+test('tastiera virtuale: solo uno schermo basso cede lo spazio dell’intestazione, e lo riprende alla chiusura', () => {
+  const run = (width: number, full: number, keyboard: number) => {
+    const doc = Object.assign(new EventTarget(), { activeElement: { tagName: 'INPUT', type: 'text' } as object });
+    const visual = Object.assign(new EventTarget(), { height: full, width, scale: 1 });
+    const target = Object.assign(new EventTarget(), { innerHeight: full, innerWidth: width, visualViewport: visual, document: doc });
+    const reports: [boolean, boolean][] = [];
+    const stop = observeVirtualKeyboard(target as unknown as Window, () => {}, (confirmed, short) => reports.push([confirmed, short]));
+    // In steps, as on iOS: one report for the whole opening.
+    for (const height of [full - keyboard / 2, full - keyboard, full]) { visual.height = height; visual.dispatchEvent(new Event('resize')); }
+    stop();
+    return reports;
+  };
+  assert.deepEqual(run(915, 412, 260), [[true, true], [false, false]], 'telefono in orizzontale');
+  assert.deepEqual(run(412, 915, 330), [[true, false], [false, false]], 'telefono in verticale');
+  assert.deepEqual(run(360, 640, 300), [[true, false], [false, false]], 'telefono piccolo in verticale');
+});
+
 test('tastiera virtuale: gli avvisi dello stesso evento diventano un solo aggiornamento, mai dopo lo smontaggio', () => {
   const queued: (() => void)[] = [];
-  const commits: { open: boolean; confirmed: boolean }[] = [];
+  const commits: { open: boolean; confirmed: boolean; short: boolean }[] = [];
   const reports = batchKeyboardReports((state) => commits.push(state), (run) => queued.push(run));
   // Opening confirmed by a resize: `open` and `confirmed` in one event, window and visual viewport both firing.
-  reports.open(true); reports.confirmed(true); reports.open(true);
+  reports.open(true); reports.confirmed(true, true); reports.open(true);
   assert.equal(queued.length, 1, 'one commit scheduled per batch');
   assert.deepEqual(commits, []);
   queued.shift()!();
-  assert.deepEqual(commits, [{ open: true, confirmed: true }]);
+  assert.deepEqual(commits, [{ open: true, confirmed: true, short: true }]);
   // Closing: the latest values win, the earlier ones of the batch are not committed.
-  reports.open(false); reports.confirmed(false);
+  reports.open(false); reports.confirmed(false, false);
   queued.shift()!();
-  assert.deepEqual(commits.at(-1), { open: false, confirmed: false });
+  assert.deepEqual(commits.at(-1), { open: false, confirmed: false, short: false });
   assert.equal(commits.length, 2);
   // A batch still pending when the shell unmounts is dropped.
   reports.open(true);
@@ -460,4 +477,13 @@ test('viewport in movimento: un attributo per transizione, tolto dopo la quiete,
   moving.mark();
   moving.cancel();
   assert.deepEqual(changes.slice(2), [`+${viewportMovingAttribute}`, `-${viewportMovingAttribute}`], 'lo smontaggio toglie l’attributo');
+});
+
+test('campo in vista: margine sopra la tastiera, e con poco spazio l’inizio del campo', () => {
+  assert.equal(revealDelta({ top: 200, bottom: 248 }, 88, 400, 24, true), 0, 'già in vista');
+  assert.equal(revealDelta({ top: 380, bottom: 428 }, 88, 400, 24, true), 52, 'sotto la tastiera: sale con il margine');
+  assert.equal(revealDelta({ top: 40, bottom: 88 }, 88, 400, 24, true), -48, 'sotto l’intestazione');
+  assert.equal(revealDelta({ top: 226, bottom: 274 }, 24, 411, 24 + 261, true), 148, 'la tastiera che deve ancora salire');
+  assert.equal(revealDelta({ top: 100, bottom: 220 }, 24, 150, 24, false), 68, 'Descrizione: si ferma alla prima riga');
+  assert.equal(revealDelta({ top: 116, bottom: 164 }, 104, 150, 24, true), 12, 'una riga: dal bordo superiore, senza superarlo');
 });

@@ -279,11 +279,17 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     };
     const stopInsets = subscribeTopInset(refreshIme);
     const supports = (value: string) => CSS.supports('transition-timing-function', value);
+    let revealFrame = 0;
     const stopIme = lift ? subscribeAndroidIme((move) => {
       const plan = planImeLift(move.current, move.target, move.padding, window.visualViewport?.scale ?? 1);
       lift.start(plan, move.duration, imeEasing(move.easing, supports));
       // Opening: the field goes above where the keyboard will end, while it rises (the page keeps its size until then).
-      if (plan.to > plan.from) revealFocusedField(document, spacing.xl + plan.to, null, 'smooth');
+      // Two frames later: on a short screen the top bar has just given its room away, and an editor over the page follows its panel
+      // a frame after that. Measured before, the field went too far and came back.
+      cancelAnimationFrame(revealFrame);
+      if (plan.to > plan.from) revealFrame = requestAnimationFrame(() => { revealFrame = requestAnimationFrame(() => {
+        if (currentImeTarget() > 0) revealFocusedField(document, spacing.xl + plan.to, null, 'smooth');
+      }); });
     }, () => lift.end()) : () => {};
     let focusTimer: ReturnType<typeof setTimeout>;
     const refreshAfterFocus = () => {
@@ -306,7 +312,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     document.addEventListener('focusout', onFieldOut, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
-      stopHeight(); stopTop(); stopInsets(); stopIme(); moving.cancel(); lift?.cancel();
+      stopHeight(); stopTop(); stopInsets(); stopIme(); cancelAnimationFrame(revealFrame); moving.cancel(); lift?.cancel();
       clearTimeout(focusTimer);
       document.removeEventListener('focusin', onFieldIn, true);
       document.removeEventListener('focusout', onFieldOut, true);

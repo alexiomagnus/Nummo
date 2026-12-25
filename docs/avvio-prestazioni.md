@@ -247,7 +247,7 @@ Prima delle correzioni 10.000, 25.000 e 50.000 spese non erano importabili. In N
 
 Limiti rimasti:
 
-- In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti.
+- In Uscite la finestra limita le righe montate, mentre ricerca, filtri e riepiloghi continuano a elaborare le spese pertinenti. La chiave normalizzata di ogni nome resta in memoria e l’elenco segue il campo con `useDeferredValue`: con 50.000 spese e CPU 4× la lettera appare in 25–40 ms invece di 180–400 (Chromium, 25 dicembre).
 - Ogni scrittura rilegge e rivalida l'intero object store e ricalcola i derivati del workspace (circa 50–80 ms in Node a 7.515 spese). In Avanzata ogni snapshot rivalida tutti i documenti.
 - L'export del backup passa al ponte Android come stringa unica (circa 29 MB a 50.000 spese).
 - Fluidità e memoria sul Pixel 8 con 7.515 e 30.000 spese sono nell'[audit Android](../reports/qa/audit-android-2026-12-24.md#prestazioni). Resta da misurare la batteria. Il [cambio pagina](#cambio-pagina) è misurato con meno di 900 spese.
