@@ -3,12 +3,11 @@
 ## Stato al 25 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `034d716` pubblicato il 25 dicembre e verificato (18 file). Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
-- **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `8fe5a1df…24ad` verificati dopo download. Aggiornamento a 1.0.17 provato in emulatore e dal proprietario sul telefono.
-- **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, chiede la [prova di possesso](docs/notifiche-push.md#come-funziona) e accetta l’[avviso di budget](docs/notifiche-push.md#come-funziona). `RATE_LIMITER`: 20 scritture/min per IP.
-- Avviso di budget: resta la consegna reale.
+- **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, asset `Nummo-1.0.17.apk`, icona "Pixel art" (ID `original`). Certificato `00b1c85c…0fcf` e SHA-256 `8fe5a1df…24ad` verificati dopo download. Aggiornamento provato dal proprietario sul telefono.
+- **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) (`f978c27`) e Filtri più rapidi (Pixel 8). 731 test, emulatore, hybrid. Resta il giudizio del proprietario.
-- **Pubblicati**: Nuovo template in uno schermo, consigli in Fondi e Uscite. Resta il telefono.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. Nuovo template in uno schermo, consigli in Fondi e Uscite, resta il telefono.
+- Verifiche: typecheck, 731 test e build demo ripetuti su `8eedfba`. Emulatore e hybrid non ripetuti dopo `034d716`.
 
 ## Funzioni da ricollaudare
 
@@ -26,8 +25,8 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit Android](reports/qa/audit-android-2026-12-24.md): chiuso. A1-A4, B4, B6 e B7 provati dal proprietario sul telefono il 25 dicembre.
-- Audit: nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
+- [Audit Android](reports/qa/audit-android-2026-12-24.md): chiuso. A1-A4, B4, B6 e B7 provati dal proprietario sul telefono.
+- [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
 
@@ -39,4 +38,4 @@
 - Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
 - Tastiera con "Crea" fermo in Nuova lista e negli altri editor, editor prodotto, Filtri Uscite e note release. Da misurare: batteria. [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
-[Audit tecnico](docs/audit-tecnico.md) · [Indice](docs/README.md)
+[Indice](docs/README.md)
