@@ -180,8 +180,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             </>;
           })()}
         </OptionRow>}
-        {preferences.background !== 'none' && <ToggleRow icon={iconShapes.clock} title={t("Risparmia batteria")} subtitle={t("Ferma le animazioni dopo 15 secondi")}
-          value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} />}
         <RowDivider />
         <OptionRow icon={iconShapes.palette} title={t("Colore")}>
           <ChoiceChips label={t("Modalità colore")} options={colorModeOptions().map((entry) => ({ ...entry, label: t(entry.label) }))} value={preferences.colorMode === 'system' && !hasSystemColors() ? 'palette' : preferences.colorMode} onChange={(value) => value && onChange({ colorMode: value })} />
@@ -239,9 +237,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           options={startPages.filter((value) => value !== 'lists' || preferences.listsEnabled).map((value) => ({ value, label: t(startPageLabels[value]),
             icon: <SvgIcon shape={startPageIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(startPage) => onChange({ startPage })} />
-        <RowDivider />
-        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
-          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono, tranne Nuova spesa.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
@@ -250,6 +245,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         {/* Only in the Android app: never in the browser (23 November, on request). */}
         {vibrationAvailable && <><RowDivider /><ToggleRow icon={iconShapes.flash} title={t("Vibrazione")} subtitle={t(vibrationNote)}
           value={preferences.haptics} onChange={(haptics) => onChange({ haptics })} /></>}
+        {/* Moved here from "Aspetto" (26 December, on request). Only with an animated background, the one it stops. */}
+        {preferences.background !== 'none' && <><RowDivider /><ToggleRow icon={iconShapes.clock} title={t("Risparmia batteria")} subtitle={t("Ferma le animazioni dopo 15 secondi")}
+          value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} /></>}
       </ListGroup>
       <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
         <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
@@ -265,8 +263,11 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
       </ListGroup>
-      {/* "Nascondi" (user's request, 29 November): the switches that show or hide a list of what is already saved. */}
+      {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page (the chart of Analisi from 26 December, on request). */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
+        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
+          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
+        <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
           value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
         <RowDivider />
