@@ -55,6 +55,7 @@ export const iconShapes = {
   euro: '<path d="M17.5 6.5A6.5 6.5 0 0 0 7 9.5v5a6.5 6.5 0 0 0 10.5 3M5 10.5h9M5 13.5h9"/>',
   pencil: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13.5 6.5 4 4"/>',
   chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowLeft: '<path d="M20 12H5m6-6-6 6 6 6"/>',
   chevronLeft: '<path d="m15 6-6 6 6 6"/>',
   chevronRight: '<path d="m9 6 6 6-6 6"/>',
   chevronUp: '<path d="m6 15 6-6 6 6"/>',

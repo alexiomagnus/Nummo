@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ComponentProps } from 'react';
 import { flushSync } from 'react-dom';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Text, TextInput, useTheme } from 'react-native-paper';
@@ -48,20 +48,19 @@ export function MerchantsPage({ merchants, backend, canWrite, notify }: Props) {
       return true;
     } catch (reason) { notify(message(reason), 'error'); return false; }
   };
+  const create = (style: ComponentProps<typeof Button>['style']) => <Button mode="contained" disabled={!canWrite} onPress={() => edit(null)} style={style} contentStyle={styles.createContent}
+    icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo esercente")}</Button>;
   return (
     <View style={styles.root}>
       {merchants.length === 0 && <EmptyNote icon={iconShapes.store} title={t("Nessun esercente")}
-        text={t("Creane uno, oppure salva una spesa con un esercente: lo trovi qui.")} />}
-      <View style={styles.tools}>
-      {merchants.length > 0 && (
+        text={t("Compaiono qui quando salvi una spesa, oppure puoi crearli tu.")} action={create(styles.createFirst)} />}
+      {merchants.length > 0 && <View style={styles.tools}>
         <TextInput style={styles.search} outlineStyle={inputOutline} label={t("Cerca esercente")} accessibilityLabel={t("Cerca esercente")} mode="outlined" value={filter}
           onChangeText={(value) => setFilter(clipToLength(value, searchPolicy.maxQueryLength))} autoCorrect={false} left={leadingIcon(iconShapes.search)}
           right={filter ? <TextInput.Icon accessibilityLabel={t("Cancella ricerca")} onPress={() => setFilter('')}
             icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} /> : undefined} />
-      )}
-      <Button mode="contained" disabled={!canWrite} onPress={() => edit(null)} style={styles.create} contentStyle={styles.createContent}
-        icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}>{t("Nuovo esercente")}</Button>
-      </View>
+        {create(styles.create)}
+      </View>}
       {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
       {shown.length > 0 && <ListGroup icon={iconShapes.store} label={t("Esercenti")}><View role="list">
         {shown.map((m, index) => (
@@ -134,5 +133,7 @@ const styles = StyleSheet.create({
   search: { flexGrow: 999, flexBasis: 280, minWidth: 0 },
   // The outlined field is 50 tall under 6 of room for its label: the button matches the box.
   create: { flexGrow: 1, borderRadius: radius.pill, marginTop: 6 },
+  // Under the note of the empty page, as wide as its label at every size.
+  createFirst: { borderRadius: radius.pill, paddingHorizontal: spacing.sm },
   createContent: { minHeight: 50 },
 });

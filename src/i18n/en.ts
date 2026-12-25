@@ -1245,7 +1245,7 @@ export const english: Readonly<Record<string, string>> = {
   "Esercenti": "Merchants",
   "Cerca esercente": "Search merchant",
   "Nessun esercente": "No merchants",
-  "Creane uno, oppure salva una spesa con un esercente: lo trovi qui.": "Create one, or save an expense with a merchant: you find it here.",
+  "Compaiono qui quando salvi una spesa, oppure puoi crearli tu.": "They appear here when you save an expense, or you can create them yourself.",
   "Descrizioni già usate": "Descriptions already used",
   "Easter egg sbloccato!": "Easter egg unlocked!",
   "Campo minato": "Minesweeper",
