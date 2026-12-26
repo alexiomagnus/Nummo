@@ -1,18 +1,19 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, IconButton, Portal, Text, useTheme } from 'react-native-paper';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TextField } from '../../components/TextField';
 import { normalizeCategoryName } from '../../domain/category';
 import { clipToLength } from '../../domain/policy';
 import { sharedNameError, sharedPolicy, type SharedEntry, type SharedGroupData, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
+import { AddPersonTile, OwnerTile, PersonTile, personGrid } from './PersonTile';
 
-type Row = { id: string; name: string };
+// `tint`: the colour of the circle, kept while other people come and go.
+type Row = { id: string; name: string; tint: number };
 
 // A group: its name and the other people. A person with expenses stays (the balances name them); the owner is always in it.
 export function SharedGroupEditor({ record, entries, ready, error, onSave, onDelete, close }: {
@@ -23,13 +24,21 @@ export function SharedGroupEditor({ record, entries, ready, error, onSave, onDel
   const { colors } = useTheme();
   const ids = useRef({ group: record?.id ?? crypto.randomUUID(), self: record?.self_id ?? crypto.randomUUID() }).current;
   const [name, setName] = useState(record?.name ?? '');
-  const [people, setPeople] = useState<Row[]>(() => record ? record.people.map((p) => ({ ...p })) : [{ id: crypto.randomUUID(), name: '' }]);
+  const [people, setPeople] = useState<Row[]>(() => record ? record.people.map((p, tint) => ({ ...p, tint })) : [{ id: crypto.randomUUID(), name: '', tint: 0 }]);
   const [opened] = useState(() => JSON.stringify([name, people]));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const blocked = busy || !ready;
   const used = new Set(entries.filter((e) => e.group_id === record?.id).flatMap((e) => [e.payer_id, ...e.shares.map((s) => s.person_id)]));
+  // The new person's name takes the focus.
+  const [added, setAdded] = useState<string | null>(null);
+  const add = () => {
+    if (blocked || people.length >= sharedPolicy.maxPeople) return;
+    const id = crypto.randomUUID();
+    setAdded(id);
+    setPeople([...people, { id, name: '', tint: Math.max(-1, ...people.map((p) => p.tint)) + 1 }]);
+  };
   const forget = (key: string) => setErrors(({ [key]: _gone, ...rest }) => rest);
   const save = async () => {
     if (blocked) return;
@@ -64,19 +73,19 @@ export function SharedGroupEditor({ record, entries, ready, error, onSave, onDel
           {errors.name && <HelperText type="error" accessibilityRole="alert">{t(errors.name)}</HelperText>}
         </View>
         <View style={styles.people}>
-          <Text variant="titleSmall">{t("Con chi dividi")}</Text>
-          {people.map((person, index) => <View key={person.id}>
-            <View style={styles.row}>
-              <TextField style={styles.grow} label={t("Nome")} accessibilityLabel={t("Nome della persona {p0}", { p0: index + 1 })} value={person.name} disabled={blocked} error={Boolean(errors[person.id])}
-                onChangeText={(value) => { setPeople(people.map((p) => p.id === person.id ? { ...p, name: clipToLength(value, sharedPolicy.maxNameLength) } : p)); forget(person.id); }} />
-              {people.length > 1 && !used.has(person.id) && <IconButton disabled={blocked} accessibilityLabel={t("Togli {p0}", { p0: person.name || t("persona {p0}", { p0: index + 1 }) })}
-                icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />} onPress={() => { setPeople(people.filter((p) => p.id !== person.id)); forget(person.id); }} />}
-            </View>
-            {errors[person.id] && <HelperText type="error" accessibilityRole="alert">{t(errors[person.id]!)}</HelperText>}
-          </View>)}
-          {people.length < sharedPolicy.maxPeople && <Button mode="contained-tonal" disabled={blocked} style={styles.add}
-            icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />} onPress={() => setPeople([...people, { id: crypto.randomUUID(), name: '' }])}>{t("Aggiungi persona")}</Button>}
-          <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Tu sei già nel gruppo. Chi ha spese nel gruppo non si può togliere.")}</Text>
+          <View style={styles.heading}>
+            <Text variant="titleSmall" style={styles.grow}>{t("Con chi dividi")}</Text>
+            <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("{p0} persone", { p0: people.length + 1 })}</Text>
+          </View>
+          <View role="list" aria-label={t("Con chi dividi")} style={personGrid}>
+            <OwnerTile />
+            {people.map((person, index) => <PersonTile key={person.id} name={person.name} tint={person.tint} number={index + 1} error={errors[person.id] && t(errors[person.id]!)}
+              disabled={blocked} autoFocus={person.id === added} onSubmit={() => { if (person.name.trim()) add(); }}
+              onChange={(value) => { setPeople(people.map((p) => p.id === person.id ? { ...p, name: clipToLength(value, sharedPolicy.maxNameLength) } : p)); forget(person.id); }}
+              onRemove={people.length > 1 && !used.has(person.id) ? () => { setPeople(people.filter((p) => p.id !== person.id)); forget(person.id); } : undefined} />)}
+            {people.length < sharedPolicy.maxPeople && <AddPersonTile disabled={blocked} onPress={add} />}
+          </View>
+          {people.some((p) => used.has(p.id)) && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Chi ha spese nel gruppo non si può togliere.")}</Text>}
         </View>
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
@@ -100,8 +109,7 @@ export function SharedGroupEditor({ record, entries, ready, error, onSave, onDel
 const styles = StyleSheet.create({
   content: { minHeight: 0, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, gap: spacing.xl },
   people: { gap: spacing.md },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  heading: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   grow: { flex: 1, minWidth: 0 },
-  add: { alignSelf: 'flex-start' },
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
 });

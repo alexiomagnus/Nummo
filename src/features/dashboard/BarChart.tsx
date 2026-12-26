@@ -5,6 +5,7 @@ import { IconTile } from '../../components/ListRow';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { transition } from '../../theme/motion';
+import { SnowPile } from '../../components/SnowPile';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface } from '../../theme/theme';
@@ -75,6 +76,7 @@ export function BarChart({ rows, total, colors, categories, onOpen }: {
               </View>
             </View>
           </StateLayerPressable>
+          {index === 0 && <SnowPile radius={radius.group} />}
         </View>;
       })}
     </View>

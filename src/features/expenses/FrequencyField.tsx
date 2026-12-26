@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal } from 'react-native-paper';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { AppDialog } from '../../components/AppDialog';
 import { ConfirmButton } from '../../components/Button';
 import { HelperText, Text, useTheme } from 'react-native-paper';
@@ -10,7 +9,6 @@ import { Disclosure } from '../../components/Disclosure';
 import { todayInRome } from '../../domain/policy';
 import { occurrenceDateAt, recurrenceLabels, type CalendarChange, type Recurrence } from '../../domain/recurrence';
 import { maxFirstPaymentDate } from '../../domain/trial';
-import { useHeroIconEntry } from '../history/DetailScreen';
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
 import { NextRenewalRow, formatLongDate } from './PriceSchedule';
@@ -71,7 +69,6 @@ export function FrequencyEntry({ renewal, ...props }: Props & { renewal: { date:
     {open && <Portal><AppDialog visible onDismiss={() => setOpen(false)}>
       <AppDialog.Title>{t("Frequenza")}</AppDialog.Title>
       <AppDialog.Content><View style={styles.content}>
-        <FrequencyOverview {...props} renewal={renewal} />
         <FrequencyField {...props} hideTitle />
         <UpcomingDates {...props} renewal={renewal} />
       </View></AppDialog.Content>
@@ -80,55 +77,52 @@ export function FrequencyEntry({ renewal, ...props }: Props & { renewal: { date:
   </View>;
 }
 
-const everyLabel: Record<Recurrence, string> = { weekly: 'Ogni settimana', monthly: 'Ogni mese', yearly: 'Ogni anno' };
-
 // First date of the calendar as the choice would leave it: the saved next renewal when nothing changes (or no payment has been made
 // yet: the frequency then replaces the saved one and the first payment stays), the chosen date otherwise.
 const calendarStart = (p: Props, renewal: { date: string }) => p.next && p.value !== p.current && p.next.index > 0 ? p.firstDate : renewal.date;
 
-// What the choice means at a glance (user's request, 26 November: the screen was too empty): the frequency in words, under its icon.
-function FrequencyOverview(props: Props & { renewal: { date: string; amount: number } }) {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const { tile, glyph } = useHeroIconEntry();
-  return <View style={[styles.hero, { backgroundColor: colors.secondaryContainer }]}>
-    <View ref={tile} style={[styles.heroTile, { backgroundColor: colors.secondary }]}>
-      <View ref={glyph}><SvgIcon shape={iconShapes.rotateCcw} size={32} color={colors.onSecondary} /></View>
-    </View>
-    <Text variant="headlineSmall" accessibilityRole="header" aria-level={2} style={{ color: colors.onSecondaryContainer }}>{t(everyLabel[props.value])}</Text>
-  </View>;
-}
+const upcomingCount = 5;
+const stepLabels: Record<Recurrence, string> = { weekly: 'dopo una settimana', monthly: 'dopo un mese', yearly: 'dopo un anno' };
 
-// The next renewals the choice would give, so the effect of a change shows before saving. Prices that change later are not
-// projected: every row shows the amount of the next renewal.
+// The next renewals the choice would give, as a line with a dot for each (26 December, on request, chosen among ten drawings: it took
+// the place of the frequency in words under its icon and of the plain rows), so the effect of a change shows before saving. Prices
+// that change later are not projected: every row shows the amount of the next renewal.
 function UpcomingDates(props: Props & { renewal: { date: string; amount: number } }) {
   const { t, locale, formatAmount } = useI18n();
   const { colors } = useTheme();
   if (!props.next) return null;
   const start = calendarStart(props, props.renewal);
-  const dates = [0, 1, 2, 3].map((n) => occurrenceDateAt(start, props.value, n));
-  return <View style={{ gap: spacing.xs }}>
-    <Text variant="titleSmall">{t("Prossimi rinnovi")}</Text>
-    <View role="list">
-      {dates.map((date, index) => <View key={date} role="listitem">
-        {index > 0 && <View style={[styles.divider, { backgroundColor: colors.outlineVariant }]} />}
-        <View style={styles.dateRow}>
-          <Text variant="bodyLarge" style={styles.dateText}>{formatLongDate(date, locale)}</Text>
-          <Text variant="bodyLarge" style={styles.amount}>{formatAmount(props.renewal.amount)}</Text>
-        </View>
-      </View>)}
-    </View>
+  const dates = Array.from({ length: upcomingCount }, (_, n) => occurrenceDateAt(start, props.value, n));
+  const days = Math.round((Date.parse(start) - Date.parse(todayInRome())) / 86_400_000);
+  const wait = days <= 0 ? t("Prossimo") : days === 1 ? t("Prossimo, domani") : t("Prossimo, tra {p0} giorni", { p0: days });
+  return <View role="list" accessibilityLabel={t("Prossimi rinnovi")} style={styles.timeline}>
+    {dates.map((date, index) => <View key={index} role="listitem" style={styles.stop}>
+      <View aria-hidden style={styles.rail}>
+        <View style={[styles.dot, { borderColor: colors.primary }, index === 0 && { backgroundColor: colors.primary }]} />
+        {index < dates.length - 1 && <View style={[styles.line, { backgroundColor: colors.primary }]} />}
+      </View>
+      <View style={[styles.stopText, index < dates.length - 1 && styles.stopGap]}>
+        <Text variant={index === 0 ? 'titleLarge' : 'bodyLarge'} style={index === 0 && styles.strong}>{formatLongDate(date, locale)}</Text>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{index === 0 ? wait : t(stepLabels[props.value])}</Text>
+      </View>
+      <Text variant="bodyLarge" style={styles.amount}>{formatAmount(props.renewal.amount)}</Text>
+    </View>)}
   </View>;
 }
 
+const dotSize = 24;
 const styles = StyleSheet.create({
-  content: { gap: spacing.lg },
+  content: { gap: spacing.xl },
   date: { marginTop: -spacing.sm },
   dateInner: { paddingTop: spacing.sm },
-  hero: { alignItems: 'center', gap: spacing.xs, borderRadius: radius.dialog, paddingVertical: spacing.xl, paddingHorizontal: spacing.lg },
-  heroTile: { width: 64, height: 64, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  divider: { height: 1 },
-  dateRow: { flexDirection: 'row', alignItems: 'center', minHeight: 48, gap: spacing.md },
-  dateText: { flex: 1, minWidth: 0 },
+  timeline: { paddingHorizontal: spacing.xs },
+  stop: { flexDirection: 'row', gap: spacing.md },
+  // As tall as the row, so the line reaches the next dot whatever the text size.
+  rail: { width: dotSize, alignItems: 'center' },
+  dot: { width: dotSize, height: dotSize, borderRadius: radius.pill, borderWidth: 2 },
+  line: { flex: 1, width: 2, opacity: 0.5 },
+  stopText: { flex: 1, minWidth: 0 },
+  stopGap: { paddingBottom: spacing.xl },
+  strong: { fontWeight: '600' },
   amount: { fontVariant: ['tabular-nums'], fontWeight: '600' },
 });

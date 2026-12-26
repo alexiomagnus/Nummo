@@ -9,8 +9,9 @@
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
+- Da pubblicare: neve in Analisi, "Periodo" in Spese, linea in Frequenza, persone a riquadri, totale ricerca.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- Verifiche: typecheck, 782 test, build demo, emulatore 42 (`tests/audit/emulator.mjs`). Condivise: Chromium, Standard, IT 320 e EN 1280 px. Hybrid: `034d716`.
+- Verifiche: typecheck, 785 test, build demo, emulatore 42 (`tests/audit/emulator.mjs`). Condivise: Chromium, Standard, IT 320 e EN 1280 px. Hybrid: `034d716`.
 
 ## Funzioni da ricollaudare
 
@@ -37,7 +38,7 @@
 - Backup JSON e CSV dal selettore file. Barra rapida: trascinamento.
 - Abbonamenti: `paused` letto come annullato (le Rules lo ammettono ancora), "Riattiva" con scelta del giorno, "Annullati (n)" nascondibile, "Prodotti acquistati" con Indietro, nessuno sfondo animato dietro i pannelli.
 - Fondi: frecce dei mesi nella scheda, "Aggiungi" e "Trasferisci" su una riga, azioni fisse nei dettagli, foto, impostazioni.
-- Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano. Provare pagine, overlay, Impostazioni e pagina iniziale.
-- Tastiera con "Crea" fermo negli editor, editor prodotto, Filtri Uscite e note release. Da misurare: batteria. [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
+- Indietro (`window.nummoBack`): chiude lo strato in cima, poi cronologia della WebView, poi secondo piano.
+- Tastiera con "Crea" fermo negli editor, editor prodotto, Filtri Uscite e note release. Misurare la batteria. [Backup di collaudo](docs/testing/README.md) (`volume` fuori da Git).
 
 [Indice](docs/README.md)

@@ -17,9 +17,10 @@ import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { radius, spacing } from '../../theme/tokens';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
-import { MonthSearchCard } from './MonthSearchCard';
+import { MonthSearchCard, type CardRange } from './MonthSearchCard';
 import { useDayName } from './useDayName';
 import { monthOf, type Month } from '../../domain/funds';
+import { dayInMonth, expensePeriodLabels, expensePeriods, periodSpan, stepPeriod, type ExpensePeriod } from '../../domain/expensePeriod';
 
 type Props = {
   occurrences: readonly Occurrence[];
@@ -42,7 +43,8 @@ type Props = {
   monthLimits: { first: Month; last: Month };
   // Shown instead of "Nessuna spesa." when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
-  // Month shown by the "< mese >" bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
+  // Month shown by the "< mese >" bar (kept separately from Abbonamenti) and today's date. The list, the total and the search cover
+  // that month, or the week or year chosen as "Periodo" in the filters.
   month: Month; onMonth: (month: Month) => void; today: string;
   // Puts the page's Fondo filter back to "Tutti" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
@@ -68,7 +70,7 @@ const rowKey = (row: ExpenseListItem) => row.key;
 export const ExpenseList = memo(ExpenseListView);
 
 function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund }: Props) {
-  const { t, locale } = useI18n();
+  const { t, locale, formatDate } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
   const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
@@ -78,22 +80,22 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const searched = useDeferredValue(query);
   const [sort, setSort] = useState<SortOption>('date-desc');
   const [categoryFilter, setCategoryFilter] = useState<string>(ALL);
+  const [period, setPeriod] = useState<ExpensePeriod>('month');
+  // A day of the week or year shown; `month` follows it, so going back to "Mese" stays in the same place.
+  const [day, setDay] = useState(today);
+  const span = useMemo(() => periodSpan(period, period === 'month' ? `${month}-01` : day), [period, month, day]);
   const [visibleCount, setVisibleCount] = useState(pageSize);
   // A deleted category leaves expenses pointing at a missing ID: they count as uncategorised.
   const known = useMemo(() => new Set(categories.map((category) => category.id)), [categories]);
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
   const filter = categoryFilter === ALL || known.has(categoryFilter) ? categoryFilter : ALL;
-  const results = useMemo(() => {
-    const scoped = filter === ALL ? occurrences
-      : occurrences.filter((item) => item.category_id === filter);
-    // A search looks through every month; otherwise the list is the month chosen in the bar (3 December, on request).
-    const inMonth = searched.trim() === '' ? scoped.filter((item) => monthOf(item.date) === month) : scoped;
-    return searchAndSort(inMonth, searched, sort);
-  }, [occurrences, filter, searched, sort, month]);
+  // The period's expenses of the chosen category (and fund), whatever the search says. The search looks only through them (26 December,
+  // on request: from 3 December it went through every month): "Periodo" in the filters changes both.
+  const periodItems = useMemo(() => occurrences.filter((item) => item.date >= span.from && item.date <= span.to && (filter === ALL || item.category_id === filter)),
+    [occurrences, filter, span]);
+  const results = useMemo(() => searchAndSort(periodItems, searched, sort), [periodItems, searched, sort]);
   const searching = searched.trim() !== '';
-  // The month's expenses of the chosen category (and fund), whatever the search says.
-  const monthItems = useMemo(() => occurrences.filter((item) => monthOf(item.date) === month && (filter === ALL || item.category_id === filter)), [occurrences, filter, month]);
-  const monthTotal = useMemo(() => monthItems.reduce((sum, item) => sum + item.amount_minor, 0), [monthItems]);
+  const periodTotal = useMemo(() => periodItems.reduce((sum, item) => sum + item.amount_minor, 0), [periodItems]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
   const resultsTotal = useMemo(() => results.reduce((sum, item) => sum + item.amount_minor, 0), [results]);
   const byDate = sort === 'date-desc' || sort === 'date-asc';
@@ -115,19 +117,44 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
       row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'date-desc' }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
   );
+  const periodIcons: Record<ExpensePeriod, string> = { week: iconShapes.calendarWeek, month: iconShapes.calendarToday, year: iconShapes.calendarYear };
+  const periodRow = (
+    <MenuSelect panel label={t("Periodo")} icon={iconShapes.calendar} value={period} row={{ title: t("Periodo"), icon: iconShapes.calendar, changed: period !== 'month' }}
+      options={expensePeriods.map((value) => ({ value, label: t(expensePeriodLabels[value]), icon: <SvgIcon shape={periodIcons[value]} size={20} color={theme.colors.onSurfaceVariant} /> }))}
+      onChange={(value) => { setPeriod(value); if (monthOf(day) !== month) setDay(dayInMonth(month, today)); setVisibleCount(pageSize); }} />
+  );
+  const last = monthLimits.last < month ? month : monthLimits.last;
+  const range = (): CardRange | undefined => {
+    if (period === 'month') return undefined;
+    const go = (to: string | null) => to === null ? null : () => { setDay(to); onMonth(monthOf(to)); setVisibleCount(pageSize); };
+    const name = (style: 'long' | 'short') => {
+      if (period === 'year') return t("Speso nel {p0}", { p0: span.from.slice(0, 4) });
+      const sameMonth = monthOf(span.from) === monthOf(span.to), sameYear = span.from.slice(0, 4) === span.to.slice(0, 4);
+      const words = { p0: sameMonth ? String(Number(span.from.slice(8))) : formatDate(span.from, { day: 'numeric', month: style, ...(sameYear ? {} : { year: 'numeric' }) }),
+        p1: formatDate(span.to, { day: 'numeric', month: style, year: 'numeric' }) };
+      // Italian: "dall’8", "all’11".
+      const elided = (date: string) => ['08', '11'].includes(date.slice(8));
+      return elided(span.from) ? t("Speso dall’{p0} al {p1}", words) : elided(span.to) ? t("Speso dal {p0} all’{p1}", words) : t("Speso dal {p0} al {p1}", words);
+    };
+    const limits = { first: monthLimits.first, last };
+    return { long: name('long'), short: name('short'), previous: go(stepPeriod(period, day, -1, limits, today)), next: go(stepPeriod(period, day, 1, limits, today)),
+      today: today >= span.from && today <= span.to ? null : go(today) };
+  };
   // Search and the filters button share a row even when no fund exists. The panel contains the available choices.
-  const activeFilters = (filter !== ALL ? 1 : 0) + (fundFiltered ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
+  const activeFilters = (period !== 'month' ? 1 : 0) + (filter !== ALL ? 1 : 0) + (fundFiltered ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
+  // Everything the search found in the period, including results beyond the visible page.
+  const found = searching && results.length > 0 ? { count: results.length === 1 ? t("1 spesa trovata") : t("{p0} spese trovate", { p0: results.length }), total: resultsTotal } : undefined;
   const filters = (
-    <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard open={open} month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
-      last={monthLimits.last < month ? month : monthLimits.last} today={today} total={monthTotal}>{search}{button}</MonthSearchCard>}
-      onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
-      {fundFilter}{categoryRow}{sortRow}
+    <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard open={open} range={range()} found={found} month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
+      last={last} today={today} total={periodTotal}>{search}{button}</MonthSearchCard>}
+      onReset={() => { setPeriod('month'); setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
+      {periodRow}{fundFilter}{categoryRow}{sortRow}
     </FiltersPanel>
   );
 
-  // By date the month is split by day, and the rows drop the date (26 December, on request, as in the shared groups). A search crosses
-  // the months: its headings are the months with their totals, and the rows keep the date. By amount there are no headings.
-  const byDay = byDate && !searching;
+  // By date the month is split by day, and the rows drop the date (26 December, on request, as in the shared groups). The
+  // year is split by month, with the totals, and the rows keep the date. By amount there are no headings.
+  const byDay = byDate && period !== 'year';
   const dayName = useDayName(today);
   // Headings are their own measured rows, so expense cards stay direct siblings.
   const page = useMemo(() => {
@@ -135,14 +162,14 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     results.slice(0, visibleCount).forEach((item, index) => {
       const currentMonth = monthOf(item.date);
       const previous = results[index - 1];
-      if (searching && byDate && (!previous || monthOf(previous.date) !== currentMonth)) {
+      if (period === 'year' && byDate && (!previous || monthOf(previous.date) !== currentMonth)) {
         rows.push({ kind: 'month', key: `month:${currentMonth}`, month: currentMonth, first: index === 0, summary: summaries.get(currentMonth)! });
       }
       if (byDay && previous?.date !== item.date) rows.push({ kind: 'day', key: `day:${item.date}`, date: item.date, first: index === 0 });
       rows.push({ kind: 'expense', key: item.key, item });
     });
     return rows;
-  }, [results, visibleCount, searching, byDate, byDay, summaries]);
+  }, [results, visibleCount, period, byDate, byDay, summaries]);
 
   const renderRow = useCallback((row: ExpenseListItem) => {
     if (row.kind === 'month') return (
@@ -162,23 +189,15 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       dated={!byDay} shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
   }, [byDay, dayName, theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, sharedIds, shortDates, onOpen]);
 
-  const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
-
   return (
     <View style={styles.root}>
       {filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-      {/* Search total across every matching month, including results beyond the visible page. */}
-      {results.length > 0 && searching && (
-        <Text variant="bodyMedium" role="group" style={{ color: theme.colors.onSurfaceVariant }}
-          accessibilityLabel={t("Totale: {p0}, {p1}", { p0: amounts.format(resultsTotal / 100), p1: totalCount })}>
-          {totalCount}{' • '}<Text variant="bodyMedium" style={[styles.strong, { color: theme.colors.onSurface }]}>{amounts.format(resultsTotal / 100)}</Text>
-        </Text>
-      )}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
         estimate={rowEstimate} renderItem={renderRow} /> : occurrences.length === 0
           ? <EmptyHistoryResults message={t(emptyLabel ?? "Nessuna spesa.")} hint={t(emptyLabel ? "Cambia i filtri o registra una nuova spesa." : "Registra la prima con Nuova spesa.")} />
-          : searching || filter !== ALL ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t("Prova con altre parole o cambia i filtri.")} />
+          : searching || filter !== ALL ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t(searching && period !== 'year' ? "Prova con altre parole o allunga il periodo nei filtri." : "Prova con altre parole o cambia i filtri.")} />
+            : period !== 'month' ? <EmptyHistoryResults message={t("Nessuna spesa in questo periodo.")} hint={t("Scegli un altro periodo o registra una nuova spesa.")} />
             : <EmptyHistoryResults message={t("Nessuna spesa in questo mese.")} hint={t("Scegli un altro mese o registra una nuova spesa.")} />}
       {results.length > visibleCount && <View style={styles.empty}>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">
@@ -257,5 +276,4 @@ const styles = StyleSheet.create({
   merchantName: { flexShrink: 1, minWidth: 0 },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   listMark: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
-  strong: { fontWeight: '600' },
 });

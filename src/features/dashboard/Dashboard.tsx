@@ -7,10 +7,11 @@ import { chartTypes, type ChartType, type DashboardPreferences } from '../settin
 import { useHaptics } from '../../components/Haptics';
 import { Card } from '../../components/Card';
 import { MenuSelect } from '../../components/MenuSelect';
+import { SnowPile } from '../../components/SnowPile';
 import { EmptyNote } from '../../components/EmptyNote';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { groupGap, layout, spacing } from '../../theme/tokens';
+import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { Category } from '../../domain/category';
 import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, bucketsFor, isSteppablePeriod, periodChoices, periodLabels, type Breakdown, type Occurrence, type Period, type Series } from '../../domain/history';
@@ -163,7 +164,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} blockCounts={blockCounts} categories={categories} colors={colors}
               compact={compact} wide={wide} onOpen={openCategory} totalLabel={totalLabel} />}
         </Card>}
-      {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
+      {preferences.dashboardTrend && <View>
+        <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>
+        {/* The first card when the period is empty; otherwise the snow is on the first category (CategoryLegend, BarChart). */}
+        {source.count === 0 && <SnowPile radius={radius.group} />}
+      </View>}
       <TipNote id="funds.income-split" icon={iconShapes.wallet}
         text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}

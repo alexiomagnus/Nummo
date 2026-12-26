@@ -40,7 +40,7 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   // The form differs from what it opened with: every way out of a full screen (Back, Escape, the system Back) asks before losing it
   // (audit of 24 December). Not for sheets and panels, already dragged away when they ask to close.
   unsaved?: boolean;
-  // False: a form without the bar of "Scorrimento rapido" (26 December, on request: Nuovo fondo, Nuova lista).
+  // False: a form without the bar of "Scorrimento rapido" (26 December, on request: Nuovo fondo, Nuova lista, the fund movements, the templates).
   fastScroll?: boolean;
   // A form laid out to fit the screen (26 December, on request: Modifica categoria): its block takes the room left, and the page does
   // not move under the keyboard either, so its text fields must be at the top. It still scrolls if the window is too short for it.

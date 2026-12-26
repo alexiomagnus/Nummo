@@ -282,6 +282,10 @@ export const templateTints = {
   light: [{ background: '#CFEDE8', label: '#0F5B51' }, { background: '#D8E4F9', label: '#274B82' }],
   dark: [{ background: '#17302E', label: '#7FD9C8' }, { background: '#1D2A40', label: '#A9C4EE' }],
 } as const;
+// The circles with the initial of each person of a shared group (26 December, on request), the same in both themes; the owner's takes
+// the accent. ≥ 4.5:1 (tests/theme.test.ts).
+export const personTints = [{ background: '#F2B8A0', label: '#4A1D0B' }, { background: '#A8C7FA', label: '#0B2B5C' }, { background: '#E6C36A', label: '#3D2E00' },
+  { background: '#D3BBFF', label: '#37185F' }, { background: '#8FDAD0', label: '#00382F' }] as const;
 // Camera viewfinder of the receipt scan (CameraViewfinder.tsx): always dark, in either theme, like a camera app, so the
 // picture is judged against black and the white controls read over any frame. Fixed values, not tied to the accent.
 export const viewfinderColors = {

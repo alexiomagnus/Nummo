@@ -62,7 +62,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
   const fromBalance = balances.get(from) ?? 0;
   const value = parseMoneyMinor(amount);
   return <Portal>
-    <Dialog visible onDismiss={() => { if (!busy) close(); }}>
+    <Dialog visible fastScroll={false} onDismiss={() => { if (!busy) close(); }}>
       <Dialog.Title>{kind === 'income' ? t("Aggiungi denaro") : t("Trasferisci tra fondi")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <View>

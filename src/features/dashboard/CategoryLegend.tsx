@@ -6,11 +6,12 @@ import { useReducedMotion } from '../../theme/useSizeClass';
 import { useHaptics } from '../../components/Haptics';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import type { Category } from '../../domain/category';
+import { SnowPile } from '../../components/SnowPile';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { selectionFill } from '../../theme/motion';
 import { useI18n } from '../../i18n/I18nProvider';
 import { otherCategoriesKey, type Series } from '../../domain/history';
-import { groupGap, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
 import { categoryPercent } from './categoryPresentation';
 import { seriesColor, type ChartColors } from './charts';
 import { seriesLabel } from './seriesLabel';
@@ -50,7 +51,7 @@ export function CategoryLegend({ series, others, categories, total, colors, acti
   return <View style={styles.legend} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
     <View style={[styles.overview, wide && styles.overviewWide]}>
       {chart}
-      <View {...{ dataSet: { glassGroup: 'true' } }} style={wide && styles.seriesWide}><View role="list" accessibilityLabel={t('Legenda: categorie, importi e percentuali')}>
+      <View style={wide && styles.seriesWide}><View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t('Legenda: categorie, importi e percentuali')}>
         {series.map((item, index) => {
           const disclosure = item.key === otherCategoriesKey && others.length > 0;
           return <LegendRow key={item.key} item={item} icon={icons.get(item.key) ?? null} colors={colors} total={total}
@@ -58,6 +59,9 @@ export function CategoryLegend({ series, others, categories, total, colors, acti
             expanded={disclosure ? showDetails : undefined} dense={wide} />;
         })}
       </View></View>
+        {/* The first card of Analisi: the chart above has none (26 December, on request). */}
+        <SnowPile radius={radius.group} />
+      </View>
     </View>
     {showDetails && <View nativeID={detailId} role="list" accessibilityLabel={t('Categorie incluse in Altre')} style={styles.table}>
       {columnsOf(others, wide && width >= twoColumnsFrom ? 2 : 1).map((column, i) => <View key={i} {...{ dataSet: { glassGroup: 'true' } }} style={styles.column}>

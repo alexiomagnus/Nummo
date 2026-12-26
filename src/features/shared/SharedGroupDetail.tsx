@@ -76,8 +76,9 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
   const active = [kind !== 'all', payer !== ALL, category !== undefined, sort !== 'date-desc'].filter(Boolean).length;
   const choose = <T,>(set: (value: T) => void) => (value: T) => { set(value); setVisible(pageSize); };
   const choiceIcon = (shape: string) => <SvgIcon shape={shape} size={20} color={colors.onSurfaceVariant} />;
+  const count = found.length === 1 ? t("1 risultato") : t("{p0} risultati", { p0: found.length });
   const filters = <FiltersPanel joined active={active} onReset={() => { setKind('all'); setPayer(ALL); setCategory(ALL); setSort('date-desc'); setVisible(pageSize); }}
-    card={(button, open) => <MonthSearchCard open={open} month={month} onMonth={choose(setMonth)} first={limits.first} last={limits.last < month ? month : limits.last} today={today} total={monthTotal}>
+    card={(button, open) => <MonthSearchCard open={open} found={searching && found.length > 0 ? { count, total } : undefined} month={month} onMonth={choose(setMonth)} first={limits.first} last={limits.last < month ? month : limits.last} today={today} total={monthTotal}>
       <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow}
         onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisible(pageSize); }} />{button}
     </MonthSearchCard>}>
@@ -92,7 +93,6 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={choose(setSort)} row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'date-desc' }}
       options={sortOptions.map((value) => ({ value, label: t(sortLabels[value]), icon: choiceIcon(sortIcons[value]) }))} />
   </FiltersPanel>;
-  const count = found.length === 1 ? t("1 risultato") : t("{p0} risultati", { p0: found.length });
   // The rows shown, a block per day (26 December, on request: the date on every row was repeated).
   // By amount the days would be scattered: one block, with the date back on each row.
   const days = useMemo(() => {
@@ -130,8 +130,6 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
     {own.length === 0 ? <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Nessuna spesa in questo gruppo.")}</Text>
       : <>
         {filters}
-        {searching && found.length > 0 && <Text variant="bodyMedium" role="group" accessibilityLabel={t("Totale: {p0}, {p1}", { p0: formatAmount(total), p1: count })} style={muted}>
-          {count}{' • '}<Text variant="bodyMedium" style={[styles.strong, { color: colors.onSurface }]}>{formatAmount(total)}</Text></Text>}
         {found.length === 0 && (searching || active > 0 ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t("Prova con altre parole o cambia i filtri.")} />
           : <EmptyHistoryResults message={t("Nessuna spesa in questo mese.")} hint={t("Scegli un altro mese o registra una nuova spesa.")} />)}
       </>}
@@ -168,7 +166,6 @@ const styles = StyleSheet.create({
   // Settled: a small pill under the names, apart from the wide card of the month (26 December, on request).
   even: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: spacing.sm, minHeight: 40, paddingVertical: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.lg, borderRadius: radius.pill },
   debt: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
-  strong: { fontWeight: '600' },
   grow: { flex: 1, minWidth: 0 },
   day: { gap: spacing.sm },
   dayName: { paddingHorizontal: spacing.md },

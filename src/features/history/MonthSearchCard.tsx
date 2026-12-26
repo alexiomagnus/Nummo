@@ -17,13 +17,17 @@ import { groupGap, layout, motion, radius, spacing } from '../../theme/tokens';
 // go on below as its third part. It took the place of the month bar, the total and the search card, one under the other. The parent draws it as the
 // `card` of a FiltersPanel, so the snow settles on the coloured half. `renewals`: the total is of the subscriptions, paid in a past month, due
 // in the others. `onOpen`: the total opens its details, with a small list beside it to say so where there is room.
-export function MonthSearchCard({ month, onMonth, first, last, today, total, renewals = false, onOpen, open, children }: {
-  month: Month; onMonth: (month: Month) => void; first: Month; last: Month; today: string; total: number; renewals?: boolean; onOpen?: () => void; open: boolean; children: ReactNode;
+// `range`: a week or a year in place of the month (Spese, "Periodo" in the filters), with its name and where the arrows and "Oggi" lead (null = nowhere).
+// `found`: what a search found, how many and their total, as one more part under it (26 December, on request, chosen among six drawings).
+export type CardRange = { long: string; short: string; previous: (() => void) | null; next: (() => void) | null; today: (() => void) | null };
+export function MonthSearchCard({ month, onMonth, first, last, today, total, renewals = false, range, found, onOpen, open, children }: {
+  month: Month; onMonth: (month: Month) => void; first: Month; last: Month; today: string; total: number; renewals?: boolean; range?: CardRange; found?: { count: string; total: number }; onOpen?: () => void; open: boolean; children: ReactNode;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const ink = { color: colors.onPrimaryContainer };
   const labelOf = (style: 'long' | 'short') => {
+    if (range) return range[style];
     const name = formatDate(`${month}-01`, { month: style, year: 'numeric' });
     // Italian: "ad aprile", "ad agosto".
     const vowel = name.startsWith('a');
@@ -33,8 +37,10 @@ export function MonthSearchCard({ month, onMonth, first, last, today, total, ren
   const label = useFittingText([labelOf('long'), labelOf('short')], { variant: 'titleSmall', style: styles.strong });
   const amount = useFittingText([formatAmount(total)], { variant: 'headlineMedium', style: styles.amount, inset: onOpen ? openIcon + spacing.sm : 0 });
   const current = monthOf(today);
-  const arrow = (shape: string, name: string, enabled: boolean, by: number) => <IconButton size={24} style={styles.arrow} disabled={!enabled} iconColor={colors.onPrimaryContainer}
-    accessibilityLabel={name} onPress={() => onMonth(addMonths(month, by))} icon={({ size, color }) => <SvgIcon shape={shape} size={size} color={color} />} />;
+  const arrow = (shape: string, name: string, go: (() => void) | null) => <IconButton size={24} style={styles.arrow} disabled={!go} iconColor={colors.onPrimaryContainer}
+    accessibilityLabel={name} onPress={() => go?.()} icon={({ size, color }) => <SvgIcon shape={shape} size={size} color={color} />} />;
+  const step = (by: number) => () => onMonth(addMonths(month, by));
+  const goToday = range ? range.today : month !== current ? () => onMonth(current) : null;
   const name = `${labelOf('long')}: ${formatAmount(total)}`;
   const texts = <View style={onOpen ? styles.text : undefined} onLayout={(event) => { label.onLayout(event); amount.onLayout(event); }}>
     {label.probes}{amount.probes}
@@ -50,15 +56,19 @@ export function MonthSearchCard({ month, onMonth, first, last, today, total, ren
         {onOpen
           ? <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={0} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={name} onPress={onOpen} style={styles.open}>{texts}</StateLayerPressable>
           : <View role="group" aria-live="polite" aria-label={name} style={styles.text}>{texts}</View>}
-        {month !== current && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.input} accessibilityRole="button" onPress={() => onMonth(current)} style={styles.today}>
+        {goToday && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.input} accessibilityRole="button" onPress={goToday} style={styles.today}>
           <Text variant="labelLarge" style={ink}>{t("Oggi")}</Text>
         </StateLayerPressable>}
         <View style={styles.arrows}>
-          {arrow(iconShapes.chevronLeft, t("Mese precedente"), month > first, -1)}
-          {arrow(iconShapes.chevronRight, t("Mese successivo"), month < last, 1)}
+          {arrow(iconShapes.chevronLeft, range ? t("Periodo precedente") : t("Mese precedente"), range ? range.previous : month > first ? step(-1) : null)}
+          {arrow(iconShapes.chevronRight, range ? t("Periodo successivo") : t("Mese successivo"), range ? range.next : month < last ? step(1) : null)}
         </View>
       </View>
-      <GlassCardTheme><View style={[styles.search, cornerFade, open && styles.goesOn, glassSurface(colors)]}>{children}</View></GlassCardTheme>
+      <GlassCardTheme><View style={[styles.search, cornerFade, (open || found) && styles.goesOn, glassSurface(colors)]}>{children}</View></GlassCardTheme>
+      {found && <View role="group" aria-live="polite" aria-label={t("Totale: {p0}, {p1}", { p0: formatAmount(found.total), p1: found.count })} style={[styles.search, styles.found, cornerFade, open && styles.goesOn, glassSurface(colors)]}>
+        <Text variant="bodyMedium" style={[styles.text, { color: colors.onSurfaceVariant }]}>{found.count}</Text>
+        <Text variant="titleMedium" style={styles.amount}>{formatAmount(found.total)}</Text>
+      </View>}
     </View>
   );
 }
@@ -72,6 +82,7 @@ const styles = StyleSheet.create({
   search: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, padding: spacing.xs,
     borderTopLeftRadius: radius.groupInner, borderTopRightRadius: radius.groupInner, borderBottomLeftRadius: radius.group, borderBottomRightRadius: radius.group },
   goesOn: { borderBottomLeftRadius: radius.groupInner, borderBottomRightRadius: radius.groupInner },
+  found: { gap: spacing.md, minHeight: 48, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
   text: { flex: 1, minWidth: 0 },
   // The press layer reaches the left edge and the top of the half, which clips it to its corners.
   open: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', paddingLeft: spacing.lg, paddingVertical: spacing.md },
