@@ -137,11 +137,11 @@ function SubscriptionRow({ summary, category, formatDate, onOpen }: {
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const { entry, status, inTrial, amount_minor, frequency: inForce, next } = summary;
+  const { entry, status, inTrial, amount_minor, frequency: inForce } = summary;
   const since = entry.status_changes?.[entry.status_changes.length - 1]?.date;
   const frequency = inForce ? t(recurrenceLabels[inForce]) : '';
-  const when = status === 'active' ? (next ? t(inTrial ? 'Primo pagamento {p0}' : 'Prossimo rinnovo {p0}', { p0: formatDate(next.date) }) : '')
-    : since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
+  // The next payment is in the detail screen (26 December, on request); a cancelled series keeps its date.
+  const when = status !== 'active' && since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
   const subtitle = [frequency, when].filter(Boolean).join(' • ');
   return (
       <ListRow nativeID={subscriptionCardId(entry.id)} outlined dense opens icon={category?.icon ?? null} title={entry.description} subtitle={subtitle}

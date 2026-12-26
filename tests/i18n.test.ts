@@ -28,7 +28,7 @@ test('lingue: testo italiano, inglese, parametri e fallback senza alterare i dat
   assert.equal(translate('en', 'Analisi'), 'Analysis');
   assert.equal(t('Mostra altre spese'), 'Show more expenses');
   assert.equal(t('In prova gratuita'), 'On free trial');
-  assert.equal(translate('en', 'Primo pagamento {p0}', { p0: '9 Dec 2026' }), 'First payment 9 Dec 2026');
+  assert.equal(translate('en', 'Annullato dal {p0}', { p0: '9 Dec 2026' }), 'Cancelled since 9 Dec 2026');
   assert.equal(translate('it', 'Prova gratuita'), 'Prova gratuita');
   assert.equal(t('Ripristina predefiniti'), 'Restore defaults');
   assert.equal(translate('it', 'Ripristina predefiniti'), 'Ripristina predefiniti');
