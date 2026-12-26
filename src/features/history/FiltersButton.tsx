@@ -12,15 +12,16 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface } from '../../theme/theme';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 
-// "Filtri" button beside the search and in Analisi: how many filters are on, never filled nor outlined (26 December, on request).
-function FiltersButton({ active, open, onToggle }: { active: number; open: boolean; onToggle: () => void }) {
+// "Filtri" button beside the search and in Analisi, always the same (26 December, on request: no fill, no outline and no count of the filters that are on; "Azzera filtri"
+// and the accent of the changed rows say it in the panel).
+function FiltersButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const { t } = useI18n();
   const haptic = useHaptics();
   return (
     <Button mode="text" style={styles.button} contentStyle={styles.content}
       aria-expanded={open} accessibilityLabel={open ? t("Nascondi i filtri") : t("Mostra i filtri")}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.filter} size={size} color={color} />} onPress={() => { haptic(); onToggle(); }}>
-      {active > 0 ? t("Filtri • {p0}", { p0: active }) : t("Filtri")}
+      {t("Filtri")}
     </Button>
   );
 }
@@ -50,7 +51,7 @@ export function FiltersPanel({ active, joined = false, onReset, card, children }
   const [open, setOpen] = useState(false);
   return (
     <View>
-      {card(<FiltersButton active={active} open={open} onToggle={() => setOpen((now) => !now)} />, open)}
+      {card(<FiltersButton open={open} onToggle={() => setOpen((now) => !now)} />, open)}
       {joined && <SnowPile radius={radius.group} />}
       <SlidingPanel open={open}><PanelRows active={active} joined={joined} onReset={onReset}>{children}</PanelRows></SlidingPanel>
     </View>

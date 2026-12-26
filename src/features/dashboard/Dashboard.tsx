@@ -71,7 +71,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const occurrences = useMemo(() => filterByFund(all, fundFilter), [all, fundFilter]);
   const [detail, setDetail] = useState<{ title: string; items: readonly Occurrence[] } | null>(null);
   const steppable = isSteppablePeriod(period);
-  // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the number on "Filtri" and the reach of "Azzera filtri".
+  // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the reach of "Azzera filtri".
   const activeFilters = (fundFilter !== allFunds ? 1 : 0) + (period !== defaultPreferences.dashboardPeriod ? 1 : 0);
   const source = useMemo(() => breakdown(occurrences, categories, period, todayInRome(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);

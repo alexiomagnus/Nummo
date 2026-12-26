@@ -59,7 +59,7 @@ export type ScreenLayerProps = {
   // No Back button on phones with three positions (user's request, 24 November: it closes by dragging, the handle, a tap above, the
   // system Back). `panel` (user's request, 24 November: Template, Scansiona acquisto, the date, Categoria and Fondo, Nuovo fondo and
   // the fund movements): the same three positions, but in peek the screen gets shorter instead of only moving down, so its scroll area
-  // and its actions at the bottom fit the visible half; it opens whole, or in peek with `opensHalf`. A text field focused in peek opens
+  // and its actions at the bottom fit the visible half; it opens in peek with `opensHalf`, otherwise whole and without a peek (26 December). A text field focused in peek opens
   // it whole. ("Apri a metà schermo" of Settings, 24 November, is gone the same day on request.)
   detents?: boolean | 'panel';
   // A panel that opens in peek on phones (user's request, 24 November: Categoria, Fondo and Template "di base non aprire tutto il
@@ -100,6 +100,8 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
   // Three positions on phones (details and panels: see `detents`); a panel may open in peek.
   const stops = Boolean(detents) && compact && !sheet;
   const fit = detents === 'panel';
+  // Only a panel that opens in peek stops there: one that opens whole closes at a short drag (26 December, on request).
+  const halfway = !fit || opensHalf;
   const [detent, setDetent] = useState<Detent>(() => stops && fit && opensHalf ? 'peek' : 'full');
   const detentRef = useRef(detent);
   detentRef.current = detent;
@@ -444,7 +446,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       const { y: at, base, samples } = drag;
       drag = null;
       if (at === base && at === (detentRef.current === 'peek' ? peekAt(height()) : 0)) return false;
-      const outcome = commit ? detentOutcome(at, recentVelocity([...samples, { t: time, y }]), height(), detentRef.current, peekAt(height())) : detentRef.current;
+      const outcome = commit ? detentOutcome(at, recentVelocity([...samples, { t: time, y }]), height(), detentRef.current, peekAt(height()), halfway) : detentRef.current;
       if (outcome === 'dismiss') {
         if (latest.current.backDisabled) { settle(detentRef.current, at); return true; }
         moving.dataset.dragged = 'true';
@@ -467,7 +469,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
       begin, follow, finish,
     });
     return () => { stop(); moving.removeEventListener('focusin', typing); if (content) content.style.overscrollBehaviorY = ''; };
-  }, [stops, settle]);
+  }, [stops, settle, halfway]);
 
   // Details use the page's margins; editors keep the 24 of their blocks (Paper's Content/Actions), and the top bar lines up with them.
   const padding = !scroll ? spacing.xl : compact ? spacing.md : size === 'medium' ? spacing.xl : spacing.xxl;
@@ -496,9 +498,9 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
             <View ref={handle} {...part('handle')} aria-hidden style={styles.handleArea}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.sheetTitle, tone && { color: tone.content }]}>{title}</Text>}
           </View> : <View ref={topBar} style={[styles.topBar, { paddingTop: (compact ? insets.top : 0) + (stops ? handleClearance : spacing.lg), paddingLeft: padding + side, paddingRight: padding + side }]}>
-            {/* The handle of a detail on phones: shows that it can be pulled down, and shrinks or expands it at a tap. */}
-            {stops && <Pressable accessibilityRole="button" accessibilityLabel={detent === 'peek' ? t("Espandi i dettagli") : t("Riduci i dettagli")}
-              onPress={() => settle(detent === 'peek' ? 'full' : 'peek')} style={[styles.detentHandle, { top: insets.top + spacing.xs }]}>
+            {/* The handle of a detail on phones: shows that it can be pulled down, and shrinks or expands it at a tap (closes it when it has no half). */}
+            {stops && <Pressable accessibilityRole="button" accessibilityLabel={!halfway ? backLabel : detent === 'peek' ? t("Espandi i dettagli") : t("Riduci i dettagli")} disabled={!halfway && backDisabled}
+              onPress={() => { if (halfway) settle(detent === 'peek' ? 'full' : 'peek'); else onBack(); }} style={[styles.detentHandle, { top: insets.top + spacing.xs }]}>
               <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />
             </Pressable>}
             {/* Tonal round button, larger than a bare icon (user's request, 23 November), a little below the edge. */}
@@ -544,10 +546,14 @@ function watchDrag(root: HTMLElement, surface: HTMLElement, handles: HTMLElement
     cleanups.push(() => target.removeEventListener(type, handler, options));
   };
   let swallowUntil = 0;
+  // A new press is a tap of its own: only the click of the drag itself is dropped (26 December: a tap within half a second was lost).
+  listen(root, 'pointerdown', () => { swallowUntil = 0; }, { capture: true });
   const done = (moved: boolean) => { if (moved) swallowUntil = performance.now() + 500; };
   for (const grip of handles) {
     const previous = grip.style.touchAction;
-    grip.style.touchAction = 'none';
+    // Not 'none': Chromium then takes the drag for a fling and swallows the next tap on the page (26 December, measured: no click up to
+    // 300 ms later). Nothing scrolls here anyway: the touchmove of a drag is prevented below.
+    grip.style.touchAction = 'pan-y';
     cleanups.push(() => { grip.style.touchAction = previous; });
     let press: { id: number; y: number; dragging: boolean } | null = null;
     listen(grip, 'pointerdown', (event) => {

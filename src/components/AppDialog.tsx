@@ -32,7 +32,7 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   tone?: ScreenTone;
   // On phones: a panel with three positions (whole, peek, closed), dragged from anywhere, no Back button (ScreenLayer `detents`
   // `panel`; user's requests, 24 November: Template, Scansiona acquisto, the date picker, the fund movements, then the read-only
-  // screens: the transactions of Analisi, Prodotti acquistati, Storico dei pagamenti). Opens whole unless `opensHalf`.
+  // screens: the transactions of Analisi, Prodotti acquistati, Storico dei pagamenti). Opens whole, without a peek, unless `opensHalf`.
   detents?: boolean;
   // With `detents`: always open in peek (Template), or a peek that shows all the content (the date picker). See ScreenLayer.
   opensHalf?: boolean;

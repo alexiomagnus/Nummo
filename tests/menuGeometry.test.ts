@@ -81,6 +81,11 @@ test('dettagli su smartphone: posizioni intero, ridotto e chiuso', async () => {
   assert.equal(detentOutcome(650, 0, h, 'full'), 'dismiss');
   assert.equal(detentOutcome(40, 1, h, 'full'), 'peek', 'un colpo corto verso il basso lascia a metà');
   assert.equal(detentOutcome(10, 2, h, 'full'), 'full', 'sotto i 24 non è un colpo');
+  // Un pannello che si apre intero non si ferma a metà.
+  assert.equal(detentOutcome(30, 0, h, 'full', 400, false), 'full');
+  assert.equal(detentOutcome(100, 0, h, 'full', 400, false), 'dismiss');
+  assert.equal(detentOutcome(40, 1, h, 'full', 400, false), 'dismiss');
+  assert.equal(detentOutcome(300, -1, h, 'full', 400, false), 'full', 'rilanciato verso l’alto resta aperto');
   // Da metà: giù chiude, su riapre intero, poco resta a metà.
   assert.equal(detentOutcome(430, 0, h, 'peek'), 'peek');
   assert.equal(detentOutcome(480, 0, h, 'peek'), 'dismiss');

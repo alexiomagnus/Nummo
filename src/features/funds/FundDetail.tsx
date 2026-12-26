@@ -1,16 +1,17 @@
-import { useLayoutEffect, useRef, type ComponentRef } from 'react';
+import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Portal, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { addMonths, type FundMonth } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
-import { positiveColor } from '../../theme/theme';
-import { radius, spacing } from '../../theme/tokens';
-import { InfoGroup, PrimaryAction, detailActions, outlinedActionContent } from '../history/DetailScreen';
+import { glassSurface, positiveColor } from '../../theme/theme';
+import { groupGap, layout, radius, spacing } from '../../theme/tokens';
+import { PrimaryAction, detailActions, outlinedActionContent } from '../history/DetailScreen';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { heroIconSpring } from '../../theme/containerTransform';
 import { springEasing } from '../../theme/themeTransition';
@@ -85,7 +86,6 @@ function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: 
 function FundContent({ item, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
-  const monthLabel = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
   // Archiving or restoring changes the screen in place (the "Archiviato" mark, the actions): a soft transition instead of a jump (user's
   // request, 25 November): the avatar settles from a little smaller, the marks and the new actions come in from below, on the spring of
   // the detail icons. Nothing at the opening, nothing with reduced motion.
@@ -118,108 +118,121 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const spentNow = forecast ? item.forecastSpent : item.spent;
   const muted = { color: colors.onSurfaceVariant };
   const positive = positiveColor(colors);
-  // The month in a few totals, always the same rows: money in "+" in green, money out "−" in red, a zero plain and muted.
-  const total = (key: string, label: string, value: number, tone: 'in' | 'out') => {
-    const sign = value === 0 ? '' : tone === 'in' ? '+' : '−';
-    const color = value === 0 ? colors.onSurfaceVariant : tone === 'in' ? positive : colors.error;
-    return (
-      <View key={key} style={[styles.line, !wide && styles.linePhone]} role="listitem" aria-label={`${label}: ${sign}${formatAmount(value)}`}>
-        <Text variant="bodyLarge" style={[styles.grow, muted]}>{label}</Text>
-        <Text variant="bodyLarge" style={[styles.number, styles.strong, { color }]}>{sign}{formatAmount(value)}</Text>
+  const name = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
+  // Italian: "ad aprile", "ad agosto".
+  const vowel = name.startsWith('a');
+  const heading = forecast ? (vowel ? t("Previsto ad {p0}", { p0: name }) : t("Previsto a {p0}", { p0: name })) : vowel ? t("Speso ad {p0}", { p0: name }) : t("Speso a {p0}", { p0: name });
+  // Only the entries with an amount: money in "+" in green, money out "−" in the text colour (the card above is already the total spent).
+  const row = (label: string, value: number, tone: 'in' | 'out', shape: string, accent = false): ReactNode => value === 0 ? null : (
+    <View key={label} style={styles.line} role="listitem" aria-label={`${label}: ${tone === 'in' ? '+' : '−'}${formatAmount(value)}`}>
+      <View style={[styles.tile, { backgroundColor: accent ? colors.tertiaryContainer : colors.secondaryContainer }]}>
+        <SvgIcon shape={shape} size={22} color={accent ? colors.onTertiaryContainer : colors.onSecondaryContainer} />
       </View>
-    );
-  };
-  // "Totale" (user's request, 27 November): what came in this month (opening balance in the fund's first month, entrata, recharge,
-  // transfers received) minus what went out (subscriptions, expenses, transfers sent); a loss reads red. Only for a fund with money.
+      <Text variant="bodyLarge" style={styles.grow}>{label}</Text>
+      <Text variant="bodyLarge" style={[styles.number, styles.strong, tone === 'in' && { color: positive }]}>{tone === 'in' ? '+' : '−'}{formatAmount(value)}</Text>
+    </View>
+  );
+  const outgoing = [
+    row(t("Spese"), item.singles, 'out', iconShapes.receipt),
+    row(t("Abbonamenti"), item.subscriptions, 'out', iconShapes.sync, true),
+    row(t("Trasferimenti inviati"), item.transfersOut, 'out', iconShapes.swap),
+    row(t("Anticipi e rimborsi dati"), item.sharedOut, 'out', iconShapes.users),
+  ].filter(Boolean);
+  const incoming = [
+    // The opening balance only counts in the month the fund starts.
+    row(t("Saldo iniziale"), item.initial, 'in', iconShapes.wallet),
+    row(t("Entrata"), item.income, 'in', iconShapes.plus),
+    // The month's recharge: received or still due within the month (forecast for future months).
+    row(t("Ricarica mensile"), item.recharges + item.forecastRecharges, 'in', iconShapes.sync, true),
+    row(t("Trasferimenti ricevuti"), item.transfersIn, 'in', iconShapes.swap),
+    row(t("Rimborsi ricevuti"), item.sharedIn, 'in', iconShapes.users),
+  ].filter(Boolean);
+  // What came in this month minus what went out; a loss reads red. Only for a fund with money, and not when it would repeat the amount on top.
   const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn + item.sharedIn;
-  const net = received - (spentNow + item.transfersOut + item.sharedOut);
-  return <>
-    <View style={[styles.hero, !wide && styles.heroPhone]}>
-      <View style={[styles.summary, !wide && styles.summaryPhone]}>
-        <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 72 : 48} /></View>
-        <View style={[styles.summaryText, !wide && styles.summaryTextPhone]}>
-          <Text variant={wide ? "headlineSmall" : "titleLarge"} accessibilityRole="header" aria-level={1}>{fund.name}</Text>
-          <Text variant={wide ? "displaySmall" : "headlineSmall"} style={styles.amount}>{formatAmount(spentNow)}</Text>
-          <Text variant="bodyMedium" style={muted}>{forecast ? t("previsti") : t("speso nel mese")}</Text>
+  const out = spentNow + item.transfersOut + item.sharedOut;
+  const net = received - out;
+  const sign = net < 0 ? '−' : net > 0 ? '+' : '';
+  const netLabel = t("Bilancio del mese");
+  const ink = { color: colors.onPrimaryContainer };
+  const arrow = (shape: string, label: string, by: number, disabled: boolean) => <IconButton size={24} style={styles.arrow} disabled={disabled} iconColor={colors.onPrimaryContainer}
+    accessibilityLabel={label} onPress={() => onMonthChange(addMonths(month, by))} icon={({ size, color }) => <SvgIcon shape={shape} size={size} color={color} />} />;
+  const lined = (rows: readonly ReactNode[]) => rows.map((entry, index) => <View key={index} style={index > 0 && [styles.divider, { borderTopColor: colors.outlineVariant }]}>{entry}</View>);
+  // One card, like the head of Uscite (26 December, on request, chosen among six drawings): in colour the fund with the month's arrows and what it
+  // spent, under it the budget and where the money went. Entries at zero are left out; what came in follows in a card of its own.
+  return <View style={styles.page}>
+    <View style={styles.parts}>
+      <View style={[styles.head, { backgroundColor: colors.primaryContainer }]}>
+        <View style={styles.title}>
+          <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 56 : 44} /></View>
+          <Text variant="titleLarge" accessibilityRole="header" aria-level={1} style={[styles.grow, styles.strong, !wide && styles.namePhone, ink]}>{fund.name}</Text>
+          <View style={styles.arrows}>
+            {arrow(iconShapes.chevronLeft, t("Mese precedente"), -1, month <= first)}
+            {arrow(iconShapes.chevronRight, t("Mese successivo"), 1, month >= last)}
+          </View>
+        </View>
+        {(isDefault || fund.archived) && <View ref={marksRef} style={styles.marks}>
+          {isDefault && <View style={[styles.badge, { backgroundColor: colors.secondaryContainer }]}>
+            <SvgIcon shape={iconShapes.star} size={16} color={colors.onSecondaryContainer} />
+            <Text variant="labelMedium" style={{ color: colors.onSecondaryContainer }}>{t("Preferito")}</Text>
+          </View>}
+          {fund.archived && <View style={[styles.badge, { backgroundColor: colors.surfaceVariant }]}>
+            <SvgIcon shape={iconShapes.archive} size={16} color={colors.onSurfaceVariant} />
+            <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{t("Archiviato")}</Text>
+          </View>}
+        </View>}
+        <View style={styles.month}>
+          <View role="group" aria-live="polite" aria-label={`${heading}: ${formatAmount(spentNow)}`} style={styles.grow}>
+            <Text variant="titleSmall" style={[ink, styles.strong]}>{heading}</Text>
+            <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[ink, styles.amount]}>{formatAmount(spentNow)}</Text>
+          </View>
+          {month !== currentMonth && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.input} accessibilityRole="button" onPress={() => onMonthChange(currentMonth)} style={styles.today}>
+            <Text variant="titleMedium" style={ink}>{t("Oggi")}</Text>
+          </StateLayerPressable>}
         </View>
       </View>
-      {/* Month arrows (moved here from the page, user's request): past months and forecasts of this fund. "Oggi" comes back. */}
-      <View style={styles.monthBar}>
-        <IconButton size={20} disabled={month <= first} accessibilityLabel={t("Mese precedente")} onPress={() => onMonthChange(addMonths(month, -1))}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronLeft} size={size} color={color} />} />
-        <View style={styles.monthTitle} aria-live="polite">
-          <Text variant="titleSmall" numberOfLines={1} style={styles.capitalize}>{monthLabel}</Text>
-          {month !== currentMonth && <Text variant="labelMedium" accessibilityRole="button" onPress={() => onMonthChange(currentMonth)} style={{ color: colors.primary }}>{t("Oggi")}</Text>}
-        </View>
-        <IconButton size={20} disabled={month >= last} accessibilityLabel={t("Mese successivo")} onPress={() => onMonthChange(addMonths(month, 1))}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.chevronRight} size={size} color={color} />} />
-      </View>
-      {(isDefault || fund.archived) && <View ref={marksRef} style={styles.marks}>
-        {isDefault && <View style={[styles.badge, { backgroundColor: colors.secondaryContainer }]}>
-          <SvgIcon shape={iconShapes.star} size={16} color={colors.onSecondaryContainer} />
-          <Text variant="labelMedium" style={{ color: colors.onSecondaryContainer }}>{t("Preferito")}</Text>
-        </View>}
-        {fund.archived && <View style={[styles.badge, { backgroundColor: colors.surfaceVariant }]}>
-          <SvgIcon shape={iconShapes.archive} size={16} color={colors.onSurfaceVariant} />
-          <Text variant="labelMedium" style={{ color: colors.onSurfaceVariant }}>{t("Archiviato")}</Text>
-        </View>}
+      {item.budget !== null && <View style={[styles.part, styles.budget, glassSurface(colors)]}>
+        <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })} spent={spentNow} budget={item.budget} state={item.state} forecast={forecast} />
       </View>}
-    </View>
-    {item.budget !== null && <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })}
-      spent={spentNow} budget={item.budget} state={item.state} forecast={forecast} />}
-    {/* Two blocks under a title (user's request, 27 November): what came in and what went out. The total spent is no longer a row: it is
-        the big number on top (it was the same figure twice). Every row stays, zeros included. */}
-    <View role="list" accessibilityLabel={t("Riepilogo del mese")} style={[styles.blocks, !wide && styles.blocksPhone]}>
-      <View style={styles.block}>
-        <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[{ color: colors.primary }, styles.blockTitle]}>{t("Entrate")}</Text>
-        <InfoGroup rows={[
-          // The opening balance only counts in the month the fund starts.
-          ...(item.initial > 0 ? [total('initial', t("Saldo iniziale"), item.initial, 'in')] : []),
-          total('income', t("Entrata"), item.income, 'in'),
-          // The month's recharge: received or still due within the month (forecast for future months).
-          total('recharge', t("Ricarica mensile"), item.recharges + item.forecastRecharges, 'in'),
-          total('in', t("Trasferimenti ricevuti"), item.transfersIn, 'in'),
-          // Shared expenses, only for who uses them.
-          ...(item.sharedIn > 0 ? [total('shared-in', t("Rimborsi ricevuti"), item.sharedIn, 'in')] : []),
-        ]} />
+      <View role={outgoing.length > 0 ? 'list' : undefined} aria-label={outgoing.length > 0 ? t("Uscite") : undefined} style={[styles.part, styles.last, glassSurface(colors)]}>
+        {outgoing.length > 0 ? lined(outgoing) : <Text variant="bodyMedium" style={[styles.none, muted]}>{t("Nessuna uscita")}</Text>}
       </View>
-      <View style={styles.block}>
-        <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[{ color: colors.primary }, styles.blockTitle]}>{t("Uscite")}</Text>
-        <InfoGroup rows={[
-          total('subscriptions', t("Abbonamenti"), item.subscriptions, 'out'),
-          total('singles', t("Spese"), item.singles, 'out'),
-          total('out', t("Trasferimenti inviati"), item.transfersOut, 'out'),
-          ...(item.sharedOut > 0 ? [total('shared-out', t("Anticipi e rimborsi dati"), item.sharedOut, 'out')] : []),
-        ]} />
-      </View>
-      {hasBalance && <View style={styles.block}>
-        <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[{ color: colors.primary }, styles.blockTitle]}>{t("Totale")}</Text>
-        <InfoGroup rows={[total('net', t("Bilancio del mese"), Math.abs(net), net < 0 ? 'out' : 'in')]} />
-      </View>}
     </View>
-  </>;
+    <View role={incoming.length > 0 ? 'list' : undefined} aria-label={incoming.length > 0 ? t("Entrate") : undefined} style={[styles.part, styles.alone, glassSurface(colors)]}>
+      {incoming.length > 0 ? lined(incoming) : <Text variant="bodyMedium" style={[styles.none, muted]}>{item.transfersOut > 0 ? t("Nessuna entrata") : t("Nessuna entrata né trasferimento")}</Text>}
+    </View>
+    {hasBalance && (received > 0 || out !== spentNow) && <View role="group" aria-label={`${netLabel}: ${sign}${formatAmount(Math.abs(net))}`} style={[styles.part, styles.alone, styles.net, glassSurface(colors)]}>
+      <Text variant="bodyLarge" style={styles.grow}>{netLabel}</Text>
+      <Text variant="titleLarge" style={[styles.amount, net !== 0 && { color: net < 0 ? colors.error : positive }]}>{sign}{formatAmount(Math.abs(net))}</Text>
+    </View>}
+  </View>;
 }
 
 const styles = StyleSheet.create({
-  hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
   center: { textAlign: 'center' },
-  monthBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  monthTitle: { alignItems: 'center', minWidth: 120 },
-  capitalize: { textTransform: 'capitalize' },
+  page: { gap: spacing.md },
+  parts: { gap: groupGap },
+  head: { gap: spacing.md, paddingVertical: spacing.lg, paddingLeft: spacing.lg, paddingRight: spacing.sm,
+    borderTopLeftRadius: radius.group, borderTopRightRadius: radius.group, borderBottomLeftRadius: radius.groupInner, borderBottomRightRadius: radius.groupInner },
+  title: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  // Small enough for a long word to stay whole beside the arrows at 320.
+  namePhone: { fontSize: 18, lineHeight: 24 },
+  arrows: { flexDirection: 'row' },
+  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  month: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  // Level with the amount, larger than in Uscite (26 December, on request).
+  today: { minHeight: layout.minTouch, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
+  part: { paddingHorizontal: spacing.lg, borderRadius: radius.groupInner },
+  budget: { paddingVertical: spacing.md },
+  last: { borderBottomLeftRadius: radius.group, borderBottomRightRadius: radius.group },
+  alone: { borderRadius: radius.group },
+  none: { paddingVertical: spacing.lg },
+  net: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64 },
+  divider: { borderTopWidth: 1 },
+  tile: { width: 40, height: 40, borderRadius: radius.input, alignItems: 'center', justifyContent: 'center' },
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  marks: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
+  marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, borderRadius: 999, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  summary: { alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
-  summaryPhone: { flexDirection: 'row', gap: spacing.md },
-  summaryText: { alignItems: 'center', gap: spacing.xs, minWidth: 0 },
-  summaryTextPhone: { alignItems: 'flex-start', flexShrink: 1, gap: 0 },
-  heroPhone: { gap: spacing.xs, paddingBottom: 0 },
-  blocks: { gap: spacing.lg },
-  blocksPhone: { gap: spacing.md },
-  block: { gap: spacing.sm },
-  blockTitle: { paddingHorizontal: spacing.sm },
-  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
-  linePhone: { minHeight: 44, paddingVertical: spacing.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm },
   grow: { flex: 1, minWidth: 0 },
   strong: { fontWeight: '600' },
   number: { fontVariant: ['tabular-nums'] },

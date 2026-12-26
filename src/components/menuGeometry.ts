@@ -96,12 +96,15 @@ export function heightWithoutKeyboard(height: number, full: number): number {
 // corto la tiene aperta a metà"). From whole: past half the screen it closes; a shorter deliberate drag down (at least `deliberate`,
 // or a flick) leaves it at half; less than that it stays whole. From half: a deliberate drag or a flick down closes, up opens it
 // whole; less than that it stays at half.
+// `halfway` false: a panel that opens whole has no half (26 December, on request: left there by a short drag, it took the next tap meant
+// for the page). A deliberate drag or a flick down closes it; one thrown back up leaves it whole.
 // `peek`: where peek is (half by default; higher for a panel fitted to its content, `fittedPeek`).
-export function detentOutcome(y: number, velocity: number, height: number, from: Detent, peek = peekOffset(height)): Detent | 'dismiss' {
+export function detentOutcome(y: number, velocity: number, height: number, from: Detent, peek = peekOffset(height), halfway = true): Detent | 'dismiss' {
   const deliberate = Math.min(64, Math.max(0, height) * 0.1);
   const moved = y - (from === 'full' ? 0 : peek);
   const flick = Math.abs(moved) >= 24 && Math.abs(velocity) >= 0.5;
   if (from === 'full') {
+    if (!halfway) return !(flick && velocity < 0) && (moved >= deliberate || flick) ? 'dismiss' : 'full';
     if (moved >= peek) return 'dismiss';
     return moved >= deliberate || (flick && velocity > 0) ? 'peek' : 'full';
   }
