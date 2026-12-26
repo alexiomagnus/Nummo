@@ -2,17 +2,17 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `dc0581c` e Rules `f42f5dc` pubblicati il 26 dicembre, file online verificati. Rules da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `dc0581c` e Rules `f42f5dc` pubblicati il 26, verificati online. Rules da provare.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, icona "Pixel art" (ID `original`). SHA-256 e aggiornamento verificati.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
-- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Locale**: "Lista scansioni & AI", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
-- **Locale**, [AI](docs/funzionalita.md#scontrini) e inserimento rapido. `npm run check` (793), emulatore isolato (43), Chromium IT/EN. Restano telefono e API reali. Verificare i termini Gemini. Aggiornare le Rules per le scansioni Groq in Avanzata.
+- **Locale**, [AI](docs/funzionalita.md#scontrini) e Detta. Check 794, emulatore 43, Chromium IT/EN simulato, Kotlin debug. Restano telefono e API reali. Verificare i termini Gemini. Groq richiede nuove Rules e Detta un nuovo APK.
 
 ## Funzioni da ricollaudare
 

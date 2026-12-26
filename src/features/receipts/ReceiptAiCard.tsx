@@ -54,7 +54,7 @@ export function ReceiptAiCard() {
       <ToggleRow icon={iconShapes.receipt} title={t("Scansione acquisti")} subtitle={t("Leggi una foto, uno screenshot o un PDF da Nuova spesa.")}
         value={scan} onChange={(value) => { ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '' }); if (value) setShown(true); }} />
       <RowDivider />
-      <ToggleRow icon={iconShapes.flash} title={t("Inserimento rapido")} subtitle={t("Scrivi o detta più spese con la tastiera. Usa lo stesso modello della scansione.")}
+      <ToggleRow icon={iconShapes.flash} title={t("Inserimento rapido")} subtitle={t("Scrivi o detta più spese. Usa lo stesso modello della scansione.")}
         value={!!quick} onChange={(value) => { ai.change(value ? { quick: true } : { quick: false, textConsent: '', shareFunds: false, shareGroups: false }); if (value) setShown(true); }} />
       <RowDivider />
       <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}

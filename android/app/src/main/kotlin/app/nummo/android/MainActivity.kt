@@ -7,6 +7,7 @@ import android.app.Activity
 import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.speech.RecognizerIntent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Color
@@ -460,7 +461,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1"
+            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1 NummoSpeech/1"
             // The viewport tag is honoured (0.3.14): the page sets it for "Scala dell'interfaccia" (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
@@ -704,6 +705,25 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    private var speechId: String? = null
+
+    fun dictate(id: String, language: String) {
+        if (speechId != null || awayForResult) { deliver(id, "unavailable"); return }
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            .putExtra(RecognizerIntent.EXTRA_LANGUAGE, language)
+            .putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+        speechId = id
+        awayForResult = true
+        try {
+            startActivityForResult(intent, requestSpeech)
+        } catch (_: RuntimeException) {
+            speechId = null
+            awayForResult = false
+            deliver(id, "unavailable")
+        }
+    }
+
     // Answer to a request of the page (NummoBridge.authenticate, googleSignIn), with an optional value (the ID token).
     fun deliver(id: String, outcome: String, value: String? = null) {
         val extra = if (value == null) "" else ", ${JSONObject.quote(value)}"
@@ -714,6 +734,16 @@ class MainActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         awayForResult = false
         when (requestCode) {
+            requestSpeech -> {
+                val id = speechId ?: return
+                speechId = null
+                val result = data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()
+                when {
+                    resultCode == RESULT_CANCELED -> deliver(id, "cancelled")
+                    resultCode != RESULT_OK || result.isNullOrBlank() || result.length > 4000 -> deliver(id, "error")
+                    else -> deliver(id, "ok", result)
+                }
+            }
             requestFile -> {
                 fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
                 fileCallback = null
@@ -834,6 +864,7 @@ class MainActivity : Activity() {
         const val requestNotifications = 4
         const val requestInstallPermission = 5
         const val requestInstall = 6
+        const val requestSpeech = 7
         const val barsPreferences = "systemBars"
         const val earlyGrowthLimitMs = 1000L
         const val returnSettleMs = 150L

@@ -1,3 +1,4 @@
+import { Dictation } from './Dictation';
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
@@ -106,7 +107,8 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const sendingRef = useRef<AbortController | null>(null);
   const savingRef = useRef(false);
   useEffect(() => () => sendingRef.current?.abort(), []);
-  const busy = saving || sending;
+  const [listening, setListening] = useState(false);
+  const busy = saving || sending || listening;
   const problem = aiSetupProblem(ai.settings) || (!ai.apiKey.trim() ? 'Inserisci la chiave API.' : '');
   const permission = textPermission(ai.settings);
   const ask = ai.settings.textConsent !== permission;
@@ -162,6 +164,12 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
         update={patch => { setError(''); setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
       <TextField label={rows.length ? t("Aggiungi o correggi") : t("Descrivi le spese")} lines={3} maxLength={4000}
         value={input} onChangeText={setInput} disabled={busy} />
+      <Dictation busy={saving || sending} listening={listening} setListening={setListening} error={setError}
+        append={text => {
+          const next = input ? input.trimEnd() + ' ' + text : text;
+          if (next.length > 4000) setError('Testo troppo lungo. Detta una frase più breve.');
+          else setInput(next);
+        }} />
       {ask && !problem && <View style={[styles.card, glassSurface(colors)]}>
         <Text>{t("Invio a {p0} il messaggio e le bozze aperte per interpretare le correzioni. Non invio audio né lo storico.", { p0: ai.destination })}</Text>
         <SwitchRow label={t("Suggerisci categorie")} supporting={t("Condividi i nomi delle categorie anche per le scansioni.")}

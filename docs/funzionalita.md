@@ -63,7 +63,7 @@
 
 ### Inserimento rapido
 
-- Da Nuova spesa scrivere o dettare con la tastiera fino a 4.000 caratteri per invio. La chat invia solo il messaggio corrente, le bozze aperte e i nomi autorizzati. Nummo non registra audio e non allega lo storico, i saldi o gli elenchi dei partecipanti. I messaggi restano in memoria durante il dialogo.
+- Da Nuova spesa scrivere o dettare fino a 4.000 caratteri per invio. "Detta" usa il riconoscimento del browser o il servizio Android (ponte NummoSpeech/1) nella lingua dell’app. La voce può essere elaborata online dal servizio. La trascrizione si aggiunge alla bozza e richiede invio esplicito. Resta disponibile la tastiera. La chat invia solo il messaggio corrente, le bozze aperte e i nomi autorizzati. Nummo non registra audio e non allega lo storico, i saldi o gli elenchi dei partecipanti. I messaggi restano in memoria durante il dialogo.
 - Fino a 30 bozze tra spese, abbonamenti ordinari e spese condivise a quote uguali in gruppi esistenti. Si può scegliere chi paga, correggere con un messaggio, modificare o rimuovere a mano. Verificare categoria, importo in euro, frequenza e data. Nessuna modifica automatica all’archivio.
 - "Registra tutto" conferma in una sola transazione con ID stabili. In Avanzata servono connessione e conferma server. In caso di errore le bozze restano nel dialogo. Le modifiche manuali alla normale Nuova spesa sono separate.
 

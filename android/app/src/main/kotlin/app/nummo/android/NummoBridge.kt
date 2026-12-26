@@ -28,6 +28,11 @@ class NummoBridge(private val activity: MainActivity) {
         fun number(index: Int) = request.get(index) as Number
         val value = when (text(0)) {
             "haptic" -> haptic(text(1))
+            "dictate" -> {
+                val id = text(1)
+                val language = text(2)
+                activity.runOnUiThread { activity.dictate(id, language) }
+            }
             "showKeyboard" -> showKeyboard()
             "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
             "setThemeMode" -> setThemeMode(text(1))

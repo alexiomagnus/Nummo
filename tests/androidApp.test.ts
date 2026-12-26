@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, saveFileOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
+import { deviceDictation, androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, saveFileOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -310,4 +310,29 @@ test('app Android: un file risulta salvato solo se l’app lo conferma', async (
   older.top = older;
   assert.equal(await saveFileOnDevice(androidBridge(older)!, 'a.json', 'application/json', '{}', older), 'unknown');
   assert.equal(calls.at(-1)![0], 'nummo-bridge-v1:["saveFile","a.json","application/json"]');
+});
+
+test('Android dictation: optional bridge, locale, one result and cancellation', () => {
+  let request: string[] = [];
+  const page = {
+    top: {} as unknown, navigator: { userAgent: 'x NummoBridge/1' },
+    prompt: (message: string) => {
+      request = JSON.parse(message.slice('nummo-bridge-v1:'.length));
+      return '{"value":null}';
+    },
+    nummoAndroidResult: undefined as undefined | ((id: string, outcome: string, value: string) => void),
+  };
+  page.top = page;
+  assert.equal(deviceDictation(page), undefined);
+  page.navigator.userAgent += ' NummoSpeech/1';
+  const dictate = deviceDictation(page)!;
+  const results: string[] = [];
+  dictate('it-IT', (status, text) => results.push(status, text));
+  assert.deepEqual([request[0], request[2]], ['dictate', 'it-IT']);
+  page.nummoAndroidResult!(request[1]!, 'ok', 'cena');
+  page.nummoAndroidResult!(request[1]!, 'ok', 'duplicate');
+  const cancel = dictate('en-GB', () => results.push('stale'));
+  cancel();
+  page.nummoAndroidResult!(request[1]!, 'ok', 'late');
+  assert.deepEqual(results, ['ok', 'cena']);
 });

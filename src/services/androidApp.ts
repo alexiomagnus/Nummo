@@ -54,7 +54,7 @@ type Scope = {
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled', 'saveFileResult'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled', 'saveFileResult', 'dictate'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -504,4 +504,17 @@ export function androidAppIcons(scope: unknown = globalThis): (AndroidBridge & A
   if (!bridge) return undefined;
   const record = bridge as unknown as Record<string, unknown>;
   return typeof record.appIcon === 'function' && typeof record.setAppIcon === 'function' ? bridge as AndroidBridge & AndroidAppIcons : undefined;
+}
+
+export function deviceDictation(scope: unknown = globalThis) {
+  if (!/(?:^| )NummoSpeech\/1(?: |$)/.test((scope as Scope).navigator?.userAgent ?? '')) return;
+  const bridge = androidBridge(scope) as { dictate?(id: string, language: string): void } | undefined;
+  if (!bridge?.dictate) return;
+  return (language: string, done: (status: AndroidOutcome, text: string) => void) => {
+    listen(scope);
+    const id = 'speech-' + crypto.randomUUID();
+    pending.set(id, (status, text) => done(status, typeof text === 'string' ? text : ''));
+    try { bridge.dictate!(id, language); } catch { pending.delete(id); done('unavailable', ''); }
+    return () => { pending.delete(id); };
+  };
 }
