@@ -5,6 +5,7 @@ import { deviceDictation, deviceListening } from '../../services/androidApp';
 type Recognition = {
   lang: string;
   interimResults: boolean;
+  continuous: boolean;
   start(): void;
   stop(): void;
   abort(): void;
@@ -35,8 +36,8 @@ export type Dictation = {
   level: RefObject<number | null>;
 };
 
-// Dictation of "Compila con AI": null where neither the app nor the browser offers it (the keyboard's microphone remains). It ends by
-// itself at a pause of the voice. Apps before NummoSpeech/2 open Google's window over the page.
+// Dictation of "Compila con AI": null where neither the app nor the browser offers it (the keyboard's microphone remains). It goes
+// on through the pauses until `stop` (27 December, on request). Apps before NummoSpeech/2 open Google's window over the page.
 export function useDictation({ busy, listening, setListening, append, error }: Props): Dictation | null {
   const { locale } = useI18n();
   const listen = deviceListening();
@@ -104,24 +105,47 @@ export function useDictation({ busy, listening, setListening, append, error }: P
     }
     try {
       const session = new Speech!();
-      let words = '';
+      // `said`: the sentences of the sessions already closed; a browser closes one at a pause, or after about a minute.
+      let said = '', words = '', open = true, ended = false, startedAt = Date.now(), failures = 0;
+      const all = () => [said, words].map((part) => part.trim()).filter(Boolean).join(' ');
       session.lang = locale;
       session.interimResults = true;
+      // Chrome on Android repeats the words of a continuous session: there it is started again at each pause.
+      session.continuous = !/Android/.test(navigator.userAgent);
       session.onresult = event => {
         if (!active) return;
         words = Array.from(event.results, (result) => result[0]?.transcript ?? '').join('');
-        setHeard(words);
+        setHeard(all());
       };
-      const leave = () => document.removeEventListener('visibilitychange', hide);
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const leave = () => { clearTimeout(timer); document.removeEventListener('visibilitychange', hide); };
       // The page is hidden: the microphone closes, what was heard stays.
-      const hide = () => { if (document.hidden && active) { leave(); finish(words, words.trim() ? '' : null); session.abort(); } };
-      session.onend = () => { leave(); finish(words); };
-      session.onerror = event => { leave(); if (words.trim()) finish(words); else if (event.error === 'no-speech') finish(); else finish('', ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error)
-        ? 'Microfono non disponibile. Controlla i permessi del browser.' : interrupted); };
+      const hide = () => { if (document.hidden && active) { leave(); finish(all(), all() ? '' : null); session.abort(); } };
+      const again = () => {
+        if (!active) return;
+        open = true;
+        startedAt = Date.now();
+        try { session.start(); } catch { leave(); finish(all(), all() ? '' : interrupted); }
+      };
+      session.onend = () => {
+        if (!active) return;
+        open = false;
+        said = all();
+        words = '';
+        failures = Date.now() - startedAt < 300 ? failures + 1 : 0;
+        if (ended || failures > 3) { leave(); finish(said, said || ended ? '' : interrupted); } else timer = setTimeout(again, 80);
+      };
+      // Silence is only a pause: `onend` follows and listens again.
+      session.onerror = event => {
+        if (event.error === 'no-speech') return;
+        leave();
+        if (all()) finish(all());
+        else finish('', ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error) ? 'Microfono non disponibile. Controlla i permessi del browser.' : interrupted);
+      };
       document.addEventListener('visibilitychange', hide);
       drop = () => { leave(); session.abort(); };
       session.start();
-      stop.current = () => session.stop();
+      stop.current = () => { ended = true; if (open) session.stop(); else { leave(); finish(all()); } };
     } catch {
       cancel.current?.();
       setListening(false);

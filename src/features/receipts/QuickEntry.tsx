@@ -251,8 +251,9 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
   const dictation = useDictation({ busy: saving || sending, listening, setListening, error: setError,
     append: text => {
       const next = input ? input.trimEnd() + ' ' + text : text;
-      if (next.length > 4000) setError('Testo troppo lungo. Detta una frase più breve.');
-      else setInput(next);
+      // A long dictation is never lost whole.
+      if (next.length > chatPolicy.maxMessageLength) setError('Testo troppo lungo: l’ultima parte è stata tagliata.');
+      setInput(next.slice(0, chatPolicy.maxMessageLength));
     } });
   const box = useRef<ComponentRef<typeof View>>(null);
   // Back and Escape close the microphone first, without asking about the text.
@@ -314,7 +315,7 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
             </View>}
           </View>
           <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
-            {listening ? t("In ascolto…") : sending && ai.settings.provider !== 'none' ? t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })
+            {listening ? dictation?.stop ? t("In ascolto: premi Fine quando hai finito.") : t("In ascolto…") : sending && ai.settings.provider !== 'none' ? t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })
               : dictation ? t("L’AI può commettere errori.") : t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>
           {!!problem && <StateLayerPressable layerColor={colors.primary} radius={radius.pill} accessibilityRole="link" style={styles.setup}
             onPress={() => onSetup({ text: input, draftId: rows.length ? chatId : null })}>
