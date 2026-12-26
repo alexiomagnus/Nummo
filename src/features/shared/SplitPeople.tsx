@@ -52,12 +52,12 @@ export function SplitPeople({ people, hint, disabled, onPress }: {
 }
 
 const styles = StyleSheet.create({
-  root: { gap: spacing.sm },
+  root: { gap: spacing.xl, paddingTop: spacing.xs, paddingBottom: spacing.md },
   people: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.sm, rowGap: spacing.md },
   // Three in a row from 320 px.
   person: { width: 84, alignItems: 'center' },
   personRoomy: { width: 104 },
-  ring: { borderWidth: 3, borderRadius: radius.pill, padding: 3, marginBottom: spacing.xs },
+  ring: { borderWidth: 3, borderRadius: radius.pill, padding: 3, marginBottom: spacing.md },
   faceRoomy: { width: 84, height: 84 },
   face: { width: 72, height: 72, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   out: dashedOutline,

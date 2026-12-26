@@ -123,7 +123,7 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const people = <View style={styles.split}>
     {!record && groups.length > 1 && <SelectField panel whole keepLabel label={t("Gruppo")} value={group.id} disabled={blocked}
       options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(next) => { setGroupChoice(next); setExcluded(new Set()); setPreviousPayer(null); setTyped({}); setTouched(true); }} />}
-    <SplitPeople disabled={blocked} hint={mode === 'equal' ? t("Tocca le icone per cambiare") : t("Tocca chi ha pagato")} onPress={toggle}
+    <SplitPeople disabled={blocked} hint={mode === 'equal' ? t("1 tocco: paga • 2 tocchi: non divide") : t("Chi ha pagato?")} onPress={toggle}
       people={everybody.map((person) => {
         const amount = (mode === 'equal' ? parts : custom)?.find((s) => s.person_id === person)?.amount_minor ?? null;
         return { id: person, name: name(person), included: mode === 'equal' ? !excluded.has(person) : amount !== 0, payer: person === payer, amount };
