@@ -1055,6 +1055,8 @@ export const english: Readonly<Record<string, string>> = {
   "14 giorni": "14 days",
   "Ogni mese": "Every month",
   "Prossimi rinnovi": "Upcoming renewals",
+  "Primo rinnovo": "First renewal",
+  "Sono mostrati solo i prossimi quattro rinnovi.": "Only the next four renewals are shown.",
   "Prossimo": "Next",
   "Prossimo, domani": "Next, tomorrow",
   "Prossimo, tra {p0} giorni": "Next, in {p0} days",

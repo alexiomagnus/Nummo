@@ -48,7 +48,7 @@ export function FrequencyField({ value, current, next, firstDate, tomorrow, pend
     {/* No explanatory lines under the choice (user's request, 25 November): payments already made never change. */}
     {/* Opens and closes in height, so the renewals below slide instead of jumping (23 December, on request). The gap above it is
         inside, taken back from the column's own, and closes with it. */}
-    <Disclosure grow gentle open={dated} appear={!fromStart.current} style={styles.date}><View style={styles.dateInner}><DateField name={t("Primo rinnovo con la nuova frequenza")} label={t("Primo rinnovo con la nuova frequenza")} value={firstDate}
+    <Disclosure grow gentle open={dated} appear={!fromStart.current} style={styles.date}><View style={styles.dateInner}><DateField name={t("Primo rinnovo con la nuova frequenza")} label={t("Primo rinnovo")} value={firstDate}
       minDate={tomorrow} maxDate={maxFirstPaymentDate} error={Boolean(error)} disabled={disabled}
       onChange={(date) => onChange({ firstDate: date || todayInRome() })} /></View></Disclosure>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
@@ -81,7 +81,7 @@ export function FrequencyEntry({ renewal, ...props }: Props & { renewal: { date:
 // yet: the frequency then replaces the saved one and the first payment stays), the chosen date otherwise.
 const calendarStart = (p: Props, renewal: { date: string }) => p.next && p.value !== p.current && p.next.index > 0 ? p.firstDate : renewal.date;
 
-const upcomingCount = 5;
+const upcomingCount = 4;
 const stepLabels: Record<Recurrence, string> = { weekly: 'dopo una settimana', monthly: 'dopo un mese', yearly: 'dopo un anno' };
 
 // The next renewals the choice would give, as a line with a dot for each (26 December, on request, chosen among ten drawings: it took
@@ -95,7 +95,7 @@ function UpcomingDates(props: Props & { renewal: { date: string; amount: number 
   const dates = Array.from({ length: upcomingCount }, (_, n) => occurrenceDateAt(start, props.value, n));
   const days = Math.round((Date.parse(start) - Date.parse(todayInRome())) / 86_400_000);
   const wait = days <= 0 ? t("Prossimo") : days === 1 ? t("Prossimo, domani") : t("Prossimo, tra {p0} giorni", { p0: days });
-  return <View role="list" accessibilityLabel={t("Prossimi rinnovi")} style={styles.timeline}>
+  return <View style={styles.upcoming}><View role="list" accessibilityLabel={t("Prossimi rinnovi")} style={styles.timeline}>
     {dates.map((date, index) => <View key={index} role="listitem" style={styles.stop}>
       <View aria-hidden style={styles.rail}>
         <View style={[styles.dot, { borderColor: colors.primary }, index === 0 && { backgroundColor: colors.primary }]} />
@@ -107,6 +107,8 @@ function UpcomingDates(props: Props & { renewal: { date: string; amount: number 
       </View>
       <Text variant="bodyLarge" style={styles.amount}>{formatAmount(props.renewal.amount)}</Text>
     </View>)}
+  </View>
+    <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Sono mostrati solo i prossimi quattro rinnovi.")}</Text>
   </View>;
 }
 
@@ -115,6 +117,7 @@ const styles = StyleSheet.create({
   content: { gap: spacing.xl },
   date: { marginTop: -spacing.sm },
   dateInner: { paddingTop: spacing.sm },
+  upcoming: { gap: spacing.lg },
   timeline: { paddingHorizontal: spacing.xs },
   stop: { flexDirection: 'row', gap: spacing.md },
   // As tall as the row, so the line reaches the next dot whatever the text size.

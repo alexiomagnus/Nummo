@@ -141,7 +141,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
   const after = record && recordGroup ? entryRemoval(recordGroup, entries, record) : null;
   const removal = after && after.repayments.length > 0 && recordGroup ? { ...after, description: removalText(recordGroup, after, t, formatAmount) } : null;
   return <Portal>
-    <Dialog visible unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
+    <Dialog visible fastScroll={false} unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t("Modifica spesa condivisa") : t("Nuova spesa condivisa")}</Dialog.Title>
       <View style={styles.content}>
         <ExpenseFields dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}

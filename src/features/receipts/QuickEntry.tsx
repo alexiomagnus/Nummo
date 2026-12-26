@@ -1,5 +1,5 @@
 import { useDictation } from './useDictation';
-import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
@@ -9,11 +9,11 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { ListGroup, PlainRow, RowBody, ToggleRow } from '../../components/ActionList';
 import { TextField } from '../../components/TextField';
 import { useSnackbar } from '../../components/SnackbarHost';
-import { aiChatData, chatPolicy, expiredAiChats, type AiChat } from '../../domain/aiChat';
+import { aiChatData, chatPolicy, chatToResume, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
 import { todayInRome } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import type { ReceiptField, ReceiptProposal } from '../../domain/receipt';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';
@@ -89,7 +89,9 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
   const ai = useReceiptAi();
   const notify = useSnackbar();
   const ctx = { categories, groups, merchants, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings };
-  const [rows, setRows] = useState<QuickRow[]>([]);
+  const [entries, setRows] = useState<QuickRow[]>([]);
+  // Also for a draft saved before, a type changed by hand and groups that load later.
+  const rows = useMemo(() => entries.map((row) => withOnlyGroup(row, groups)), [entries, groups]);
   // The entries as the AI last read them: what differs in `rows` was changed by hand.
   const [read, setRead] = useState<QuickRow[]>([]);
   const [scanning, setScanning] = useState(false);
@@ -159,14 +161,26 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
   };
   // Opening "AI" goes back to the latest draft, once, unless something was already started.
   const resumed = useRef(false);
+  // The draft opened from this device's copy, until the server answers.
+  const unconfirmed = useRef('');
   useEffect(() => {
     if (resumed.current || !store.ready || !keep) return;
     const back = written?.text === input ? written : null;
     if ((input && !back?.draftId) || rows.length || sendingRef.current) { resumed.current = true; return; }
-    const draft = store.chats.find((chat) => back ? chat.id === back.draftId && !chat.registered : !chat.registered);
-    if (draft) { show(draft); if (back) setInput(back.text); }
+    const draft = back ? store.chats.find((chat) => chat.id === back.draftId && !chat.registered) : chatToResume(store.chats);
+    if (draft) { show(draft); if (back) setInput(back.text); else if (store.fromCache) unconfirmed.current = draft.id; }
     else if (!store.fromCache) resumed.current = true;
   }, [store.ready, store.fromCache, store.chats, input]);
+  // A registration reaches the copy only with the server's answer: a draft opened from it may be over, or older than another text. If it is
+  // still untouched it leaves its place.
+  useEffect(() => {
+    if (!unconfirmed.current || !store.ready || store.fromCache) return;
+    const opened = unconfirmed.current;
+    unconfirmed.current = '';
+    const draft = chatToResume(store.chats);
+    if (opened !== chatId || opened === draft?.id || dirty.current || input !== filled || sendingRef.current || savingRef.current) return;
+    show(draft, false);
+  }, [store.ready, store.fromCache, store.chats]);
   const removeChats = (ids: string[]) => {
     store.remove(ids);
     if (ids.includes(chatId) || (reading && ids.includes(reading.id))) show(null, false);
@@ -207,7 +221,7 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
       const scanned = rows.filter((row) => row.scan);
       if (merged.rows.length + scanned.length > chatPolicy.maxRows) throw new Error(tooMany);
       // One text, also when only what to change was written.
-      const whole = settledText(text, previous, reply.text);
+      const whole = settledText(text, previous, reply.text, reply.rows);
       setRead(merged.read);
       setRows([...merged.rows, ...scanned]);
       setFilled(whole);

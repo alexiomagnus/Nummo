@@ -54,12 +54,24 @@ function match(items: readonly Named[], value: unknown) {
   const matches = items.filter(item => item.name.toLowerCase() === clean(value).toLowerCase());
   return matches.length === 1 ? matches[0]!.id : '';
 }
+// With one group only there is nothing to choose (27 December, on request): a shared entry goes there, also when it named another one.
+export function withOnlyGroup(row: QuickRow, groups: readonly SharedGroup[]): QuickRow {
+  const only = groups.length === 1 ? groups[0]! : null;
+  return only && row.kind === 'shared' && row.groupId !== only.id ? { ...row, groupId: only.id } : row;
+}
 export const quickInvalid = 'Risposta non valida. Riprova con un messaggio più preciso.';
 
 const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
 // The text those entries come from, for the box: what was written, or the previous one with the change when only a change was written.
-// A message that says again most of the previous one is that text corrected, whatever the AI calls it.
-export function settledText(message: string, previous: string, rewritten: string): string {
+// A message that says again most of the previous one is that text corrected, whatever the AI calls it. One that holds every amount read, while
+// the rewritten text does not, is a new text: the AI may give the previous one back as it was.
+export function settledText(message: string, previous: string, rewritten: string, rows: readonly QuickRow[] = []): string {
+  const read = rows.flatMap((row) => parseAmountMinor(row.amount) ?? []);
+  const holds = (text: string) => {
+    const amounts = new Set((text.match(/\d+(?:[.,]\d{1,2})?/g) ?? []).map(parseAmountMinor));
+    return read.every((amount) => amounts.has(amount));
+  };
+  if (holds(message) && !holds(rewritten)) return message;
   const before = words(previous);
   const now = words(message);
   const again = [...before].filter((word) => now.has(word)).length;
@@ -85,7 +97,7 @@ export function readQuickReply(raw: string, previous: string, ctx: QuickContext,
     const amount = typeof e.amount === 'number' ? String(e.amount) : clean(e.amount);
     const currency = clean(e.currency).toUpperCase();
     const foreign = !amount || currency === 'EUR' || currency === '€' ? '' : [amount, currency || '?'].join(' ').slice(0, 40);
-    const group = kind === 'shared' && settings.shareGroups ? groups.find(g => g.id === match(groups, e.group)) : undefined;
+    const group = kind !== 'shared' ? undefined : groups.length === 1 ? groups[0] : settings.shareGroups ? groups.find(g => g.id === match(groups, e.group)) : undefined;
     return {
       ...newDraft(), id: crypto.randomUUID(), kind, repeat: kind === 'subscription', foreign,
       description: clean(e.description).slice(0, 256),

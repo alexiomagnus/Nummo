@@ -6,6 +6,7 @@
 - **Android**: Latest `android-v1.0.20` (versionCode 59) del 27 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
+- **Da pubblicare** (27 dicembre): AI, gruppo unico, Frequenza. Provati in Chromium. Restano Avanzata e telefono.
 - **Online**: ricerca per esercente, voci AI a schermo intero. Resta il telefono.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
@@ -27,7 +28,7 @@
 ## Attività aperte
 
 - "Modifica esercente" sale con la tastiera: telefono.
-- Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
+- Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.

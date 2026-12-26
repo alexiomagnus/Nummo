@@ -31,6 +31,8 @@ type Detail = {
   key: string; icon: string; leading?: ReactNode; label: string; value: string; missing: boolean;
   // Without choices: the date, which has its own picker.
   choices?: readonly Choice<string>[]; current: string; choose: (value: string) => void;
+  // Still to choose, and not a mistake: said without the colour of the errors.
+  calm?: boolean;
 };
 
 // An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail, each opening
@@ -69,9 +71,9 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   if (row.kind === 'subscription') details.push(detail('recurrence', iconShapes.rotateCcw, t("Frequenza"), recurrences.map(value => ({ value, label: t(recurrenceLabels[value]) })), row.recurrence,
     value => update({ recurrence: value as QuickRow['recurrence'] })));
   if (row.kind === 'shared' && ctx.groups.length) {
-    details.push(detail('group', iconShapes.users, t("Gruppo"), ctx.groups.map(g => ({ value: g.id, label: g.name })), row.groupId, groupId => update({ groupId, payerId: '' })));
-    if (group) details.push(detail('payer', iconShapes.wallet, t("Chi ha pagato?"), [{ value: group.self_id, label: t("Tu") }, ...group.people.map(p => ({ value: p.id, label: p.name }))],
-      row.payerId, payerId => update({ payerId })));
+    details.push({ ...detail('group', iconShapes.users, t("Gruppo"), ctx.groups.map(g => ({ value: g.id, label: g.name })), row.groupId, groupId => update({ groupId, payerId: '' })), calm: true });
+    if (group) details.push({ ...detail('payer', iconShapes.wallet, t("Chi ha pagato?"), [{ value: group.self_id, label: t("Tu") }, ...group.people.map(p => ({ value: p.id, label: p.name }))],
+      row.payerId, payerId => update({ payerId })), calm: true });
   }
   details.push({ key: 'date', icon: iconShapes.calendar, label: row.kind === 'subscription' ? t("Prima data") : t("Data"), missing: !row.date,
     value: row.date ? formatDate(row.date) : t("Scegli"), current: row.date, choose: date => update({ date: date || todayInRome() }) });
@@ -84,6 +86,8 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   ], row.fundId, fundId => update({ fundId }), fund ? <FundAvatar fund={fund} size={24} /> : undefined));
 
   const noGroups = row.kind === 'shared' && !ctx.groups.length;
+  // The group and who paid are choices left to the user (27 December, on request).
+  const choosing = row.kind === 'shared' && (!group || (!payer && row.payerId !== group.self_id));
   const summary = [kind, ...details.filter(d => d.key !== 'payer').map(d => d.missing ? '' : d.value)];
   const value = amount === null ? '—' : formatAmount(amount);
   const picked = details.find(d => d.key === picking);
@@ -97,19 +101,19 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       p0: group.name, p1: payer?.name ?? (row.payerId === group.self_id ? t("Tu") : '—'), p2: group.people.length + 1,
     })}</Text>}
     {noGroups ? <Text style={{ color: colors.error }}>{t("Attiva le spese condivise e crea un gruppo prima di registrarle.")}</Text>
-      : issue && !(tiled && told) && <Text style={{ color: colors.error }}>{t(issue)}</Text>}
+      : issue && !(tiled && told) && <Text style={{ color: choosing ? colors.onSurfaceVariant : colors.error }}>{t(issue)}</Text>}
   </RowBody> : null;
   const toggle = (part: Written) => setWriting(writing === part ? null : part);
   // Optional, and not kept by a shared expense.
   const shop = row.kind !== 'shared' && !!(row.scan || row.merchant);
   const tiles = details.length + (shop ? 2 : 1);
-  const tile = (key: string, leading: ReactNode, label: string, text: string, missing: boolean, last: boolean, onPress: () => void, expanded?: boolean) =>
+  const tile = (key: string, leading: ReactNode, label: string, text: string, missing: boolean, last: boolean, onPress: () => void, expanded?: boolean, accent = colors.error) =>
     <StateLayerPressable key={key} layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-expanded={expanded} accessibilityLabel={`${label}: ${text}`}
-      disabled={disabled} onPress={onPress} style={[styles.tile, glassSurface(colors), missing && [styles.missing, { borderColor: colors.error }], last && tiles % 2 === 1 && styles.pair]}>
+      disabled={disabled} onPress={onPress} style={[styles.tile, glassSurface(colors), missing && [styles.missing, { borderColor: accent }], last && tiles % 2 === 1 && styles.pair]}>
       {leading}
       <View style={styles.tileText}>
         <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
-        <Text variant="titleMedium" numberOfLines={2} style={[styles.name, missing && { color: colors.error }]}>{text}</Text>
+        <Text variant="titleMedium" numberOfLines={2} style={[styles.name, missing && { color: accent }]}>{text}</Text>
       </View>
     </StateLayerPressable>;
   const unwritten = !row.description.trim();
@@ -129,8 +133,8 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       {tile('description', <SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} />, t("Descrizione"), unwritten ? t("Aggiungi") : row.description,
         unwritten, false, () => toggle('description'), writing === 'description')}
       {shop && tile('merchant', <SvgIcon shape={iconShapes.store} size={22} color={colors.primary} />, t("Esercente"), row.merchant || t("Aggiungi"), false, false, () => toggle('merchant'), writing === 'merchant')}
-      {details.map((d, i) => tile(d.key, d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing ? colors.error : colors.primary} />, d.label, d.value, d.missing,
-        i === details.length - 1, () => setPicking(d.key)))}
+      {details.map((d, i) => tile(d.key, d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing && !d.calm ? colors.error : colors.primary} />, d.label, d.value, d.missing,
+        i === details.length - 1, () => setPicking(d.key), undefined, d.calm ? colors.primary : undefined))}
     </View>
     {/* What is written by hand opens under the tiles, one thing at a time. */}
     {writing === 'amount' && <View style={styles.fields}>

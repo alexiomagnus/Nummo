@@ -74,6 +74,12 @@ export function decodeAiChatField(value: unknown): unknown {
 // Newest first, by the last change.
 export const sortAiChats = (chats: readonly AiChat[]): AiChat[] =>
   [...chats].sort((a, b) => b.updated_at.localeCompare(a.updated_at) || a.id.localeCompare(b.id));
+// What "AI" opens on: the latest text, if still a draft. One registered after it means that draft was left behind (27 December, on report: an
+// old text came back after a newer one): it stays in "Storico".
+export function chatToResume(chats: readonly AiChat[]): AiChat | null {
+  const latest = sortAiChats(chats)[0];
+  return latest && !latest.registered ? latest : null;
+}
 // The registered chats over the limit, once `added` more is registered.
 export const expiredAiChats = (chats: readonly AiChat[], added: string): string[] =>
   sortAiChats(chats).filter((chat) => chat.registered && chat.id !== added).slice(chatPolicy.maxRegistered - 1).map((chat) => chat.id);

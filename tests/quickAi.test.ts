@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, type QuickContext } from '../src/domain/quickAi.ts';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
 import { todayInRome } from '../src/domain/policy.ts';
@@ -124,7 +124,14 @@ test('quick entry example: three new drafts without edit targets, even if Gemini
     const { rows } = readQuickReply(raw, '', ctx, today);
     assert.deepEqual(rows.map(r => [r.kind,r.amount]), [['expense','30'],['subscription','9'],['shared','40']]);
     assert.equal(rows[1]!.recurrence,'monthly');
-    assert.equal(prepareQuickWrite(rows[2]!,ctx),'Scegli un gruppo esistente per dividere la spesa.');
+    // One group only: it is that one. With more, the user chooses.
+    assert.equal(rows[2]!.groupId,'group-id');
+    const two = { ...ctx, groups: [...ctx.groups, { ...ctx.groups[0]!, id: 'second', name: 'Casa' }] };
+    const open = readQuickReply(raw, '', two, today).rows[2]!;
+    assert.equal(prepareQuickWrite(open,two),'Scegli un gruppo esistente per dividere la spesa.');
+    assert.equal(withOnlyGroup(open,two.groups),open);
+    assert.equal(withOnlyGroup(open,ctx.groups).groupId,'group-id');
+    assert.equal(withOnlyGroup(rows[0]!,ctx.groups),rows[0]);
   }
 });
 
@@ -143,6 +150,11 @@ test('compila: solo una modifica al testo è una correzione, con il testo preced
   const [old, now] = ['Abbonamento di amazon prime a 10 euro al mese', 'Abbonamento di amazon prime a 100 euro al mese'];
   assert.equal(settledText(now, old, `${old}\n${now}`), now);
   assert.equal(settledText('benzina 30', old, ''), 'benzina 30');
+  // A new text, with the previous one given back by the AI (27 December, on report).
+  const fresh = readQuickReply(JSON.stringify({ text: old, entries: [{ ...base, amount: '30.00' }, { ...base, amount: '4.5' }] }), old, ctx, today);
+  assert.equal(settledText('benzina 30 e caffè 4,50', old, fresh.text, fresh.rows), 'benzina 30 e caffè 4,50');
+  const changed = readQuickReply(JSON.stringify({ text: 'Amazon prime a 15 euro', entries: [{ ...base, amount: '15' }] }), old, ctx, today);
+  assert.equal(settledText('fai 15 euro', old, changed.text, changed.rows), 'Amazon prime a 15 euro');
   assert.equal(readQuickReply(JSON.stringify({ text: 5, entries: [base] }), old, ctx, today).text, '');
   assert.equal(readQuickReply(reply, '', ctx, today).text, '', 'senza un testo prima non c’è nulla da correggere');
 });

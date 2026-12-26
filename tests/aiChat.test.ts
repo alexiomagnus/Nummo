@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
-import { aiChatData, aiChatTotal, chatPolicy, decodeAiChatField, expiredAiChats, parseAiChat, parseAiChatData, searchAiChats, sortAiChats, storedAiChat, type AiChat } from '../src/domain/aiChat.ts';
+import { aiChatData, aiChatTotal, chatPolicy, chatToResume, decodeAiChatField, expiredAiChats, parseAiChat, parseAiChatData, searchAiChats, sortAiChats, storedAiChat, type AiChat } from '../src/domain/aiChat.ts';
 import { newDraft } from '../src/domain/expense.ts';
 import type { QuickRow } from '../src/domain/quickAi.ts';
 import { parseAiSettings } from '../src/domain/receiptAi.ts';
@@ -43,6 +43,14 @@ test('storico: ordine, totale e limite delle sole chat registrate', () => {
   assert.equal(aiChatTotal([row(), row({ amount: '' })]), null);
   assert.deepEqual([parseAiSettings(null).keepChats, parseAiSettings('{"keepChats":false}').keepChats], [true, false]);
   assert.deepEqual([parseAiSettings('{"enabled":true}').introSeen, parseAiSettings('{"introSeen":true}').introSeen], [false, true]);
+});
+
+test('riapertura: l’ultimo testo se è una bozza, mai una bozza superata da un testo registrato', () => {
+  const [old, registered, draft] = [chat(1, false), chat(2, true), chat(3, false)];
+  assert.equal(chatToResume([old, registered]), null);
+  assert.equal(chatToResume([old, registered, draft]), draft);
+  assert.equal(chatToResume([registered, old].slice(1)), old);
+  assert.equal(chatToResume([]), null);
 });
 
 test('ricerca nelle chat: messaggi e descrizioni, senza maiuscole né accenti', () => {
