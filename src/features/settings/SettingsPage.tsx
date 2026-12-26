@@ -240,9 +240,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             icon: <SvgIcon shape={startPageIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(startPage) => onChange({ startPage })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.wallet} title={t("Pagina Fondi")} subtitle={t("Fondi, budget e i loro campi. Spenta, i dati restano salvati.")}
-          value={preferences.fundsEnabled} onChange={(fundsEnabled) => onChange({ fundsEnabled })} />
-        <RowDivider />
         <ToggleRow icon={iconShapes.users} title={t("Spese condivise")} subtitle={t("Gruppi per dividere le spese. Spenta, i dati restano salvati.")}
           value={preferences.sharedEnabled} onChange={(sharedEnabled) => onChange({ sharedEnabled })} />
         {/* Moved here from "Nascondi" (26 December, on request). */}
@@ -261,6 +258,13 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         {preferences.background !== 'none' && <><RowDivider /><ToggleRow icon={iconShapes.clock} title={t("Pausa dello sfondo animato")} subtitle={t("Dopo 15 secondi senza uso l’animazione si ferma, per consumare meno batteria.")}
           value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} /></>}
       </ListGroup>
+      <ListGroup icon={iconShapes.wallet} label={t("Fondi")}>
+        <ToggleRow icon={iconShapes.wallet} title={t("Pagina Fondi")} subtitle={t("Fondi, budget e i loro campi. Spenta, i dati restano salvati.")}
+          value={preferences.fundsEnabled} onChange={(fundsEnabled) => onChange({ fundsEnabled })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")} disabled={!preferences.fundsEnabled}
+          value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
+      </ListGroup>
       <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
         <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
           value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
@@ -274,15 +278,13 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
+        {/* Here and under "Fondi" from "Nascondi" (26 December, on request). */}
+        <RowDivider />
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")} disabled={!preferences.listsEnabled}
+          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
       </ListGroup>
       {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
-        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
-          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
-        <RowDivider />
-        {preferences.fundsEnabled && <><ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
-          value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
-        <RowDivider /></>}
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         <RowDivider />

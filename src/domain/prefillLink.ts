@@ -2,7 +2,7 @@
 // of the phone after a payment (iPhone Shortcuts, Tasker…). It only proposes: the user checks the fields and presses "Salva",
 // with the usual validation; nothing is ever saved from a link. Pure rules: reading the address, normalising the values and
 // matching category and fund by name. Nothing leaves the device.
-import { normalizeCategoryName, type Category } from './category.ts';
+import { findCategoryByName, normalizeCategoryName, type Category } from './category.ts';
 import { parseAmountMinor, type ExpenseDraft } from './expense.ts';
 import { noFund, type Fund } from './funds.ts';
 import { merchantPolicy } from './merchant.ts';
@@ -91,8 +91,7 @@ export function resolvePrefill(link: PrefillLink, categories: readonly Pick<Cate
   }
   if (values.data !== undefined) take(values.data, 'date', normalizeDate(values.data));
   if (values.categoria !== undefined) {
-    const key = nameKey(values.categoria);
-    take(values.categoria, 'categoryId', key ? categories.find((category) => nameKey(category.label) === key)?.id ?? null : null);
+    take(values.categoria, 'categoryId', findCategoryByName(categories, values.categoria)?.id ?? null);
   }
   if (values.fondo !== undefined) {
     const key = nameKey(values.fondo);

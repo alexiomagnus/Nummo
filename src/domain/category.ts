@@ -90,19 +90,19 @@ export function categoryNameError(name: string, categories: readonly Category[])
 }
 
 // Created once for a new, empty archive (seedDefaults.ts), or on request from the Categories page ("Ripristina le categorie
-// predefinite", with or without categories).
-export const defaultCategories: readonly { label: string; icon: CategoryIcon }[] = [
-  { label: 'Alimentari', icon: 'cart' },
-  { label: 'Casa', icon: 'house' },
-  { label: 'Intrattenimento', icon: 'popcorn' },
-  { label: 'Regali', icon: 'gift' },
-  { label: 'Ristorazione', icon: 'utensils' },
-  { label: 'Salute', icon: 'heartpulse' },
-  { label: 'Servizi digitali', icon: 'cloud' },
-  { label: 'Shopping', icon: 'shirt' },
-  { label: 'Tecnologia', icon: 'laptop' },
-  { label: 'Trasporti', icon: 'train' },
-  { label: 'Videogame', icon: 'gamepad' },
+// predefinite", with or without categories). `en`: the name an archive created in English saved, the same as in src/i18n/en.ts (tests).
+export const defaultCategories: readonly { label: string; en: string; icon: CategoryIcon }[] = [
+  { label: 'Alimentari', en: 'Groceries', icon: 'cart' },
+  { label: 'Casa', en: 'Home', icon: 'house' },
+  { label: 'Intrattenimento', en: 'Entertainment', icon: 'popcorn' },
+  { label: 'Regali', en: 'Gifts', icon: 'gift' },
+  { label: 'Ristorazione', en: 'Dining out', icon: 'utensils' },
+  { label: 'Salute', en: 'Health', icon: 'heartpulse' },
+  { label: 'Servizi digitali', en: 'Digital services', icon: 'cloud' },
+  { label: 'Shopping', en: 'Shopping', icon: 'shirt' },
+  { label: 'Tecnologia', en: 'Technology', icon: 'laptop' },
+  { label: 'Trasporti', en: 'Transport', icon: 'train' },
+  { label: 'Videogame', en: 'Video games', icon: 'gamepad' },
 ];
 
 // Alphabetical, as every list and menu shows them: the archive returns them by ID, which is random.
@@ -124,18 +124,40 @@ export function categoryUsage(records: readonly { category_id: string | null; re
   return usage;
 }
 
-// A default category, recognised by its name (case and spaces ignored), in Italian or in the current language (`translate`): the
-// Categories page lists them apart from the user's own (26 December, on request).
-export function isDefaultCategory(label: string, translate: (label: string) => string): boolean {
-  const key = (value: string) => normalizeCategoryName(value).toLowerCase();
-  const name = key(label);
-  return defaultCategories.some((category) => key(category.label) === name || key(translate(category.label)) === name);
+type DefaultCategory = (typeof defaultCategories)[number];
+const nameKey = (name: string) => normalizeCategoryName(name).toLowerCase();
+
+// The default a name stands for (case and spaces ignored), in either language of the app whatever the current one is.
+function defaultCategoryOf(label: string): DefaultCategory | undefined {
+  const name = nameKey(label);
+  return defaultCategories.find((category) => nameKey(category.label) === name || nameKey(category.en) === name);
 }
 
-// "Ripristina le categorie predefinite": the defaults (named in the current language by `translate`) whose name no category
-// has yet, compared like the unique names (case and spaces ignored). Existing categories are never changed or removed.
+// The Categories page lists the defaults apart from the user's own (26 December, on request).
+export const isDefaultCategory = (label: string): boolean => defaultCategoryOf(label) !== undefined;
+
+// The defaults named in the current language (26 December, on request): only what is shown, the archive keeps the name saved. An
+// archive with both names of the same default ("Casa" and "Home") shows them as saved, or two categories would look the same.
+export function localizeDefaultCategories<T extends Category>(categories: readonly T[], translate: (label: string) => string): T[] {
+  const defaults = categories.map((category) => defaultCategoryOf(category.label));
+  return categories.map((category, index) => {
+    const standard = defaults[index];
+    if (!standard || defaults.indexOf(standard) !== defaults.lastIndexOf(standard)) return category;
+    const label = translate(standard.label);
+    return nameKey(label) === nameKey(category.label) ? category : { ...category, label };
+  });
+}
+
+// A category by name, for a link or a file: the exact name first, then the same default in the other language.
+export function findCategoryByName<T extends Pick<Category, 'label'>>(categories: readonly T[], name: string): T | undefined {
+  const exact = categories.find((category) => nameKey(category.label) === nameKey(name));
+  const standard = defaultCategoryOf(name);
+  return exact ?? (standard && categories.find((category) => defaultCategoryOf(category.label) === standard));
+}
+
+// "Ripristina le categorie predefinite": the defaults (named in the current language by `translate`) that no category stands for
+// yet, in either language. Existing categories are never changed or removed.
 export function missingDefaultCategories(existing: readonly { label: string }[], translate: (label: string) => string): { label: string; icon: CategoryIcon }[] {
-  const key = (label: string) => normalizeCategoryName(label).toLowerCase();
-  const taken = new Set(existing.map((category) => key(category.label)));
-  return defaultCategories.map((category) => ({ ...category, label: translate(category.label) })).filter((category) => !taken.has(key(category.label)));
+  const taken = new Set(existing.map((category) => defaultCategoryOf(category.label)));
+  return defaultCategories.filter((category) => !taken.has(category)).map(({ label, icon }) => ({ label: translate(label), icon }));
 }

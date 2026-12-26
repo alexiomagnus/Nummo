@@ -51,10 +51,7 @@ export const FundsPage = memo(FundsPageView);
 function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const sizeClass = useSizeClass();
-  const compact = sizeClass === 'compact';
-  // Tablets: compact buttons with a tighter gap, so the actions fit one row from 600 dp.
-  const tablet = sizeClass === 'medium';
+  const compact = useSizeClass() === 'compact';
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<SyncedFund | 'new' | null>(null);
   const [moving, setMoving] = useState<{ kind: MovementKind; to?: string } | null>(null);
@@ -124,13 +121,13 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           text={t("Dividi il denaro in fondi, come casa o vacanze, e assegna le spese a ciascuno. Sono facoltativi.")} />
         : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
-      {/* Short visible labels keep the actions on one row; accessible names stay complete. */}
-      {movableFunds.length > 0 && <View style={[styles.actions, compact && styles.actionsCompact, tablet && styles.actionsTablet]}>
-        <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} style={compact ? styles.halfRow : undefined}
-          accessibilityLabel={t("Aggiungi denaro")}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.euro} size={size} color={color} />}>{t("Aggiungi")}</Button>
-        {movableFunds.length > 1 && <Button compact={tablet} mode="contained-tonal" disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} style={compact ? styles.halfRow : undefined}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.swap} size={size} color={color} />}>{t("Trasferisci")}</Button>}
+      {/* One pill with the two actions (26 December, on request, chosen among six drawings); short visible labels, complete accessible names. */}
+      {movableFunds.length > 0 && <View style={[styles.actions, glassSurface(colors), !compact && styles.actionsWide]}>
+        <PillAction icon={iconShapes.euro} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
+        {movableFunds.length > 1 && <>
+          <View style={[styles.actionsDivider, { backgroundColor: colors.outlineVariant }]} />
+          <PillAction icon={iconShapes.swap} label={t("Trasferisci")} disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} />
+        </>}
       </View>}
       {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
 
@@ -198,6 +195,18 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           return saved;
         }} close={() => { setAssigning((last) => last && { ...last, open: false }); remote.clearError(); }} />}
     </View>
+  );
+}
+
+// Half of the pill of actions, or all of it when there is one.
+function PillAction({ icon, label, accessibilityLabel = label, disabled, onPress }: { icon: string; label: string; accessibilityLabel?: string; disabled: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={accessibilityLabel}
+      disabled={disabled} onPress={onPress} style={styles.action}>
+      <SvgIcon shape={icon} size={20} color={colors.primary} />
+      <Text variant="titleMedium" numberOfLines={1} style={styles.shrink}>{label}</Text>
+    </StateLayerPressable>
   );
 }
 
@@ -275,11 +284,11 @@ function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, on
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  // Phones: "Aggiungi" and "Trasferisci" side by side (one on its own row takes it all).
-  actionsCompact: { alignItems: 'stretch' },
-  halfRow: { flexGrow: 1, flexBasis: 0 },
-  actionsTablet: { gap: spacing.xs },
+  actions: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill },
+  // From 600 dp not as wide as the page.
+  actionsWide: { width: '100%', maxWidth: 420 },
+  actionsDivider: { width: 1, height: 28 },
+  action: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },

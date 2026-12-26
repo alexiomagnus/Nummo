@@ -1,4 +1,4 @@
-import { categoryNameError, normalizeCategoryName, type Category } from './category.ts';
+import { categoryNameError, findCategoryByName, normalizeCategoryName, type Category } from './category.ts';
 import type { ExpenseRecord } from './contract.ts';
 import { validateImportedExpense } from './firestore.ts';
 import { normalizeDescription, parseAmountMinor } from './expense.ts';
@@ -153,7 +153,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
     const categoryName = normalizeCategoryName(cell(row, categoryAt));
     let category: Category | null = null;
     if (categoryName) {
-      category = categoryByName.get(lower(categoryName)) ?? null;
+      category = categoryByName.get(lower(categoryName)) ?? findCategoryByName(current.categories, categoryName) ?? null;
       if (!category) {
         if (categoryNameError(categoryName, categories)) { skip('Categoria non valida.'); continue; }
         const id = derivedUuid(`category|${lower(categoryName)}`);

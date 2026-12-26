@@ -661,7 +661,7 @@ export const english: Readonly<Record<string, string>> = {
   "Scegli le categorie preferite per Nuova spesa e per le nuove liste. Il fondo preferito vale per entrambe. In Avanzata le preferenze si sincronizzano nel tuo progetto Firebase. In Standard restano sul dispositivo.": "Choose preferred categories for New expense and for new lists. The same preferred fund applies to both. In Advanced mode your preferences sync through your Firebase project. In Standard mode they stay on your device.",
   "Impossibile salvare le preferenze dell’archivio.": "Could not save archive preferences.",
   "Fondo preferito": "Preferred fund",
-  "Nuova spesa e nuove liste": "New expense and new lists",
+  "Spese e liste": "Expenses and lists",
   "Budget di {p0}": "Budget of {p0}",
   "Nascondi dettagli": "Hide details",
   "Archivia": "Archive",

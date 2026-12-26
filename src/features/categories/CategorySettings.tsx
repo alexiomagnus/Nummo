@@ -60,7 +60,7 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
   const [editing, setEditing] = useState<Category | 'new' | null>(null);
 
   const shown = filter ? categories.filter((category) => searchKey(category.label).includes(searchKey(filter))) : categories;
-  const defaults = shown.filter((category) => isDefaultCategory(category.label, t));
+  const defaults = shown.filter((category) => isDefaultCategory(category.label));
   const own = shown.filter((category) => !defaults.includes(category));
   return (
       <View style={styles.root}>

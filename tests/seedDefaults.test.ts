@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { categoryUsage, defaultCategories, isCategoryIcon, isDefaultCategory, missingDefaultCategories } from '../src/domain/category.ts';
+import { categoryUsage, defaultCategories, findCategoryByName, isCategoryIcon, isDefaultCategory, localizeDefaultCategories, missingDefaultCategories } from '../src/domain/category.ts';
+import { translate } from '../src/i18n/translate.ts';
 import { shouldSeedDefaultCategories } from '../src/features/workspace/seedDefaults.ts';
 
 const part = { ready: true, count: 0, fromCache: false, pending: false };
@@ -49,10 +50,36 @@ test('categoria in uso: spese e abbonamenti contati per categoria, senza categor
   assert.equal(usage.size, 2);
 });
 
-test('categorie predefinite riconosciute per nome, in italiano o nella lingua corrente', () => {
-  const english = (label: string) => ({ Alimentari: 'Groceries', Trasporti: 'Transport' } as Record<string, string>)[label] ?? label;
-  assert.equal(isDefaultCategory(' alimentari ', english), true);
-  assert.equal(isDefaultCategory('GROCERIES', english), true);
-  assert.equal(isDefaultCategory('Trasporti', english), true);
-  assert.equal(isDefaultCategory('Animali', english), false);
+test('categorie predefinite riconosciute per nome, in italiano e in inglese', () => {
+  for (const name of [' alimentari ', 'GROCERIES', 'Trasporti']) assert.equal(isDefaultCategory(name), true);
+  assert.equal(isDefaultCategory('Animali'), false);
+  // The English names are the ones of the interface.
+  for (const category of defaultCategories) assert.equal(category.en, translate('en', category.label));
+});
+
+test('categorie predefinite: il nome mostrato segue la lingua, quelle proprie restano', () => {
+  const it = (label: string) => translate('it', label);
+  const en = (label: string) => translate('en', label);
+  const category = (id: string, label: string) => ({ id, label, icon: null });
+  const names = (labels: string[], t: typeof it) => localizeDefaultCategories(labels.map((label) => category(label, label)), t).map((c) => c.label);
+  assert.deepEqual(names(['Alimentari', 'Casa', 'Animali'], en), ['Groceries', 'Home', 'Animali']);
+  assert.deepEqual(names(['Groceries', 'Home', 'Animali'], it), ['Alimentari', 'Casa', 'Animali']);
+  // Already in the current language: as it was written.
+  assert.deepEqual(names(['casa'], it), ['casa']);
+  // Both names of one default: never two categories with the same name.
+  assert.deepEqual(names(['Casa', 'Home', 'Regali'], en), ['Casa', 'Home', 'Gifts']);
+  // The ID stays, and the source is not changed.
+  const saved = [category('a', 'Casa')];
+  assert.equal(localizeDefaultCategories(saved, en)[0]!.id, 'a');
+  assert.equal(saved[0]!.label, 'Casa');
+});
+
+test('categorie predefinite: nessun doppione nell’altra lingua, e trovate per nome in entrambe', () => {
+  assert.deepEqual(missingDefaultCategories(defaultCategories, (label) => translate('en', label)), []);
+  const saved = [{ id: 'a', label: 'Casa' }, { id: 'b', label: 'Animali' }];
+  assert.equal(findCategoryByName(saved, 'home')?.id, 'a');
+  assert.equal(findCategoryByName(saved, ' CASA ')?.id, 'a');
+  assert.equal(findCategoryByName([...saved, { id: 'c', label: 'Home' }], 'Home')?.id, 'c');
+  assert.equal(findCategoryByName(saved, 'Regali'), undefined);
+  assert.equal(findCategoryByName(saved, ''), undefined);
 });

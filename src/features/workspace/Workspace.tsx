@@ -571,7 +571,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <Card style={[styles.alert, { backgroundColor: theme.colors.errorContainer }]}>
         <Text accessibilityRole="alert" style={{ color: theme.colors.onErrorContainer }}>{store.recovery.length === 1 ? t("Una spesa in attesa non risulta confermata") : t("{p0} spese in attesa non risultano confermate", { p0: store.recovery.length })} {t(" sul server. Scaricane una copia prima di chiudere o uscire.")}</Text>
         <View style={styles.start}>
-          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => void download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, categoryState.categories, merchants), 'application/json')
+          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => void download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, categoryState.saved, merchants), 'application/json')
             .then((outcome) => { const unsaved = unsavedReason(outcome); if (unsaved) notify(unsaved, 'error'); }, (reason) => notify(message(reason), 'error'))}>{t("Scarica spese da recuperare")}</Button>
         </View>
       </Card>

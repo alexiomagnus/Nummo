@@ -20,7 +20,7 @@ export function PreferredFundCard({ funds, value, onChange }: {
   return (
     <ListGroup icon={iconShapes.wallet} label={t("Fondo preferito")}>
       <RowBody>
-        <SelectField panel whole label={t("Nuova spesa e nuove liste")} options={options} value={current}
+        <SelectField panel whole keepLabel emptyLabel={t("Nessuno")} emptyValue={none} label={t("Spese e liste")} options={options} value={current}
           onChange={(next) => onChange(next === none ? '' : next)} />
       </RowBody>
     </ListGroup>
