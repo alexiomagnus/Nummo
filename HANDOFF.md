@@ -6,14 +6,14 @@
 - **Android**: Latest `android-v1.0.20` (versionCode 59) del 27 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
+- **In locale, da pubblicare**: ricerca per esercente, voci AI a schermo intero. Provate in Chromium.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**: Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
-- **Online**, [AI](docs/funzionalita.md#scontrini): restano telefono e API reali. Verificare i termini Gemini.
-- **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Restano Avanzata e telefono.
+- **Online**, [AI](docs/funzionalita.md#scontrini) e storico: restano Avanzata, telefono, API reali e termini Gemini.
 - **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Resta il telefono: voce, onda, permesso.
 
 ## Funzioni da ricollaudare
@@ -21,10 +21,8 @@
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
-- Ricerca scansioni, barra rapida e filtri: telefono.
-- Liste, backup v13, categoria obbligatoria e prezzo in riga: telefono.
+- Telefono: ricerca scansioni, barra rapida, filtri, liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, Campo minato, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
-- Easter egg, Campo minato, suggerimenti: telefono.
 
 ## Attività aperte
 

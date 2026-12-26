@@ -42,6 +42,15 @@ test('la ricerca guarda solo il nome: mese e anno non contano, le parole si comb
   assert.deepEqual(ids('novembre'), []);
   assert.deepEqual(ids('2026'), []);
 });
+test('la ricerca trova anche l’esercente, da solo o insieme al nome', () => {
+  const items = expandOccurrences([entry({ id: 'a', description: 'Spesa', expense_date: '2026-10-05' }),
+    entry({ id: 'b', description: 'Spesa', expense_date: '2026-10-06' }), entry({ id: 'c', description: 'Conad card', expense_date: '2026-10-07' })], '2026-11-02');
+  const merchants = new Map([['a', 'Spazio Conàd'], ['b', 'Eurospin']]);
+  const ids = (query: string) => searchAndSort(items, query, 'date-asc', merchants).map((item) => item.expenseId);
+  assert.deepEqual(ids('conad'), ['a', 'c']);
+  assert.deepEqual(ids('spesa EURO'), ['b']);
+  assert.deepEqual(ids('lidl'), []);
+});
 test('ordinamento per data e importo, stabile a parità', () => {
   const items = expandOccurrences([
     entry({ id: 'a', amount_minor: 500, expense_date: '2026-10-01' }),

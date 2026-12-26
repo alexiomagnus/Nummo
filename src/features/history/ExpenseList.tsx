@@ -93,7 +93,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // on request: from 3 December it went through every month): "Periodo" in the filters changes both.
   const periodItems = useMemo(() => occurrences.filter((item) => item.date >= span.from && item.date <= span.to && (filter === ALL || item.category_id === filter)),
     [occurrences, filter, span]);
-  const results = useMemo(() => searchAndSort(periodItems, searched, sort), [periodItems, searched, sort]);
+  const results = useMemo(() => searchAndSort(periodItems, searched, sort, merchantNames), [periodItems, searched, sort, merchantNames]);
   const searching = searched.trim() !== '';
   const periodTotal = useMemo(() => periodItems.reduce((sum, item) => sum + item.amount_minor, 0), [periodItems]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
@@ -105,7 +105,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.searchGrow}
+    <SearchField plain label={t("Cerca per nome o esercente")} shortLabel={[t("Nome o esercente"), t("Cerca")]} value={query} style={styles.searchGrow}
       onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} />
   );
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.

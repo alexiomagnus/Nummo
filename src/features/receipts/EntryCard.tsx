@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
+import { Portal, Text, useTheme } from 'react-native-paper';
+import { AppDialog as Dialog } from '../../components/AppDialog';
 import { ActionRow, ListGroup, RowBody } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ChoiceScreen, type Choice } from '../../components/ChoiceScreen';
@@ -34,7 +35,7 @@ type Detail = {
 
 // An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail, each opening
 // its own choice; what is missing is dashed. Amount and type, and the description, are written under the tiles. `single`: the only entry
-// of the chat, always with its tiles; among several each one is a row that opens with a tap, and holds its own "Rimuovi".
+// of the chat, with its tiles in the page; among several each one is a row that opens a screen of its own with the tiles and "Rimuovi" (27 December, on request).
 // A scanned entry also shows its merchant. `doubts`: what the scan asks to check.
 export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, update, remove }: {
   row: QuickRow; ctx: QuickContext; choices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; doubts?: readonly ReceiptField[]; single: boolean;
@@ -55,7 +56,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   const amount = parseAmountMinor(row.amount);
   const name = row.description || t("Senza descrizione");
   const types = [
-    { value: 'expense', label: t("Spesa singola") }, { value: 'subscription', label: t("Abbonamento") },
+    { value: 'expense', label: t("Spesa") }, { value: 'subscription', label: t("Abbonamento") },
     { value: 'shared', label: t("Spesa condivisa") },
   ] as const;
   const kind = types.find(x => x.value === row.kind)!.label;
@@ -83,21 +84,20 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   ], row.fundId, fundId => update({ fundId }), fund ? <FundAvatar fund={fund} size={24} /> : undefined));
 
   const noGroups = row.kind === 'shared' && !ctx.groups.length;
-  const summary = single || open ? [kind] : [kind, ...details.filter(d => d.key !== 'payer').map(d => d.missing ? '' : d.value)];
+  const summary = [kind, ...details.filter(d => d.key !== 'payer').map(d => d.missing ? '' : d.value)];
   const value = amount === null ? '—' : formatAmount(amount);
   const picked = details.find(d => d.key === picking);
-  const shown = single || open;
   // A tile still to be filled says it by itself.
-  const told = shown && (!row.description.trim() || details.some(d => d.missing));
+  const told = !row.description.trim() || details.some(d => d.missing);
   const check = doubts.map(field => t(doubtLabels[field] ?? '')).filter(Boolean).join(', ');
-  const notes = (noGroups || check || (issue && !told) || row.foreign || (row.kind === 'shared' && group)) ? <RowBody tight>
+  const notesFor = (tiled: boolean) => (noGroups || check || (issue && !(tiled && told)) || row.foreign || (row.kind === 'shared' && group)) ? <RowBody tight>
     {!!check && <Text>{t("Da controllare: {p0}", { p0: check })}</Text>}
     {!!row.foreign && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in euro.", { p0: row.foreign })}</Text>}
     {row.kind === 'shared' && group && <Text>{t("{p0} · Paga {p1} · Quote uguali per {p2}", {
       p0: group.name, p1: payer?.name ?? (row.payerId === group.self_id ? t("Tu") : '—'), p2: group.people.length + 1,
     })}</Text>}
     {noGroups ? <Text style={{ color: colors.error }}>{t("Attiva le spese condivise e crea un gruppo prima di registrarle.")}</Text>
-      : issue && !told && <Text style={{ color: colors.error }}>{t(issue)}</Text>}
+      : issue && !(tiled && told) && <Text style={{ color: colors.error }}>{t(issue)}</Text>}
   </RowBody> : null;
   const toggle = (part: Written) => setWriting(writing === part ? null : part);
   // Optional, and not kept by a shared expense.
@@ -113,9 +113,46 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       </View>
     </StateLayerPressable>;
   const unwritten = !row.description.trim();
-  return <View style={styles.entry}>
-    {!single && <ListGroup>
-      <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-expanded={open} disabled={disabled} onPress={() => { setOpen(!open); setWriting(null); }}
+  const close = () => { setOpen(false); setWriting(null); };
+  const notes = notesFor(true);
+  const fields = <>
+    <View style={[styles.grid, wide && styles.gridWide]}>
+      <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.control} accessibilityRole="button" aria-expanded={writing === 'amount'} disabled={disabled}
+        accessibilityLabel={t("Modifica {p0}, {p1}", { p0: kind, p1: value })} onPress={() => toggle('amount')}
+        style={[styles.total, { backgroundColor: colors.primaryContainer }, wide ? { gridRow: `span ${Math.ceil(tiles / 2)}` } as object : styles.pair]}>
+        <View style={styles.totalHead}>
+          <Text variant="titleMedium" style={[styles.text, { color: colors.onPrimaryContainer }]}>{kind}</Text>
+          <SvgIcon shape={iconShapes.pencil} size={20} color={colors.onPrimaryContainer} />
+        </View>
+        <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[styles.amount, { color: colors.onPrimaryContainer }]}>{value}</Text>
+      </StateLayerPressable>
+      {tile('description', <SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} />, t("Descrizione"), unwritten ? t("Aggiungi") : row.description,
+        unwritten, false, () => toggle('description'), writing === 'description')}
+      {shop && tile('merchant', <SvgIcon shape={iconShapes.store} size={22} color={colors.primary} />, t("Esercente"), row.merchant || t("Aggiungi"), false, false, () => toggle('merchant'), writing === 'merchant')}
+      {details.map((d, i) => tile(d.key, d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing ? colors.error : colors.primary} />, d.label, d.value, d.missing,
+        i === details.length - 1, () => setPicking(d.key)))}
+    </View>
+    {/* What is written by hand opens under the tiles, one thing at a time. */}
+    {writing === 'amount' && <View style={styles.fields}>
+      <AmountField autoFocus label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={row.amount} disabled={disabled} onSubmitEditing={() => setWriting(null)}
+        onChangeText={next => { if (amountInputFits(next)) update({ amount: next }); }} />
+      <SelectField panel keepLabel disabled={disabled} label={t("Tipo")} value={row.kind} options={types}
+        onChange={next => update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' })} />
+    </View>}
+    {writing === 'description' && <TextField autoFocus label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={row.description} disabled={disabled}
+      onSubmitEditing={() => setWriting(null)} onChangeText={next => update({ description: clipToLength(next, expensePolicy.maxDescriptionLength) })} />}
+    {shop && writing === 'merchant' && <MerchantField value={row.merchant ?? ''} merchants={merchants} disabled={disabled} onChange={merchant => update({ merchant })} />}
+    {notes && <ListGroup>{notes}</ListGroup>}
+    {/* Short lists open as tall as their rows; names of the user's own can be many. */}
+    {picked?.choices && <ChoiceScreen whole={picked.key === 'category' || picked.key === 'fund' || picked.key === 'group'} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={t(", selezionata")}
+      onChoose={picked.choose} onClose={() => setPicking(null)} />}
+    <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={todayInRome()} onDismiss={() => setPicking(null)}
+      onConfirm={date => { setPicking(null); update({ date: date || todayInRome() }); }} />
+  </>;
+  if (single) return <View style={styles.entry}>{fields}</View>;
+  return <>
+    <ListGroup>
+      <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" disabled={disabled} onPress={() => setOpen(true)}
         accessibilityLabel={t("Modifica {p0}, {p1}", { p0: name, p1: value })} style={styles.head}>
         <View style={[styles.glyph, { backgroundColor: colors.primaryContainer }]}>
           {category?.icon ? <CategoryGlyph icon={category.icon} size={24} color={colors.onPrimaryContainer} /> : <SvgIcon shape={iconShapes.receipt} size={24} color={colors.onPrimaryContainer} />}
@@ -124,50 +161,22 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
           <Text variant="titleMedium" style={styles.name}>{name}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{summary.filter(Boolean).join(' · ')}</Text>
         </View>
-        {/* Open, the amount is in its own tile. */}
-        {!open && <Text variant="titleLarge" style={[styles.amount, { color: amount === null ? colors.error : colors.primary }]}>{value}</Text>}
-        <SvgIcon shape={open ? iconShapes.chevronUp : iconShapes.chevronDown} size={20} color={colors.onSurfaceVariant} />
+        <Text variant="titleLarge" style={[styles.amount, { color: amount === null ? colors.error : colors.primary }]}>{value}</Text>
+        <SvgIcon shape={iconShapes.chevronRight} size={20} color={colors.onSurfaceVariant} />
       </StateLayerPressable>
-      {!open && notes}
-    </ListGroup>}
-    {shown && <>
-      <View style={[styles.grid, wide && styles.gridWide]}>
-        <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.control} accessibilityRole="button" aria-expanded={writing === 'amount'} disabled={disabled}
-          accessibilityLabel={t("Modifica {p0}, {p1}", { p0: kind, p1: value })} onPress={() => toggle('amount')}
-          style={[styles.total, { backgroundColor: colors.primaryContainer }, wide ? { gridRow: `span ${Math.ceil(tiles / 2)}` } as object : styles.pair]}>
-          <View style={styles.totalHead}>
-            <Text variant="titleMedium" style={[styles.text, { color: colors.onPrimaryContainer }]}>{kind}</Text>
-            <SvgIcon shape={iconShapes.pencil} size={20} color={colors.onPrimaryContainer} />
-          </View>
-          <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[styles.amount, { color: colors.onPrimaryContainer }]}>{value}</Text>
-        </StateLayerPressable>
-        {tile('description', <SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} />, t("Descrizione"), unwritten ? t("Aggiungi") : row.description,
-          unwritten, false, () => toggle('description'), writing === 'description')}
-        {shop && tile('merchant', <SvgIcon shape={iconShapes.store} size={22} color={colors.primary} />, t("Esercente"), row.merchant || t("Aggiungi"), false, false, () => toggle('merchant'), writing === 'merchant')}
-        {details.map((d, i) => tile(d.key, d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing ? colors.error : colors.primary} />, d.label, d.value, d.missing,
-          i === details.length - 1, () => setPicking(d.key)))}
-      </View>
-      {/* What is written by hand opens under the tiles, one thing at a time. */}
-      {writing === 'amount' && <View style={styles.fields}>
-        <AmountField autoFocus label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={row.amount} disabled={disabled} onSubmitEditing={() => setWriting(null)}
-          onChangeText={next => { if (amountInputFits(next)) update({ amount: next }); }} />
-        <SelectField panel keepLabel disabled={disabled} label={t("Tipo")} value={row.kind} options={types}
-          onChange={next => update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' })} />
-      </View>}
-      {writing === 'description' && <TextField autoFocus label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={row.description} disabled={disabled}
-        onSubmitEditing={() => setWriting(null)} onChangeText={next => update({ description: clipToLength(next, expensePolicy.maxDescriptionLength) })} />}
-      {shop && writing === 'merchant' && <MerchantField value={row.merchant ?? ''} merchants={merchants} disabled={disabled} onChange={merchant => update({ merchant })} />}
-      {(notes || !single) && <ListGroup>
-        {notes}
-        {!single && <ActionRow icon={iconShapes.trash} tone="error" arrow={false} title={t("Rimuovi")} label={t("Rimuovi {p0}", { p0: name })} disabled={disabled} onPress={remove} />}
-      </ListGroup>}
-    </>}
-    {/* Short lists open as tall as their rows; names of the user's own can be many. */}
-    {picked?.choices && <ChoiceScreen whole={picked.key === 'category' || picked.key === 'fund' || picked.key === 'group'} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={t(", selezionata")}
-      onChoose={picked.choose} onClose={() => setPicking(null)} />}
-    <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={todayInRome()} onDismiss={() => setPicking(null)}
-      onConfirm={date => { setPicking(null); update({ date: date || todayInRome() }); }} />
-  </View>;
+      {notesFor(false)}
+    </ListGroup>
+    {/* What is changed is kept at once: Back returns to the entries. */}
+    {open && <Portal><Dialog visible fastScroll={false} onDismiss={close}>
+      <Dialog.Title>{name}</Dialog.Title>
+      <Dialog.Content style={styles.screen}>
+        {fields}
+        <ListGroup>
+          <ActionRow icon={iconShapes.trash} tone="error" arrow={false} title={t("Rimuovi")} label={t("Rimuovi {p0}", { p0: name })} disabled={disabled} onPress={remove} />
+        </ListGroup>
+      </Dialog.Content>
+    </Dialog></Portal>}
+  </>;
 }
 
 // The tiles before there is an entry: what a text turns into.
@@ -195,6 +204,8 @@ export function EntryOutline({ fund }: { fund: boolean }) {
 
 const styles = StyleSheet.create({
   entry: { gap: spacing.sm },
+  // As wide as the page of the entries (QuickEntry).
+  screen: { width: '100%', maxWidth: 760, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
   head: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 76, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
   glyph: { width: 44, height: 44, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1, minWidth: 0, gap: 2 },

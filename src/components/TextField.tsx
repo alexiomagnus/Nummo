@@ -10,9 +10,9 @@ import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
 type Props = Omit<TextInputProps, 'style' | 'placeholder' | 'multiline' | 'numberOfLines' | 'editable'> & {
-  // The name, in the place of the text until something is written. `shortLabel`: where the full one does not fit.
+  // The name, in the place of the text until something is written. `shortLabel`: where the full one does not fit, from the longest.
   label: string;
-  shortLabel?: string;
+  shortLabel?: string | readonly string[];
   // The name stays on the left and the text is on the right: for a value that says nothing by itself (a day, a total).
   keepLabel?: boolean;
   // In place of the name while the field is empty, for an example of what to write.
@@ -48,7 +48,7 @@ export function TextField({ label, shortLabel, keepLabel = false, example, value
   const [focused, setFocused] = useState(false);
   const start = spacing.lg + (icon ? iconSize + spacing.md : 0);
   const end = trailing ? layout.minTouch : spacing.lg;
-  const name = useFittingText(shortLabel ? [label, shortLabel] : [label], { variant: 'bodyLarge', inset: start + end + 2 });
+  const name = useFittingText(shortLabel ? [label].concat(shortLabel) : [label], { variant: 'bodyLarge', inset: start + end + 2 });
   const quiet = { color: error ? colors.error : colors.onSurfaceVariant };
   const showUnit = unit !== undefined && value !== '';
   return (

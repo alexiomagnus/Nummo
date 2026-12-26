@@ -355,12 +355,11 @@ export function ScanReceiptDialog({ categories, onRead, onClose }: Props) {
     actions = <CancelButton onPress={onClose}>{t("Annulla")}</CancelButton>;
   } else if (shown === 'ready') {
     const label = failed ? t("Riprova") : t("Scansiona");
-    const legible = t("Controlla che importo, data e negozio si leggano bene.");
     // Service, model or key still missing: said here, the scan waits for Settings.
     const notices = <>{setupProblem && notice(setupProblem, 'setup')}{error && notice(error, 'error')}</>;
     if (desktop) {
       body = beside(<>
-        {!setupProblem && !error && heading(iconShapes.receipt, t("Pronta per la scansione"), legible)}
+        {!setupProblem && !error && heading(iconShapes.receipt, t("Pronta per la scansione"))}
         {notices}
         <View style={styles.besideActions}>
           <ConfirmButton disabled={preparing || !aiReady} onPress={start} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{label}</ConfirmButton>
@@ -372,7 +371,6 @@ export function ScanReceiptDialog({ categories, onRead, onClose }: Props) {
       body = <>
         {picture}
         {notices}
-        {!short && !setupProblem && !error && <Text variant="bodyMedium" style={[styles.centred, balanced, { color: colors.onSurfaceVariant }]}>{legible}</Text>}
         {sourceButtons}
       </>;
       actions = <ConfirmButton disabled={preparing || !aiReady} onPress={start}>{label}</ConfirmButton>;

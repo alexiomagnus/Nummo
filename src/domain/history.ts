@@ -146,10 +146,10 @@ export function sortSubscriptions(items: readonly SubscriptionSummary[], sort: S
   return [...items].sort((a, b) => statusOrder[a.status] - statusOrder[b.status] || key(a, b));
 }
 
-// Name search over the series (same normalisation as the expense list); an empty query keeps every series.
-export function searchSubscriptions(items: readonly SubscriptionSummary[], query: string): SubscriptionSummary[] {
+// Search over the series by name or merchant (same normalisation as the expense list); an empty query keeps every series.
+export function searchSubscriptions(items: readonly SubscriptionSummary[], query: string, merchants?: ReadonlyMap<string, string>): SubscriptionSummary[] {
   const needle = searchKey(query);
-  return needle ? items.filter((item) => searchKey(item.entry.description).includes(needle)) : [...items];
+  return needle ? items.filter((item) => [item.entry.description, merchants?.get(item.entry.id) ?? ''].some((text) => searchKey(text).includes(needle))) : [...items];
 }
 
 // Fund filter of the Spese and Analisi pages: every fund, the expenses without a fund, or one fund ID. Presentation only:
@@ -195,11 +195,19 @@ function nameKey(item: Occurrence): string {
 export const byDate = (a: Occurrence, b: Occurrence): number =>
   a.date.localeCompare(b.date) || a.created_at.localeCompare(b.created_at) || a.key.localeCompare(b.key);
 
-// Search by name only. Every word of the query must appear in the description.
-export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption): Occurrence[] {
+// Search by name and merchant (by expense ID). Every word of the query must appear in one or the other.
+export function searchAndSort(items: readonly Occurrence[], query: string, sort: SortOption, merchants?: ReadonlyMap<string, string>): Occurrence[] {
   const words = searchKey(query).split(' ').filter(Boolean);
+  // Few merchants, many expenses: each name is normalised once a search.
+  const shops = new Map<string, string>();
+  const shopKey = (name: string) => {
+    let key = shops.get(name);
+    if (key === undefined) { key = searchKey(name); shops.set(name, key); }
+    return key;
+  };
   const found = words.length ? items.filter((item) => {
-    const text = nameKey(item);
+    const shop = merchants?.get(item.expenseId);
+    const text = shop ? `${nameKey(item)} ${shopKey(shop)}` : nameKey(item);
     return words.every((word) => text.includes(word));
   }) : [...items];
   const compare: Record<SortOption, (a: Occurrence, b: Occurrence) => number> = {

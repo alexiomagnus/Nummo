@@ -215,7 +215,7 @@ try {
   }
   if (process.argv.includes('--check-expenses')) {
     const more = language === 'it' ? 'Mostra altre spese' : 'Show more expenses';
-    const search = language === 'it' ? 'Cerca per nome' : 'Search by name';
+    const search = language === 'it' ? 'Cerca per nome o esercente' : 'Search by name or merchant';
     await evaluate(`window.__nummo.nav(${JSON.stringify(labels.list)}).click()`);
     const cards = '[id^="expense-card-"]';
     await waitFor(`!!document.querySelector(${JSON.stringify(cards)})`);

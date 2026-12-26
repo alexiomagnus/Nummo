@@ -63,7 +63,7 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     action={products.length > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
       accessibilityLabel={t("Prodotti acquistati di {p0}, {p1}", { p0: item.description, p1: products.length })}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
-      {t("Prodotti ({p0})", { p0: products.length })}</Button> : undefined} />);
+      {t("Prodotti")}</Button> : undefined} />);
   return <>
     <DetailHero largeIconTile icon={category?.icon ?? null} title={item.description} amount={formatAmount(item.amount_minor)}>
       {merchant && <DetailMerchant name={merchant} label={t("Esercente")} />}

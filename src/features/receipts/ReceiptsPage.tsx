@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { SearchField } from '../../components/TextField';
-import { Button, DangerButton } from '../../components/Button';
-import { ListGrid } from '../../components/ActionList';
+import { Button } from '../../components/Button';
+import { DeleteBox, ListGrid, StatusRow } from '../../components/ActionList';
 import { EmptyNote } from '../../components/EmptyNote';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
@@ -122,16 +122,17 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
     action={products > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
       accessibilityLabel={t("Prodotti letti dalla scansione di {p0}, {p1}", { p0: title, p1: products })}
       icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
-      {t("Prodotti ({p0})", { p0: products })}</Button> : undefined} />);
+      {t("Prodotti")}</Button> : undefined} />);
   rows.push(<InfoRow key="provider" icon={<SvgIcon shape={iconShapes.receipt} size={28} color={muted} />} label={t("Letto con")}
     value={aiProviderLabels[receipt.provider]} />);
   return <>
     <DetailHero largeIconTile icon={linked?.category?.icon ?? null} title={title} amount={receipt.total_minor !== null ? formatAmount(receipt.total_minor) : t("Totale non letto")}
       muted={receipt.total_minor === null} />
     <InfoGroup rows={rows} />
-    {/* Red pill, as every labelled "Elimina": only the receipt goes, the expense stays. */}
-    <DangerButton style={styles.remove} accessibilityLabel={t("Elimina la scansione di {p0}", { p0: title })} onPress={() => setConfirm(true)}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />}>{t("Elimina scansione")}</DangerButton>
+    {/* The box of Archiviazione e backup (27 December, on request): only the receipt goes, the expense stays. */}
+    <DeleteBox label={t("Elimina scansione")} onDelete={() => setConfirm(true)}>
+      <StatusRow icon={iconShapes.trash} title={t("Elimina la scansione")} subtitle={t("Si eliminano solo i dati letti.")} />
+    </DeleteBox>
     <DeleteDialog visible={confirm} name={title} title={t("Eliminare questa scansione?")}
       description={t("La spesa resta com’è: si eliminano solo i dati della scansione. L’operazione non può essere annullata.")}
       onDismiss={() => setConfirm(false)} onConfirm={onRemove} />

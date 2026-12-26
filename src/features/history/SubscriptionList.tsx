@@ -24,6 +24,8 @@ type Props = {
   subscriptions: readonly SubscriptionSummary[];
   categories: readonly Category[];
   error: string | null;
+  // Merchant name of each series (by expense ID), for the search.
+  merchantNames?: ReadonlyMap<string, string>;
   // Shown instead of "Nessun abbonamento." when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
   // Opens the subscription's detail screen (SubscriptionDetail, drawn by the workspace above the list), where its actions are.
@@ -67,7 +69,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundFiltered = false, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, renewals, renewalsTotal, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, merchantNames, emptyLabel, onOpen, fundFilter, fundFiltered = false, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, renewals, renewalsTotal, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -77,7 +79,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const [sort, setSort] = useState<SubscriptionSort>('renewal');
   const [renewalsOpen, setRenewalsOpen] = useState(false);
   const [showCancelled, setShowCancelled] = useState(false);
-  const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
+  const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query, merchantNames), sort), [allSeries, query, sort, merchantNames]);
   // Cancelled series wait in their own collapsed section (29 November, on request), so a new subscription with the same name
   // does not appear twice among the active ones.
   const subscriptions = useMemo(() => found.filter((item) => item.status === 'active'), [found]);
@@ -94,7 +96,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
       options={subscriptionSortOptions.map((value) => ({ value, label: t(subscriptionSortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))} />
   );
   const searchField = (
-    <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
+    <SearchField plain label={t("Cerca per nome o esercente")} shortLabel={[t("Nome o esercente"), t("Cerca")]} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
   const activeFilters = (fundFiltered ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);

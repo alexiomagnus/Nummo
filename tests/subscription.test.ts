@@ -172,6 +172,7 @@ test('searchSubscriptions filters by normalised name and keeps all on empty quer
   assert.deepEqual(searchSubscriptions(list, 'NETF').map((s) => s.entry.id), ['a']);
   assert.deepEqual(searchSubscriptions(list, 'caffe').map((s) => s.entry.id), ['b']);
   assert.equal(searchSubscriptions(list, 'zzz').length, 0);
+  assert.deepEqual(searchSubscriptions(list, 'illy', new Map([['b', 'Illy']])).map((s) => s.entry.id), ['b']);
 });
 
 test('sortSubscriptions: rinnovo = ordine di base, importo e nome; gli attivi restano prima di pausa e annullati', async () => {
