@@ -49,12 +49,13 @@ type Scope = {
   navigator?: { userAgent?: string };
   prompt?: (message: string, defaultValue?: string) => string | null;
   nummoAndroidResult?: (id: string, outcome: string, value?: unknown) => void;
+  nummoAndroidSpeech?: (id: string, kind: string, value: unknown) => void;
   nummoAndroidUpdate?: (id: string, received: unknown, total: unknown) => void;
 };
 
 const bridgeMethods = [...methods, ...signInMethods, ...notificationMethods, 'appVersion', 'topInset',
   'googleClientId', 'bottomInset', 'viewportHeight', 'navigationInset', 'systemColors', 'appIcon', 'setAppIcon', 'canInstallUpdates',
-  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled', 'saveFileResult', 'dictate'] as const;
+  'allowUpdateInstalls', 'updateDownload', 'updateCancel', 'updateInstall', 'imeTransitions', 'imeEager', 'imeClosing', 'setThemeMode', 'setLockEnabled', 'saveFileResult', 'dictate', 'startDictation', 'endDictation'] as const;
 const originBoundBridges = new WeakMap<Scope, AndroidBridge>();
 
 // The current APK advertises the origin-checked protocol. Previous APKs still use the injected methods.
@@ -516,5 +517,30 @@ export function deviceDictation(scope: unknown = globalThis) {
     pending.set(id, (status, text) => done(status, typeof text === 'string' ? text : ''));
     try { bridge.dictate!(id, language); } catch { pending.delete(id); done('unavailable', ''); }
     return () => { pending.delete(id); };
+  };
+}
+
+// Dictation drawn by the page (NummoSpeech/2, from 1.0.19): the words so far and the volume of the voice (0-1) through
+// `window.nummoAndroidSpeech`, the end through `nummoAndroidResult`. `stop` keeps what was heard, `cancel` gives no answer.
+export type Listening = { text: (words: string) => void; level: (value: number) => void; done: (status: AndroidOutcome, value: string) => void };
+const listenings = new Map<string, Listening>();
+export function deviceListening(scope: unknown = globalThis): ((language: string, to: Listening) => { stop: () => void; cancel: () => void }) | undefined {
+  if (!/(?:^| )NummoSpeech\/2(?: |$)/.test((scope as Scope).navigator?.userAgent ?? '')) return undefined;
+  const bridge = androidBridge(scope) as { startDictation?(id: string, language: string): void; endDictation?(id: string, keep: boolean): void } | undefined;
+  if (!bridge?.startDictation || !bridge.endDictation) return undefined;
+  return (language, to) => {
+    listen(scope);
+    (scope as Scope).nummoAndroidSpeech ??= (id, kind, value) => {
+      const current = listenings.get(id);
+      if (kind === 'text' && typeof value === 'string') current?.text(value);
+      else if (kind === 'level' && typeof value === 'number' && value >= 0 && value <= 1) current?.level(value);
+    };
+    const id = 'speech-' + crypto.randomUUID();
+    const forget = () => { pending.delete(id); listenings.delete(id); };
+    listenings.set(id, to);
+    pending.set(id, (status, value) => { forget(); to.done(status, typeof value === 'string' ? value : ''); });
+    const end = (keep: boolean) => { try { bridge.endDictation!(id, keep); } catch { /* app gone */ } };
+    try { bridge.startDictation!(id, language); } catch { forget(); to.done('unavailable', ''); }
+    return { stop: () => { if (pending.has(id)) end(true); }, cancel: () => { if (pending.has(id)) { forget(); end(false); } } };
   };
 }

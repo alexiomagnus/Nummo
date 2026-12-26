@@ -14,7 +14,7 @@
 - **Online**: Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): restano telefono e API reali. Verificare i termini Gemini.
 - **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Restano Avanzata e telefono.
-- **Da pubblicare**: scansione in "Compila con AI", schede di Scansioni & AI, debiti dei gruppi (`DebtCard`), Tipo parziale, campo con la tastiera, calendario. Check, emulatori, Chromium. Resta il telefono.
+- **Da pubblicare** (`7762502`): scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario. Non in Git: dettatura nella pagina, serve nuova APK (`Dictation.kt`). Resta il telefono.
 
 ## Funzioni da ricollaudare
 

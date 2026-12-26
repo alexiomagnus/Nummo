@@ -1,5 +1,5 @@
 import { useDictation } from './useDictation';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
@@ -32,6 +32,7 @@ import { EntryCard, EntryOutline } from './EntryCard';
 import { RegisteredReceipt, type SavedEntries } from './RegisteredReceipt';
 import { ScanReceiptDialog } from './ScanReceiptDialog';
 import { useChats } from './useChats';
+import { VoiceWave } from './VoiceWave';
 
 // A text not sent yet, with the saved entries it was changing.
 export type Written = Readonly<{ text: string; draftId: string | null }>;
@@ -52,6 +53,21 @@ type Props = {
   written?: Written | null;
   onClose: () => void;
 };
+
+// The microphone's buttons and the text take each other's place: the focus goes with them, to the text where there is a physical keyboard.
+// A component of its own, inside the box: the portal of the screen draws its content after the effects of QuickEntry.
+function VoiceFocus({ box, listening, typing }: { box: RefObject<ComponentRef<typeof View> | null>; listening: boolean; typing: boolean }): null {
+  const before = useRef(false);
+  useLayoutEffect(() => {
+    if (listening === before.current) return;
+    before.current = listening;
+    const node = box.current as unknown as HTMLElement | null;
+    if (!node || (document.activeElement && document.activeElement !== document.body)) return;
+    const buttons = [...node.querySelectorAll<HTMLElement>('button, [role=button]')];
+    (listening ? buttons.at(-1) : typing ? node.querySelector('textarea') : buttons[1])?.focus({ preventScroll: true });
+  }, [box, listening, typing]);
+  return null;
+}
 
 // A round action of the text box. `filled`: the one that matters now (stop listening).
 function BoxAction({ icon, label, filled = false, small = false, disabled, onPress }: { icon: string; label: string; filled?: boolean; small?: boolean; disabled: boolean; onPress: () => void }) {
@@ -238,7 +254,9 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
       if (next.length > 4000) setError('Testo troppo lungo. Detta una frase più breve.');
       else setInput(next);
     } });
-  const unsaved = (rows.length ? changed || !kept : !!text) || sending;
+  const box = useRef<ComponentRef<typeof View>>(null);
+  // Back and Escape close the microphone first, without asking about the text.
+  const unsaved = !listening && ((rows.length ? changed || !kept : !!text) || sending);
   // The first time, what this AI is for.
   const intro = !ai.settings.introSeen;
   const start = () => ai.change({ introSeen: true });
@@ -253,7 +271,7 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
     <BoxAction icon={iconShapes.clock} label={t("Storico dell’AI")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
     {kept && !reading && <BoxAction icon={iconShapes.plus} label={t("Nuovo testo")} disabled={busy || (empty && !text)} onPress={() => show(null)} />}
   </> : undefined;
-  return <Portal><Dialog visible fastScroll={false} focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
+  return <Portal><Dialog visible fastScroll={false} focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (listening) dictation?.cancel(); else if (!savingRef.current) onClose(); }}>
     {/* A registered text has its own "Nuovo testo" at the foot. Beside three buttons a phone has room for one word. */}
     <Dialog.Title>{reading ? t("Registrato") : wide ? t("Compila con AI") : t("Compila")}</Dialog.Title>
     <Dialog.Content style={[styles.content, intro && wide && styles.introWide]}>
@@ -266,9 +284,13 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
           icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />} onPress={() => show(null)}>{t("Nuovo testo")}</Button>
       </> : <>
         <View style={styles.writing}>
-          <View style={[styles.box, glassSurface(colors), { borderWidth: 2, borderColor: focused ? colors.primary : colors.outline }]}>
+          <View ref={box} style={[styles.box, glassSurface(colors), { borderWidth: 2, borderColor: focused || listening ? colors.primary : colors.outline }]}>
+            <VoiceFocus box={box} listening={listening} typing={pointerFine} />
             <Text aria-hidden variant="bodyMedium" style={[styles.boxLabel, { color: colors.onSurfaceVariant }]}>{t("Descrivi le spese")}</Text>
-            <TextField plain textStyle={styles.boxText} label={t("Descrivi le spese")} example={t("Es. Amazon Prime 10 € al mese")} lines={1} maxLength={chatPolicy.maxMessageLength}
+            {listening && dictation?.stop ? <Text variant="bodyLarge" style={[styles.boxText, styles.heard]}>
+              {input.trimEnd()}{!!input.trim() && !!dictation.heard && ' '}<Text variant="bodyLarge" style={{ color: colors.primary }}>{dictation.heard}</Text>
+              {!input.trim() && !dictation.heard && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Parla ora")}</Text>}
+            </Text> : <TextField plain textStyle={styles.boxText} label={t("Descrivi le spese")} example={t("Es. Amazon Prime 10 € al mese")} lines={1} maxLength={chatPolicy.maxMessageLength}
               value={input} onChangeText={next => { setInput(next); setAsking(false); }} disabled={busy} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onKeyPress={event => {
                 // With a physical keyboard Enter fills in and Shift+Enter starts a new line.
@@ -276,15 +298,20 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
                 if (!pointerFine || key.key !== 'Enter' || key.shiftKey || key.isComposing) return;
                 event.preventDefault();
                 void fill();
-              }} />
-            <View style={styles.tools}>
+              }} />}
+            {listening && dictation?.stop ? <View style={[styles.tools, styles.voice]}>
+              <BoxAction icon={iconShapes.close} label={t("Annulla la dettatura")} disabled={false} onPress={dictation.cancel} />
+              <VoiceWave level={dictation.level} />
+              <ConfirmButton style={styles.pill} loading={dictation.ending} disabled={dictation.ending} onPress={dictation.stop}
+                icon={({ size, color }) => <SvgIcon shape={iconShapes.check} size={size} color={color} />}>{t("Fine")}</ConfirmButton>
+            </View> : <View style={styles.tools}>
               <BoxAction small icon={iconShapes.scan} label={t("Scansiona acquisto")} disabled={busy} onPress={() => { if (rows.length < chatPolicy.maxRows) setScanning(true); else setError(tooMany); }} />
               {dictation && <BoxAction small icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
-                disabled={saving || sending} onPress={dictation.toggle} />}
+                disabled={saving || sending} onPress={listening ? dictation.cancel : dictation.start} />}
               <View style={styles.grow} />
               <ConfirmButton style={styles.pill} loading={sending} disabled={busy || !!problem || consent || !text || (rows.length > 0 && !changed)} onPress={() => void fill()}>
                 {filled ? t("Ricompila") : t("Compila")}</ConfirmButton>
-            </View>
+            </View>}
           </View>
           <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
             {listening ? t("In ascolto…") : sending && ai.settings.provider !== 'none' ? t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })
@@ -372,6 +399,9 @@ const styles = StyleSheet.create({
   box: { borderRadius: radius.group, padding: spacing.xs },
   boxLabel: { paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
   boxText: { minHeight: 52, paddingTop: spacing.xs } as object,
+  // The place of the field while its words arrive.
+  heard: { margin: 1, paddingHorizontal: spacing.lg, paddingBottom: spacing.md, overflowWrap: 'anywhere' } as object,
+  voice: { gap: spacing.md },
   tools: { flexDirection: 'row', alignItems: 'center', padding: spacing.xs },
   entries: { gap: spacing.sm },
   stale: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },

@@ -33,6 +33,16 @@ class NummoBridge(private val activity: MainActivity) {
                 val language = text(2)
                 activity.runOnUiThread { activity.dictate(id, language) }
             }
+            "startDictation" -> {
+                val id = text(1)
+                val language = text(2)
+                activity.runOnUiThread { activity.startDictation(id, language) }
+            }
+            "endDictation" -> {
+                val id = text(1)
+                val keep = request.get(2) as Boolean
+                activity.runOnUiThread { activity.endDictation(id, keep) }
+            }
             "showKeyboard" -> showKeyboard()
             "setSystemBars" -> setSystemBars(text(1), request.get(2) as Boolean)
             "setThemeMode" -> setThemeMode(text(1))

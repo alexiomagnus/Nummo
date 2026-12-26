@@ -461,7 +461,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1 NummoSpeech/1"
+            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1 NummoSpeech/1 NummoSpeech/2"
             // The viewport tag is honoured (0.3.14): the page sets it for "Scala dell'interfaccia" (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
@@ -479,6 +479,7 @@ class MainActivity : Activity() {
                 imeTransitions = false
                 setImeEager(false)
                 backdrop.clear()
+                dictation.cancel()
                 if (returning) {
                     returning = false
                     root.requestApplyInsets()
@@ -705,6 +706,24 @@ class MainActivity : Activity() {
         }.start()
     }
 
+    // Dictation without a window of its own (NummoSpeech/2, Dictation.kt). The microphone is asked the first time.
+    private val dictation = Dictation(this)
+    private var dictationRequest: Pair<String, String>? = null
+
+    fun startDictation(id: String, language: String) {
+        if (awayForResult) { deliver(id, "unavailable"); return }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) { dictation.start(id, language); return }
+        dictationRequest = id to language
+        awayForResult = true
+        requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), requestMicrophone)
+    }
+
+    fun endDictation(id: String, keep: Boolean) {
+        if (dictationRequest?.first == id) dictationRequest = null
+        if (keep) dictation.stop(id) else dictation.cancel(id)
+    }
+
+    // Google's window, for the pages before NummoSpeech/2.
     private var speechId: String? = null
 
     fun dictate(id: String, language: String) {
@@ -782,6 +801,13 @@ class MainActivity : Activity() {
             })
             return
         }
+        if (requestCode == requestMicrophone) {
+            awayForResult = false
+            val (id, language) = dictationRequest ?: return
+            dictationRequest = null
+            if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) dictation.start(id, language) else deliver(id, "error", "permission")
+            return
+        }
         if (requestCode != requestCamera) return super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         awayForResult = false
         val request = cameraRequest ?: return
@@ -826,6 +852,7 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         super.onPause()
+        dictation.leave()
         if (!awayForResult && !bridge.authenticating) webView.onPause()
     }
 
@@ -848,6 +875,7 @@ class MainActivity : Activity() {
     }
 
     override fun onDestroy() {
+        dictation.cancel()
         backdrop.clear()
         Updater.detach(this)
         bridgeCalls.shutdownNow()
@@ -865,6 +893,7 @@ class MainActivity : Activity() {
         const val requestInstallPermission = 5
         const val requestInstall = 6
         const val requestSpeech = 7
+        const val requestMicrophone = 8
         const val barsPreferences = "systemBars"
         const val earlyGrowthLimitMs = 1000L
         const val returnSettleMs = 150L
