@@ -1649,4 +1649,7 @@ export const english: Readonly<Record<string, string>> = {
   "{p0}: {p1}. Premi per cambiare": "{p0}: {p1}. Press to change",
   "Tocca le icone per cambiare": "Tap the icons to change",
   "Tocca chi ha pagato": "Tap who paid",
+  "Chi deve": "Who owes",
+  "A chi": "To",
+  "Chi deve quanto": "Who owes how much",
 };

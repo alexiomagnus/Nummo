@@ -7,6 +7,7 @@ import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
+import { todayInRome } from '../../domain/policy';
 import { ownShare, settlements, sharedBalances, sortSharedEntries, type SharedDebt, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
@@ -41,6 +42,7 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
     setSettling(id);
     if (await onSettle(id, debt)) attempt.current = { key: '', id: '' }; else setSettling(null);
   };
+  const year = todayInRome().slice(0, 4);
   const muted = { color: colors.onSurfaceVariant };
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
@@ -55,8 +57,10 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{group.name}</Text>
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[t("Tu"), ...group.people.map((p) => p.name)].join(', ')}</Text>
     </View>
-    {debts.length === 0 ? <InfoGroup rows={[<View key="even" style={styles.debt}><SvgIcon shape={iconShapes.checkCircle} size={24} color={colors.primary} />
-      <Text variant="bodyLarge" style={styles.grow}>{t("Siete in pari")}</Text></View>]} />
+    {debts.length === 0 ? <View role="status" style={[styles.even, own.length > 0 ? { backgroundColor: colors.primaryContainer } : { borderWidth: 1, borderColor: colors.outlineVariant }]}>
+      <SvgIcon shape={iconShapes.checkCircle} size={24} color={own.length > 0 ? colors.onPrimaryContainer : colors.primary} />
+      <Text variant={own.length > 0 ? 'titleMedium' : 'bodyLarge'} style={[styles.center, own.length > 0 && [styles.evenText, { color: colors.onPrimaryContainer }]]}>{t("Siete in pari")}</Text>
+    </View>
       : <InfoGroup rows={debts.map((debt) => <View key={`${debt.from}:${debt.to}`} style={styles.debt}>
         <Text variant="bodyLarge" style={styles.grow}>{debtText(group, debt, t, formatAmount)}</Text>
         <Button mode="contained-tonal" disabled={!canWrite || settling !== null} onPress={() => void settle(debt)} accessibilityLabel={t("Salda: {p0}", { p0: debtText(group, debt, t, formatAmount) })}>{t("Salda")}</Button>
@@ -69,12 +73,13 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
           const settled = entry.kind === 'settlement';
           const title = settled ? t("Rimborso") : entry.description;
           const mine = ownShare(group, entry);
-          const subtitle = [formatDate(entry.date), settled ? `${payer} → ${personName(group, entry.shares[0]!.person_id, t)}`
-            : entry.payer_id === group.self_id ? t("Hai pagato tu") : t("Ha pagato {p0}", { p0: payer })].join(' • ');
+          // Only the day and who paid: the owner's part and the rest are one tap away, and in the name read aloud.
+          const day = formatDate(entry.date, { day: 'numeric', month: 'short', ...(entry.date.slice(0, 4) === year ? {} : { year: 'numeric' }) });
+          const paid = settled ? `${payer} → ${personName(group, entry.shares[0]!.person_id, t)}` : entry.payer_id === group.self_id ? t("Hai pagato tu") : t("Ha pagato {p0}", { p0: payer });
           const quota = settled ? null : mine === 0 ? t("Non partecipi") : t("Tua quota: {p0}", { p0: formatAmount(mine) });
-          return <ListRow key={entry.id} outlined dense opens iconless={settled} icon={settled ? null : icons.get(entry.category_id ?? '') ?? null} title={title} subtitle={subtitle}
-            subtitleBelow={quota && <Text variant="bodySmall" style={muted}>{quota}</Text>} onPress={() => onOpen(entry)}
-            pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: title, p1: `${formatAmount(entry.amount_minor)}, ${subtitle}` })}
+          return <ListRow key={entry.id} outlined dense opens iconless={settled} icon={settled ? null : icons.get(entry.category_id ?? '') ?? null} title={title} subtitle={`${day} • ${paid}`}
+            onPress={() => onOpen(entry)}
+            pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: title, p1: [formatAmount(entry.amount_minor), formatDate(entry.date), paid, quota].filter(Boolean).join(', ') })}
             trailing={<Text variant="titleMedium" style={listRowStyles.amount}>{formatAmount(entry.amount_minor)}</Text>} />;
         })}
       </View>}
@@ -85,6 +90,9 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
 const styles = StyleSheet.create({
   head: { gap: spacing.xs },
   center: { textAlign: 'center' },
+  // Settled is the answer the screen is opened for: in colour, as tall as a debt (26 December, on request).
+  even: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg, borderRadius: radius.group },
+  evenText: { fontWeight: '700' },
   debt: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 64, paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
   grow: { flex: 1, minWidth: 0 },
   actions: { gap: spacing.sm },

@@ -5,10 +5,9 @@ import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
-import { AmountField } from '../../components/TextField';
 import type { Category } from '../../domain/category';
 import type { RankedDescription } from '../../domain/description';
-import { amountInputFits, isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAmountMinor } from '../../domain/expense';
+import { isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAmountMinor } from '../../domain/expense';
 import { noFund } from '../../domain/funds';
 import { amountText } from '../../domain/receipt';
 import { expensePolicy, todayInRome } from '../../domain/policy';
@@ -19,8 +18,10 @@ import { existingCategory } from '../categories/preferredCategories';
 import { ExpenseFields, type BaseField } from '../expenses/ExpenseFields';
 import { useFundsShown } from '../funds/fundsShown';
 import { FundField, type FundChoice } from '../funds/FundField';
+import { DebtTable } from './DebtTable';
+import { ShareTiles } from './ShareTiles';
 import { SplitPeople } from './SplitPeople';
-import { debtText, personName } from './sharedText';
+import { personName } from './sharedText';
 
 type Errors = Partial<Record<BaseField | 'shares', string>>;
 
@@ -67,9 +68,9 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const custom = everybody.map((person) => ({ person_id: person, amount_minor: typed[person]?.trim() ? parseNonnegativeAmountMinor(typed[person]!) : 0 }));
   const assigned = custom.reduce((sum, s) => sum + (s.amount_minor ?? 0), 0);
   const left = (total ?? 0) - assigned;
-  // What this expense alone leaves to give back, once its parts add up.
-  const split = mode === 'equal' ? parts : total !== null && left === 0 && custom.every((s) => s.amount_minor !== null) ? custom : null;
-  const debts = (split ?? []).filter((s) => s.person_id !== payer && s.amount_minor).map((s) => ({ from: s.person_id, to: payer, amount_minor: s.amount_minor! }));
+  // What this expense alone leaves to give back. With custom amounts everybody but the payer keeps a row, whatever is typed:
+  // the fields below the table must not move while typing.
+  const debts = (mode === 'equal' ? parts ?? [] : custom).filter((s) => s.person_id !== payer).map((s) => ({ from: s.person_id, to: payer, amount_minor: s.amount_minor ?? 0 }));
   const toggle = (person: string) => {
     // With custom amounts the parts say who splits: a tap only moves the payment.
     if (mode === 'custom') { setPayer(person); setPreviousPayer(null); setTouched(true); return; }
@@ -82,8 +83,13 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
     setErrors((old) => { const next = { ...old }; for (const key of Object.keys(patch) as BaseField[]) delete next[key]; if ('amount' in patch) delete next.shares; return next; });
   };
   const switchMode = (next: 'equal' | 'custom') => {
-    // The equal parts are the starting point of the custom ones, unless some were already typed.
-    if (next === 'custom' && parts && Object.values(typed).every((text) => !text.trim())) setTyped(Object.fromEntries(parts.map((s) => [s.person_id, typedAmount(s.amount_minor)])));
+    // The custom amounts start from the equal parts on screen, with zero for who is left out: amounts typed or saved before
+    // would no longer match the people chosen since.
+    if (next === 'custom') setTyped(Object.fromEntries(everybody.map((person) => {
+      if (excluded.has(person)) return [person, typedAmount(0)];
+      const part = parts?.find((s) => s.person_id === person);
+      return [person, part ? typedAmount(part.amount_minor) : ''];
+    })));
     setTouched(true); setMode(next); setErrors(({ shares: _gone, ...rest }) => rest);
   };
   const save = async () => {
@@ -122,16 +128,13 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
         const amount = (mode === 'equal' ? parts : custom)?.find((s) => s.person_id === person)?.amount_minor ?? null;
         return { id: person, name: name(person), included: mode === 'equal' ? !excluded.has(person) : amount !== 0, payer: person === payer, amount };
       })} />
-    {mode === 'custom' && <>
-      {everybody.map((person) => <AmountField key={person} keepLabel label={name(person)} accessibilityLabel={t("Quota di {p0}", { p0: name(person) })} value={typed[person] ?? ''} disabled={blocked}
-        error={custom.some((s) => s.person_id === person && s.amount_minor === null)}
-        onChangeText={(value) => { if (!amountInputFits(value)) return; setTyped((old) => ({ ...old, [person]: value })); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} />)}
-      {total !== null && left !== 0 && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
-        {left > 0 ? t("Da assegnare: {p0}", { p0: formatAmount(left) }) : t("Di troppo: {p0}", { p0: formatAmount(-left) })}</Text>}
-    </>}
-    {debts.length > 0 && <View accessibilityLiveRegion="polite">{debts.map((debt) => <Text key={debt.from} variant="titleSmall" style={[styles.center, { color: colors.primary }]}>{debtText(group, debt, t, formatAmount)}</Text>)}</View>}
-    {errors.shares && <HelperText type="error" accessibilityRole="alert">{t(errors.shares)}</HelperText>}
+    {debts.length > 0 && <DebtTable group={group} debts={debts} />}
     <Button mode="text" disabled={blocked} onPress={() => switchMode(mode === 'equal' ? 'custom' : 'equal')}>{mode === 'equal' ? t("Importi diversi") : t("Parti uguali")}</Button>
+    {mode === 'custom' && <ShareTiles disabled={blocked} shares={custom.map((s) => ({ id: s.person_id, name: name(s.person_id), text: typed[s.person_id] ?? '', invalid: s.amount_minor === null }))}
+      onChange={(person, value) => { setTyped((old) => ({ ...old, [person]: value })); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} />}
+    {mode === 'custom' && total !== null && left !== 0 && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={[styles.center, { color: colors.onSurfaceVariant }]}>
+      {left > 0 ? t("Da assegnare: {p0}", { p0: formatAmount(left) }) : t("Di troppo: {p0}", { p0: formatAmount(-left) })}</Text>}
+    {errors.shares && <HelperText type="error" accessibilityRole="alert">{t(errors.shares)}</HelperText>}
   </View>;
   return <Portal>
     <Dialog visible unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
