@@ -9,7 +9,7 @@
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
-- Da pubblicare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, trascinamento.
+- Da pubblicare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - Verifiche: typecheck, 785 test, build demo, emulatore 42 (`tests/audit/emulator.mjs`). Condivise: Chromium, Standard, IT 320 e EN 1280 px. Hybrid: `034d716`.
 

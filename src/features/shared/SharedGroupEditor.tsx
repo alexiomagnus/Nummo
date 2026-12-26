@@ -10,7 +10,8 @@ import { clipToLength } from '../../domain/policy';
 import { sharedNameError, sharedPolicy, type SharedEntry, type SharedGroupData, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
-import { AddPersonTile, OwnerTile, PersonTile, personGrid } from './PersonTile';
+import { AddPersonTile, OwnerTile, PersonTile } from './PersonTile';
+import { TileGrid } from './TileGrid';
 
 // `tint`: the colour of the circle, kept while other people come and go.
 type Row = { id: string; name: string; tint: number };
@@ -77,14 +78,14 @@ export function SharedGroupEditor({ record, entries, ready, error, onSave, onDel
             <Text variant="titleSmall" style={styles.grow}>{t("Con chi dividi")}</Text>
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("{p0} persone", { p0: people.length + 1 })}</Text>
           </View>
-          <View role="list" aria-label={t("Con chi dividi")} style={personGrid}>
-            <OwnerTile />
+          <TileGrid label={t("Con chi dividi")}>
+            <OwnerTile key="owner" />
             {people.map((person, index) => <PersonTile key={person.id} name={person.name} tint={person.tint} number={index + 1} error={errors[person.id] && t(errors[person.id]!)}
               disabled={blocked} autoFocus={person.id === added} onSubmit={() => { if (person.name.trim()) add(); }}
               onChange={(value) => { setPeople(people.map((p) => p.id === person.id ? { ...p, name: clipToLength(value, sharedPolicy.maxNameLength) } : p)); forget(person.id); }}
               onRemove={people.length > 1 && !used.has(person.id) ? () => { setPeople(people.filter((p) => p.id !== person.id)); forget(person.id); } : undefined} />)}
-            {people.length < sharedPolicy.maxPeople && <AddPersonTile disabled={blocked} onPress={add} />}
-          </View>
+            {people.length < sharedPolicy.maxPeople && <AddPersonTile key="add" disabled={blocked} onPress={add} />}
+          </TileGrid>
           {people.some((p) => used.has(p.id)) && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Chi ha spese nel gruppo non si può togliere.")}</Text>}
         </View>
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
