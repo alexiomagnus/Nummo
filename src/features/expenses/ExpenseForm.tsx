@@ -26,6 +26,8 @@ import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import type { DataStore } from '../../services/dataStore';
+import { QuickEntry } from '../receipts/QuickEntry';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
@@ -41,7 +43,7 @@ import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 // Categories are created only in the Categories page, never from this form.
 type Props = {
   // The archive (`local` or the UID): the unsaved form is kept on this device for it.
-  scope: string;
+  scope: string; backend: DataStore; synchronized: boolean;
   categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; defaultFundId?: string;
   // Preferred category from Settings: used while the draft has none of its own (also after each save).
   defaultCategoryId?: string;
@@ -66,7 +68,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -97,7 +99,8 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>(restored?.templateFill ?? {});
   // "Scansiona acquisto" exists only once the scan is switched on in Scan list (off by default, 21 November).
-  const scanEnabled = useReceiptAi().settings.enabled;
+  const { enabled: scanEnabled, quick } = useReceiptAi().settings;
+  const [chat, setChat] = useState(false);
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
   const dataState = store.ready ? 'ready' : store.error ? 'error' : 'loading';
@@ -256,6 +259,9 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
         </View>
         <Button mode="text" labelStyle={styles.recoveredAction} disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
+      {quick && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
+        defaultCategoryId={existingCategory(defaultCategoryId, categories)}
+        backend={backend} ready={synchronized && (!split || split.ready)} onClose={() => setChat(false)} />}
       {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => { update(patch); setScanned(read); }} />}
@@ -263,6 +269,8 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
         <AmountHero key={formKey} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
+        {quick && <Button mode="contained-tonal" disabled={!enabled} onPress={() => setChat(true)}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.flash} size={size} color={color} />}>{t("Inserimento rapido")}</Button>}
         {(scanEnabled || templateShown || splitShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {scanEnabled && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}

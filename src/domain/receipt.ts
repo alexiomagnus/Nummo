@@ -18,6 +18,7 @@ export type ReceiptProposal = Readonly<{
   // The shop's name as printed ("Esercente" of the form), '' when unreadable.
   merchant: string;
   amountMinor: number | null;
+  foreignTotal?: string;
   // Civil date YYYY-MM-DD, '' when missing.
   date: string;
   // Always the ID of an existing category, '' when none is suggested.
@@ -84,7 +85,7 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   let amountMinor = aiAmount(o.total);
   if (amountMinor !== null && !validAmount(amountMinor)) { amountMinor = null; notes.push(receiptNotes.amountRange); }
   const currency = typeof o.currency === 'string' ? o.currency.trim().toUpperCase() : '';
-  const foreign = currency !== '' && currency !== expensePolicy.currency && currency !== '€';
+  const foreign = currency !== expensePolicy.currency && currency !== '€';
   if (foreign && amountMinor !== null) notes.push(receiptNotes.notEuro);
 
   let date = typeof o.date === 'string' ? o.date.trim() : '';
@@ -103,7 +104,9 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   const discount = aiAmount(o.discount_total);
 
   return {
-    description, merchant, amountMinor, date, categoryId, items, notes, discountMinor: discount !== null && validAmount(discount) ? discount : null,
+    description, merchant, amountMinor, date, categoryId, items, notes,
+    ...(foreign && amountMinor !== null ? { foreignTotal: amountText(amountMinor) + ' ' + (currency.slice(0, 12) || '?') } : {}),
+    discountMinor: !foreign && discount !== null && validAmount(discount) ? discount : null,
     status: {
       // Like the category, the description is the model's opinion, not something printed on the receipt.
       description: description ? 'uncertain' : 'missing',

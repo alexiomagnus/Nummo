@@ -57,6 +57,7 @@ export type DataStore = {
   // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
   // Read-only verification of an uncertain save; never a second write.
+  createQuickBatch(rows: readonly import('../domain/quickAi.ts').QuickWrite[]): Promise<void>;
   confirmExpense(request: ExpenseRequest): Promise<Receipt>;
   // `merchant`: a merchant used for the first time (its ID is `request.merchant_id`), saved in the same atomic write as the
   // expense; a merchant that already exists keeps the name it has. `scanned`: what the scan that filled the form read, saved

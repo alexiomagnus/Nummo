@@ -281,6 +281,7 @@ async function run(profile, verifyOffline) {
       await click('Menu');
       await click(names.receipts);
       await click(names.scan);
+      await click(language === 'en' ? 'AI service: None' : 'Servizio AI: Nessuno');
       await click('OpenAI');
       await waitFor(() => evaluate(`(() => {
         const input = document.querySelector('input[type=password]');
@@ -297,6 +298,13 @@ async function run(profile, verifyOffline) {
       await click(names.remember);
       await waitFor(async () => (await readKey()) === null, 'stored key removed');
       assert.equal(await evaluate("document.querySelector('input[type=password]')?.value"), 'audit-synthetic-key');
+      await click(names.remember);
+      await waitFor(async () => (await readKey())?.includes('audit-synthetic-key'), 'remember again');
+      await click(names.scan);
+      await waitFor(() => evaluate("JSON.parse(localStorage.getItem('nummo.receiptAi.v1')).enabled === false"), 'AI turned off');
+      await click(language === 'en' ? 'Forget the key' : 'Dimentica la chiave');
+      await waitFor(async () => (await readKey()) === null, 'forget without re-enabling AI');
+      assert.equal(await evaluate("document.querySelector('input[type=password]')?.value"), '');
       metrics.privacyUiChecked = language;
     }
     if (process.env.NUMMO_AUDIT_SPLIT === '1') {

@@ -1,3 +1,4 @@
+import { checkBatch } from './quickBatch.ts';
 import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // "Standard" mode: the archive lives in IndexedDB on this device (localDatabase.ts). Same contract, validation and
 // messages as the Firestore store, without an account or a network: every mutation is one atomic local transaction on
@@ -252,6 +253,26 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     },
     watchBudget: (next, error) => subscribe('settings', settingsRow, (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),
 
+    async createQuickBatch(rows) {
+      await commit(['expenses', 'sharedEntries'], async (tx) => {
+        const groups = new Map<string, unknown>();
+        const existing = [];
+        for (const row of rows) {
+          existing.push(await tx.get('shared' in row ? 'sharedEntries' : 'expenses', row.id));
+          if ('shared' in row) groups.set(row.shared.group_id, await tx.get('sharedGroups', row.shared.group_id));
+        }
+        if (!checkBatch(rows, existing, groups)) return;
+        const time = now();
+        for (const row of rows) {
+          const stamp = { id: row.id, created_at: time, updated_at: time, revision: 1 };
+          if ('shared' in row) tx.put('sharedEntries', { ...sharedEntryFields(row.shared), ...stamp });
+          else {
+            const { expense_id, ...data } = row.request;
+            tx.put('expenses', { ...data, ...stamp });
+          }
+        }
+      });
+    },
     async confirmExpense(request) {
       const row = await db.read((tx) => tx.get('expenses', request.expense_id));
       const record = row ? parseSyncedExpense(row) : null;

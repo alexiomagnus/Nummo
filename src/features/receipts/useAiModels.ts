@@ -8,11 +8,14 @@ export type AiModels = Readonly<{ status: 'idle' | 'loading' | 'ready' | 'error'
 const idle: AiModels = { status: 'idle', models: [], error: '' };
 const debounceMs = 500;
 
-export function useAiModels(settings: AiSettings, apiKey: string): AiModels & { retry: () => void } {
+export function useAiModels(settings: AiSettings, apiKey: string, shown: boolean): AiModels & { retry: () => void } {
   const [state, setState] = useState<AiModels>(idle);
   const [attempt, setAttempt] = useState(0);
   const { provider } = settings;
+  useEffect(() => { setState(idle); }, [provider, apiKey, attempt]);
+  const ready = state.status === 'ready';
   useEffect(() => {
+    if (!shown || ready) return;
     const target: AiSettings = { enabled: true, provider, model: '', consent: '' };
     if (!buildModelsRequest(target, apiKey)) { setState(idle); return; }
     const controller = new AbortController();
@@ -24,6 +27,6 @@ export function useAiModels(settings: AiSettings, apiKey: string): AiModels & { 
       );
     }, debounceMs);
     return () => { clearTimeout(timer); controller.abort(); };
-  }, [provider, apiKey, attempt]);
+  }, [provider, apiKey, attempt, shown, ready]);
   return { ...state, retry: () => setAttempt((value) => value + 1) };
 }

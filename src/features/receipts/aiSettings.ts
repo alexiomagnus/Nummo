@@ -60,6 +60,7 @@ function forgetApiKey() {
   const remembered = updateRemembered(destination, '');
   const keys = { ...state.keys, [destination]: '' };
   set({ ...state, keys, remembered: remembered ?? state.remembered, keyStorageError: remembered === null });
+  changeSettings({ consent: '', textConsent: '', pdfConsent: '' });
 }
 
 export function clearSessionAiKeys() {

@@ -907,3 +907,28 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   assert.equal(makeBackup(await other.store.exportSnapshot(), new Date(file.exported_at)), json);
   receipts.stop();
 });
+
+test('inserimento rapido: operazione mista atomica e idempotente', async () => {
+  const { store } = open();
+  const group_id = randomUUID(), self_id = randomUUID(), person = randomUUID(), category_id = randomUUID();
+  await store.saveSharedGroup(group_id, { name: 'Rapido', self_id, people: [{ id: person, name: 'Alex' }] });
+  const request = { ...expense(), category_id, recurrence: 'monthly' as const };
+  const shared = { kind: 'expense' as const, category_id, group_id, description: 'Cena', date: todayInRome(), amount_minor: 504,
+    fund_id: null, payer_id: self_id, shares: [self_id, person].map(person_id => ({ person_id, amount_minor: 252 })) };
+  const entry = { id: randomUUID(), shared };
+  const first = { id: request.expense_id, request };
+  await assert.rejects(store.createQuickBatch([first, { ...entry, shared: { ...shared, amount_minor: 0 } }]));
+  assert.ok(!(await store.exportSnapshot()).expenses.some(x => x.id === first.id));
+  const other = { ...expense(), category_id };
+  const batch = [first, entry, { id: other.expense_id, request: other }];
+  await store.createQuickBatch(batch);
+  await store.createQuickBatch(batch);
+  await assert.rejects(store.createQuickBatch([entry, { ...first, request: { ...request, amount_minor: 999 } }]));
+  const snapshot = await store.exportSnapshot();
+  assert.equal(snapshot.expenses.find(x => x.id === first.id)?.recurrence, 'monthly');
+  assert.equal(snapshot.expenses.find(x => x.id === other.expense_id)?.recurrence, null);
+  assert.equal(snapshot.shared.entries.filter(x => x.id === entry.id).length, 1);
+  await store.removeSharedGroup(snapshot.shared.groups.find(x => x.id === group_id)!);
+  await store.removeExpense(snapshot.expenses.find(x => x.id === first.id)!);
+  await store.removeExpense(snapshot.expenses.find(x => x.id === other.expense_id)!);
+});

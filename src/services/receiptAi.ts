@@ -1,4 +1,4 @@
-// Sends one receipt picture to the AI provider chosen by the user, with the user's own key, straight from the browser
+// Sends a purchase file or a text request to the AI provider chosen by the user, with the user's own key, straight from the browser
 // (no proxy, no Nummo server). Nothing is logged or stored: not the picture, not the key, not the answer.
 import { aiErrors, buildAiRequest, buildModelsRequest, readAiAnswer, readAiModels, type AiImage, type AiProvider, type AiSettings } from '../domain/receiptAi.ts';
 
@@ -7,9 +7,9 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Pick<Response, 'statu
 // Thrown when the caller's signal stops a request: not an error to show.
 export const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 
-// The model's raw text answer (to be validated by `parseAiReceipt`). Rejects with a source-language message, or with
+// The model's raw text answer (to be validated by `parseAiReceipt` or `applyQuickReply`). Rejects with a source-language message, or with
 // an AbortError when `signal` stops the request.
-export async function analyzeReceipt(settings: AiSettings, apiKey: string, image: AiImage, prompt: string, signal: AbortSignal,
+export async function analyzeReceipt(settings: AiSettings, apiKey: string, image: AiImage | null, prompt: string, signal: AbortSignal,
   fetcher: Fetcher = (url, init) => fetch(url, init), timeoutMs = 60_000): Promise<string> {
   const request = buildAiRequest(settings, apiKey, image, prompt);
   const controller = new AbortController();
@@ -20,7 +20,7 @@ export async function analyzeReceipt(settings: AiSettings, apiKey: string, image
   try {
     let response: Pick<Response, 'status' | 'json'>;
     try {
-      response = await fetcher(request.url, { ...request.init, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      response = await fetcher(request.url, { ...request.init, signal: controller.signal, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
     } catch {
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       throw new Error(timedOut ? aiErrors.timeout : aiErrors.network);
@@ -51,7 +51,7 @@ export async function listAiModels(settings: AiSettings, apiKey: string, signal:
   try {
     let response: Pick<Response, 'status' | 'json'>;
     try {
-      response = await fetcher(request.url, { ...request.init, signal: controller.signal, credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
+      response = await fetcher(request.url, { ...request.init, signal: controller.signal, redirect: 'error', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' });
     } catch {
       if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
       throw new Error(timedOut ? aiErrors.timeout : aiErrors.network);

@@ -24,7 +24,7 @@ You can switch mode at any time. The two archives stay separate, and you can cop
 - Subscriptions with free trials, price changes and renewals
 - Analysis with donut, bar and block charts
 - Optional funds, monthly budgets and shopping lists
-- Optional purchase scanning with your own AI key (Claude, OpenAI or Gemini)
+- Optional purchase scanning and text-based bulk entry with one personal API key (Google Gemini, OpenAI, Anthropic or Groq). Review drafts before saving. For PDFs on Groq, upload a screenshot.
 - Optional notifications and app lock
 - JSON backup, CSV import and export
 

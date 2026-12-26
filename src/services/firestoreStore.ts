@@ -1,3 +1,4 @@
+import { checkBatch } from './quickBatch.ts';
 import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
@@ -244,6 +245,32 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         const current = await Promise.all(removed.map(({ id }) => tx.get(doc(sharedEntries, id))));
         if (current.some((found, i) => !found.exists() || found.data().revision !== removed[i]!.revision)) throw conflict();
         for (const { id } of removed) tx.delete(doc(sharedEntries, id));
+      });
+    },
+    async createQuickBatch(rows) {
+      await runTransaction(db, async tx => {
+        const refs = rows.map(row => doc('shared' in row ? sharedEntries : expenses, row.id));
+        const ids = new Set(rows.flatMap(row => 'shared' in row ? [row.shared.group_id] : []));
+        const snapshots = await Promise.all(refs.map(ref => tx.get(ref)));
+        const groups = new Map<string, SyncedSharedGroup>();
+        for (const id of ids) {
+          const snap = await tx.get(doc(sharedGroups, id));
+          const group = snap.exists() && parseSyncedSharedGroup(decodeSharedGroup(snap.data(), id));
+          if (!group) throw conflict();
+          groups.set(id, group);
+        }
+        const existing = snapshots.map((s, i) => s.exists()
+          ? ('shared' in rows[i]! ? decodeSharedEntry : decode)(s.data(), s.id) : null);
+        if (!checkBatch(rows, existing, groups)) return;
+        rows.forEach((row, i) => {
+          const stamp = { created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
+          if ('shared' in row) tx.set(refs[i]!, { ...storedSharedEntry(row.shared), ...stamp });
+          else {
+            const { expense_id, ...data } = row.request;
+            tx.set(refs[i]!, { ...stored(data), ...stamp });
+          }
+        });
+        for (const group of groups.values()) tx.update(doc(sharedGroups, group.id), { revision: group.revision + 1, updated_at: serverTimestamp() });
       });
     },
     async confirmExpense(request: ExpenseRequest) {

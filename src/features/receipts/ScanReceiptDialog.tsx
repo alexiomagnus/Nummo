@@ -8,13 +8,14 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Category } from '../../domain/category';
 import type { RankedMerchant } from '../../domain/merchant';
+import { parseAmountMinor } from '../../domain/expense';
 import { todayInRome } from '../../domain/policy';
 import {
-  amountText, emptyProposal, parseAiReceipt, receiptFields, scanConflicts, scanPatch,
+  amountText, emptyProposal, receiptNotes, parseAiReceipt, receiptFields, scanConflicts, scanPatch,
   type ReceiptField, type ReceiptProposal, type ReceiptValues,
 } from '../../domain/receipt';
 import { receiptFromScan, type ScannedReceiptData } from '../../domain/scannedReceipt';
-import { aiProviderLabels, aiSetupProblem, receiptPrompt } from '../../domain/receiptAi';
+import { aiProviderLabels, aiSetupProblem, pdfPermission, receiptPrompt } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { glassSurface } from '../../theme/theme';
@@ -70,6 +71,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 
   const [stage, setStage] = useState<Stage>('pick');
   const [image, setImage] = useState<Blob | null>(null);
+  const pdf = image?.type === 'application/pdf';
+  const supportsPdf = ai.settings.provider !== 'groq';
   const [preview, setPreview] = useState('');
   const [actionsWidth, setActionsWidth] = useState(0);
   const [preparing, setPreparing] = useState(false);
@@ -161,8 +164,14 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     if (!file) return false;
     setPreparing(true); setError(null); setFailed(false);
     try {
-      const ready = prepared ? file : await prepareImage(file);
-      setImage(ready); setPreview(URL.createObjectURL(ready)); setProposal(null); setZoomed(false); setStage('ready');
+      const document = file.type === 'application/pdf' || (file instanceof File && /\.pdf$/i.test(file.name));
+      if (document) {
+        if (!supportsPdf) throw new Error('Con Groq usa uno screenshot del PDF.');
+        if (file.size > 8 * 1024 * 1024 || await file.slice(0, 5).text() !== '%PDF-') throw new Error('Scegli un PDF valido fino a 8 MB.');
+      }
+      const ready = document ? new File([file], file instanceof File ? file.name : 'PDF', { type: 'application/pdf' })
+        : prepared ? file : await prepareImage(file);
+      setImage(ready); setPreview(document ? '' : URL.createObjectURL(ready)); setProposal(null); setZoomed(false); setStage('ready');
       return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Formato non supportato: usa una foto JPEG, PNG o WebP.');
@@ -171,7 +180,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   };
 
   const run = async () => {
-    if (!image) return;
+    if (!image || running.current) return;
     const controller = new AbortController();
     running.current = controller;
     setStage('working'); setError(null); setFailed(false);
@@ -179,13 +188,13 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     try {
       const base64 = await toBase64(image);
       const raw = await analyzeReceipt(ai.settings, ai.apiKey, { mime: image.type || 'image/jpeg', base64 },
-        receiptPrompt(categories, today, locale === 'it-IT' ? 'Italian' : 'English'), controller.signal);
-      const result: ReceiptProposal = parseAiReceipt(raw, categories, today);
+        receiptPrompt(ai.settings.shareCategories ? categories : [], today, locale === 'it-IT' ? 'Italian' : 'English'), controller.signal);
+      const result: ReceiptProposal = parseAiReceipt(raw, ai.settings.shareCategories ? categories : [], today);
       if (controller.signal.aborted) return;
       if (emptyProposal(result)) { setError(unreadable); setFailed(true); setStage('ready'); return; }
       setProposal(result);
       // The model already answers in the user's language.
-      setValues({ amount: amountText(result.amountMinor, locale === 'it-IT' ? ',' : '.'), date: result.date,
+      setValues({ amount: result.foreignTotal ? '' : amountText(result.amountMinor, locale === 'it-IT' ? ',' : '.'), date: result.date,
         description: result.description, merchant: result.merchant, categoryId: result.categoryId });
       setReplace(false);
       setStage('review');
@@ -196,7 +205,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   };
   const start = () => {
     setZoomed(false);
-    if (!ai.consented) { setStage('consent'); return; }
+    if (pdf ? ai.settings.pdfConsent !== pdfPermission(ai.settings) : !ai.consented) { setStage('consent'); return; }
     void run();
   };
   const cancelWork = () => { running.current?.abort(); running.current = null; setStage('ready'); };
@@ -215,7 +224,10 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const canZoom = zoomed || stage === 'review' || desktop || (ratio !== null && boxRatio !== null && ratio < boxRatio * 0.9);
   const pictureSize = stage === 'review' ? (zoomed ? { height: 640 } : wide ? styles.pictureFill : { height: 240 })
     : [styles.pictureGrow, short && styles.pictureGrowShort, zoomed && ratio !== null && { aspectRatio: ratio }];
-  const picture = preview ? (
+  const picture = pdf ? <View style={[styles.block, glassSurface(colors), { padding: spacing.lg, borderRadius: radius.group }]}>
+    <Text variant="titleMedium">{image instanceof File ? image.name : 'PDF'}</Text>
+    {stage !== 'review' && <Text>{t("Viene inviato il PDF intero. Controlla tutte le pagine prima di continuare.")}</Text>}
+  </View> : preview ? (
     // Review on a wide window: the photo takes the height of the form beside it (no fixed height, no empty space under the fields).
     <View style={[styles.picture, glassSurface(colors), pictureSize]}
       onLayout={zoomed ? undefined : ({ nativeEvent: { layout: box } }) => { if (box.height > 0) setBoxRatio(box.width / box.height); }}>
@@ -228,7 +240,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
         <SvgIcon shape={zoomed ? iconShapes.shrink : iconShapes.expand} size={22} color={colors.onSecondaryContainer} />
       </StateLayerPressable>}
       {stage === 'ready' && dragging && <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.dropCover, { backgroundColor: `${colors.surface}E6`, borderColor: colors.primary }]}>
-        <Text variant="titleLarge" style={styles.centred}>{t("Rilascia l’immagine qui")}</Text>
+        <Text variant="titleLarge" style={styles.centred}>{t("Rilascia il file qui")}</Text>
       </View>}
     </View>
   ) : null;
@@ -239,7 +251,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const acceptsFile = stage === 'pick' || stage === 'ready';
   useEffect(() => {
     if (!acceptsFile || preparing || typeof document === 'undefined') return undefined;
-    const imageOf = (files: FileList | undefined) => (files ? [...files].find((file) => file.type.startsWith('image/')) : undefined);
+    const imageOf = (files: FileList | undefined) => (files ? [...files].find((file) => file.type.startsWith('image/') || file.type === 'application/pdf') : undefined);
     const withFiles = (event: DragEvent) => Boolean(event.dataTransfer?.types.includes('Files'));
     let depth = 0;
     const paste = (event: ClipboardEvent) => {
@@ -272,7 +284,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       setDragging(false);
     };
   // `choose` only uses state setters and refs: a new one at every render is the same function.
-  }, [acceptsFile, preparing]);
+  }, [acceptsFile, preparing, supportsPdf]);
   // Drag and paste hints only where they work: not on a touch-first screen (phones, tablets without a mouse).
   const pointerFine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches !== true;
   const pasteKeys = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
@@ -280,7 +292,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const inputs = <>
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ''; }} />
     {/* Also opened from the live camera: a picture chosen there closes the camera first. */}
-    <input ref={gallery} type="file" accept="image/*" hidden onChange={(event) => {
+    <input ref={gallery} type="file" accept={supportsPdf ? 'image/*,application/pdf,.pdf' : 'image/*'} hidden onChange={(event) => {
       const file = event.target.files?.[0];
       event.target.value = '';
       if (file && stream.current) closeCamera();
@@ -294,8 +306,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       accessibilityLabel={t("Scatta una foto")} onPress={() => void openCamera()}>{wide ? t("Scatta una foto") : t("Scatta foto")}</Button>
     <Button mode="contained-tonal" disabled={preparing} loading={preparing} icon={({ size, color }) => <SvgIcon shape={iconShapes.image} size={size} color={color} />}
       compact={!wide} style={[styles.source, desktop && styles.sourceWrap]} contentStyle={!wide && compactIconPadding.snug.content} labelStyle={!wide && compactIconPadding.snug.label}
-      accessibilityLabel={t("Cambia immagine")}
-      onPress={() => gallery.current?.click()}>{wide ? t("Cambia immagine") : t("Cambia file")}</Button>
+      accessibilityLabel={t("Cambia file")}
+      onPress={() => gallery.current?.click()}>{t("Cambia file")}</Button>
   </View>;
   const notice = (message: string, kind: 'setup' | 'error') => {
     const ink = kind === 'error' ? colors.onErrorContainer : colors.onTertiaryContainer;
@@ -336,7 +348,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scatta una foto")}</Button>;
     const chooseImage = <Button key="image" mode={pointerFine ? 'contained' : 'contained-tonal'} disabled={preparing} onPress={() => gallery.current?.click()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.image} size={side} color={color} />}
-      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scegli un’immagine")}</Button>;
+      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{supportsPdf ? t("Immagine o PDF") : t("Scegli un’immagine")}</Button>;
     const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>{pointerFine ? [chooseImage, takePhoto] : [takePhoto, chooseImage]}</View>;
     body = <>
       {setupProblem && notice(setupProblem, 'setup')}
@@ -352,14 +364,14 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
           </View>
           <View style={styles.pickLines}>
             <Text variant={desktop ? 'headlineSmall' : 'titleLarge'} style={styles.centred}>
-              {dropping ? t("Rilascia l’immagine qui") : pointerFine ? t("Trascina qui l’immagine") : t("Fotografa lo scontrino")}</Text>
+              {dropping ? t("Rilascia il file qui") : pointerFine ? t("Trascina qui il file") : t("Fotografa lo scontrino")}</Text>
             <Text variant={short ? 'bodyMedium' : 'bodyLarge'} style={[styles.centred, balanced, { color: colors.onSurfaceVariant }]}>
               {pointerFine ? t("Scontrino, ricevuta o conferma d’acquisto. Puoi anche incollarla con {p0}.", { p0: pasteKeys })
                 : t("Va bene anche lo screenshot di una ricevuta o di una conferma d’acquisto.")}</Text>
           </View>
         </View>
         {pointerFine && sources}
-        {pointerFine && !short && <Text pointerEvents="none" variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("JPEG, PNG o WebP.")}</Text>}
+        {pointerFine && !short && <Text pointerEvents="none" variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{supportsPdf ? t("JPEG, PNG, WebP o PDF.") : t("JPEG, PNG o WebP.")}</Text>}
       </View>
       {error && notice(error, 'error')}
       {!pointerFine && sources}
@@ -392,16 +404,17 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   } else if (shown === 'consent') {
     // The same layout as the steps around it (24 December, on request): the photo about to be sent stays in view. The choices are in
     // the body, not in the dialog's actions, which leave "Annulla" out: here it goes back to the photo instead of closing the page.
-    const title = t("Inviare l’immagine a {p0}?", { p0: provider });
+    const title = pdf ? t("Inviare il PDF a {p0}?", { p0: provider }) : t("Inviare l’immagine a {p0}?", { p0: provider });
     const terms = <View style={styles.block}>
-      <Text variant="bodyMedium">{t("Nummo invia a {p0} ({p1}) la foto o lo screenshot che hai scelto e i nomi delle tue categorie per suggerirne una. Il servizio li tratta secondo le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
+      <Text variant="bodyMedium">{t("Nummo invia il file a {p0} ({p1}). Il servizio applica le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
+      {ai.settings.shareCategories && <Text>{t("Sono inclusi i nomi delle categorie.")}</Text>}
       <View style={styles.sensitive}>
         <SvgIcon shape={iconShapes.shieldAlert} size={20} color={colors.onSurfaceVariant} />
-        <Text variant="bodyMedium" style={[styles.noticeText, { color: colors.onSurfaceVariant }]}>{t("La foto o lo screenshot possono contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
+        <Text variant="bodyMedium" style={[styles.noticeText, { color: colors.onSurfaceVariant }]}>{t("Il file può contenere dati personali, come le ultime cifre della carta o il codice fiscale.")}</Text>
       </View>
     </View>;
     const choices = <View style={styles.besideActions}>
-      <ConfirmButton onPress={() => { ai.giveConsent(); void run(); }} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Acconsento e invio")}</ConfirmButton>
+      <ConfirmButton onPress={() => { if (pdf) ai.change({ pdfConsent: pdfPermission(ai.settings) }); else ai.giveConsent(); void run(); }} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Acconsento e invio")}</ConfirmButton>
       <CancelButton onPress={() => setStage('ready')}>{t("Annulla")}</CancelButton>
     </View>;
     body = desktop ? beside(<>{heading(iconShapes.shield, title)}{terms}{choices}</>) : <>
@@ -440,7 +453,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
           <View style={styles.noticeText}>
             {uncertain !== '' && <Text variant="bodyMedium" style={{ color: colors.onTertiaryContainer }}>{t("Da controllare: {p0}", { p0: uncertain })}</Text>}
             {missing !== '' && <Text variant="bodyMedium" style={{ color: colors.onTertiaryContainer }}>{t("Non trovato: {p0}", { p0: missing })}</Text>}
-            {proposal!.notes.map((note) => <Text key={note} variant="bodySmall" style={{ color: colors.onTertiaryContainer }}>{t(note)}</Text>)}
+            {proposal!.foreignTotal && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in euro.", { p0: locale === 'it-IT' ? proposal!.foreignTotal : proposal!.foreignTotal.replace(',', '.') })}</Text>}
+            {proposal!.notes.filter(note => !proposal!.foreignTotal || note !== receiptNotes.notEuro).map((note) => <Text key={note} variant="bodySmall" style={{ color: colors.onTertiaryContainer }}>{t(note)}</Text>)}
           </View>
         </View>
       )}
@@ -460,7 +474,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const again = <CancelButton key="again" onPress={() => setStage('ready')} style={[grow, (stacked || !wide) && styles.fullRow]}>{t("Scansiona di nuovo")}</CancelButton>;
     const cancel = <CancelButton onPress={onClose} style={grow}>{t("Annulla")}</CancelButton>;
     // Narrow phones: short label, full name for screen readers (like "Scansiona acquisto" in the form).
-    const use = <ConfirmButton disabled={Object.keys(patch).length === 0} onPress={apply} style={grow} accessibilityLabel={t("Usa questi dati")}>
+    const use = <ConfirmButton disabled={Object.keys(patch).length === 0 || (!!proposal?.foreignTotal && parseAmountMinor(values.amount) === null)} onPress={apply} style={grow} accessibilityLabel={t("Usa questi dati")}>
       {!wide && windowWidth < shortUseLabelBelow ? t("Usa i dati") : t("Usa questi dati")}</ConfirmButton>;
     body = inline
       ? <>

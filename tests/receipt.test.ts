@@ -6,7 +6,7 @@ import {
   aiResponseError, amountText, emptyProposal, parseAiReceipt, receiptNotes, scanConflicts, scanPatch,
 } from '../src/domain/receipt.ts';
 import {
-  aiDestination, aiScanConsent, aiErrors, aiModelsEmpty, aiProviders, aiSetupProblem, buildAiRequest, buildModelsRequest, curateGeminiModels, parseAiKeys, readAiModels, recommendedModel, withAiKey, defaultAiSettings, parseAiSettings, readAiAnswer, receiptPrompt, type AiSettings,
+  aiDestination, aiScanConsent, aiErrors, aiModelsEmpty, aiProviders, aiSetupProblem, buildAiRequest, buildModelsRequest, parseAiKeys, readAiModels, recommendedModel, withAiKey, defaultAiSettings, parseAiSettings, readAiAnswer, receiptPrompt, type AiSettings,
 } from '../src/domain/receiptAi.ts';
 import { analyzeReceipt, listAiModels } from '../src/services/receiptAi.ts';
 import { english } from '../src/i18n/en.ts';
@@ -127,7 +127,7 @@ test('AI: impostazioni dal browser validate, la chiave non ne fa mai parte', () 
   assert.deepEqual(parseAiSettings(JSON.stringify({ enabled: true })), { ...defaultAiSettings, enabled: true });
   // The removed OpenAI-compatible API reads as no service chosen (and off, for old settings).
   assert.deepEqual(parseAiSettings(JSON.stringify({ provider: 'compatible', model: 'llava', endpoint: 'http://localhost/v1', scan: 'ai' })), defaultAiSettings);
-  assert.deepEqual(aiProviders, ['claude', 'openai', 'gemini']);
+  assert.deepEqual(aiProviders, ['gemini', 'openai', 'claude', 'groq']);
   assert.equal(aiSetupProblem(defaultAiSettings), 'Scegli il servizio AI in Lista scansioni.');
   assert.equal(aiSetupProblem({ ...openai, model: '' }), 'Indica il modello da usare.');
   assert.equal(aiSetupProblem(openai), null);
@@ -244,14 +244,14 @@ test('AI: lettura dell’elenco dei modelli, filtri ed errori', () => {
   const openAi = { data: [{ id: 'gpt-5-mini' }, { id: 'text-embedding-3-small' }, { id: 'whisper-1' }, { id: 'tts-1' }, { id: 'dall-e-3' }, { id: 'omni-moderation-latest' },
     { id: 'gpt-4o-mini' }, { id: 'gpt-4o-mini-tts' }, { id: 'gpt-4o-audio-preview' }, { id: 'gpt-4o-realtime-preview' }, { id: 'gpt-image-1' }, { id: 'o3' }, { id: 'o4-mini' },
     { id: 'gpt-3.5-turbo' }, { id: 'gpt-5-mini' }, { id: 7 }, null] };
-  assert.deepEqual(readAiModels('openai', 200, openAi), ['gpt-4o-mini', 'gpt-5-mini', 'o3', 'o4-mini']);
+  assert.deepEqual(readAiModels('openai', 200, openAi), ['gpt-4o-mini', 'gpt-5-mini']);
   const gemini = { models: [
     { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent', 'countTokens'] },
     { name: 'models/gemini-embedding-001', supportedGenerationMethods: ['embedContent'] },
     { name: 'models/gemini-2.5-pro', supportedGenerationMethods: ['generateContent'] }, { name: 'models/senza-metodi' }] };
   assert.deepEqual(readAiModels('gemini', 200, gemini), ['gemini-2.5-flash', 'gemini-2.5-pro']);
-  // Elenco del piano gratuito (screenshot del 17 novembre): solo flash-lite, flash e pro stabili, le versioni più recenti più i consigliati.
-  const free = ['gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-nano-banana-2.1', 'gemini-omni-1.1-flash',
+  // Selezione breve fra i modelli effettivamente restituiti dalla chiave.
+  const free = ['gemini-helium', 'gemini-4-carbon', 'gemini-4-hydrogen', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-nano-banana-2.1', 'gemini-omni-1.1-flash',
     'gemini-omni-1.2-flash', 'gemini-omni-flash-preview', 'gemini-pro-latest', 'gemini-robotics-er-2-preview', 'gemma-4-26b-a4b-it', 'gemma-4-31b-it',
     'lyria-3-clip-preview', 'lyria-3-pro-preview', 'lyria-3.5', 'nano-banana-pro-preview', 'gemini-3-pro-image-preview', 'gemini-3.1-flash-image',
     'gemini-3.1-flash-image-preview', 'gemini-3.1-flash-lite', 'gemini-3.1-flash-lite-image', 'gemini-3.1-flash-lite-preview', 'gemini-3.1-flash-tts-preview',
@@ -260,11 +260,10 @@ test('AI: lettura dell’elenco dei modelli, filtri ed errori', () => {
     'gemini-2.0-flash', 'gemini-2.0-flash-001'];
   const freeBody = { models: free.map((name) => ({ name: `models/${name}`, supportedGenerationMethods: ['generateContent'] })) };
   assert.deepEqual(readAiModels('gemini', 200, freeBody),
-    ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-3.1-flash-lite', 'gemini-3.5-flash-lite', 'gemini-3.7-flash', 'gemini-3.8-flash']);
+    ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen', 'gemini-helium']);
   assert.equal(recommendedModel('gemini', readAiModels('gemini', 200, freeBody)), 'gemini-3.5-flash-lite');
-  // Un'edizione "-001" vale la sua versione; nomi mai visti (nessuna famiglia nota) restano tutti visibili invece di un elenco vuoto.
-  assert.deepEqual(curateGeminiModels(['gemini-2.0-flash-001']), ['gemini-2.0-flash-001']);
-  assert.deepEqual(readAiModels('gemini', 200, { models: [{ name: 'models/gemini-ultra-x', supportedGenerationMethods: ['generateContent'] }] }), ['gemini-ultra-x']);
+  // Unknown capabilities: never suggest a model blindly.
+  assert.throws(() => readAiModels('gemini', 200, { models: [{ name: 'models/gemini-ultra-x', supportedGenerationMethods: ['generateContent'] }] }), { message: aiModelsEmpty });
   // OpenAI: snapshot datati e anteprime fuori, se resta il nome del modello.
   assert.deepEqual(readAiModels('openai', 200, { data: [{ id: 'gpt-4o-mini' }, { id: 'gpt-4o-mini-2024-07-18' }, { id: 'gpt-5-mini' }, { id: 'gpt-4.5-preview' }, { id: 'chatgpt-4o-latest' }] }),
     ['gpt-4o-mini', 'gpt-5-mini']);
@@ -282,7 +281,7 @@ test('AI: lettura dell’elenco dei modelli, filtri ed errori', () => {
 test('AI: modello consigliato', () => {
   assert.equal(recommendedModel('openai', ['gpt-4o-mini', 'gpt-5', 'gpt-5-mini']), 'gpt-5-mini');
   assert.equal(recommendedModel('openai', ['gpt-4o', 'gpt-4o-mini']), 'gpt-4o-mini');
-  assert.equal(recommendedModel('gemini', ['gemini-2.5-flash-lite', 'gemini-2.5-pro']), null);
+  assert.equal(recommendedModel('gemini', ['gemini-2.5-flash-lite', 'gemini-2.5-pro']), 'gemini-2.5-pro');
   assert.equal(recommendedModel('gemini', ['gemini-2.5-flash-lite', 'gemini-2.5-flash']), 'gemini-2.5-flash');
   assert.equal(recommendedModel('claude', ['claude-haiku-4-5-20251001', 'claude-sonnet-4-6']), 'claude-haiku-4-5-20251001');
   assert.equal(recommendedModel('claude', ['claude-opus-5-5', 'claude-sonnet-4-6']), 'claude-sonnet-4-6');

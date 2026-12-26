@@ -11,14 +11,14 @@
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- Verifiche: typecheck, 787 test, build demo, emulatore 42 (`tests/audit/emulator.mjs`). Condivise: Chromium, Standard, IT 320 e EN 1280 px. Hybrid: `034d716`.
+- **Locale**, [AI](docs/funzionalita.md#scontrini) e inserimento rapido. `npm run check` (793), emulatore isolato (43), Chromium Standard IT/EN 320–1280 px con API simulate. Restano telefono e API reali. Verificare i termini Gemini. Aggiornare le Rules per le scansioni Groq in Avanzata.
 
 ## Funzioni da ricollaudare
 
-- Novità 1.0.14-15: menu a tutta larghezza, scelte e fotocamera animate: resta il telefono, anche per splash da 900 ms e icona "Pixel art" ingrandita nel launcher.
+- Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash da 900 ms e icona "Pixel art".
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
-- Ricerca scansioni, barra rapida mobile, filtri desktop e primo passo di "Scansiona acquisto": restano telefono e provider reale.
+- Ricerca scansioni, barra rapida mobile e filtri desktop sul telefono.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga: resta il telefono.
 - Termini e Informativa: resta l’accesso OAuth del proprietario.
 - Easter egg (3 secondi su Nummo in Info), Campo minato e suggerimenti di Descrizione: resta il telefono.
@@ -31,7 +31,7 @@
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
 - Valutare un contatto email nell'informativa.
-- [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico operativo](docs/handoff-archive.md).
+- [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
 ## Sul telefono (IT/EN)
 
