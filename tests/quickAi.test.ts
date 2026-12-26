@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyQuickReply, prepareQuickWrite, quickPrompt, type QuickContext } from '../src/domain/quickAi.ts';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, type QuickContext } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
 import { todayInRome } from '../src/domain/policy.ts';
@@ -17,9 +17,11 @@ const mixed = JSON.stringify({ entries: [base, { ...base, kind: 'subscription', 
   { ...base, kind: 'shared', group: 'Vacanza', payer: 'self' }] });
 
 test('chat: drafts, exact cents, stable IDs on corrections, equal split and payer', () => {
-  const rows = applyQuickReply(mixed, [], ctx, today);
+  const { rows } = readQuickReply(mixed, '', ctx, today);
   assert.equal(new Set(rows.map(r => r.id)).size, 3);
-  const updated = applyQuickReply('{"entries":[{"row":2,"amount":"18.29"}]}', rows, ctx, today);
+  const again = JSON.parse(mixed);
+  again.entries[1].amount = '18.29';
+  const updated = mergeQuickRows(readQuickReply(JSON.stringify(again), '', ctx, today).rows, rows, rows).rows;
   assert.equal(updated[1]!.id, rows[1]!.id);
   assert.equal(rows[1]!.amount, '15.33');
   const prepared = updated.map(row => prepareQuickWrite(row, ctx));
@@ -36,10 +38,10 @@ test('chat: drafts, exact cents, stable IDs on corrections, equal split and paye
 });
 
 test('chat: only authorized names, no archive IDs, people, user history or keys', () => {
-  const rows = applyQuickReply(mixed, [], ctx, today);
+  const { rows } = readQuickReply(mixed, '', ctx, today);
   const hidden = { ...ctx, settings: { ...defaultAiSettings, provider: 'gemini' as const, shareCategories: false, shareFunds: false, shareGroups: false } };
-  const full = quickPrompt('Pasta',rows,ctx,today,'Italian');
-  const filtered = quickPrompt('Pasta',rows,hidden,today,'English');
+  const full = quickPrompt('Pasta','',ctx,today,'Italian');
+  const filtered = quickPrompt('Pasta','',hidden,today,'English');
   for (const word of ['Alimentari','Vacanza','Carta']) {
     assert.ok(full.includes(word));
     assert.ok(!filtered.includes(word));
@@ -66,9 +68,9 @@ test('chat: only authorized names, no archive IDs, people, user history or keys'
 
 test('untrusted chat output: no partial replies, fabricated references or foreign amounts as EUR', () => {
   for (const raw of ['{}','{"entries":[null]}','{"entries":[{"row":2}]}','{"entries":[]}',JSON.stringify({entries:[base, {...base,kind:'delete'}]})])
-    assert.throws(() => applyQuickReply(raw,[],ctx,today));
+    assert.throws(() => readQuickReply(raw,'',ctx,today));
   for (const patch of [{currency:'USD'},{date:'2099-12-01'},{amount:'1.234'},{category:'fake'},{kind:'subscription',frequency:'sometimes'}]) {
-    const row = applyQuickReply(JSON.stringify({entries:[{...base,...patch}]}),[],ctx,today)[0]!;
+    const row = readQuickReply(JSON.stringify({entries:[{...base,...patch}]}),'',ctx,today).rows[0]!;
     assert.equal(typeof prepareQuickWrite(row,ctx),'string');
   }
   const receipt = parseAiReceipt('{"currency":"GBP","total":"35.10","discount_total":"7"}',[],today);
@@ -107,7 +109,7 @@ test('four providers: small dual-purpose catalog, text only and purchase documen
 
 test('quick entry example: three new drafts without edit targets, even if Gemini numbers them', () => {
   const message = 'ieri 30 € di benzina, oggi 9 € al mese per la musica e 40 € di cena da dividere.';
-  const prompt = quickPrompt(message, [], ctx, '2026-12-26', 'Italian');
+  const prompt = quickPrompt(message, '', ctx, '2026-12-26', 'Italian');
   assert.ok(prompt.includes(message));
   const settings = { ...ctx.settings, model: 'gemini-3.5-flash-lite' };
   const request = buildAiRequest(settings, 'synthetic', null, prompt);
@@ -119,11 +121,42 @@ test('quick entry example: three new drafts without edit targets, even if Gemini
   ];
   for (const raw of [JSON.stringify({entries: entries.map((e,i) => ({...e,row:i+1}))}),
     JSON.stringify(entries.map(({row,...e}) => e))]) {
-    const rows = applyQuickReply(raw, [], ctx, today);
+    const { rows } = readQuickReply(raw, '', ctx, today);
     assert.deepEqual(rows.map(r => [r.kind,r.amount]), [['expense','30'],['subscription','9'],['shared','40']]);
     assert.equal(rows[1]!.recurrence,'monthly');
     assert.equal(prepareQuickWrite(rows[2]!,ctx),'Scegli un gruppo esistente per dividere la spesa.');
-    assert.throws(() => applyQuickReply('{"entries":[{"kind":"expense","amount":8}]}',rows,ctx,today));
-    assert.throws(() => applyQuickReply('{"entries":[{"row":4,"kind":"expense"}]}',rows,ctx,today));
   }
+});
+
+test('compila: solo una modifica al testo è una correzione, con il testo precedente e tutte le voci', () => {
+  const first = quickPrompt('abbonamento da 10 euro', '', ctx, today, 'Italian');
+  const next = quickPrompt('con categoria alimentari', 'abbonamento da 10 euro', ctx, today, 'Italian');
+  assert.doesNotMatch(first, /previous/);
+  assert.match(next, /only changes previous .*category/);
+  assert.match(next, /"previous":"abbonamento da 10 euro","message":"con categoria alimentari"/);
+  assert.match(next, /closest listed name/);
+  assert.doesNotMatch(quickPrompt('x', '', { ...ctx, settings: { ...ctx.settings, shareCategories: false } }, today, 'Italian'), /closest listed name/);
+  const reply = JSON.stringify({ correction: true, entries: [base] });
+  assert.equal(readQuickReply(reply, 'abbonamento da 10 euro', ctx, today).correction, true);
+  assert.equal(readQuickReply(reply, '', ctx, today).correction, false, 'senza un testo prima non c’è nulla da correggere');
+});
+
+test('ricompila: restano le modifiche a mano che il nuovo testo non cambia, gli ID e le voci tolte', () => {
+  const read = (...entries: object[]) => readQuickReply(JSON.stringify({ entries: entries.map(e => ({ ...base, ...e })) }), '', ctx, today).rows;
+  const before = read({ description: 'Cena', amount: '10' }, { description: 'Benzina', amount: '30' });
+  const mine = before.map((row, i) => i ? row : { ...row, categoryId: 'other', amount: '11', date: '2026-01-02' });
+  // The new text changes the amount only: it wins over the one written by hand, the rest stays.
+  const one = mergeQuickRows(read({ description: 'Cena', amount: '12' }, { description: 'Benzina', amount: '30' }), before, mine);
+  assert.deepEqual([one.rows[0]!.id, one.rows[0]!.amount, one.rows[0]!.categoryId, one.rows[0]!.date], [before[0]!.id, '12', 'other', '2026-01-02']);
+  // An entry added in front does not move the others.
+  const added = mergeQuickRows(read({ description: 'Pane', amount: '2' }, { description: 'Cena', amount: '10' }, { description: 'Benzina', amount: '30' }), before, mine).rows;
+  assert.deepEqual(added.map(r => [r.description, r.amount]), [['Pane', '2'], ['Cena', '11'], ['Benzina', '30']]);
+  assert.deepEqual(added.slice(1).map(r => r.id), before.map(r => r.id));
+  // Removed by hand: it stays removed, also the time after.
+  const removed = mergeQuickRows(read({ description: 'Cena', amount: '10' }, { description: 'Benzina', amount: '30' }), before, mine.slice(0, 1));
+  assert.deepEqual(removed.rows.map(r => r.description), ['Cena']);
+  assert.equal(mergeQuickRows(read({ description: 'Cena', amount: '10' }, { description: 'Benzina', amount: '30' }), removed.read, removed.rows).rows.length, 1);
+  // A type changed by hand keeps its frequency with it.
+  const typed = mergeQuickRows(read({ description: 'Cena', amount: '10' }), before.slice(0, 1), [{ ...before[0]!, kind: 'subscription', repeat: true, recurrence: 'monthly' }]).rows[0]!;
+  assert.deepEqual([typed.kind, typed.repeat, typed.recurrence], ['subscription', true, 'monthly']);
 });

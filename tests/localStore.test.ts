@@ -961,11 +961,11 @@ test('chat: bozza salvata e ripresa, registrata con le spese in una transazione,
   assert.equal((await store.exportSnapshot()).expenses.length, 1);
   store.saveChat(id, aiChatData(['altro'], [row], false), true);
   await tick();
-  assert.match(String(failures[0]), /già stata registrata/);
+  assert.match(String(failures[0]), /già registrate/);
   assert.equal(chats.state.value!.records[0]!.registered, true);
   // Expenses deleted since: the old chat does not bring them back.
   await store.removeExpense((await store.exportSnapshot()).expenses[0]!);
-  await assert.rejects(store.createQuickBatch(batch, chat), /già stata registrata/);
+  await assert.rejects(store.createQuickBatch(batch, chat), /già registrate/);
   assert.equal((await store.exportSnapshot()).expenses.length, 0);
   assert.ok(!makeBackup(await store.exportSnapshot()).includes('caffè 12,50'), 'fuori dai backup');
   store.removeChats([id]);

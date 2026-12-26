@@ -123,18 +123,18 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
       </RowBody>}
     </ListGroup>}
     {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.tag} label={t("Nomi da condividere")}>
-      <ToggleRow icon={iconShapes.tag} title={t("Categorie")} subtitle={t("Scansione e chat")} value={ai.settings.shareCategories}
+      <ToggleRow icon={iconShapes.tag} title={t("Categorie")} subtitle={t("Scansione e testo")} value={ai.settings.shareCategories}
         onChange={(shareCategories) => ai.change({ shareCategories, consent: '', pdfConsent: '', textConsent: '' })} />
-      <ToggleRow icon={iconShapes.wallet} title={t("Fondi")} subtitle={t("Nella chat")} value={ai.settings.shareFunds}
+      <ToggleRow icon={iconShapes.wallet} title={t("Fondi")} subtitle={t("Solo con il testo")} value={ai.settings.shareFunds}
         onChange={(shareFunds) => ai.change({ shareFunds, textConsent: '' })} />
-      <ToggleRow icon={iconShapes.users} title={t("Gruppi")} subtitle={t("Nella chat")} value={ai.settings.shareGroups}
+      <ToggleRow icon={iconShapes.users} title={t("Gruppi")} subtitle={t("Solo con il testo")} value={ai.settings.shareGroups}
         onChange={(shareGroups) => ai.change({ shareGroups, textConsent: '' })} />
     </ListGroup>}
     {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.shield} label={t("Invii autorizzati")}>
       <PlainRow icon={iconShapes.image} title={t("Immagini")} trailing={sending(ai.consented, t("Revoca immagini"), () => ai.change({ consent: '' }))} />
       {provider === 'groq' ? <PlainRow icon={iconShapes.file} title={t("PDF")} subtitle={t("Con Groq usa uno screenshot del PDF.")} />
         : <PlainRow icon={iconShapes.file} title={t("PDF")} trailing={sending(pdfAllowed, t("Revoca PDF"), () => ai.change({ pdfConsent: '' }))} />}
-      <PlainRow icon={iconShapes.pencil} title={t("Messaggi")} trailing={sending(textAllowed, t("Revoca messaggi"), () => ai.change({ textConsent: '' }))} />
+      <PlainRow icon={iconShapes.pencil} title={t("Testo")} trailing={sending(textAllowed, t("Revoca testo"), () => ai.change({ textConsent: '' }))} />
       {granted && <ActionRow tone="error" icon={iconShapes.shieldOff} title={t("Revoca tutto")} subtitle={t("Toglie le autorizzazioni e i nomi condivisi.")} arrow={false}
         onPress={() => ai.change({ consent: '', pdfConsent: '', textConsent: '', shareCategories: false, shareFunds: false, shareGroups: false })} />}
     </ListGroup>}

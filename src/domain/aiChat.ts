@@ -52,7 +52,7 @@ export function aiChatData(messages: readonly string[], rows: readonly QuickRow[
   let kept = messages.slice(-chatPolicy.maxMessages);
   while (JSON.stringify(kept).length > chatPolicy.maxJson) kept = kept.slice(1);
   const data = parseAiChatData({ messages: kept, rows: rows.map((row) => ({ ...template, ...row })), registered });
-  if (!data || JSON.stringify(data.rows).length > chatPolicy.maxJson) throw new Error('Chat non valida.');
+  if (!data || JSON.stringify(data.rows).length > chatPolicy.maxJson) throw new Error('Testo o voci non validi.');
   return data;
 }
 
@@ -69,7 +69,7 @@ export const sortAiChats = (chats: readonly AiChat[]): AiChat[] =>
 // The registered chats over the limit, once `added` more is registered.
 export const expiredAiChats = (chats: readonly AiChat[], added: string): string[] =>
   sortAiChats(chats).filter((chat) => chat.registered && chat.id !== added).slice(chatPolicy.maxRegistered - 1).map((chat) => chat.id);
-// "Cerca nelle chat": what was written and what came out of it, whatever the case and the accents.
+// "Cerca nello storico": what was written and what came out of it, whatever the case and the accents.
 export function searchAiChats(chats: readonly AiChat[], query: string): readonly AiChat[] {
   const key = searchKey(query);
   return key ? chats.filter((chat) => [...chat.messages, ...chat.rows.map((row) => row.description)].some((text) => searchKey(text).includes(key))) : chats;
@@ -88,4 +88,4 @@ export function aiChatTotal(rows: readonly QuickRow[]): number | null {
 }
 // "Registra tutto" of a chat already registered (here or on another device) may only find the same expenses again: if they were deleted
 // since, an old draft must not bring them back.
-export const chatAlreadyRegistered = 'Questa chat è già stata registrata. Aprine una nuova per aggiungere altre spese.';
+export const chatAlreadyRegistered = 'Queste voci sono già registrate. Inizia un nuovo testo per aggiungere altre spese.';

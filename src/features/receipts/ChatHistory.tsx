@@ -34,7 +34,7 @@ function useChatTitle() {
 
 function DeleteAll({ visible, chats, onRemove, onDismiss }: { visible: boolean; chats: readonly AiChat[]; onRemove: (ids: string[]) => void; onDismiss: () => void }) {
   const { t } = useI18n();
-  return <DeleteDialog visible={visible} name={t("Storico delle chat")} title={t("Eliminare tutte le chat?")}
+  return <DeleteDialog visible={visible} name={t("Storico dell’AI")} title={t("Eliminare tutto lo storico?")}
     description={t("Si eliminano anche le bozze non registrate. Le spese già registrate restano.")}
     onDismiss={onDismiss} onConfirm={() => { onRemove(chats.map((chat) => chat.id)); return true; }} />;
 }
@@ -43,7 +43,7 @@ function DeleteAll({ visible, chats, onRemove, onDismiss }: { visible: boolean; 
 export function DeleteChat({ chat, onRemove, onDismiss }: { chat: AiChat | null; onRemove: (ids: string[]) => void; onDismiss: () => void }) {
   const { t } = useI18n();
   const titleOf = useChatTitle();
-  return <DeleteDialog visible={chat !== null} name={chat ? titleOf(chat) : ''} title={t("Eliminare questa chat?")}
+  return <DeleteDialog visible={chat !== null} name={chat ? titleOf(chat) : ''} title={t("Eliminare testo e voci?")}
     description={chat?.registered ? t("Le spese registrate restano.") : t("Le voci di questa bozza non sono state registrate e andranno perse.")}
     onDismiss={onDismiss} onConfirm={() => { if (chat) onRemove([chat.id]); return true; }} />;
 }
@@ -57,9 +57,9 @@ function HistoryMenu({ onClear }: { onClear: () => void }) {
   const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, width: 0, height: 0 });
   const button = useRef<ComponentRef<typeof View>>(null);
   const close = () => setOpen(false);
-  const item = <StateLayerPressable layerColor={colors.error} accessibilityRole="menuitem" accessibilityLabel={t("Elimina tutte le chat")} onPress={() => { close(); onClear(); }} style={styles.item}>
+  const item = <StateLayerPressable layerColor={colors.error} accessibilityRole="menuitem" accessibilityLabel={t("Elimina tutto lo storico")} onPress={() => { close(); onClear(); }} style={styles.item}>
     <SvgIcon shape={iconShapes.trash} size={22} color={colors.error} />
-    <Text variant="bodyLarge" style={{ color: colors.error }}>{t("Elimina tutte le chat")}</Text>
+    <Text variant="bodyLarge" style={{ color: colors.error }}>{t("Elimina tutto lo storico")}</Text>
   </StateLayerPressable>;
   return <>
     <View ref={button}>
@@ -68,7 +68,7 @@ function HistoryMenu({ onClear }: { onClear: () => void }) {
         <SvgIcon shape={iconShapes.more} size={24} color={colors.onSurfaceVariant} />
       </StateLayerPressable>
     </View>
-    {compact ? <BottomSheet visible={open} onDismiss={close} title={t("Storico delle chat")}>{item}</BottomSheet>
+    {compact ? <BottomSheet visible={open} onDismiss={close} title={t("Storico dell’AI")}>{item}</BottomSheet>
       : <AnchoredMenu visible={open} onDismiss={close} anchor={anchor} align="end" label={t("Altre azioni")} contentStyle={styles.menu}>{item}</AnchoredMenu>}
   </>;
 }
@@ -85,12 +85,12 @@ export function ChatHistory({ remote, onOpen, onRemove, onClose }: { remote: Cha
   const [query, setQuery] = useState('');
   const chats = useMemo(() => searchAiChats(remote.chats, query), [remote.chats, query]);
   return <Portal><Dialog visible onDismiss={onClose} headerActions={remote.chats.length > 0 ? <HistoryMenu onClear={() => setClearing(true)} /> : undefined}>
-    <Dialog.Title>{t("Storico delle chat")}</Dialog.Title>
+    <Dialog.Title>{t("Storico dell’AI")}</Dialog.Title>
     <Dialog.ScrollArea style={styles.area}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} {...{ dataSet: { screenScroll: 'true' } }}>
         {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-        {remote.ready && !remote.chats.length && <EmptyNote icon={iconShapes.clock} title={t("Nessuna chat")} text={t("Le chat con almeno una voce compaiono qui.")} />}
-        {remote.chats.length > 0 && <SearchField label={t("Cerca nelle chat")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />}
+        {remote.ready && !remote.chats.length && <EmptyNote icon={iconShapes.clock} title={t("Storico vuoto")} text={t("I testi con almeno una voce compaiono qui.")} />}
+        {remote.chats.length > 0 && <SearchField label={t("Cerca nello storico")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />}
         {remote.chats.length > 0 && !chats.length && <EmptyNote icon={iconShapes.search} title={t("Nessun risultato.")} />}
         {chats.length > 0 && <View role="list">
           {chats.map((chat, index) => {
@@ -125,7 +125,7 @@ export function ChatHistory({ remote, onOpen, onRemove, onClose }: { remote: Cha
             </View>;
           })}
         </View>}
-        {chats.length > 0 && !query && <Text variant="bodySmall" style={[wide ? styles.noteWide : styles.note, { color: colors.onSurfaceVariant }]}>{t("Restano le ultime {p0} chat registrate e tutte le bozze.", { p0: chatPolicy.maxRegistered })}</Text>}
+        {chats.length > 0 && !query && <Text variant="bodySmall" style={[wide ? styles.noteWide : styles.note, { color: colors.onSurfaceVariant }]}>{t("Restano gli ultimi {p0} testi registrati e tutte le bozze.", { p0: chatPolicy.maxRegistered })}</Text>}
       </ScrollView>
     </Dialog.ScrollArea>
     <DeleteAll visible={clearing} chats={remote.chats} onRemove={onRemove} onDismiss={() => setClearing(false)} />
@@ -154,10 +154,10 @@ export function ChatSettings({ backend }: { backend: DataStore }) {
   const remote = useChats(backend);
   const [clearing, setClearing] = useState(false);
   if (!ai.settings.enabled && !remote.chats.length) return null;
-  return <ListGroup icon={iconShapes.clock} label={t("Storico delle chat")}>
-    <DeleteBox label={t("Elimina tutte le chat")} onDelete={remote.chats.length ? () => setClearing(true) : undefined}>
-      <ToggleRow icon={iconShapes.clock} title={t("Salva le chat")}
-        subtitle={backend.kind === 'local' ? t("Messaggi e voci restano su questo dispositivo.") : t("Messaggi e voci si salvano nel tuo Firebase.")}
+  return <ListGroup icon={iconShapes.clock} label={t("Storico dell’AI")}>
+    <DeleteBox label={t("Elimina tutto lo storico")} onDelete={remote.chats.length ? () => setClearing(true) : undefined}>
+      <ToggleRow icon={iconShapes.clock} title={t("Salva lo storico")}
+        subtitle={backend.kind === 'local' ? t("Testi e voci restano su questo dispositivo.") : t("Testi e voci si salvano nel tuo Firebase.")}
         value={ai.settings.keepChats} onChange={(keepChats) => ai.change({ keepChats })} />
     </DeleteBox>
     {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}

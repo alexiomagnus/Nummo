@@ -13,7 +13,7 @@
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): chat, scansione, Detta. Restano telefono e API reali. Verificare i termini Gemini.
-- **Online**: file unico in scansione, `EntryCard`, consenso a righe, storico a linea del tempo. Resta il telefono.
+- **Locale, non pubblicato**: "Compila con AI" al posto della chat, `EntryCard` a riquadri. Resta l'AI reale.
 - **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Check 798, emulatore 44, Chromium Standard. Restano Avanzata e telefono.
 
 ## Funzioni da ricollaudare

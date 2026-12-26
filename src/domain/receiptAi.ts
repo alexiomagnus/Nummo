@@ -130,8 +130,8 @@ export function receiptPrompt(categories: readonly Category[], today: string, la
 // Constrain Gemini's chat reply at generation time. The scanner uses its own object format.
 const quickSchema = {
   type: 'OBJECT', required: ['entries'], properties: {
+    correction: { type: 'BOOLEAN' },
     entries: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
-      row: { type: 'INTEGER' },
       kind: { type: 'STRING', enum: ['expense', 'subscription', 'shared'] },
       ...Object.fromEntries(['amount', 'currency', 'date', 'description', 'category', 'fund', 'group', 'frequency', 'payer']
         .map(key => [key, { type: 'STRING', nullable: true }])),

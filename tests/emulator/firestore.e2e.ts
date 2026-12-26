@@ -1212,7 +1212,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const created = (await owner.store.exportSnapshot()).expenses.filter((e) => e.id === request.expense_id);
       assert.equal(created.length, 1);
       await owner.store.removeExpense(created[0]!);
-      await assert.rejects(owner.store.createQuickBatch(batch, chat), /già stata registrata/);
+      await assert.rejects(owner.store.createQuickBatch(batch, chat), /già registrate/);
       // A chat never saved as a draft is registered with its entries too.
       const other = randomUUID(), again = { ...request, expense_id: randomUUID() };
       await owner.store.createQuickBatch([{ id: again.expense_id, request: again }], { id: other, data: aiChatData(['caffè'], [{ ...row, id: again.expense_id }], true) });

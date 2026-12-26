@@ -7,7 +7,7 @@ type Fetcher = (url: string, init: RequestInit) => Promise<Pick<Response, 'statu
 // Thrown when the caller's signal stops a request: not an error to show.
 export const isAbort = (error: unknown) => error instanceof DOMException && error.name === 'AbortError';
 
-// The model's raw text answer (to be validated by `parseAiReceipt` or `applyQuickReply`). Rejects with a source-language message, or with
+// The model's raw text answer (to be validated by `parseAiReceipt` or `readQuickReply`). Rejects with a source-language message, or with
 // an AbortError when `signal` stops the request.
 export async function analyzeReceipt(settings: AiSettings, apiKey: string, image: AiImage | null, prompt: string, signal: AbortSignal,
   fetcher: Fetcher = (url, init) => fetch(url, init), timeoutMs = 60_000): Promise<string> {

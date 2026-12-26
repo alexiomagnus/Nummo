@@ -20,7 +20,7 @@ export function ChatIntro({ pdf, onStart }: { pdf: boolean; onStart?: () => void
   const circle = short ? 48 : 64;
   const items = [
     { icon: iconShapes.pencil, title: t("Scrivi o detta più voci insieme"), text: t("Spese, abbonamenti e spese condivise con i tuoi gruppi. Per esempio: “cena 25 €, benzina 40 € e palestra 30 € al mese”.") },
-    { icon: iconShapes.camera, title: t("Scansiona un acquisto"), text: pdf ? t("Da una foto, uno screenshot o un PDF di scontrini, ricevute e conferme d’ordine.") : t("Da una foto o uno screenshot di scontrini, ricevute e conferme d’ordine.") },
+    { icon: iconShapes.scan, title: t("Scansiona un acquisto"), text: pdf ? t("Da una foto, uno screenshot o un PDF di scontrini, ricevute e conferme d’ordine.") : t("Da una foto o uno screenshot di scontrini, ricevute e conferme d’ordine.") },
     { icon: iconShapes.checkCircle, title: t("Controlla e conferma"), text: t("L’AI può sbagliare: nulla si registra senza la tua conferma.") },
     { icon: iconShapes.info, title: t("Cosa non fa"), text: t("Non risponde a domande generali e non modifica le spese già registrate."), quiet: true },
   ];

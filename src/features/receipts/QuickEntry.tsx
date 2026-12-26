@@ -1,6 +1,6 @@
 import { useDictation } from './useDictation';
 import { useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, ConfirmButton } from '../../components/Button';
@@ -12,7 +12,7 @@ import { useSnackbar } from '../../components/SnackbarHost';
 import { aiChatData, chatPolicy, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
 import { todayInRome } from '../../domain/policy';
-import { applyQuickReply, prepareQuickWrite, quickPrompt, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -26,7 +26,7 @@ import type { FundChoice } from '../funds/FundField';
 import { useReceiptAi } from './aiSettings';
 import { ChatHistory, DeleteChat, RegisteredEntries, type SavedEntries } from './ChatHistory';
 import { ChatIntro } from './ChatIntro';
-import { EntryCard } from './EntryCard';
+import { EntryCard, EntryOutline } from './EntryCard';
 import { useChats } from './useChats';
 
 type Props = {
@@ -38,14 +38,14 @@ type Props = {
   backend: DataStore;
   saved: SavedEntries;
   ready: boolean;
-  // The scan of a purchase, opened over the chat.
+  // The scan of a purchase, opened over this page.
   onScan: () => void;
-  // Whether closing would lose something: a message being written or entries not saved yet.
+  // Whether closing would lose something: a text being written or entries not saved yet.
   onPending?: (pending: boolean) => void;
   onClose: () => void;
 };
 
-// A round action inside the message box. `filled`: the one that matters now (send, or stop listening).
+// A round action of the text box. `filled`: the one that matters now (stop listening).
 function BoxAction({ icon, label, filled = false, small = false, disabled, onPress }: { icon: string; label: string; filled?: boolean; small?: boolean; disabled: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const color = filled ? colors.onPrimary : colors.onSurfaceVariant;
@@ -56,9 +56,9 @@ function BoxAction({ icon, label, filled = false, small = false, disabled, onPre
   </StateLayerPressable>;
 }
 
-// "AI" of Nuova spesa, laid out like a chat (26 December, on request: one button and one screen in place of "Inserimento rapido"
-// and "Scansiona acquisto"). Empty, a greeting and the message box: at the foot of the screen on phones, in the middle from medium. Then
-// the messages, the entries read and, under them, what saves them. The camera in the box opens the scan as it was.
+// "AI" of Nuova spesa, laid out as a tool that fills in expenses and not as a chat (26 December, on request, chosen among four drawings):
+// the text on top, which stays there, and under it the fields it fills, shown empty from the start. Changing the text and "Ricompila"
+// reads all of it again and keeps what was corrected by hand (mergeQuickRows). The camera in the box opens the scan as it was.
 export function QuickEntry({ categories, choices, groups, defaultFundId, defaultCategoryId, backend, saved, ready, onScan, onPending, onClose }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -66,16 +66,16 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const notify = useSnackbar();
   const ctx = { categories, groups, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings };
   const [rows, setRows] = useState<QuickRow[]>([]);
-  const [history, setHistory] = useState<string[]>([]);
+  // The entries as the AI last read them: what differs in `rows` was changed by hand.
+  const [read, setRead] = useState<QuickRow[]>([]);
+  // The text those entries come from, and the one in the box.
+  const [filled, setFilled] = useState('');
   const [input, setInput] = useState('');
-  // The message on its way, shown as sent; it goes back into the box if it fails.
-  const [pending, setPending] = useState('');
-  // The consent is asked after the first message, in the conversation.
+  // The consent is asked at the first text, under it.
   const [asking, setAsking] = useState(false);
   const [focused, setFocused] = useState(false);
   const wide = useSizeClass() !== 'compact';
   const pointerFine = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches !== true;
-  const thread = useRef<ScrollViewInstance>(null);
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [sending, setSending] = useState(false);
@@ -87,7 +87,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const store = useChats(backend);
   const keep = ai.settings.keepChats;
   const [chatId, setChatId] = useState<string>(() => crypto.randomUUID());
-  // The registered chat being read, in place of the one being written.
+  // The registered text being read, in place of the one being written.
   const [reading, setReading] = useState<AiChat | null>(null);
   const [browsing, setBrowsing] = useState(false);
   const [removing, setRemoving] = useState<AiChat | null>(null);
@@ -99,7 +99,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     if (!dirty.current || !kept || savingRef.current) return;
     dirty.current = false;
     if (!rows.length) { if (exists) { savedId.current = ''; store.remove([chatId]); } return; }
-    try { backend.saveChat(chatId, aiChatData(history, rows, false), exists); savedId.current = chatId; }
+    try { backend.saveChat(chatId, aiChatData([filled], rows, false), exists); savedId.current = chatId; }
     catch (reason) { setError(message(reason)); }
   };
   const flushRef = useRef(flush);
@@ -108,7 +108,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     if (!dirty.current || !kept) return undefined;
     const timer = setTimeout(() => flushRef.current(), saveDelay);
     return () => clearTimeout(timer);
-  }, [rows, history, kept]);
+  }, [rows, filled, kept]);
   useEffect(() => {
     const hidden = () => { if (document.visibilityState === 'hidden') flushRef.current(); };
     document.addEventListener('visibilitychange', hidden);
@@ -124,14 +124,17 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     const draft = chat && !chat.registered ? chat : null;
     savedId.current = draft?.id ?? '';
     setChatId(draft?.id ?? crypto.randomUUID());
+    const text = draft ? textOf(draft) : '';
     setRows(draft ? [...draft.rows] : []);
-    setHistory(draft ? [...draft.messages] : []);
+    setRead(draft ? [...draft.rows] : []);
+    setFilled(text);
+    setInput(text);
   };
   // Opening "AI" goes back to the latest draft, once, unless something was already started.
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current || !store.ready || !keep) return;
-    if (input || rows.length || history.length || sendingRef.current) { resumed.current = true; return; }
+    if (input || rows.length || sendingRef.current) { resumed.current = true; return; }
     const draft = store.chats.find((chat) => !chat.registered);
     if (draft) show(draft);
     else if (!store.fromCache) resumed.current = true;
@@ -146,9 +149,11 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const permission = textPermission(ai.settings);
   const ask = ai.settings.textConsent !== permission;
   const names = [ai.settings.shareCategories && t("Categorie"), ai.settings.shareFunds && t("Fondi"), ai.settings.shareGroups && t("Gruppi")].filter(Boolean).join(', ');
-  const send = async (agreed = false) => {
-    const text = input.trim();
-    if (!text || problem || listening || sendingRef.current || savingRef.current) return;
+  const text = input.trim();
+  // Written after the entries were read: they no longer say the same.
+  const changed = rows.length > 0 && text !== filled;
+  const fill = async (agreed = false) => {
+    if (!text || (rows.length > 0 && !changed) || problem || listening || sendingRef.current || savingRef.current) return;
     if (ask && !agreed) {
       // The keyboard would cover what is being asked.
       (document.activeElement as HTMLElement | null)?.blur();
@@ -157,27 +162,32 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     }
     if (ask) ai.change({ textConsent: permission });
     setAsking(false);
-    setInput('');
-    setPending(text);
+    // On phones the keyboard gives its room to the entries.
+    if (!pointerFine) (document.activeElement as HTMLElement | null)?.blur();
     const controller = new AbortController();
     sendingRef.current = controller;
     setSending(true);
     setError('');
     const today = todayInRome();
     try {
-      const prompt = quickPrompt(text, rows, ctx, today, locale === 'it-IT' ? 'Italian' : 'English');
-      const raw = await analyzeReceipt(ai.settings, ai.apiKey, null, prompt, controller.signal);
+      const previous = rows.length ? filled : '';
+      const raw = await analyzeReceipt(ai.settings, ai.apiKey, null, quickPrompt(text, previous, ctx, today, locale === 'it-IT' ? 'Italian' : 'English'), controller.signal);
       if (controller.signal.aborted) return;
-      setRows(applyQuickReply(raw, rows, ctx, today));
+      const reply = readQuickReply(raw, previous, ctx, today);
+      const merged = mergeQuickRows(reply.rows, read, rows);
+      // Only what to change was written: the box goes on holding the whole text.
+      const whole = reply.correction ? `${previous}\n${text}`.slice(-chatPolicy.maxMessageLength).trim() : text;
+      setRead(merged.read);
+      setRows(merged.rows);
+      setFilled(whole);
+      setInput(whole);
       dirty.current = true;
-      setHistory(old => [...old.slice(1 - chatPolicy.maxMessages), text]);
     } catch (reason) {
-      setInput(text);
       if (!isAbort(reason)) setError(reason instanceof Error ? reason.message : aiErrors.empty);
-    } finally { sendingRef.current = null; setSending(false); setPending(''); }
+    } finally { sendingRef.current = null; setSending(false); }
   };
   const save = async () => {
-    if (!ready || !rows.length || sendingRef.current || savingRef.current || input.trim()) return;
+    if (!ready || !rows.length || sendingRef.current || savingRef.current || changed) return;
     const batch: QuickWrite[] = [];
     for (const row of rows) {
       const item = prepareQuickWrite(row, ctx);
@@ -188,7 +198,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     setSaving(true);
     setError('');
     try {
-      await backend.createQuickBatch(batch, kept ? { id: chatId, data: aiChatData(history, rows, true) } : undefined);
+      await backend.createQuickBatch(batch, kept ? { id: chatId, data: aiChatData([filled], rows, true) } : undefined);
       dirty.current = false;
       // Older registered chats over the limit go with this one's arrival.
       if (kept) store.remove(expiredAiChats(store.chats, chatId));
@@ -197,7 +207,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     } catch (reason) { setError(message(reason)); }
     finally { savingRef.current = false; setSaving(false); flushRef.current(); }
   };
-  const removeRow = (id: string) => { setError(''); dirty.current = true; setRows(old => old.filter(r => r.id !== id)); };
+  const removeRow = (id: string) => { setError(''); dirty.current = true; setRows(old => old.filter(r => r.id !== id)); if (rows.length === 1) { setRead([]); setFilled(''); } };
   const valid = rows.every(row => typeof prepareQuickWrite(row, ctx) !== 'string');
   const dictation = useDictation({ busy: saving || sending, listening, setListening, error: setError,
     append: text => {
@@ -205,138 +215,140 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
       if (next.length > 4000) setError('Testo troppo lungo. Detta una frase più breve.');
       else setInput(next);
     } });
-  const unsaved = !!input.trim() || !!pending || (!!rows.length && !kept);
+  const unsaved = (rows.length ? changed || !kept : !!text) || sending;
   const holding = unsaved || !!rows.length;
   useEffect(() => { onPending?.(holding); }, [holding]);
-  // Before the first chat, what this AI is for.
+  // The first time, what this AI is for.
   const intro = !ai.settings.introSeen;
   const start = () => ai.change({ introSeen: true });
   const consent = !intro && asking && ask && !problem;
   const failure = problem || error;
-  const empty = !reading && !history.length && !rows.length && !pending && !consent;
-  // What arrives last is at the end of the conversation.
-  useEffect(() => { if (!empty) thread.current?.scrollToEnd({ animated: true }); }, [history.length, pending, consent, failure, reading]);
-  const bubble = (line: string, key: string) => <View key={key} style={[styles.bubble, { backgroundColor: colors.secondaryContainer }]}>
-    <Text variant="bodyLarge" style={{ color: colors.onSecondaryContainer }}>{line}</Text>
-  </View>;
-  const saveButton = (label: string) => <ConfirmButton style={rows.length === 1 ? styles.grow : styles.save} disabled={!ready || !valid || busy || !!input.trim()} loading={saving}
+  const empty = !reading && !rows.length;
+  const saveButton = (label: string) => <ConfirmButton style={styles.fill} disabled={!ready || !valid || busy || changed} loading={saving}
     onPress={() => void save()}>{label}</ConfirmButton>;
-  // The chat on the screen, once it is in the archive.
+  // What is on the screen, once it is in the archive.
   const shown = reading ?? store.chats.find((chat) => chat.id === chatId) ?? null;
   const headerActions = !intro && (store.ready || store.error) && (keep || store.chats.length > 0) ? <>
-    {shown && <BoxAction icon={iconShapes.trash} label={t("Elimina questa chat")} disabled={busy} onPress={() => setRemoving(shown)} />}
-    <BoxAction icon={iconShapes.clock} label={t("Storico delle chat")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
-    {kept && <BoxAction icon={iconShapes.plus} label={t("Nuova chat")} disabled={busy || (empty && !reading)} onPress={() => show(null)} />}
+    {shown && <BoxAction icon={iconShapes.trash} label={t("Elimina testo e voci")} disabled={busy} onPress={() => setRemoving(shown)} />}
+    <BoxAction icon={iconShapes.clock} label={t("Storico dell’AI")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
+    {kept && <BoxAction icon={iconShapes.plus} label={t("Nuovo testo")} disabled={busy || (empty && !text)} onPress={() => show(null)} />}
   </> : undefined;
-  return <Portal><Dialog visible label={t("AI")} focusTextEntry={pointerFine} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
-    <Dialog.ScrollArea style={styles.chat}>
-      <ScrollView ref={thread} keyboardShouldPersistTaps="handled" style={styles.thread} {...{ dataSet: { screenScroll: 'true' } }}
-        contentContainerStyle={[styles.content, intro && wide && styles.introWide, !intro && empty && (wide ? styles.greetingWide : styles.greeting)]}>
-        {intro ? <ChatIntro pdf={ai.settings.provider !== 'groq'} onStart={wide ? start : undefined} /> : <>
-        {empty && <View style={styles.hello}>
-          <SvgIcon shape={iconShapes.sparkles} size={40} color={colors.primary} />
-          <Text variant="headlineMedium" accessibilityRole="header" aria-level={1} style={styles.centred}>{t("Cosa hai speso?")}</Text>
-        </View>}
-        {(reading?.messages ?? history).map((line, i) => bubble(line, String(i)))}
-        {reading && <RegisteredEntries chat={reading} categories={categories} saved={saved} />}
-        {rows.length > 1 && <Text variant="titleMedium" role="status">{t("Controlla le voci ({p0})", { p0: rows.length })}</Text>}
-        {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
-          update={patch => { setError(''); dirty.current = true; setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
-        {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
-        {!!rows.length && !ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
-        {/* One entry: what to do with it is right under it. Several are saved together, from above the box. */}
-        {rows.length === 1 && <View style={styles.pair}>
-          <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={styles.pill} disabled={busy} onPress={() => removeRow(rows[0]!.id)}>{t("Rimuovi")}</Button>
-          {saveButton(rows[0]!.kind === 'subscription' ? t("Registra abbonamento") : t("Registra spesa"))}
-        </View>}
-        {!!pending && bubble(pending, 'pending')}
-        {sending && ai.settings.provider !== 'none' && <View role="status" style={styles.working}>
-          <ActivityIndicator size={20} />
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
-        </View>}
-        {/* The message waits in the conversation while the consent is asked, in the rows of the app (26 December, on request, chosen among six drawings). */}
-        {consent && ai.settings.provider !== 'none' && <>
-          <View style={styles.waiting}>
-            {bubble(input.trim(), 'waiting')}
-            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Non ancora inviato")}</Text>
+  return <Portal><Dialog visible focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
+    {/* Beside three buttons a phone has room for one word. */}
+    <Dialog.Title>{wide ? t("Compila con AI") : t("Compila")}</Dialog.Title>
+    <Dialog.Content style={[styles.content, intro && wide && styles.introWide]}>
+      {intro ? <>
+        <ChatIntro pdf={ai.settings.provider !== 'groq'} onStart={wide ? start : undefined} />
+        {!wide && <ConfirmButton style={styles.save} onPress={start}>{t("Inizia")}</ConfirmButton>}
+      </> : reading ? <>
+        <View style={[styles.read, glassSurface(colors)]}>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Testo")}</Text>
+          <Text variant="bodyLarge">{textOf(reading)}</Text>
+        </View>
+        <RegisteredEntries chat={reading} categories={categories} saved={saved} />
+        <Text variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("Già registrato. Per altre spese inizia un nuovo testo.")}</Text>
+      </> : <>
+        <View style={styles.writing}>
+          <View style={[styles.box, glassSurface(colors), { borderWidth: 2, borderColor: focused ? colors.primary : colors.outline }]}>
+            <Text aria-hidden variant="bodyMedium" style={[styles.boxLabel, { color: colors.onSurfaceVariant }]}>{t("Descrivi le spese")}</Text>
+            <TextField plain textStyle={styles.boxText} label={t("Descrivi le spese")} example={t("Es. Amazon Prime 10 € al mese")} lines={1} maxLength={chatPolicy.maxMessageLength}
+              value={input} onChangeText={next => { setInput(next); setAsking(false); }} disabled={busy} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+              onKeyPress={event => {
+                // With a physical keyboard Enter fills in and Shift+Enter starts a new line.
+                const key = event.nativeEvent as unknown as KeyboardEvent;
+                if (!pointerFine || key.key !== 'Enter' || key.shiftKey || key.isComposing) return;
+                event.preventDefault();
+                void fill();
+              }} />
+            <View style={styles.tools}>
+              <BoxAction small icon={iconShapes.scan} label={t("Scansiona acquisto")} disabled={busy} onPress={onScan} />
+              {dictation && <BoxAction small icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
+                disabled={saving || sending} onPress={dictation.toggle} />}
+              <View style={styles.grow} />
+              <ConfirmButton style={styles.pill} loading={sending} disabled={busy || !!problem || consent || !text || (rows.length > 0 && !changed)} onPress={() => void fill()}>
+                {rows.length ? t("Ricompila") : t("Compila")}</ConfirmButton>
+            </View>
           </View>
+          <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
+            {listening ? t("In ascolto…") : sending && ai.settings.provider !== 'none' ? t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })
+              : dictation ? t("L’AI può commettere errori.") : t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>
+          {!!failure && <Text role="alert" style={[styles.centred, { color: colors.error }]}>{t(failure)}</Text>}
+          {!!store.error && keep && <Text variant="bodySmall" role="alert" style={[styles.centred, { color: colors.error }]}>
+            {store.ready ? t(store.error) : t("Storico non disponibile: testo e voci restano solo fino alla chiusura.")}</Text>}
+        </View>
+        {/* The consent takes the place of the fields: nothing leaves before it (26 December, on request, chosen among six drawings). */}
+        {consent && ai.settings.provider !== 'none' ? (
           <View role="region" aria-label={t("Consenso all’invio")} style={styles.consent}>
             <ListGroup>
               <RowBody>
                 <View style={styles.consentHead}>
                   <View style={[styles.tile, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.sparkles} size={24} color={colors.onPrimaryContainer} /></View>
                   <View style={styles.consentText}>
-                    <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.strong}>{t("Inviare il messaggio a {p0}?", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
+                    <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.strong}>{t("Inviare il testo a {p0}?", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
                     <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Il consenso vale finché non cambi servizio o nomi inclusi.")}</Text>
                   </View>
                 </View>
               </RowBody>
-              <PlainRow icon={iconShapes.receipt} title={t("Messaggio e voci da registrare")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Inviati")}</Text>} />
+              <PlainRow icon={iconShapes.receipt} title={t("Il testo che hai scritto")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Inviati")}</Text>} />
               {/* One switch for the three kinds of names: each one apart is in AI & Lista scansioni. */}
               <ToggleRow icon={iconShapes.tag} title={t("Includi i nomi")} value={!!names} disabled={busy}
                 subtitle={names ? t("{p0}: servono a compilare le voci.", { p0: names }) : t("Categorie, fondi e gruppi li scegli tu.")}
                 onChange={(on) => ai.change({ shareCategories: on, shareFunds: on, shareGroups: on, consent: '', textConsent: '', pdfConsent: '' })} />
-              <PlainRow icon={iconShapes.lock} title={t("Audio e altre chat")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Mai inviati")}</Text>} />
+              <PlainRow icon={iconShapes.lock} title={t("Audio e storico")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Mai inviati")}</Text>} />
             </ListGroup>
             <View style={styles.pair}>
               <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={styles.pill} onPress={() => setAsking(false)}>{t("Annulla")}</Button>
-              <ConfirmButton style={styles.grow} disabled={busy || !input.trim()} onPress={() => void send(true)}>{t("Acconsento e invio")}</ConfirmButton>
+              <ConfirmButton style={styles.grow} disabled={busy || !input.trim()} onPress={() => void fill(true)}>{t("Acconsento e invio")}</ConfirmButton>
             </View>
             <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Valgono le condizioni del servizio. Puoi revocare il consenso in AI & Lista scansioni.")}</Text>
           </View>
-        </>}
-        {!!failure && <Text role="alert" style={[{ color: colors.error }, empty && styles.centred]}>{t(failure)}</Text>}
-        </>}
-      </ScrollView>
-      {intro ? !wide && <View style={[styles.dock, styles.introDock]}><ConfirmButton style={styles.save} onPress={start}>{t("Inizia")}</ConfirmButton></View> : reading ? <View style={styles.dock}><Text variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("Chat registrata. Per aggiungere spese aprine una nuova.")}</Text></View> : <View style={styles.dock}>
-        {rows.length > 1 && saveButton(t("Registra tutto ({p0})", { p0: rows.length }))}
-        <View style={[styles.box, glassSurface(colors), focused && { borderColor: colors.primary }, consent && styles.resting]}>
-          <TextField plain textStyle={styles.messageText} label={rows.length ? t("Aggiungi o correggi") : t("Descrivi le spese")} lines={1} maxLength={4000}
-            value={consent ? '' : input} onChangeText={setInput} disabled={busy || consent} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-            onKeyPress={event => {
-              // With a physical keyboard Enter sends and Shift+Enter starts a new line, as in every chat.
-              const key = event.nativeEvent as unknown as KeyboardEvent;
-              if (!pointerFine || key.key !== 'Enter' || key.shiftKey || key.isComposing) return;
-              event.preventDefault();
-              void send();
-            }} />
-          <View style={styles.tools}>
-            <BoxAction small icon={iconShapes.camera} label={t("Scansiona acquisto")} disabled={busy || consent} onPress={onScan} />
-            <View style={styles.grow} />
-            {dictation && <BoxAction small icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
-              disabled={saving || sending || consent} onPress={dictation.toggle} />}
-            {!listening && <BoxAction small icon={iconShapes.send} label={t("Invia")} filled disabled={busy || !!problem || consent || !input.trim()} onPress={() => void send()} />}
-          </View>
-        </View>
-        <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
-          {listening ? t("In ascolto…") : dictation ? t("L’AI può commettere errori.")
-            : t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>
-        {!!store.error && keep && <Text variant="bodySmall" role="alert" style={[styles.centred, { color: colors.error }]}>
-          {store.ready ? t(store.error) : t("Storico non disponibile: questa chat resta solo fino alla chiusura.")}</Text>}
-      </View>}
-      {/* Under the box while the chat is empty: it holds the greeting and the box in the middle. */}
-      <View style={wide && !intro && empty && styles.grow} />
-    </Dialog.ScrollArea>
+        ) : empty ? <View style={styles.entries}>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scrivi sopra: questi campi si compilano da soli.")}</Text>
+          <EntryOutline fund={choices.length > 0} />
+        </View> : <View style={styles.entries}>
+          {changed && !sending ? <View style={styles.stale}>
+            <Text role="status" style={styles.grow}>{t("Il testo è cambiato: premi Ricompila per aggiornare le voci.")}</Text>
+            <Button mode="text" disabled={busy} onPress={() => setInput(filled)}>{t("Ripristina il testo")}</Button>
+          </View> : <Text variant="bodyMedium" role="status" style={{ color: colors.onSurfaceVariant }}>
+            {rows.length > 1 ? t("Controlla le voci ({p0})", { p0: rows.length }) : t("Controlla e tocca per correggere.")}</Text>}
+          {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
+            update={patch => { setError(''); dirty.current = true; setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
+          {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
+          {!ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
+        </View>}
+        {/* At the foot of the screen on phones, right under the entries from medium. */}
+        {rows.length > 0 && !consent && <View style={[styles.pair, !wide && styles.foot]}>
+          {rows.length === 1 && <StateLayerPressable layerColor={colors.onSurfaceVariant} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Rimuovi")} {...({ title: t("Rimuovi") } as object)}
+            disabled={busy} onPress={() => removeRow(rows[0]!.id)} style={[styles.action, { backgroundColor: colors.surfaceVariant }]}><SvgIcon shape={iconShapes.trash} size={22} color={colors.onSurfaceVariant} /></StateLayerPressable>}
+          {saveButton(rows.length > 1 ? t("Registra tutto ({p0})", { p0: rows.length }) : rows[0]!.kind === 'subscription' ? t("Registra abbonamento") : t("Registra spesa"))}
+        </View>}
+      </>}
+    </Dialog.Content>
     <DeleteChat chat={removing} onRemove={removeChats} onDismiss={() => setRemoving(null)} />
     {browsing && <ChatHistory remote={store} onOpen={(chat) => { setBrowsing(false); show(chat); }} onRemove={removeChats} onClose={() => setBrowsing(false)} />}
   </Dialog></Portal>;
 }
 
-// The conversation does not stretch across a desktop panel.
-const chatWidth = 760;
+// The text of a saved chat: one, or the messages of those saved when this page was a chat.
+const textOf = (chat: AiChat) => chat.messages.join('\n').slice(-chatPolicy.maxMessageLength).trim();
+// The page does not stretch across a desktop panel.
+const pageWidth = 760;
 // The pause after a change before the chat is saved: typing in an entry is one write.
 const saveDelay = 1000;
 
 const styles = StyleSheet.create({
-  chat: { paddingHorizontal: 0, marginBottom: 0, minHeight: 0 },
-  thread: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minHeight: 0 },
-  content: { flexGrow: 1, width: '100%', maxWidth: chatWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.md },
-  greeting: { justifyContent: 'center' },
-  greetingWide: { justifyContent: 'flex-end', paddingBottom: spacing.xl },
-  hello: { alignItems: 'center', gap: spacing.md },
+  content: { flexGrow: 1, width: '100%', maxWidth: pageWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.lg },
+  introWide: { maxWidth: 960 },
   centred: { textAlign: 'center' },
-  working: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  waiting: { alignItems: 'flex-end', gap: spacing.xs },
+  writing: { gap: spacing.sm },
+  // The text over its actions, growing with it.
+  box: { borderRadius: radius.group, padding: spacing.xs },
+  boxLabel: { paddingTop: spacing.sm, paddingHorizontal: spacing.lg },
+  boxText: { minHeight: 52, paddingTop: spacing.xs } as object,
+  tools: { flexDirection: 'row', alignItems: 'center', padding: spacing.xs },
+  entries: { gap: spacing.sm },
+  stale: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  read: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.xs },
   consent: { gap: spacing.md },
   consentHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   consentText: { flex: 1, minWidth: 0, gap: 2 },
@@ -344,18 +356,11 @@ const styles = StyleSheet.create({
   tile: { width: 44, height: 44, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
   // The quiet choice as wide as its name, the main one takes the rest.
   pair: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  foot: { marginTop: 'auto' },
   pill: { borderRadius: radius.pill },
-  dock: { width: '100%', maxWidth: chatWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
   save: { alignSelf: 'stretch' },
-  introWide: { maxWidth: 960 },
-  introDock: { paddingTop: spacing.md },
-  // The message over its actions, growing with it.
-  box: { borderRadius: radius.group, padding: spacing.xs },
-  resting: { opacity: 0.5 },
-  messageText: { minHeight: 64 },
-  tools: { flexDirection: 'row', alignItems: 'center' },
+  fill: { flexGrow: 1, flexBasis: 0 },
   disc: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   action: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  grow: { flexGrow: 1, flexBasis: 0 },
-  bubble: { alignSelf: 'flex-end', maxWidth: '92%', borderRadius: radius.group, padding: spacing.md },
+  grow: { flexGrow: 1, flexBasis: 0, minWidth: 0 },
 });
