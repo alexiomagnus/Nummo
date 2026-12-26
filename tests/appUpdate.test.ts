@@ -193,7 +193,7 @@ test('the short "Novità" skips an introductory paragraph and stops at the secon
   assert.deepEqual(releaseSummary(releaseNoteBlocks(notes)).map((block) => block.spans[0]?.text), ['one', 'two', 'three']);
   assert.deepEqual(releaseSummary(releaseNoteBlocks('## Novità\n- a\n## Altro\n- b')).map((block) => block.spans[0]?.text), ['a']);
   assert.deepEqual(releaseSummary(releaseNoteBlocks('- x\n- y')).map((block) => block.spans[0]?.text), ['x', 'y']);
-  assert.deepEqual(releaseSummary(releaseNoteBlocks('Only text.')), []);
+  assert.deepEqual(releaseSummary(releaseNoteBlocks('Only text.\n\nMore.')).map((block) => block.spans[0]?.text), ['Only text.', 'More.']);
 });
 
 test('aggiornamenti: dalla 1.0.0 l’APK si chiama Nummo-X.Y.Z.apk, e il vecchio nome resta valido', () => {

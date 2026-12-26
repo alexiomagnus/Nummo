@@ -11,7 +11,7 @@
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- **Online**: "Lista scansioni & AI", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
+- **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): chat con scansione, un interruttore, impostazioni a righe, Detta. Check 794, emulatore 43, Chromium IT/EN simulato, build release. Restano telefono e API reali. Verificare i termini Gemini.
 
 ## Funzioni da ricollaudare

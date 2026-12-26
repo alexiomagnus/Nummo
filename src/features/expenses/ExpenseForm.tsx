@@ -91,14 +91,14 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // Remounts the fields after a saved expense, so the "Altra data" field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
   const [scanning, setScanning] = useState(false);
-  // What the last applied scan read: saved with the expense as its receipt ("Lista scansioni & AI") when "Salva" is pressed, and
+  // What the last applied scan read: saved with the expense as its receipt ("AI & Lista scansioni") when "Salva" is pressed, and
   // forgotten once the form is cleared (saved expense, "Nessun template") or replaced by the next scan.
   const [scanned, setScanned] = useState<ScannedReceiptData | null>(restored?.scanned ?? null);
   // The template the form was filled from (shown in its field until saved); the fields stay editable afterwards.
   const [templateId, setTemplateId] = useState(restored?.templateId ?? '');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>(restored?.templateFill ?? {});
-  // "AI" exists only once switched on in Scan list & AI (off by default, 21 November). It opens the chat, which holds the scan.
+  // "AI" exists only once switched on in AI & Scan list (off by default, 21 November). It opens the chat, which holds the scan.
   const { enabled: aiShown } = useReceiptAi().settings;
   const [chat, setChat] = useState(false);
   const chatPending = useRef(false);

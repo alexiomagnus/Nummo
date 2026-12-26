@@ -34,7 +34,7 @@ type Props = {
   draft: ReceiptValues;
   // The reviewed values the user accepted. The form only fills its fields: saving stays on its own Save button. `scanned`:
   // what the receipt says (shop, total and date as reviewed, products and discount as read), kept by the form and saved
-  // with the expense as its receipt ("Lista scansioni & AI", 26 November) only when "Salva" is pressed.
+  // with the expense as its receipt ("AI & Lista scansioni", 26 November) only when "Salva" is pressed.
   onApply: (patch: Partial<Record<ReceiptField, string>>, scanned: ScannedReceiptData | null) => void;
   onClose: () => void;
 };
@@ -65,7 +65,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
   // said here like a missing service or model, and the scan waits for it.
-  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in Lista scansioni & AI.');
+  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in AI & Lista scansioni.');
   const aiReady = setupProblem === null;
   const provider = ai.settings.provider === 'none' ? '' : aiProviderLabels[ai.settings.provider];
 

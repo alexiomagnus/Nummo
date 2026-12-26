@@ -53,7 +53,7 @@ export type DataStore = {
   // many expenses changed; same atomicity as `renameMerchant`.
   removeMerchant(merchant: Merchant): Promise<number>;
   watchTemplates: Watch<SyncedTemplate>;
-  // Scanned receipts ("Lista scansioni & AI", scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
+  // Scanned receipts ("AI & Lista scansioni", scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
   // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
   // Read-only verification of an uncertain save; never a second write.

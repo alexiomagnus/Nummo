@@ -162,7 +162,8 @@ export function releaseSummary(blocks: readonly NoteBlock[]): NoteBlock[] {
   const after = firstHeading < 0 ? [] : blocks.slice(firstHeading + 1);
   const nextHeading = after.findIndex((block) => block.kind === 'heading');
   const section = items(before).length > 0 ? items(before) : items(nextHeading < 0 ? after : after.slice(0, nextHeading));
-  return section.slice(0, 3);
+  // Notes without a list (1.0.18, 26 December: "Novità" was an empty title) give their first paragraphs.
+  return (section.length > 0 ? section : blocks.filter((block) => block.kind === 'paragraph')).slice(0, 3);
 }
 
 // Progress of a download, 0–1; without a known total it stays unknown (null).

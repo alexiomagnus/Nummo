@@ -231,7 +231,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
             value={!!ai.settings.shareCategories} disabled={busy}
             onChange={shareCategories => ai.change({ shareCategories, consent: '', textConsent: '', pdfConsent: '' })} />
           {!!extra && <Text>{t("Includi anche i nomi di: {p0}.", { p0: extra })}</Text>}
-          <Text variant="bodySmall">{t("Il servizio applica le sue condizioni. Puoi revocare il consenso in Lista scansioni & AI.")}</Text>
+          <Text variant="bodySmall">{t("Il servizio applica le sue condizioni. Puoi revocare il consenso in AI & Lista scansioni.")}</Text>
           <View style={styles.consent}>
             <CancelButton onPress={() => setAsking(false)}>{t("Annulla")}</CancelButton>
             <ConfirmButton disabled={busy || !input.trim()} onPress={() => void send(true)}>{t("Acconsento e invio")}</ConfirmButton>
@@ -262,7 +262,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
           </View>
         </View>
         <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
-          {listening ? t("In ascolto…") : dictation ? t("Il dispositivo o il browser può elaborare la voce online. Controlla il testo prima di inviarlo.")
+          {listening ? t("In ascolto…") : dictation ? t("L’AI può commettere errori.")
             : t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>
       </View>
       {/* Under the box while the chat is empty: it holds the greeting and the box in the middle. */}
