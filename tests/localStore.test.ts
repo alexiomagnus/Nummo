@@ -21,7 +21,7 @@ function latest<T>(subscribe: (next: (value: T) => void, error: (reason: Error) 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 const restore = (store: DataStore, json: string, mode: 'merge' | 'replace') => {
   const data = parseBackup(JSON.parse(json));
-  return store.importRecords(data.expenses, data.categories, mode, data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts);
+  return store.importRecords(data.expenses, data.categories, mode, data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts, undefined, data.shared);
 };
 
 test('schema locale: versione = numero di migrazioni, passi mancanti in ordine, versione futura rifiutata', () => {
@@ -31,15 +31,16 @@ test('schema locale: versione = numero di migrazioni, passi mancanti in ordine, 
   const steps = [() => {}, () => {}, () => {}];
   assert.deepEqual(pendingMigrations(1, steps), steps.slice(1));
   assert.throws(() => pendingMigrations(steps.length + 1, steps), new RegExp(newerDatabase.slice(0, 20)));
-  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts; together
+  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts, step 5 the shared expenses; together
   // every store, keyed by `id`.
   const created: [string, unknown][] = [];
   const fake = { createObjectStore: (name: string, options: unknown) => { created.push([name, options]); } } as unknown as IDBDatabase;
   localMigrations[0]!(fake, {} as IDBTransaction);
-  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts'));
+  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts' && !name.startsWith('shared')));
   localMigrations[1]!(fake, {} as IDBTransaction);
   localMigrations[2]!(fake, {} as IDBTransaction);
   localMigrations[3]!(fake, {} as IDBTransaction);
+  localMigrations[4]!(fake, {} as IDBTransaction);
   assert.deepEqual(created, localStoreNames.map((name) => [name, { keyPath: 'id' }]));
 });
 
@@ -659,7 +660,7 @@ test('template nel backup: v11 completo e ripetibile, unione con conflitto, sost
   await tick();
   const json = makeBackup(await first.store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 13);
+  assert.equal(file.version, 14);
   assert.equal(file.templates.length, 2);
   // Sorted by description; the merchant only when there is one.
   assert.deepEqual(Object.keys(file.templates[0]).sort(), ['amount_minor', 'category_id', 'created_at', 'date', 'description', 'fund_id', 'id']);
@@ -786,7 +787,7 @@ test('passaggio tra modalità: le predefinite di entrambi gli archivi si allinea
   assert.equal(plan.addExpenses.length, 2);
   assert.equal(plan.sameExpenses, 1);
   assert.deepEqual(plan.addCategories.map((c) => c.label), ['Viaggi']);
-  await to.importRecords(data.expenses, data.categories, 'merge', data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts);
+  await to.importRecords(data.expenses, data.categories, 'merge', data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts, undefined, data.shared);
   const after = await to.exportSnapshot();
   assert.deepEqual(after.categories.map((c) => c.label).sort(), ['Alimentari', 'Viaggi']);
   assert.equal(after.expenses.find((e) => e.description === 'Pane')!.category_id, toFood);
@@ -883,7 +884,7 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   // Backup v12: round trip byte for byte, then the receipt alone, then with its expense.
   const json = makeBackup(await store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 13);
+  assert.equal(file.version, 14);
   assert.deepEqual(Object.keys(file.receipts[0]).sort(), ['created_at', 'date', 'discount_minor', 'id', 'items', 'merchant', 'provider', 'total_minor']);
   const other = open();
   await restore(other.store, json, 'merge');

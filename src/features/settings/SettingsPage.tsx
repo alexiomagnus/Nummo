@@ -116,6 +116,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   const desktop = sizeClass === 'expanded';
   const device = deviceTimeZone();
   const zones = timeZoneChoices([device, preferences.timeZone]);
+  // A start page that is switched off opens Nuova spesa (startSection in Workspace): the row says so.
+  const startPage = (preferences.startPage === 'lists' && !preferences.listsEnabled) || (preferences.startPage === 'funds' && !preferences.fundsEnabled) ? 'expense' : preferences.startPage;
   return (
     <View style={styles.root}>
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
@@ -232,12 +234,22 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         </OptionRow>
       </ListGroup>
       <ListGroup icon={iconShapes.settings} label={t("Funzionalità")}>
-        <MenuSelect panel whole label={t("Pagina iniziale")} icon={iconShapes.plus} value={preferences.startPage}
-          row={{ title: t("Pagina iniziale"), icon: startPageIcons[preferences.startPage] }}
-          options={startPages.filter((value) => value !== 'lists' || preferences.listsEnabled).map((value) => ({ value, label: t(startPageLabels[value]),
+        <MenuSelect panel whole label={t("Pagina iniziale")} icon={iconShapes.plus} value={startPage}
+          row={{ title: t("Pagina iniziale"), icon: startPageIcons[startPage] }}
+          options={startPages.filter((value) => (value !== 'lists' || preferences.listsEnabled) && (value !== 'funds' || preferences.fundsEnabled)).map((value) => ({ value, label: t(startPageLabels[value]),
             icon: <SvgIcon shape={startPageIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(startPage) => onChange({ startPage })} />
-        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Mostra una barra laterale trascinabile nelle pagine e nelle schermate che scorrono, tranne Nuova spesa.")}
+        <RowDivider />
+        <ToggleRow icon={iconShapes.wallet} title={t("Pagina Fondi")} subtitle={t("Fondi, budget e i loro campi. Spenta, i dati restano salvati.")}
+          value={preferences.fundsEnabled} onChange={(fundsEnabled) => onChange({ fundsEnabled })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.users} title={t("Spese condivise")} subtitle={t("Gruppi per dividere le spese. Spenta, i dati restano salvati.")}
+          value={preferences.sharedEnabled} onChange={(sharedEnabled) => onChange({ sharedEnabled })} />
+        {/* Moved here from "Nascondi" (26 December, on request). */}
+        <RowDivider />
+        <ToggleRow icon={iconShapes.chart} title={t("Andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
+          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
+        {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
         {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
@@ -246,7 +258,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         {vibrationAvailable && <><RowDivider /><ToggleRow icon={iconShapes.flash} title={t("Vibrazione")} subtitle={t(vibrationNote)}
           value={preferences.haptics} onChange={(haptics) => onChange({ haptics })} /></>}
         {/* Moved here from "Aspetto" (26 December, on request). Only with an animated background, the one it stops. */}
-        {preferences.background !== 'none' && <><RowDivider /><ToggleRow icon={iconShapes.clock} title={t("Risparmia batteria")} subtitle={t("Ferma le animazioni dopo 15 secondi")}
+        {preferences.background !== 'none' && <><RowDivider /><ToggleRow icon={iconShapes.clock} title={t("Pausa dello sfondo animato")} subtitle={t("Dopo 15 secondi senza uso l’animazione si ferma, per consumare meno batteria.")}
           value={preferences.backgroundIdleStop} onChange={(backgroundIdleStop) => onChange({ backgroundIdleStop })} /></>}
       </ListGroup>
       <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
@@ -263,17 +275,14 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
       </ListGroup>
-      {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page (the chart of Analisi from 26 December, on request). */}
+      {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
-        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
-          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
-        <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")}
           value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
+        {preferences.fundsEnabled && <><ToggleRow icon={iconShapes.wallet} title={t("Mostra fondi archiviati")} subtitle={t("Nella pagina Fondi, i fondi che non usi più.")}
           value={preferences.showArchivedFunds} onChange={(showArchivedFunds) => onChange({ showArchivedFunds })} />
-        <RowDivider />
+        <RowDivider /></>}
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         <RowDivider />

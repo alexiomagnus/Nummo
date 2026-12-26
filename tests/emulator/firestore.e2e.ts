@@ -1161,6 +1161,75 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       // The receipts written directly above have no expense: removed here so later tests see a consistent archive.
       for (const r of (await owner.store.exportSnapshot()).receipts) await deleteDoc(receiptRef(r.id));
     });
+    await t.test('spese condivise: regole, revisioni, conflitti, persone con spese, backup ed eliminazione del gruppo', async () => {
+      const groupRef = (id: string) => doc(owner.db, 'users', uid, 'sharedGroups', id);
+      const entryRef = (id: string) => doc(owner.db, 'users', uid, 'sharedEntries', id);
+      const self = randomUUID(), marco = randomUUID(), id = randomUUID(), entryId = randomUUID();
+      // The largest group the policy allows, with the longest names.
+      const others = Array.from({ length: 8 }, (_, i) => ({ id: randomUUID(), name: `${i}${'é'.repeat(39)}` }));
+      const data = { name: `Casa ${suffix}`, self_id: self, people: [{ id: marco, name: 'Marco: "B"' }, ...others] };
+      await owner.store.saveSharedGroup(id, data);
+      await owner.store.saveSharedGroup(id, data); // Repeated after an uncertain outcome: no second write.
+      const groupOf = async () => (await owner.store.exportSnapshot()).shared.groups.find((g) => g.id === id)!;
+      assert.equal((await getDocFromServer(groupRef(id))).data()?.revision, 1);
+      assert.deepEqual((await groupOf()).people, data.people);
+      const everybody = [self, marco, ...others.map((p) => p.id)];
+      const entry = { group_id: id, kind: 'expense' as const, amount_minor: 99999999999, date: todayInRome(), description: 'Affitto', payer_id: self,
+        shares: everybody.map((person_id, i) => ({ person_id, amount_minor: i === 9 ? 9999999999 : 10000000000 })), category_id: randomUUID(), fund_id: randomUUID() };
+      await owner.store.saveSharedEntry(entryId, entry);
+      const observed = async () => {
+        const [g, e] = await Promise.all([getDocFromServer(groupRef(id)), getDocFromServer(entryRef(entryId))]);
+        return { group: g.data()!, entry: e.data()! };
+      };
+      assert.equal((await observed()).entry.revision, 1);
+      const listened = <T extends { id: string }>(watch: (next: (s: { records: readonly T[]; fromCache: boolean }) => void, error: (e: Error) => void) => () => void, wanted: string) =>
+        deadline(new Promise<T>((resolve, reject) => { const stop = watch((s) => { const found = s.records.find((r) => r.id === wanted); if (found && !s.fromCache) { setTimeout(() => stop()); resolve(found); } }, reject); }));
+      const stale = await listened(second.store.watchSharedEntries, entryId);
+      const smaller = { ...entry, amount_minor: 3000, shares: [{ person_id: self, amount_minor: 1500 }, { person_id: marco, amount_minor: 1500 }] };
+      await owner.store.saveSharedEntry(entryId, smaller, stale);
+      await assert.rejects(second.store.saveSharedEntry(entryId, { ...entry, description: 'Altro' }, stale));
+      assert.equal((await observed()).entry.description, 'Affitto');
+      // A person with expenses stays; one without can go.
+      const group = await listened(owner.store.watchSharedGroups, id);
+      await assert.rejects(owner.store.saveSharedGroup(id, { ...data, people: others }, group), /non si può togliere/);
+      await owner.store.saveSharedGroup(id, { ...data, people: data.people.slice(0, 2) }, group);
+      await assert.rejects(owner.store.saveSharedEntry(randomUUID(), { ...smaller, payer_id: others[5]!.id }), /non è più nel gruppo/);
+      const back = randomUUID();
+      await owner.store.saveSharedEntry(back, { ...smaller, kind: 'settlement', description: '', amount_minor: 500, payer_id: marco, shares: [{ person_id: self, amount_minor: 500 }], category_id: null });
+      // Rules: other accounts, shape, limits, revisions, fields that never change.
+      const raw = { group_id: id, kind: 'expense', amount_minor: 100, date: todayInRome(), description: 'Pane', payer_id: self, shares: `${self}:100`, category_id: null, fund_id: null,
+        created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
+      const good = randomUUID();
+      await setDoc(entryRef(good), raw);
+      await deleteDoc(entryRef(good));
+      await denied(setDoc(doc(intruder.db, 'users', uid, 'sharedEntries', randomUUID()), raw));
+      for (const patch of [{ amount_minor: 0 }, { amount_minor: 1.5 }, { amount_minor: 100000000000 }, { date: '2026-02-30' }, { description: '' }, { description: ' a' }, { description: 'x'.repeat(101) },
+        { kind: 'altro' }, { kind: 'settlement', description: '', category_id: randomUUID() }, { payer_id: 'x' }, { shares: '' }, { shares: `${self}:0` }, { shares: `${self}:100;` }, { shares: [100] },
+        { fund_id: 'x' }, { revision: 2 }, { created_at: Timestamp.fromMillis(Date.now() + 3600000) }, { extra: true }]) await denied(setDoc(entryRef(randomUUID()), { ...raw, ...patch }));
+      const rawGroup = { name: 'Amici', self_id: self, people: `${marco}:Marco`, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
+      await denied(setDoc(doc(intruder.db, 'users', uid, 'sharedGroups', randomUUID()), rawGroup));
+      for (const patch of [{ name: '' }, { name: 'x'.repeat(41) }, { self_id: 'x' }, { people: '' }, { people: `${marco}:` }, { people: Array.from({ length: 10 }, () => `${randomUUID()}:A`).join('\n') }, { extra: true }])
+        await denied(setDoc(groupRef(randomUUID()), { ...rawGroup, ...patch }));
+      const now = await observed();
+      await denied(updateDoc(groupRef(id), { self_id: marco, revision: now.group.revision + 1, updated_at: serverTimestamp() }));
+      await denied(updateDoc(entryRef(entryId), { group_id: randomUUID(), revision: now.entry.revision + 1, updated_at: serverTimestamp() }));
+      await denied(updateDoc(entryRef(entryId), { description: 'Senza revisione', updated_at: serverTimestamp() }));
+      // Backup: complete, repeatable, restored after the group is deleted with its entries.
+      const saved = async () => JSON.parse(makeBackup(await owner.store.exportSnapshot())).shared;
+      const shared = await saved();
+      assert.deepEqual([shared.groups.length, shared.entries.length], [1, 2]);
+      const restored = parseBackup(JSON.parse(makeBackup(await owner.store.exportSnapshot())));
+      const again = () => owner.store.importRecords(restored.expenses, restored.categories, 'merge', restored.funds, restored.movements, restored.lists,
+        restored.budget, restored.merchants, restored.templates, restored.receipts, undefined, restored.shared);
+      await again();
+      assert.deepEqual(await saved(), shared);
+      await owner.store.removeSharedGroup(await listened(owner.store.watchSharedGroups, id));
+      assert.deepEqual((await owner.store.exportSnapshot()).shared, { groups: [], entries: [] });
+      assert.equal((await getDocFromServer(entryRef(entryId))).exists(), false);
+      await again();
+      assert.deepEqual(await saved(), shared);
+      await owner.store.removeSharedGroup(await listened(owner.store.watchSharedGroups, id));
+    });
     await t.test('migrazione oltre il limite di accessi Rules: gruppi di categorie e spese ripetibili', async () => {
       const categories = Array.from({ length: 30 }, (_, i) => ({ id: randomUUID(), label: `Gruppo ${suffix} ${i}`, icon: null }));
       const records = Array.from({ length: 205 }, () => { const { expense_id, ...data } = expense(); return { ...data, id: expense_id, created_at: '2025-01-01T00:00:00.000Z' }; });
@@ -1301,7 +1370,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(deleteDoc(doc(owner.db, 'config', 'owner')));
     });
     await t.test('audit Rules: confine di tutte le collezioni applicative', async () => {
-      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts'];
+      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts', 'sharedGroups', 'sharedEntries'];
       for (const name of collections) {
         await getDocsFromServer(collection(owner.db, 'users', uid, name));
         await denied(getDocsFromServer(collection(intruder.db, 'users', uid, name)));

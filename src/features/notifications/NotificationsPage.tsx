@@ -150,7 +150,7 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
 // only: in the Advanced mode the data is in Firebase, and a JSON backup is a separate, manual choice), the spending
 // summary, the subscription renewals and the fund budgets, each with its own switch. Every change applies at once and is kept in this browser. A tapped notification
 // leads here.
-export function NotificationsPage({ notifications, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone }: { notifications: Notifications;
+export function NotificationsPage({ notifications, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone, fundsShown }: { notifications: Notifications; fundsShown: boolean;
   opened: OpenedNotification | null; onCloseOpened: () => void; exporting: boolean; onExport: () => void; timeFormat: TimeFormat; timeZone: string }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -159,7 +159,7 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
   // separate button for it (24 December, on request), and the privacy notice says so.
   const change = (next: Partial<typeof p>) => {
     changePreferences(next);
-    const any = (value: typeof p) => (backupReminders && value.backupEnabled) || value.summaryEnabled || value.renewalEnabled || value.budgetEnabled;
+    const any = (value: typeof p) => (backupReminders && value.backupEnabled) || value.summaryEnabled || value.renewalEnabled || (fundsShown && value.budgetEnabled);
     if (notifications.push.status === 'active' && any(p) && !any({ ...p, ...next })) void notifications.push.disable();
   };
   const muted = { color: colors.onSurfaceVariant };
@@ -220,10 +220,10 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
         <ToggleRow icon={iconShapes.calendar} title={t("Avvisa prima dei rinnovi")} value={p.renewalEnabled} onChange={(renewalEnabled) => change({ renewalEnabled })}
           subtitle={t("Una notifica il giorno prima del rinnovo di un abbonamento attivo.")} />
       </ListGroup>
-      <ListGroup icon={iconShapes.wallet} label={t("Budget dei fondi")}>
+      {fundsShown && <ListGroup icon={iconShapes.wallet} label={t("Budget dei fondi")}>
         <ToggleRow icon={iconShapes.wallet} title={t("Avvisa se supero il budget")} value={p.budgetEnabled} onChange={(budgetEnabled) => change({ budgetEnabled })}
           subtitle={t("Una notifica appena superi il budget mensile di un fondo.")} />
-      </ListGroup>
+      </ListGroup>}
     </View>
   );
 }

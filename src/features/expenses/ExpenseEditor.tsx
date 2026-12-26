@@ -20,6 +20,7 @@ import { NextRenewalRow, PriceChangeField } from './PriceSchedule';
 import { FrequencyEntry } from './FrequencyField';
 import type { ExpenseStore } from './expenseStore';
 import { sameDraft } from '../../services/expenseDraft';
+import { useFundsShown } from '../funds/fundsShown';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
 import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
@@ -40,6 +41,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
     fundId: record.fund_id && fundChoices.some((c) => c.fund.id === record.fund_id) ? record.fund_id : fundChoices.length ? noFund : '',
     merchant: merchants.find((m) => m.id === record.merchant_id)?.name ?? '' });
   const [opened] = useState(draft);
+  const fundsShown = useFundsShown();
   // A merchant not loaded (yet) shows an empty field: unless the field is edited, the expense keeps the one it has.
   const [merchantTouched, setMerchantTouched] = useState(false);
   const [changes, setChanges] = useState<readonly PriceChange[]>(record.price_changes);
@@ -93,7 +95,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
       {/* The denser fields of the editors (as TemplateEditor): a two-line description. A description grown to fill the screen was
           tried on 24 November and withdrawn the same evening, on request ("la sezione descrizione è troppo grande"). */}
       <ExpenseFields dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy} descriptions={descriptions}
-        extra={fundChoices.length > 0 ? <View style={{ gap: spacing.xs }}>
+        extra={fundsShown && fundChoices.length > 0 ? <View style={{ gap: spacing.xs }}>
           <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} disabled={busy}
             onChange={(fundId) => { setDraft((d) => ({ ...d, fundId })); setErrors((e) => ({ ...e, fundId: undefined })); }} />
         </View> : undefined}

@@ -12,6 +12,7 @@ import { radius, spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { csvOverlap, csvToImport, type CsvOverlap } from '../../domain/csvImport';
 import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, type ImportPlan } from '../../domain/backup';
+import { sharedSpending } from '../../domain/sharedExpense';
 import { androidBridge, saveFileOnDevice, type SaveOutcome } from '../../services/androidApp';
 import type { DataStore, ReplacementBackup } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
@@ -42,11 +43,12 @@ export function ImportPreview({ source, plan: merge, busy, enabled, onMerge, onC
     [merge.addFunds.length, "1 fondo", "{p0} fondi"], [merge.addMovements.length, "1 movimento", "{p0} movimenti"],
     [merge.addLists.length, "1 lista", "{p0} liste"], [merge.addMerchants.length, "1 esercente", "{p0} esercenti"],
     [merge.addTemplates.length, "1 template", "{p0} template"], [merge.addReceipts.length, "1 scontrino", "{p0} scontrini"],
+    [merge.addSharedGroups.length, "1 gruppo", "{p0} gruppi"], [merge.addSharedEntries.length, "1 spesa condivisa o rimborso", "{p0} spese condivise e rimborsi"],
   ].filter(([n]) => (n as number) > 0).map(([n, one, many]) => (n === 1 ? t(one as string) : t(many as string, { p0: n as number })));
   const mergeEmpty = added.length === 0;
   // A blocked merge names what differs (the source's own names), at most three, then how many more.
   const conflicts = conflictPreview(merge.conflicts);
-  const conflictNames = [...conflicts.shown.map((c) => c.kind === 'budget' ? t("Budget mensile") : c.label || t("Movimento senza nota")),
+  const conflictNames = [...conflicts.shown.map((c) => c.kind === 'budget' ? t("Budget mensile") : c.label || (c.kind === 'sharedEntry' ? t("Rimborso") : '') || t("Movimento senza nota")),
     ...(conflicts.more > 0 ? [t("altri {p0}", { p0: conflicts.more })] : [])].join(' • ');
   const missing = merge.missingFundReferences + merge.missingCategoryReferences;
   if (emptyText && mergeEmpty && !mergeBlocked && !replace) return <View style={[styles.preview, { backgroundColor: theme.colors.elevation.level2 }]} accessibilityRole="alert">
@@ -191,7 +193,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
   };
   const exportCsvFile = () => run(async () => {
     const data = await backend.exportSnapshot();
-    const unsaved = unsavedReason(await download('nummo-transazioni.csv', exportCsv(data.expenses, data.categories, undefined, data.funds, data.merchants), 'text/csv;charset=utf-8'));
+    const unsaved = unsavedReason(await download('nummo-transazioni.csv', exportCsv(data.expenses, data.categories, undefined, data.funds, data.merchants, data.shared), 'text/csv;charset=utf-8'));
     if (unsaved) throw new Error(unsaved);
     notify("CSV delle transazioni esportato.");
   });
@@ -226,7 +228,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
       notes.push(t("{p0} righe non importate (riga {p1}: {p2})", { p0: result.skipped.length, p1: first.line, p2: t(first.reason) }));
     }
     if (result.unknownFunds.length) notes.push(t("Fondi non trovati, spese importate senza fondo: {p0}", { p0: result.unknownFunds.slice(0, 3).join(', ') }));
-    const overlap = csvOverlap(result.data, saved.expenses);
+    const overlap = csvOverlap(result.data, [...saved.expenses, ...sharedSpending(saved.shared)]);
     if (overlap.edited) notes.push(overlap.edited === 1 ? t("1 spesa già importata e poi modificata resta com’è.")
       : t("{p0} spese già importate e poi modificate restano come sono.", { p0: overlap.edited }));
     notes.push(t("Ogni riga diventa una spesa singola, anche se ripetuta."));
@@ -271,9 +273,11 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
   const duplicates = preview?.csv?.duplicates ?? [];
   // Replace: what goes and what is written (new or different items, merchants included).
   const removed = replace ? replace.removeExpenseIds.length + replace.removeCategoryIds.length + replace.removeFundIds.length
-    + replace.removeMovementIds.length + replace.removeListIds.length + replace.removeMerchantIds.length + replace.removeTemplateIds.length + replace.removeReceiptIds.length : 0;
+    + replace.removeMovementIds.length + replace.removeListIds.length + replace.removeMerchantIds.length + replace.removeTemplateIds.length + replace.removeReceiptIds.length
+    + replace.removeSharedGroupIds.length + replace.removeSharedEntryIds.length : 0;
   const written = replace ? replace.addExpenses.length + replace.addCategories.length + replace.addFunds.length
-    + replace.addMovements.length + replace.addLists.length + replace.addMerchants.length + replace.addTemplates.length + replace.addReceipts.length : 0;
+    + replace.addMovements.length + replace.addLists.length + replace.addMerchants.length + replace.addTemplates.length + replace.addReceipts.length
+    + replace.addSharedGroups.length + replace.addSharedEntries.length : 0;
   const finish = () => { setPreview(null); notify("Importazione completata."); };
   // Two tiles of the page's grid (27 November, on request: the card of loose buttons was redone as grouped rows, like "Info").
   // "Elimina tutte le spese" is a box of its own like the one of Templates (25 December, on request).
@@ -296,7 +300,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
           {preview && <View ref={previewRef}>
             <ImportPreview source={preview.file} plan={preview.merge} busy={busy || stale} enabled={enabled} onCancel={() => setPreview(null)}
               onMerge={() => void run(async () => {
-                await backend.importRecords(preview.data.expenses, preview.data.categories, 'merge', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts); finish();
+                await backend.importRecords(preview.data.expenses, preview.data.categories, 'merge', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts, undefined, preview.data.shared); finish();
               })}
               replace={preview.csv ? undefined : <Button style={pill} disabled={busy || stale || !enabled} mode="outlined" icon={icon(iconShapes.upload)} onPress={() => { setSavedBefore(false); setOfferError(''); clearRecovery(); setConfirmReplace(true); }}>{t("Sostituisci tutti i dati")}</Button>} />
           </View>}
@@ -310,7 +314,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
     </ListGroup>
     {/* Only the expenses (user's request, 22 November): categories, funds, lists, templates and merchants stay. */}
     <DeleteBox label={t("Elimina tutte le spese")} disabled={!enabled || busy} onDelete={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>
-      <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste ed esercenti.")} />
+      <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste, esercenti e spese condivise.")} />
     </DeleteBox>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}
@@ -320,7 +324,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
         if (!preview || stale || busy || saving || (requireRecovery && (!recovery || !recoveryVerified))) return false;
         setBusy(true); setStatus('');
         try {
-          await backend.importRecords(preview.data.expenses, preview.data.categories, 'replace', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts, recovery ?? undefined);
+          await backend.importRecords(preview.data.expenses, preview.data.categories, 'replace', preview.data.funds, preview.data.movements, preview.data.lists, preview.data.budget, preview.data.merchants, preview.data.templates, preview.data.receipts, recovery ?? undefined, preview.data.shared);
           finish(); return true;
         } catch (e) { setStatus(message(e)); return true; } finally { setBusy(false); }
       }}>{requireRecovery ? <View style={styles.offer}>

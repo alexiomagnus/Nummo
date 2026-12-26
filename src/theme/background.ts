@@ -38,7 +38,7 @@ export function pauseBackground(host: AttributeHost = document.documentElement):
   };
 }
 
-// The canvas animations draw at most 30 frames a second: at the screen's own pace (120 Hz on a Pixel 8) they kept more than two cores busy at rest (audit of 24 December). With `idleStop` ("Risparmia batteria",
+// The canvas animations draw at most 30 frames a second: at the screen's own pace (120 Hz on a Pixel 8) they kept more than two cores busy at rest (audit of 24 December). With `idleStop` ("Pausa dello sfondo animato",
 // off by default from 25 December, on request) they also stop when nobody touches the app: `backgroundPace` = 1 while in use,
 // then a short slowdown to 0 instead of a sudden stop; any of `backgroundUses` starts them again.
 export const backgroundFrameMs = 1000 / 30;

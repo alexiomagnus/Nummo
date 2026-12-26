@@ -351,6 +351,45 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if owner(uid);
     }
+    match /users/{uid}/sharedGroups/{id} {
+      // Group of shared expenses (mirrors parseSharedGroupData in src/domain/sharedExpense.ts; 26 December 2026). Only the owner
+      // of the archive reads it: the other people are names. People as one string, "uuid:name" joined by '\n'.
+      function sharedGroup(d) {
+        return d.keys().hasAll(['name', 'self_id', 'people', 'created_at', 'updated_at', 'revision'])
+          && d.keys().hasOnly(['name', 'self_id', 'people', 'created_at', 'updated_at', 'revision'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
+          && uuid(d.self_id)
+          && d.people is string && d.people.size() <= 701
+          && d.people.matches('[0-9a-f-]{36}:[^\\t\\r\\n]{1,40}(\\n[0-9a-f-]{36}:[^\\t\\r\\n]{1,40}){0,8}')
+          && d.created_at is timestamp && d.created_at <= request.time && d.updated_at == request.time && d.revision is int;
+      }
+      allow read: if owner(uid);
+      allow create: if owner(uid) && uuid(id) && sharedGroup(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if owner(uid) && sharedGroup(request.resource.data) && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.created_at == resource.data.created_at && request.resource.data.self_id == resource.data.self_id;
+      allow delete: if owner(uid);
+    }
+    match /users/{uid}/sharedEntries/{id} {
+      // Shared expense or settlement (mirrors parseSharedEntryData). Shares as one string, "uuid:cents" joined by ';'; the client
+      // checks that they add up to the amount.
+      function sharedEntry(d) {
+        return d.keys().hasAll(['group_id', 'kind', 'amount_minor', 'date', 'description', 'payer_id', 'shares', 'category_id', 'fund_id', 'created_at', 'updated_at', 'revision'])
+          && d.keys().hasOnly(['group_id', 'kind', 'amount_minor', 'date', 'description', 'payer_id', 'shares', 'category_id', 'fund_id', 'created_at', 'updated_at', 'revision'])
+          && uuid(d.group_id) && uuid(d.payer_id)
+          && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
+          && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && validDate(d.date)
+          && d.description is string && d.description.size() <= 100 && d.description == d.description.trim() && !d.description.matches('.*[\\t\\r\\n].*')
+          && ((d.kind == 'expense' && d.description.size() > 0) || (d.kind == 'settlement' && d.category_id == null))
+          && d.shares is string && d.shares.matches('[0-9a-f-]{36}:[1-9][0-9]{0,10}(;[0-9a-f-]{36}:[1-9][0-9]{0,10}){0,9}')
+          && (d.category_id == null || uuid(d.category_id)) && (d.fund_id == null || uuid(d.fund_id))
+          && d.created_at is timestamp && d.created_at <= request.time && d.updated_at == request.time && d.revision is int;
+      }
+      allow read: if owner(uid);
+      allow create: if owner(uid) && uuid(id) && sharedEntry(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if owner(uid) && sharedEntry(request.resource.data) && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.created_at == resource.data.created_at && request.resource.data.group_id == resource.data.group_id;
+      allow delete: if owner(uid);
+    }
     match /users/{uid}/categoryNames/{key} {
       allow read: if owner(uid);
       function validLock() {

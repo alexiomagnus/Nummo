@@ -29,12 +29,12 @@ export function SettingsButton({ onPress }: { onPress: () => void }) {
 
 // Covers the real screen until it is ready; decorative (hidden from assistive technology, not focusable). It appears at
 // once and leaves with a short fade, so the form does not pop in (issue #5); with reduced motion it leaves at once.
-export function StartupCover({ visible, start, lists, topActions }: { visible: boolean; start: StartPage; lists: boolean; topActions: ReactNode }) {
+export function StartupCover({ visible, start, lists, funds, topActions }: { visible: boolean; start: StartPage; lists: boolean; funds: boolean; topActions: ReactNode }) {
   const { mounted } = usePresence(visible, motion.short, useOverlayMotion());
   if (!mounted) return null;
   return (
     <View style={[StyleSheet.absoluteFill, styles.startup, fadeTransition, { opacity: visible ? 1 : 0 }]} pointerEvents={visible ? 'auto' : 'none'} aria-hidden>
-      <div inert style={fillDiv}><StartupWorkspace start={start} lists={lists} topActions={topActions} /></div>
+      <div inert style={fillDiv}><StartupWorkspace start={start} lists={lists} funds={funds} topActions={topActions} /></div>
     </View>
   );
 }

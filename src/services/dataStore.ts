@@ -11,6 +11,7 @@ import type { SyncedBudget, SyncedCategory, SyncedExpense, SyncedFund, SyncedLis
 import type { TemplateData, TemplateRecord } from '../domain/template.ts';
 import type { ScannedReceipt, ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import type { BudgetChange, Fund, FundData, Movement, MovementData } from '../domain/funds.ts';
+import type { SharedArchive, SharedEntryData, SharedGroupData, SyncedSharedEntry, SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { parseMerchant, type Merchant } from '../domain/merchant.ts';
 import { listPriceFields, optionalListFields, sortItems, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
 
@@ -23,6 +24,7 @@ type Watch<T> = (next: (value: SnapshotState<T>) => void, error: (reason: Error)
 export type ArchiveSnapshot = {
   expenses: SyncedExpense[]; categories: SyncedCategory[]; funds: SyncedFund[]; movements: SyncedMovement[];
   lists: ShoppingListRecord[]; budget: BudgetChange[]; merchants: Merchant[]; templates: SyncedTemplate[]; receipts: ScannedReceipt[];
+  shared: { groups: SyncedSharedGroup[]; entries: SyncedSharedEntry[] };
 };
 
 export type ReplacementBackup = Readonly<{ json: string; at: string }>;
@@ -91,11 +93,20 @@ export type DataStore = {
   // A receipt alone (its expense stays): plain delete, saved in the background like a template.
   removeReceipt(receipt: ScannedReceipt): void;
   registerList(list: SyncedList, expenseId: string, data: ExpenseData, itemId: string, unchecked?: UncheckedMode): Promise<void>;
+  // Shared expenses (sharedExpense.ts): confirmed transactions on the revision seen, like funds. The ID comes from the open
+  // editor, so repeating the same creation finds it and writes nothing. A group keeps the people its entries name; removing it
+  // removes its entries.
+  watchSharedGroups: Watch<SyncedSharedGroup>;
+  watchSharedEntries: Watch<SyncedSharedEntry>;
+  saveSharedGroup(id: string, data: SharedGroupData, previous?: SyncedSharedGroup): Promise<void>;
+  removeSharedGroup(previous: SyncedSharedGroup): Promise<void>;
+  saveSharedEntry(id: string, data: SharedEntryData, previous?: SyncedSharedEntry): Promise<void>;
+  removeSharedEntry(previous: SyncedSharedEntry): Promise<void>;
   exportSnapshot(): Promise<ArchiveSnapshot>;
   previewImport(data: ImportData): Promise<{ merge: ImportPlan; replace: ImportPlan }>;
   importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode?: ImportMode, fundRecords?: readonly Fund[],
     movementRecords?: readonly Movement[], shoppingLists?: readonly ShoppingListRecord[], generalBudget?: readonly BudgetChange[], merchantRecords?: readonly Merchant[],
-    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[], replacementBackup?: ReplacementBackup): Promise<void>;
+    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[], replacementBackup?: ReplacementBackup, shared?: SharedArchive): Promise<void>;
 };
 
 // Lists of the archive with their items (backups and import plans). Items whose list no longer exists are left out.

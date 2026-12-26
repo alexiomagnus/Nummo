@@ -8,8 +8,9 @@ import { isRecurrence } from '../domain/recurrence.ts';
 import { parseScannedReceiptData, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import type { TemplateFill } from '../domain/template.ts';
 
-// `scanned`: the receipt that filled the form, saved with the expense; `templateId` and `templateFill`: the template it came from.
-export type SavedDraft = Readonly<{ draft: ExpenseDraft; scanned: ScannedReceiptData | null; templateId: string; templateFill: TemplateFill }>;
+// `scanned`: the receipt that filled the form, saved with the expense; `templateId` and `templateFill`: the template it came from; `split`: the group of
+// "Dividi", so that a form brought back is never saved whole by mistake.
+export type SavedDraft = Readonly<{ draft: ExpenseDraft; scanned: ScannedReceiptData | null; templateId: string; templateFill: TemplateFill; split?: string }>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export const expenseDraftKey = (scope: string) => `nummo.expenseDraft.v1.${scope}`;
 
@@ -37,7 +38,8 @@ export function parseExpenseDraft(raw: string | null): SavedDraft | null {
   const fill = object(saved.templateFill) ?? {};
   return { draft, scanned: scanned ? parseScannedReceiptData(scanned) : null,
     templateId: typeof saved.templateId === 'string' && saved.templateId.length <= maxText ? saved.templateId : '',
-    templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])) };
+    templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])),
+    ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}) };
 }
 
 export function readExpenseDraft(scope: string, storage?: Storage): SavedDraft | null {

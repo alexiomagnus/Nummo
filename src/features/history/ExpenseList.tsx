@@ -33,6 +33,8 @@ type Props = {
   merchantNames?: ReadonlyMap<string, string>;
   // Expenses written on this device and not yet confirmed by the server (Advanced mode, offline): "In attesa di invio".
   pendingIds?: ReadonlySet<string>;
+  // Shares of shared expenses: "Condivisa".
+  sharedIds?: ReadonlySet<string>;
   // The page's "Fondo" filter, handed over so that on phones it lives in the "Filtri" panel with Categoria (28 November, on
   // request); `fundSummary` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
@@ -64,7 +66,7 @@ const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, emptyLabel, fundFilter, fundSummary, monthLimits, month, onMonth, today, onResetFund }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, emptyLabel, fundFilter, fundSummary, monthLimits, month, onMonth, today, onResetFund }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -153,9 +155,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     );
     const { item } = row;
     return <ExpenseRow item={item} category={categoryById.get(item.category_id ?? '')}
-      products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false}
+      products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false} shared={sharedIds?.has(item.expenseId) ?? false}
       shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
-  }, [theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, shortDates, onOpen]);
+  }, [theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, sharedIds, shortDates, onOpen]);
 
   const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
 
@@ -194,10 +196,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 // Stable props let appending a page leave existing rows alone. A tap opens the expense's detail screen (ExpenseDetail,
 // 23 November, on request: it replaced the details opened inside the card); the element around the card carries a stable
 // id (`expenseCardId`), a hook for checks in the browser.
-const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending,
+const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared,
   shortDates, amounts, onOpen }: {
   item: Occurrence;
-  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean;
+  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean; shared: boolean;
   shortDates: Intl.DateTimeFormat; amounts: Intl.NumberFormat;
   onOpen?: (expenseId: string) => void;
 }) {
@@ -215,7 +217,12 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <SvgIcon shape={iconShapes.sync} size={14} color={theme.colors.onSurfaceVariant} />
     <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>{t("In attesa di invio")}</Text>
   </View>;
-  const marks = listMark && pendingMark ? <View style={styles.marks}>{listMark}{pendingMark}</View> : listMark || pendingMark;
+  // Never with the lists' mark: a shared expense does not come from a list, nor waits for the server.
+  const sharedMark = shared && <View style={[styles.listMark, { backgroundColor: theme.colors.secondaryContainer }]}>
+    <SvgIcon shape={iconShapes.users} size={14} color={theme.colors.onSecondaryContainer} />
+    <Text variant="labelSmall" style={{ color: theme.colors.onSecondaryContainer }}>{t("Condivisa")}</Text>
+  </View>;
+  const marks = sharedMark ? sharedMark : listMark && pendingMark ? <View style={styles.marks}>{listMark}{pendingMark}</View> : listMark || pendingMark;
   // Merchant beside the date, in the accent colour with the shop icon, so it reads apart from the date; one line,
   // a long name ends with "…" (whole in the detail screen).
   const merchantMark = merchant && <View style={styles.merchantMark}>

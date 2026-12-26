@@ -19,6 +19,7 @@ import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
+import { checkSharedEntry, checkSharedGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntryData, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData } from '../domain/sharedExpense.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
 import type { LocalDatabase, LocalRow, LocalStoreName, LocalTx } from './localDatabase.ts';
 
@@ -186,6 +187,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     return budget;
   };
   async function readArchive(tx: LocalTx) {
+    const shared = { groups: parseAll(await tx.getAll('sharedGroups'), parseSyncedSharedGroup), entries: parseAll(await tx.getAll('sharedEntries'), parseSyncedSharedEntry) };
     const [e, c, f, m, l, i, b, s, x, r] = [await tx.getAll('expenses'), await tx.getAll('categories'), await tx.getAll('funds'), await tx.getAll('movements'),
       await tx.getAll('lists'), await tx.getAll('listItems'), await tx.get('settings', budgetId), await tx.getAll('merchants'), await tx.getAll('templates'),
       await tx.getAll('receipts')];
@@ -193,7 +195,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     const items = parseAll(i, parseSyncedListItem);
     return { expenses: parseAll(e, parseSyncedExpense), categories: parseAll(c, parseSyncedCategory), funds: parseAll(f, parseSyncedFund),
       movements: parseAll(m, parseSyncedMovement), lists: listRecords(lists, items), items, budgetRecord: readBudget(b), budget: readBudget(b)?.budgets ?? [],
-      merchants: parseAll(s, parseMerchant), templates: parseAll(x, parseSyncedTemplate), receipts: parseAll(r, parseScannedReceipt) };
+      merchants: parseAll(s, parseMerchant), templates: parseAll(x, parseSyncedTemplate), receipts: parseAll(r, parseScannedReceipt), shared };
   }
   // The merchant of an expense being written: a new one is created (an existing one keeps its name), a named one must exist.
   async function putMerchant(tx: LocalTx, merchantId: string | null, created: Merchant | null) {
@@ -234,6 +236,8 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     watchMerchants: watch('merchants', parseMerchant),
     watchTemplates: watch('templates', parseSyncedTemplate),
     watchReceipts: watch('receipts', parseScannedReceipt),
+    watchSharedGroups: watch('sharedGroups', parseSyncedSharedGroup),
+    watchSharedEntries: watch('sharedEntries', parseSyncedSharedEntry),
     watchPreferredDefaults: (next, error) => subscribe('settings', settingsRow, (rows) => {
       const row = rows.find((item) => item.id === 'preferredDefaults');
       next(row ? parsePreferredDefaults(row) : null);
@@ -486,6 +490,45 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     removeReceipt(receipt: ScannedReceipt) {
       queued(['receipts'], async (tx) => { tx.delete('receipts', receipt.id); });
     },
+    async saveSharedGroup(id: string, data: SharedGroupData, previous) {
+      await commit(['sharedGroups', 'sharedEntries'], async (tx) => {
+        const current = await tx.get('sharedGroups', id);
+        const saved = current ? parseSyncedSharedGroup(current) : null;
+        if (!previous && saved && sameSharedGroupData(saved, data)) return;
+        if (previous ? saved?.revision !== previous.revision : current) throw conflict();
+        const entries = previous ? parseAll(await tx.getAll('sharedEntries'), parseSyncedSharedEntry) : [];
+        const fields = sharedGroupFields(checkSharedGroup(data, saved, entries));
+        const time = now();
+        tx.put('sharedGroups', { id, ...fields, created_at: saved?.created_at ?? time, updated_at: time, revision: (saved?.revision ?? 0) + 1 });
+      });
+    },
+    async removeSharedGroup(previous) {
+      await commit(['sharedGroups', 'sharedEntries'], async (tx) => {
+        const current = await tx.get('sharedGroups', previous.id);
+        if (!current || current.revision !== previous.revision) throw conflict();
+        for (const entry of await tx.getAll('sharedEntries')) if (entry.group_id === previous.id) tx.delete('sharedEntries', entry.id);
+        tx.delete('sharedGroups', previous.id);
+      });
+    },
+    async saveSharedEntry(id: string, data: SharedEntryData, previous) {
+      await commit(['sharedEntries'], async (tx) => {
+        const current = await tx.get('sharedEntries', id);
+        const saved = current ? parseSyncedSharedEntry(current) : null;
+        if (!previous && saved && sameSharedEntryData(saved, data)) return;
+        if (previous ? saved?.revision !== previous.revision : current) throw conflict();
+        const group = await tx.get('sharedGroups', data.group_id);
+        const fields = sharedEntryFields(checkSharedEntry(data, group ? parseSyncedSharedGroup(group) : null));
+        const time = now();
+        tx.put('sharedEntries', { id, ...fields, created_at: saved?.created_at ?? time, updated_at: time, revision: (saved?.revision ?? 0) + 1 });
+      });
+    },
+    async removeSharedEntry(previous) {
+      await commit(['sharedEntries'], async (tx) => {
+        const current = await tx.get('sharedEntries', previous.id);
+        if (!current || current.revision !== previous.revision) throw conflict();
+        tx.delete('sharedEntries', previous.id);
+      });
+    },
     // ONE write creates the expense and archives the list. Repeating it finds the same expense and does nothing; a list
     // already registered is refused, so a purchase is never counted twice.
     async registerList(list, expenseId, data, itemId, unchecked = 'include') {
@@ -518,8 +561,8 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
 
     async exportSnapshot() {
       await queue;
-      const { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts } = await db.read(readArchive);
-      return { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts };
+      const { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared } = await db.read(readArchive);
+      return { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared };
     },
     // Preview for the import dialog: what each mode would do on the data saved now. No writes.
     async previewImport(data: ImportData) {
@@ -532,10 +575,10 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     // a failure at any point leaves the archive exactly as it was — never a half-restored database.
     async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [],
       movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [],
-      templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = []) {
-      const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords);
+      templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], _recovery?: unknown, sharedRecords?: SharedArchive) {
+      const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords, sharedRecords);
       await queue;
-      await commit(['expenses', 'categories', 'funds', 'movements', 'lists', 'listItems', 'settings', 'merchants', 'templates', 'receipts'], async (tx) => {
+      await commit(['expenses', 'categories', 'funds', 'movements', 'lists', 'listItems', 'settings', 'merchants', 'templates', 'receipts', 'sharedGroups', 'sharedEntries'], async (tx) => {
         const current = await readArchive(tx);
         const plan = planImport(checked, current, mode);
         if (plan.conflicts.length > 0) throw new Error(`Importazione bloccata: ${plan.conflicts.length} elementi diversi dai dati salvati. Nessuna modifica.`);
@@ -555,6 +598,10 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         for (const t of plan.addTemplates) tx.put('templates', { id: t.id, ...templateFields(t), created_at: t.created_at, updated_at: time });
         for (const id of plan.removeReceiptIds) tx.delete('receipts', id);
         for (const r of plan.addReceipts) tx.put('receipts', { id: r.id, ...scannedReceiptFields(r), items: [...r.items], created_at: r.created_at });
+        for (const id of plan.removeSharedEntryIds) tx.delete('sharedEntries', id);
+        for (const id of plan.removeSharedGroupIds) tx.delete('sharedGroups', id);
+        for (const g of plan.addSharedGroups) tx.put('sharedGroups', { id: g.id, ...sharedGroupFields(g), created_at: g.created_at, updated_at: time, revision: 1 });
+        for (const e of plan.addSharedEntries) tx.put('sharedEntries', { id: e.id, ...sharedEntryFields(e), created_at: e.created_at, updated_at: time, revision: 1 });
         const takenNames = new Map(current.categories.filter((c) => !plan.removeCategoryIds.includes(c.id)).map((c) => [c.name_key, c.id]));
         for (const c of plan.addCategories) {
           const name_key = categoryNameKey(c.label);

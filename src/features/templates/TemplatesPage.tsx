@@ -14,6 +14,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { layout, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
+import { useFundsShown } from '../funds/fundsShown';
 import { NewTemplateCard, TemplateCard } from './TemplateCard';
 import { TemplateEditor } from './TemplateEditor';
 import type { RemoteTemplates } from './useRemoteTemplates';
@@ -44,7 +45,8 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
   const labels = useMemo(() => new Map(categories.map((category) => [category.id, category.label])), [categories]);
   const full = remote.templates.length >= templatePolicy.maxTemplates;
   // Fund and merchant; the category only when there is neither, so the line is never empty.
-  const detailsOf = (template: SyncedTemplate) => [template.fund_id ? fundNames.get(template.fund_id) ?? t("Fondo eliminato") : null, template.merchant].filter(Boolean).join(' • ')
+  const fundsShown = useFundsShown();
+  const detailsOf = (template: SyncedTemplate) => [fundsShown && template.fund_id ? fundNames.get(template.fund_id) ?? t("Fondo eliminato") : null, template.merchant].filter(Boolean).join(' • ')
     || (labels.get(template.category_id) ?? t("Categoria eliminata"));
   return (
     <View style={styles.root}>

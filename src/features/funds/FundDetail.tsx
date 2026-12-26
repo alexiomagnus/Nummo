@@ -131,8 +131,8 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   };
   // "Totale" (user's request, 27 November): what came in this month (opening balance in the fund's first month, entrata, recharge,
   // transfers received) minus what went out (subscriptions, expenses, transfers sent); a loss reads red. Only for a fund with money.
-  const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn;
-  const net = received - (spentNow + item.transfersOut);
+  const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn + item.sharedIn;
+  const net = received - (spentNow + item.transfersOut + item.sharedOut);
   return <>
     <View style={[styles.hero, !wide && styles.heroPhone]}>
       <View style={[styles.summary, !wide && styles.summaryPhone]}>
@@ -179,6 +179,8 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
           // The month's recharge: received or still due within the month (forecast for future months).
           total('recharge', t("Ricarica mensile"), item.recharges + item.forecastRecharges, 'in'),
           total('in', t("Trasferimenti ricevuti"), item.transfersIn, 'in'),
+          // Shared expenses, only for who uses them.
+          ...(item.sharedIn > 0 ? [total('shared-in', t("Rimborsi ricevuti"), item.sharedIn, 'in')] : []),
         ]} />
       </View>
       <View style={styles.block}>
@@ -187,6 +189,7 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
           total('subscriptions', t("Abbonamenti"), item.subscriptions, 'out'),
           total('singles', t("Spese"), item.singles, 'out'),
           total('out', t("Trasferimenti inviati"), item.transfersOut, 'out'),
+          ...(item.sharedOut > 0 ? [total('shared-out', t("Anticipi e rimborsi dati"), item.sharedOut, 'out')] : []),
         ]} />
       </View>
       {hasBalance && <View style={styles.block}>

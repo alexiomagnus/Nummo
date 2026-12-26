@@ -50,7 +50,7 @@ export function ModeTransfer({ backend, enabled, shown, archive }: { backend: Da
     if (!store.current && !(await localArchiveExists())) { if (live.current) setLocal({ state: 'absent' }); return; }
     const snapshot = await (await openStore()).exportSnapshot();
     if (!live.current) return;
-    setLocal(snapshot.expenses.length + snapshot.categories.length + snapshot.funds.length + snapshot.lists.length + snapshot.templates.length === 0
+    setLocal(snapshot.expenses.length + snapshot.categories.length + snapshot.funds.length + snapshot.lists.length + snapshot.templates.length + snapshot.shared.groups.length === 0
       ? { state: 'absent' } : { state: 'ready' });
   };
   useEffect(() => {
@@ -99,7 +99,7 @@ export function ModeTransfer({ backend, enabled, shown, archive }: { backend: Da
   const merge = (current: Preview) => run(async () => {
     const target = current.direction === 'in' ? backend : await openStore();
     const { data } = current;
-    await target.importRecords(data.expenses, data.categories, 'merge', data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts);
+    await target.importRecords(data.expenses, data.categories, 'merge', data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts, undefined, data.shared);
     if (!live.current) return;
     setPreview(null);
     notify(current.direction === 'in' ? "Dati della modalità Standard aggiunti a questo progetto." : "Dati copiati su questo dispositivo.");

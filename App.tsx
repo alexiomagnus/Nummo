@@ -209,7 +209,7 @@ function AdvancedEntry(props: ModeProps) {
 
   if (Advanced) return <Advanced {...props} />;
   if (returning && !failed) {
-    return <StartupCover visible start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />;
+    return <StartupCover visible start={startSection(preferences)} lists={preferences.listsEnabled} funds={preferences.fundsEnabled} topActions={themeToggle} />;
   }
   return <AppShell actions={themeToggle} brand={{ label: t("accesso"), onPress: leaveGuide }}>
     {failed ? <Card title={t("Avanzata non disponibile")}>
@@ -252,7 +252,7 @@ function StandardRoot(props: ModeProps) {
     return () => { cancelled = true; store?.close(); };
   }, []);
   if (opened && 'store' in opened) return <StandardWorkspace {...props} store={opened.store} />;
-  if (!opened) return <View style={styles.fill} aria-hidden><div inert style={fillDiv}><StartupWorkspace start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} /></div></View>;
+  if (!opened) return <View style={styles.fill} aria-hidden><div inert style={fillDiv}><StartupWorkspace start={startSection(preferences)} lists={preferences.listsEnabled} funds={preferences.fundsEnabled} topActions={themeToggle} /></div></View>;
   // The device cannot keep data (private browsing, storage blocked): say so; the other mode stays reachable.
   return (
     <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={{ label: t("inizio"), onPress: () => setSettingsOpen(false) }}>
@@ -294,7 +294,7 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
           dashboardPreferences={preferences} onChangeDashboardPreferences={onChangePreferences}
           topActions={<>{themeToggle}{menu}</>} />
       </View>
-      <StartupCover visible={!released} start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />
+      <StartupCover visible={!released} start={startSection(preferences)} lists={preferences.listsEnabled} funds={preferences.fundsEnabled} topActions={themeToggle} />
     </>
   );
 }

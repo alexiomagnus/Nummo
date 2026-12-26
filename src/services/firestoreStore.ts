@@ -20,6 +20,7 @@ import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFu
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, parseScannedReceiptData, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
+import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntry, sameSharedEntryData, sameSharedGroup, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { checkNewMerchant, listRecords, type BudgetSnapshot, type DataStore, type SnapshotState } from './dataStore.ts';
 import { trackPendingWrites } from './pendingWrites.ts';
 export type { BudgetSnapshot, SnapshotState } from './dataStore.ts';
@@ -73,6 +74,11 @@ const storedReceipt = (r: ScannedReceiptData) => ({ merchant: r.merchant, total_
   discount_minor: r.discount_minor, provider: r.provider });
 const decodeReceipt = (data: DocumentData, id: string) => ({ ...data, items: decodeListItems(data.items), id,
   created_at: data.created_at instanceof Timestamp ? data.created_at.toDate().toISOString() : data.created_at });
+// Shared expenses: people and shares as one string each (sharedExpense.ts, firestore.rules).
+const storedSharedGroup = (g: SharedGroupData) => ({ ...sharedGroupFields(g), people: encodePeople(g.people) });
+const storedSharedEntry = (e: SharedEntryData) => ({ ...sharedEntryFields(e), shares: encodeShares(e.shares) });
+const decodeSharedGroup = (data: DocumentData, id: string) => ({ ...decode(data, id), people: decodePeople(data.people) });
+const decodeSharedEntry = (data: DocumentData, id: string) => ({ ...decode(data, id), shares: decodeShares(data.shares) });
 const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...optionalListFields(data), total_minor: data.total_minor, expense_id: data.expense_id });
 
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
@@ -87,6 +93,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const merchants = collection(db, 'users', uid, 'merchants');
   const templates = collection(db, 'users', uid, 'templates');
   const receipts = collection(db, 'users', uid, 'receipts');
+  const sharedGroups = collection(db, 'users', uid, 'sharedGroups');
+  const sharedEntries = collection(db, 'users', uid, 'sharedEntries');
   // General monthly budget (issue #7): the only document of `settings`.
   const preferredDefaultsRef = doc(db, 'users', uid, 'settings', 'preferredDefaults');
   const budgetRef = doc(db, 'users', uid, 'settings', 'budget');
@@ -122,19 +130,20 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   async function readAll() {
     const [e, c, f, m, l, i, b, s, x] = await Promise.all([getDocsFromServer(expenses), getDocsFromServer(categories), getDocsFromServer(funds), getDocsFromServer(movements),
       getDocsFromServer(lists), getDocsFromServer(listItems), getDocFromServer(budgetRef), getDocsFromServer(merchants), getDocsFromServer(templates)]);
-    const r = await getDocsFromServer(receipts);
+    const [r, g, n] = await Promise.all([getDocsFromServer(receipts), getDocsFromServer(sharedGroups), getDocsFromServer(sharedEntries)]);
     return [parseSnapshot(e, parseSyncedExpense), parseSnapshot(c, parseSyncedCategory), parseSnapshot(f, parseSyncedFund, decodeFund), parseSnapshot(m, parseSyncedMovement),
       parseSnapshot(l, parseSyncedList), parseSnapshot(i, parseSyncedListItem),
       { records: b.exists() ? [readBudget(b.data())!] : [], pending: b.metadata.hasPendingWrites }, parseSnapshot(s, parseMerchant, decodeMerchant),
-      parseSnapshot(x, parseSyncedTemplate), parseSnapshot(r, parseScannedReceipt, decodeReceipt)] as const;
+      parseSnapshot(x, parseSyncedTemplate), parseSnapshot(r, parseScannedReceipt, decodeReceipt),
+      parseSnapshot(g, parseSyncedSharedGroup, decodeSharedGroup), parseSnapshot(n, parseSyncedSharedEntry, decodeSharedEntry)] as const;
   }
   async function readArchive() {
     const states = await readAll();
-    const [savedExpenses, savedCategories, savedFunds, savedMovements, savedLists, savedItems, savedBudget, savedMerchants, savedTemplates, savedReceipts] = states;
+    const [savedExpenses, savedCategories, savedFunds, savedMovements, savedLists, savedItems, savedBudget, savedMerchants, savedTemplates, savedReceipts, savedGroups, savedEntries] = states;
     if (states.some((state) => state.pending)) throw new Error('Attendi le scritture pendenti prima di importare.');
     return { expenses: savedExpenses.records, categories: savedCategories.records, funds: savedFunds.records, movements: savedMovements.records,
       lists: listRecords(savedLists.records, savedItems.records), items: savedItems.records, budget: savedBudget.records[0]?.budgets ?? [], merchants: savedMerchants.records,
-      templates: savedTemplates.records, receipts: savedReceipts.records };
+      templates: savedTemplates.records, receipts: savedReceipts.records, shared: { groups: savedGroups.records, entries: savedEntries.records } };
   }
   // Checklist edits are plain writes queued by the SDK (they work with a weak signal in a shop): the listener shows them
   // at once and the sync chip until the server has them. A rejected write is reported, never retried by the app.
@@ -171,6 +180,71 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       return onSnapshot(receipts, { includeMetadataChanges: true }, (s) => {
         try { next(parseSnapshot(s, parseScannedReceipt, decodeReceipt)); } catch (e) { error(e as Error); }
       }, error);
+    },
+    watchSharedGroups(next: (value: SnapshotState<SyncedSharedGroup>) => void, error: (reason: Error) => void) {
+      return onSnapshot(sharedGroups, { includeMetadataChanges: true }, (s) => {
+        try { next(parseSnapshot(s, parseSyncedSharedGroup, decodeSharedGroup)); } catch (e) { error(e as Error); }
+      }, error);
+    },
+    watchSharedEntries(next: (value: SnapshotState<SyncedSharedEntry>) => void, error: (reason: Error) => void) {
+      return onSnapshot(sharedEntries, { includeMetadataChanges: true }, (s) => {
+        try { next(parseSnapshot(s, parseSyncedSharedEntry, decodeSharedEntry)); } catch (e) { error(e as Error); }
+      }, error);
+    },
+    async saveSharedGroup(id: string, data: SharedGroupData, previous?: SyncedSharedGroup) {
+      // Read before the transaction. Every entry write also touches its group, so one saved meanwhile changes the revision.
+      const entries = previous ? parseSnapshot(await getDocsFromServer(query(sharedEntries, where('group_id', '==', id))), parseSyncedSharedEntry, decodeSharedEntry).records : [];
+      await runTransaction(db, async (tx) => {
+        const ref = doc(sharedGroups, id);
+        const current = await tx.get(ref);
+        const saved = current.exists() ? parseSyncedSharedGroup(decodeSharedGroup(current.data(), id)) : null;
+        if (!previous && saved && sameSharedGroupData(saved, data)) return;
+        if (previous ? saved?.revision !== previous.revision : current.exists()) throw conflict();
+        const fields = storedSharedGroup(checkSharedGroup(data, saved, entries));
+        if (saved) tx.update(ref, { ...fields, revision: saved.revision + 1, updated_at: serverTimestamp() });
+        else tx.set(ref, { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
+      });
+    },
+    // The group first, on the revision seen: from then on no entry can be added to it. Its entries follow in groups; any left by
+    // an interruption belong to no group and count nowhere.
+    async removeSharedGroup(previous: SyncedSharedGroup) {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(sharedGroups, previous.id);
+        const current = await tx.get(ref);
+        if (!current.exists() || current.data().revision !== previous.revision) throw conflict();
+        tx.delete(ref);
+      });
+      try {
+        const left = await getDocsFromServer(query(sharedEntries, where('group_id', '==', previous.id)));
+        for (let i = 0; i < left.docs.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const entry of left.docs.slice(i, i + 400)) batch.delete(entry.ref);
+          await batch.commit();
+        }
+      } catch { /* the group is gone: its entries are ignored everywhere */ }
+    },
+    async saveSharedEntry(id: string, data: SharedEntryData, previous?: SyncedSharedEntry) {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(sharedEntries, id);
+        const groupRef = doc(sharedGroups, data.group_id);
+        const [current, currentGroup] = [await tx.get(ref), await tx.get(groupRef)];
+        const saved = current.exists() ? parseSyncedSharedEntry(decodeSharedEntry(current.data(), id)) : null;
+        if (!previous && saved && sameSharedEntryData(saved, data)) return;
+        if (previous ? saved?.revision !== previous.revision : current.exists()) throw conflict();
+        const group = currentGroup.exists() ? parseSyncedSharedGroup(decodeSharedGroup(currentGroup.data(), currentGroup.id)) : null;
+        const fields = storedSharedEntry(checkSharedEntry(data, group));
+        if (saved) tx.update(ref, { ...fields, revision: saved.revision + 1, updated_at: serverTimestamp() });
+        else tx.set(ref, { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
+        tx.update(groupRef, { revision: group!.revision + 1, updated_at: serverTimestamp() });
+      });
+    },
+    async removeSharedEntry(previous: SyncedSharedEntry) {
+      await runTransaction(db, async (tx) => {
+        const ref = doc(sharedEntries, previous.id);
+        const current = await tx.get(ref);
+        if (!current.exists() || current.data().revision !== previous.revision) throw conflict();
+        tx.delete(ref);
+      });
     },
     async confirmExpense(request: ExpenseRequest) {
       const saved = await getDocFromServer(doc(expenses, request.expense_id));
@@ -510,11 +584,11 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     async exportSnapshot() {
       // Server-only: never label an incomplete offline cache as a complete backup.
       const states = await readAll();
-      const [expenseState, categoryState, fundState, movementState, listState, itemState, budgetState, merchantState, templateState, receiptState] = states;
+      const [expenseState, categoryState, fundState, movementState, listState, itemState, budgetState, merchantState, templateState, receiptState, groupState, entryState] = states;
       if (states.some((state) => state.pending)) throw new Error('Attendi la sincronizzazione prima di esportare.');
       return { expenses: expenseState.records, categories: categoryState.records, funds: fundState.records, movements: movementState.records,
         lists: listRecords(listState.records, itemState.records), budget: budgetState.records[0]?.budgets ?? [], merchants: merchantState.records,
-        templates: templateState.records, receipts: receiptState.records };
+        templates: templateState.records, receipts: receiptState.records, shared: { groups: groupState.records, entries: entryState.records } };
     },
     // Preview for the import dialog: what each mode would do, computed on the current server data. No writes.
     async previewImport(data: ImportData) {
@@ -524,8 +598,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     // 'merge' only adds (identical items skipped; any conflict blocks the whole import before the first write).
     // 'replace' makes the archive equal to the file: it removes saved items that differ from the file, then adds the rest.
     // Nothing is written until the file and the plan have been validated against the server data.
-    async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [], movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [], templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], recovery) {
-      const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords);
+    async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [], movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [], templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], recovery, sharedRecords?: SharedArchive) {
+      const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords, sharedRecords);
       if (mode === 'replace' && !recovery) throw new Error('Verifica una copia di recupero prima di sostituire i dati.');
       const current = await readArchive();
       if (mode === 'replace' && recovery && makeBackup(current, new Date(recovery.at)) !== recovery.json) {
@@ -541,7 +615,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           const keptLists = new Set(current.lists.filter((l) => !plan.removeListIds.includes(l.id)).map((l) => l.id));
           const removeItemIds = current.items.filter((i) => !keptLists.has(i.list_id)).map((i) => i.id);
           for (const [target, ids] of [[receipts, plan.removeReceiptIds], [expenses, plan.removeExpenseIds], [movements, plan.removeMovementIds], [funds, plan.removeFundIds],
-            [listItems, removeItemIds], [lists, plan.removeListIds], [merchants, plan.removeMerchantIds], [templates, plan.removeTemplateIds]] as const) {
+            [listItems, removeItemIds], [lists, plan.removeListIds], [merchants, plan.removeMerchantIds], [templates, plan.removeTemplateIds],
+            [sharedEntries, plan.removeSharedEntryIds], [sharedGroups, plan.removeSharedGroupIds]] as const) {
             for (let i = 0; i < ids.length; i += 200) {
               const batch = writeBatch(db);
               for (const id of ids.slice(i, i + 200)) batch.delete(doc(target, id));
@@ -673,6 +748,33 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
                 const parsed = parseScannedReceipt(decodeReceipt(existing.data(), existing.id));
                 if (!parsed || !sameScannedReceipt(parsed, r)) throw conflict();
               } else tx.set(doc(receipts, r.id), { ...storedReceipt(r), created_at: Timestamp.fromDate(new Date(r.created_at)) });
+            });
+          });
+        }
+        // Groups of shared expenses, then their entries: an identical saved one is skipped (rechecked in the transaction).
+        for (let i = 0; i < plan.addSharedGroups.length; i += 200) {
+          const group = plan.addSharedGroups.slice(i, i + 200);
+          await runTransaction(db, async (tx) => {
+            const docs = await Promise.all(group.map((r) => tx.get(doc(sharedGroups, r.id))));
+            group.forEach((r, index) => {
+              const existing = docs[index]!;
+              if (existing.exists()) {
+                const parsed = parseSyncedSharedGroup(decodeSharedGroup(existing.data(), existing.id));
+                if (!parsed || !sameSharedGroup(parsed, r)) throw conflict();
+              } else tx.set(doc(sharedGroups, r.id), { ...storedSharedGroup(r), created_at: Timestamp.fromDate(new Date(r.created_at)), updated_at: serverTimestamp(), revision: 1 });
+            });
+          });
+        }
+        for (let i = 0; i < plan.addSharedEntries.length; i += 200) {
+          const group = plan.addSharedEntries.slice(i, i + 200);
+          await runTransaction(db, async (tx) => {
+            const docs = await Promise.all(group.map((r) => tx.get(doc(sharedEntries, r.id))));
+            group.forEach((r, index) => {
+              const existing = docs[index]!;
+              if (existing.exists()) {
+                const parsed = parseSyncedSharedEntry(decodeSharedEntry(existing.data(), existing.id));
+                if (!parsed || !sameSharedEntry(parsed, r)) throw conflict();
+              } else tx.set(doc(sharedEntries, r.id), { ...storedSharedEntry(r), created_at: Timestamp.fromDate(new Date(r.created_at)), updated_at: serverTimestamp(), revision: 1 });
             });
           });
         }

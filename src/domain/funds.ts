@@ -3,6 +3,8 @@
 // - recharge: money added to a fund every month (computed from its schedule, never stored as a document);
 // - budget: the spending limit chosen for a month (a number to compare with, it adds or removes no money);
 // - monthly spending: paid expense occurrences of the fund in that month.
+// Shared expenses (sharedExpense.ts) add their own cash entries: money advanced for other people and settlements change the
+// balance, and are neither income nor spending.
 // Unspent budget stays in the balance and never becomes next month's budget.
 //
 // Recharges are derived, like the occurrences of a recurring expense: for every month at most one credit, dated on the
@@ -291,7 +293,10 @@ export function parseMoneyMinor(input: string, allowZero = false): number | null
 
 // ---- Ledger and summaries ----
 
-type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'expense';
+// Money of a fund moved by shared expenses beyond the owner's share: < 0 advanced or given back, > 0 received.
+export type FundCash = Readonly<{ id: string; fund_id: string; date: string; amount_minor: number }>;
+
+type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'shared-in' | 'shared-out' | 'expense';
 type FundEntry = Readonly<{
   key: string; fundId: string; date: string; kind: FundEntryKind;
   // Signed: money in > 0, money out < 0.
@@ -303,6 +308,7 @@ type FundEntry = Readonly<{
 
 type Sources = Readonly<{
   funds: readonly Fund[]; movements: readonly Movement[]; expenses: readonly (ExpenseEntry & { fund_id?: string | null })[];
+  cash?: readonly FundCash[];
 }>;
 
 type Owners = Readonly<{ funds: readonly Fund[]; byFund: ReadonlyMap<string, Sources['expenses']>; orphans: Sources['expenses'] }>;
@@ -360,6 +366,10 @@ function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string
         label: movement.note, otherFundId: movement.to_fund_id, movementId: movement.id, forecast: false });
     }
   }
+  for (const cash of sources.cash ?? []) {
+    if (cash.fund_id !== fundId || cash.date < from || cash.date > until) continue;
+    add({ key: `${cash.id}:shared`, fundId, date: cash.date, kind: cash.amount_minor > 0 ? 'shared-in' : 'shared-out', amount_minor: cash.amount_minor, label: '', forecast: false });
+  }
   const own = owners(sources).byFund.get(fundId) ?? [];
   // Paid occurrences up to `until` are those up to today with a date ≤ `until` (the loop below keeps the window).
   const actual = paidOccurrences(own, today);
@@ -378,7 +388,7 @@ export function fundEntries(sources: Sources, fundId: string, from: string, unti
   eachFundEntry(sources, fund, from, until, today, (entry) => { entries.push(entry); });
   return entries.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.key.localeCompare(b.key));
 }
-const order: Record<FundEntryKind, number> = { initial: 0, recharge: 1, income: 2, 'transfer-in': 3, 'transfer-out': 4, expense: 5 };
+const order: Record<FundEntryKind, number> = { initial: 0, recharge: 1, income: 2, 'transfer-in': 3, 'transfer-out': 4, 'shared-in': 5, 'shared-out': 6, expense: 7 };
 
 const sum = (entries: readonly FundEntry[]) => entries.reduce((total, entry) => total + entry.amount_minor, 0);
 // Same total as sum(fundEntries(…)) (integer cents, any order), without listing and sorting the whole history.
@@ -404,6 +414,8 @@ export type FundMonth = Readonly<{
   opening: number;
   // Received (actual) and still expected (forecast) amounts of the month; `initial` only in the fund's first month.
   initial: number; recharges: number; income: number; transfersIn: number; transfersOut: number; spent: number;
+  // Shared expenses: settlements received, and money advanced for the others or given back (sharedExpense.ts).
+  sharedIn: number; sharedOut: number;
   forecastRecharges: number; forecastSpent: number;
   // The month's spending (actual; forecast for future months) split into subscription payments and single expenses:
   // subscriptions + singles = spent (future: forecastSpent).
@@ -452,6 +464,7 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
     fund, month, kind, opening, entries,
     initial: pick('initial', false), recharges: pick('recharge', false), income: pick('income', false),
     transfersIn: pick('transfer-in', false), transfersOut: 0 - pick('transfer-out', false), spent,
+    sharedIn: pick('shared-in', false), sharedOut: 0 - pick('shared-out', false),
     forecastRecharges: pick('recharge', true), forecastSpent,
     subscriptions, singles: measured - subscriptions,
     closing: opening + sum(entries),
@@ -517,9 +530,9 @@ export function monthOverview(sources: Sources, month: Month, today: string): Mo
 }
 
 // A fund can be deleted only while nothing refers to it; otherwise it is archived (history and balances stay).
-export function fundInUse(fundId: string, sources: Pick<Sources, 'movements' | 'expenses'>): boolean {
+export function fundInUse(fundId: string, sources: Pick<Sources, 'movements' | 'expenses' | 'cash'>): boolean {
   return sources.movements.some((m) => m.to_fund_id === fundId || m.from_fund_id === fundId)
-    || sources.expenses.some((e) => e.fund_id === fundId);
+    || sources.expenses.some((e) => e.fund_id === fundId) || Boolean(sources.cash?.some((c) => c.fund_id === fundId));
 }
 
 // Expenses without a (known) fund: the migration offers to assign them explicitly, never automatically.

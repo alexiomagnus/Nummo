@@ -12,6 +12,7 @@ import { clipToLength, listPolicy } from '../../domain/policy';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
 import { duplicateItemNameError, itemNameError, listNameError, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { existingCategory } from '../categories/preferredCategories';
+import { useFundsShown } from '../funds/fundsShown';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
@@ -37,6 +38,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
   const funds = fundChoices.filter(({ fund }) => !fund.archived || fund.id === record?.fund_id);
   const [chosenFund, setFundId] = useState<string | undefined>(record?.fund_id === null ? noFund : record?.fund_id);
   const requestedFund = chosenFund ?? defaultFundId;
+  const fundsShown = useFundsShown();
   const fundId = funds.some(({ fund }) => fund.id === requestedFund) ? requestedFund : noFund;
   // A list saved before the choice starts from the preferred mode (Settings → Lists).
   const [totalMode, setTotalMode] = useState<ListTotalMode>(record ? record.total_mode ?? 'simple' : defaultTotalMode);
@@ -62,7 +64,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
       </View>
       <SelectField panel whole label={t("Categoria")} options={options} value={categoryId} error={showCategoryError ? "Scegli una categoria per la lista." : undefined}
         onChange={(value) => { setCategoryId(value); setShowCategoryError(false); }} />
-      {funds.length > 0 && <FundField choices={funds} value={fundId} onChange={setFundId} />}
+      {fundsShown && funds.length > 0 && <FundField choices={funds} value={fundId} onChange={setFundId} />}
       <View style={styles.unchecked}>
         <Text variant="labelLarge">{t("Tipo di lista")}</Text>
         <ListTotalModePicker value={totalMode} onChange={setTotalMode} />

@@ -209,6 +209,20 @@ test('pagina Liste: accesa di base, spenta solo con un booleano salvato', () => 
   assert.equal(parsePreferences('{"listsEnabled":false}').listsEnabled, false);
 });
 
+test('spese condivise: accese di base, anche con preferenze già salvate, spente solo con un booleano', () => {
+  assert.equal(defaultPreferences.sharedEnabled, true);
+  assert.equal(parsePreferences('{"listsEnabled":false}').sharedEnabled, true);
+  for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"sharedEnabled":${bad}}`).sharedEnabled, true);
+  assert.equal(parsePreferences('{"sharedEnabled":false}').sharedEnabled, false);
+});
+
+test('pagina Fondi: accesa di base, anche con preferenze già salvate, spenta solo con un booleano', () => {
+  assert.equal(defaultPreferences.fundsEnabled, true);
+  assert.equal(parsePreferences('{"listsEnabled":false}').fundsEnabled, true);
+  for (const bad of ['"false"', '0', 'null']) assert.equal(parsePreferences(`{"fundsEnabled":${bad}}`).fundsEnabled, true);
+  assert.equal(parsePreferences('{"fundsEnabled":false}').fundsEnabled, false);
+});
+
 test('pagina iniziale: Nuova spesa di default, valori sconosciuti ignorati', () => {
   assert.equal(defaultPreferences.startPage, 'expense');
   assert.equal(parsePreferences('{}').startPage, 'expense');

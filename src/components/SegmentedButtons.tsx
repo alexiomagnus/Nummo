@@ -28,7 +28,8 @@ const paddings = [spacing.md, spacing.sm, spacing.xs] as const;
 // button with a check): one row of separate outlined tiles a little apart, the outer ends of the group rounded, the corners
 // between tiles small; the selected tile turns into a pill, filled with the primary container and outlined in the primary, its
 // label bold. The shape and the fill mark the selection (no check). Always one line, 44 dp: labels never wrap; when one does not
-// fit, the whole group narrows its padding (the same for every tile, so a new selection never moves the labels).
+// fit, the whole group narrows its padding (the same for every tile, so a new selection never moves the labels), then the tiles
+// stop being equal.
 export function SegmentedButtons<T extends string>({ options, value, onChange, label, error, disabled, haptic = false }: Props<T>) {
   const { colors } = useTheme();
   const glass = glassOf(colors);
@@ -36,12 +37,18 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
   const [widths, setWidths] = useState<Readonly<Record<string, { segment?: number; text?: number }>>>({});
   const measure = (key: string, part: 'segment' | 'text', width: number) =>
     setWidths((previous) => (previous[key]?.[part] === width ? previous : { ...previous, [key]: { ...previous[key], [part]: width } }));
+  // An equal part of the row, from the sum of the tiles: it stays the same when they are not equal (below), so the choice is stable.
+  const known = options.every((option) => widths[option.value]?.segment !== undefined);
+  const equal = known ? options.reduce((sum, option) => sum + widths[option.value]!.segment!, 0) / options.length : undefined;
   // Every label fits at a padding (null while not yet measured counts as fitting).
   const fitsAt = (padding: number) => options.every((option) => {
-    const size = widths[option.value];
-    return size?.segment === undefined || size.text === undefined || size.segment - padding * 2 - 2 >= size.text;
+    const text = widths[option.value]?.text;
+    return equal === undefined || text === undefined || equal - padding * 2 - 2 >= text;
   });
-  const padding = paddings.find(fitsAt) ?? paddings[paddings.length - 1]!;
+  const fitting = paddings.find(fitsAt);
+  const padding = fitting ?? paddings[paddings.length - 1]!;
+  // Not even at the narrowest (three views of Uscite at 320 dp): each tile starts from the width of its label and they share the rest.
+  const basis = (key: string) => (fitting === undefined ? { flexBasis: (widths[key]?.text ?? 0) + padding * 2 + 2 } : undefined);
   const last = options.length - 1;
   const chosen = options.some((option) => option.value === value);
   return (
@@ -57,7 +64,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
           <StateLayerPressable key={option.value} disabled={disabled} layerColor={color} onPress={() => { if (haptic && option.value !== value) vibrate(); onChange(option.value); }}
             accessibilityRole="radio" tabIndex={disabled ? undefined : radioTabIndex(selected, chosen, index)} aria-checked={selected} aria-disabled={disabled} accessibilityLabel={option.accessibilityLabel ?? option.label}
             onLayout={(event) => measure(option.value, 'segment', event.nativeEvent.layout.width)}
-            style={[styles.segment, corners, { paddingHorizontal: padding },
+            style={[styles.segment, corners, { paddingHorizontal: padding }, basis(option.value),
               selected ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
                 : { backgroundColor: glass.glass, borderColor: error ? colors.error : glass.glassBorder }, shapeMorph]}>
             <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>

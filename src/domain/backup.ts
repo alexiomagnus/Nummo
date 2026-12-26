@@ -9,6 +9,7 @@ import { recurrenceLabels } from './recurrence.ts';
 import { parseMerchant, type Merchant } from './merchant.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
 import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './scannedReceipt.ts';
+import { entryFitsGroup, parseSharedEntry, parseSharedGroup, sameSharedEntry, sameSharedGroup, sharedEntryFields, sharedGroupFields, sharedSpending, type SharedArchive, type SharedEntry, type SharedGroup } from './sharedExpense.ts';
 
 // Two distinct outputs:
 // - CSV: a read-only table of the spending (one row per occurrence up to today) for spreadsheets. Imported only as single expenses (csvImport.ts).
@@ -18,7 +19,9 @@ import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './
 // `templates`: presets of "Nuova spesa" (v7, then again from v11); absent or empty = none. `receipts`: scanned receipts (v12),
 // each with the ID of an expense of the same file; absent or empty = none.
 export type ImportData = { expenses: ExpenseRecord[]; categories: Category[]; funds: Fund[]; movements: Movement[]; lists: ShoppingListRecord[]; budget?: BudgetChange[]; merchants?: Merchant[];
-  templates?: TemplateRecord[]; receipts?: ScannedReceipt[] };
+  templates?: TemplateRecord[]; receipts?: ScannedReceipt[];
+  // Groups of shared expenses with their entries (v14); absent = none.
+  shared?: SharedArchive };
 
 export const backupFormat = 'nummo-backup';
 // Bump when the file shape changes and add a reader for the old number to `readers`.
@@ -35,13 +38,14 @@ export const backupFormat = 'nummo-backup';
 // v7 file are read again (without merchant); v8–v10 files have none.
 // v12 adds `receipts` (scanned receipts, 26 November 2026: what the AI read, never the photo); older files have none.
 // v13 adds the optional list `total_mode` and the products' `price_minor`; older lists keep the total typed by hand.
-export const backupVersion = 13;
+// v14 adds `shared` (groups of shared expenses and their entries); older files have none.
+export const backupVersion = 14;
 
 // --- JSON backup -----------------------------------------------------------------------------
 
 // Only what a restore needs: no Firestore bookkeeping (revision, updated_at, name_key), no account or
 // project identifiers. Output is deterministic (sorted) so that two exports of the same data are equal.
-export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[] }, now = new Date()): string {
+export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, now = new Date()): string {
   const expenses = data.expenses.map((e) => ({
     id: e.id, amount_minor: e.amount_minor, currency: e.currency, description: e.description, category_id: e.category_id,
     expense_date: e.expense_date, recurrence: e.recurrence, price_changes: e.price_changes.map((c) => ({ index: c.index, amount_minor: c.amount_minor, once: c.once })),
@@ -78,13 +82,18 @@ export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categorie
   const receipts = (data.receipts ?? []).filter((r) => exported.has(r.id)).map((r) => ({
     id: r.id, merchant: r.merchant, total_minor: r.total_minor, date: r.date, items: [...r.items], discount_minor: r.discount_minor, provider: r.provider, created_at: r.created_at,
   })).sort((a, b) => a.id.localeCompare(b.id));
+  // Likewise only the entries of exported groups.
+  const byId = <T extends { id: string }>(a: T, b: T) => a.id.localeCompare(b.id);
+  const groups = (data.shared?.groups ?? []).map((g) => ({ id: g.id, ...sharedGroupFields(g), created_at: g.created_at })).sort(byId);
+  const groupIds = new Set(groups.map((g) => g.id));
+  const entries = (data.shared?.entries ?? []).filter((e) => groupIds.has(e.group_id)).map((e) => ({ id: e.id, ...sharedEntryFields(e), created_at: e.created_at })).sort(byId);
   return JSON.stringify({ format: backupFormat, version: backupVersion, exported_at: now.toISOString(), categories, funds, movements, lists,
     ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}), ...(receipts.length ? { receipts } : {}),
-    ...(general_budget.length ? { general_budget } : {}), expenses }, null, 2);
+    ...(general_budget.length ? { general_budget } : {}), ...(groups.length ? { shared: { groups, entries } } : {}), expenses }, null, 2);
 }
 
 // Strict validation of the body shared by the file reader and the store. Anything invalid rejects the whole file.
-export function validateBackupData(rawExpenses: unknown, rawCategories: unknown, rawFunds: unknown = [], rawMovements: unknown = [], rawLists: unknown = [], rawBudget: unknown = undefined, rawMerchants: unknown = [], rawTemplates: unknown = [], rawReceipts: unknown = []): ImportData {
+export function validateBackupData(rawExpenses: unknown, rawCategories: unknown, rawFunds: unknown = [], rawMovements: unknown = [], rawLists: unknown = [], rawBudget: unknown = undefined, rawMerchants: unknown = [], rawTemplates: unknown = [], rawReceipts: unknown = [], rawShared: unknown = undefined): ImportData {
   if (!Array.isArray(rawExpenses) || !Array.isArray(rawCategories) || !Array.isArray(rawFunds) || !Array.isArray(rawMovements) || !Array.isArray(rawLists)
     || !Array.isArray(rawMerchants)) throw new Error('Formato backup non riconosciuto.');
   // One merchant per key (the ID is the key of the name): a second spelling of the same name would be a duplicate.
@@ -153,8 +162,32 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
     if (!expenseIds.has(receipt.id)) throw new Error('Scontrini nel backup senza la loro spesa.');
     receipts.push({ ...receipt, created_at: new Date(receipt.created_at).toISOString() });
   }
-  return { expenses, categories, funds, movements, lists, ...(budget.length ? { budget } : {}), ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}),
+  const shared = validateShared(rawShared, expenseIds);
+  return { expenses, categories, funds, movements, lists, ...(shared.groups.length ? { shared } : {}), ...(budget.length ? { budget } : {}), ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}),
     ...(receipts.length ? { receipts } : {}) };
+}
+
+// Every entry belongs to a group of the same file and names only its people. IDs are shared with the expenses in Uscite.
+function validateShared(value: unknown, expenseIds: ReadonlySet<string>): { groups: SharedGroup[]; entries: SharedEntry[] } {
+  if (value === undefined) return { groups: [], entries: [] };
+  const invalid = () => new Error('Spese condivise nel backup non valide o duplicate.');
+  const v = value as { groups?: unknown; entries?: unknown } | null;
+  if (!v || !Array.isArray(v.groups) || !Array.isArray(v.entries)) throw invalid();
+  const now = Date.now(), today = todayInRome();
+  const groups = new Map<string, SharedGroup>();
+  for (const item of v.groups) {
+    const group = parseSharedGroup(item);
+    if (!group || groups.has(group.id) || Date.parse(group.created_at) > now) throw invalid();
+    groups.set(group.id, { ...group, created_at: new Date(group.created_at).toISOString() });
+  }
+  const entries = new Map<string, SharedEntry>();
+  for (const item of v.entries) {
+    const entry = parseSharedEntry(item);
+    const group = entry && groups.get(entry.group_id);
+    if (!entry || !group || !entryFitsGroup(entry, group) || entries.has(entry.id) || expenseIds.has(entry.id) || entry.date > today || Date.parse(entry.created_at) > now) throw invalid();
+    entries.set(entry.id, { ...entry, created_at: new Date(entry.created_at).toISOString() });
+  }
+  return { groups: [...groups.values()], entries: [...entries.values()] };
 }
 
 // One reader per supported version; each returns the current in-memory shape.
@@ -183,6 +216,8 @@ const readers: Record<number, (file: Record<string, unknown>) => ImportData> = {
   12: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? []),
   // v13: optional list total mode and item prices.
   13: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? []),
+  // v14: shared expenses.
+  14: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared),
 };
 
 export function parseBackup(value: unknown): ImportData {
@@ -201,6 +236,7 @@ export function parseBackup(value: unknown): ImportData {
   if (file.version < 11 && Array.isArray(file.templates) && file.templates.some((x: unknown) => x && typeof x === 'object' && 'merchant' in x))
     throw new Error('L’esercente nei template richiede un backup versione 11 o successiva.');
   if (file.version < 12 && 'receipts' in file) throw new Error('Gli scontrini richiedono un backup versione 12 o successiva.');
+  if (file.version < 14 && 'shared' in file) throw new Error('Le spese condivise richiedono un backup versione 14 o successiva.');
   const reader = readers[file.version];
   if (!reader) throw new Error('Versione del backup non supportata.');
   return reader(file);
@@ -209,7 +245,7 @@ export function parseBackup(value: unknown): ImportData {
 // --- Import planning (pure; used for the preview and again by the store before writing) -----------
 
 export type ImportMode = 'merge' | 'replace';
-export type ImportConflict = Readonly<{ kind: 'expense' | 'category' | 'fund' | 'movement' | 'list' | 'budget' | 'template' | 'receipt'; id: string; label: string }>;
+export type ImportConflict = Readonly<{ kind: 'expense' | 'category' | 'fund' | 'movement' | 'list' | 'budget' | 'template' | 'receipt' | 'sharedGroup' | 'sharedEntry'; id: string; label: string }>;
 export type ImportPlan = Readonly<{
   mode: ImportMode;
   addExpenses: ExpenseRecord[];
@@ -219,6 +255,8 @@ export type ImportPlan = Readonly<{
   addLists: ShoppingListRecord[];
   addTemplates: TemplateRecord[];
   addReceipts: ScannedReceipt[];
+  addSharedGroups: SharedGroup[];
+  addSharedEntries: SharedEntry[];
   // Merchants to write: new IDs (merge and replace), and in a replace those whose name differs from the file.
   addMerchants: Merchant[];
   sameMerchants: number;
@@ -234,6 +272,8 @@ export type ImportPlan = Readonly<{
   sameLists: number;
   sameTemplates: number;
   sameReceipts: number;
+  sameSharedGroups: number;
+  sameSharedEntries: number;
   // 'replace' only: saved items that are not identical to a file item.
   removeExpenseIds: string[];
   removeCategoryIds: string[];
@@ -242,6 +282,8 @@ export type ImportPlan = Readonly<{
   removeListIds: string[];
   removeTemplateIds: string[];
   removeReceiptIds: string[];
+  removeSharedGroupIds: string[];
+  removeSharedEntryIds: string[];
   // 'merge' only: same ID (or same category name) with different content. Any conflict blocks the merge.
   conflicts: ImportConflict[];
   // Categories after the import ('merge' can exceed the application limit).
@@ -290,8 +332,8 @@ function planById<T extends { id: string }>(file: readonly T[], saved: readonly 
 
 // A merge first aligns the categories by name (25 December): every archive seeds the default ones with its own IDs, so a backup
 // could never be merged on a new device. A replace makes the archive equal to the file, IDs included.
-export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts'>>,
-  current: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[] }, mode: ImportMode): ImportPlan {
+export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts' | 'shared'>>,
+  current: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, mode: ImportMode): ImportPlan {
   const data = mode === 'merge' ? alignCategoriesByName(source, current.categories).data : source;
   // Merchants are identified by their name key: the same merchant in the file and in the archive is never a conflict. A
   // merge keeps the saved spelling of the name; a replace makes it equal to the file.
@@ -310,6 +352,8 @@ export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> &
   const lists = planById(data.lists ?? [], current.lists ?? [], sameListRecord, mode, (l) => l.name, 'list');
   const templates = planById(data.templates ?? [], current.templates ?? [], sameTemplate, mode, (x) => x.description, 'template');
   const receipts = planById(data.receipts ?? [], current.receipts ?? [], sameScannedReceipt, mode, (r) => r.merchant ?? r.date ?? r.id, 'receipt');
+  const sharedGroups = planById(data.shared?.groups ?? [], current.shared?.groups ?? [], sameSharedGroup, mode, (g) => g.name, 'sharedGroup');
+  const sharedEntries = planById(data.shared?.entries ?? [], current.shared?.entries ?? [], sameSharedEntry, mode, (e) => e.description, 'sharedEntry');
   // The general budget never overwrites a different saved one in a merge; a replace makes it equal to the file.
   const fileBudget = data.budget ?? [];
   const savedBudget = current.budget ?? [];
@@ -349,14 +393,14 @@ export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> &
   const finalCategories = new Set(mode === 'replace' ? fileCategories.keys() : [...savedCategories.keys(), ...fileCategories.keys()]);
   const finalFunds = new Set(mode === 'replace' ? fileFunds.map((f) => f.id) : [...(current.funds ?? []).map((f) => f.id), ...fileFunds.map((f) => f.id)]);
   return {
-    mode, addExpenses, addCategories, addFunds: funds.add, addMovements: movements.add, addLists: lists.add, addTemplates: templates.add, addReceipts: receipts.add, setBudget,
+    mode, addExpenses, addCategories, addFunds: funds.add, addMovements: movements.add, addLists: lists.add, addTemplates: templates.add, addReceipts: receipts.add, addSharedGroups: sharedGroups.add, addSharedEntries: sharedEntries.add, setBudget,
     addMerchants, sameMerchants: fileMerchants.length - addMerchants.length, removeMerchantIds,
-    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical,
-    removeExpenseIds, removeCategoryIds, removeFundIds: funds.remove, removeMovementIds: movements.remove, removeListIds: lists.remove, removeTemplateIds: templates.remove, removeReceiptIds: receipts.remove,
-    conflicts: [...conflicts, ...funds.conflicts, ...movements.conflicts, ...lists.conflicts, ...templates.conflicts, ...receipts.conflicts, ...budgetConflicts],
+    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical, sameSharedGroups: sharedGroups.identical, sameSharedEntries: sharedEntries.identical,
+    removeExpenseIds, removeCategoryIds, removeFundIds: funds.remove, removeMovementIds: movements.remove, removeListIds: lists.remove, removeTemplateIds: templates.remove, removeReceiptIds: receipts.remove, removeSharedGroupIds: sharedGroups.remove, removeSharedEntryIds: sharedEntries.remove,
+    conflicts: [...conflicts, ...funds.conflicts, ...movements.conflicts, ...lists.conflicts, ...templates.conflicts, ...receipts.conflicts, ...sharedGroups.conflicts, ...sharedEntries.conflicts, ...budgetConflicts],
     categoryTotal: finalCategories.size,
-    missingCategoryReferences: data.expenses.filter((e) => e.category_id !== null && !finalCategories.has(e.category_id)).length,
-    missingFundReferences: data.expenses.filter((e) => e.fund_id && !finalFunds.has(e.fund_id)).length
+    missingCategoryReferences: [...data.expenses, ...(data.shared?.entries ?? [])].filter((e) => e.category_id !== null && !finalCategories.has(e.category_id)).length,
+    missingFundReferences: [...data.expenses, ...(data.shared?.entries ?? [])].filter((e) => e.fund_id && !finalFunds.has(e.fund_id)).length
       + (data.lists ?? []).filter((l) => l.fund_id && !finalFunds.has(l.fund_id)).length
       + (data.movements ?? []).filter((m) => !finalFunds.has(m.to_fund_id) || (m.from_fund_id !== null && !finalFunds.has(m.from_fund_id))).length,
   };
@@ -372,7 +416,7 @@ export function archiveAsImport(snapshot: Parameters<typeof makeBackup>[0]): Imp
 // modes) a category of the source whose name (same key as the unique name index) is already used by a saved category becomes
 // that saved one: its record is dropped (the saved icon stays) and the expenses, lists and templates point to the saved ID.
 // A category with the same ID is left to the plan (identical or a conflict).
-type CategoryHolders = Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'lists' | 'templates'>>;
+type CategoryHolders = Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'lists' | 'templates' | 'shared'>>;
 export function alignCategoriesByName<T extends CategoryHolders>(data: T, saved: readonly Category[]): { data: T; aligned: number } {
   const savedIds = new Set(saved.map((c) => c.id));
   const byName = new Map(saved.map((c) => [categoryNameKey(c.label), c.id]));
@@ -392,6 +436,7 @@ export function alignCategoriesByName<T extends CategoryHolders>(data: T, saved:
       expenses: data.expenses.map(point),
       ...(data.lists ? { lists: data.lists.map(point) } : {}),
       ...(data.templates ? { templates: data.templates.map(point) } : {}),
+      ...(data.shared ? { shared: { groups: data.shared.groups, entries: data.shared.entries.map(point) } } : {}),
     },
   };
 }
@@ -423,7 +468,9 @@ export function csvAmount(amountMinor: number): string {
 // One row per occurrence up to today, at the price it had then: a recurring series is expanded, never
 // repeated as a whole, and future renewals are not spending yet. Technical data (IDs, timestamps,
 // price schedules) stays in the JSON backup.
-export function exportCsv(expenses: readonly ExpenseRecord[], categories: readonly Category[], today = todayInRome(), funds: readonly Pick<Fund, 'id' | 'name'>[] = [], merchants: readonly Merchant[] = []): string {
+// Of a shared expense, the owner's share.
+export function exportCsv(saved: readonly ExpenseRecord[], categories: readonly Category[], today = todayInRome(), funds: readonly Pick<Fund, 'id' | 'name'>[] = [], merchants: readonly Merchant[] = [], shared: SharedArchive = { groups: [], entries: [] }): string {
+  const expenses = [...saved, ...sharedSpending(shared)];
   const labels = new Map(categories.map((c) => [c.id, c.label]));
   const fundNames = new Map(funds.map((f) => [f.id, f.name]));
   const fundOf = new Map(expenses.map((e) => [e.id, e.fund_id ?? '']));

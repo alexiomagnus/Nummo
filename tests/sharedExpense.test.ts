@@ -1,0 +1,155 @@
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import test from 'node:test';
+import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
+import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
+import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
+import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
+  settlements, sharedBalances, sharedCash, sharedSpending, type SharedEntry, type SharedGroup } from '../src/domain/sharedExpense.ts';
+import { createMemoryDatabase } from '../src/services/localDatabase.ts';
+import { createLocalStore } from '../src/services/localStore.ts';
+
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+const [me, marco, sara, casa, fundId, food] = [1, 2, 3, 4, 5, 6].map(uuid) as [string, string, string, string, string, string];
+const at = '2026-12-01T10:00:00.000Z';
+const group: SharedGroup = { id: casa, name: 'Casa', self_id: me, people: [{ id: marco, name: 'Marco' }, { id: sara, name: 'Sara' }], created_at: at };
+const entry = (n: number, patch: Partial<SharedEntry> = {}): SharedEntry => ({ id: uuid(100 + n), group_id: casa, kind: 'expense', amount_minor: 3000, date: '2026-12-05', description: `Spesa ${n}`,
+  payer_id: me, shares: [{ person_id: me, amount_minor: 1000 }, { person_id: marco, amount_minor: 1000 }, { person_id: sara, amount_minor: 1000 }], category_id: food, fund_id: fundId, created_at: at, ...patch });
+const settlement = (n: number, from: string, to: string, amount: number, patch: Partial<SharedEntry> = {}) =>
+  entry(n, { kind: 'settlement', amount_minor: amount, description: '', payer_id: from, shares: [{ person_id: to, amount_minor: amount }], category_id: null, ...patch });
+
+test('parti uguali: la somma è sempre l’importo, i centesimi rimasti ai primi', () => {
+  assert.deepEqual(equalShares(1000, [me, marco, sara])!.map((s) => s.amount_minor), [334, 333, 333]);
+  for (let total = 1; total < 400; total++) for (let people = 1; people <= 10; people++) {
+    const shares = equalShares(total, Array.from({ length: people }, (_, i) => uuid(i)));
+    if (total < people) assert.equal(shares, null);
+    else { assert.equal(shares!.reduce((sum, s) => sum + s.amount_minor, 0), total); assert.ok(shares!.every((s) => s.amount_minor > 0)); }
+  }
+  assert.equal(equalShares(100, []), null);
+  assert.equal(isEqualSplit({ amount_minor: 1000, shares: equalShares(1000, [me, marco, sara])! }), true);
+  // The extra cent on someone else is a choice, kept as custom.
+  assert.equal(isEqualSplit({ amount_minor: 1001, shares: [{ person_id: me, amount_minor: 500 }, { person_id: marco, amount_minor: 501 }] }), false);
+});
+
+test('saldi: somma zero, rimborsi minimi che riportano tutti in pari', () => {
+  const entries = [entry(1), entry(2, { payer_id: marco, amount_minor: 900, shares: equalShares(900, [me, marco, sara])!, fund_id: null })];
+  const balances = sharedBalances(group, entries);
+  assert.deepEqual([...balances], [[me, 1700], [marco, -400], [sara, -1300]]);
+  const debts = settlements(balances);
+  assert.deepEqual(debts, [{ from: sara, to: me, amount_minor: 1300 }, { from: marco, to: me, amount_minor: 400 }]);
+  const settled = [...entries, ...debts.map((d, i) => settlement(10 + i, d.from, d.to, d.amount_minor))];
+  assert.deepEqual([...sharedBalances(group, settled).values()], [0, 0, 0]);
+  assert.deepEqual(settlements(sharedBalances(group, settled)), []);
+  // Entries of another group never count.
+  assert.deepEqual([...sharedBalances(group, [entry(3, { group_id: uuid(99) })]).values()], [0, 0, 0]);
+});
+
+test('quota e cassa: la spesa è la mia quota, il fondo segue i soldi, il rimborso non è una spesa', () => {
+  const fund: Fund = { ...emptyFund('Conto', '2026-01-01', 0), id: fundId, initial_minor: 100000, created_at: at };
+  const month = (entries: SharedEntry[]) => {
+    const shared = { groups: [group], entries };
+    return fundMonth({ funds: [fund], movements: [], expenses: sharedSpending(shared), cash: sharedCash(shared) }, fundId, '2026-12', '2026-12-26')!;
+  };
+  const paid = month([entry(1)]);
+  assert.deepEqual([paid.spent, paid.sharedOut, paid.sharedIn, paid.balance], [1000, 2000, 0, 97000]);
+  const back = month([entry(1), settlement(2, marco, me, 1000), settlement(3, sara, me, 1000)]);
+  assert.deepEqual([back.spent, back.sharedOut, back.sharedIn, back.balance], [1000, 2000, 2000, 99000]);
+  // Paid by someone else: spent at once, without a fund; the fund drops only when it is given back.
+  const theirs = entry(4, { payer_id: marco, fund_id: fundId });
+  assert.deepEqual([sharedSpending({ groups: [group], entries: [theirs] })[0]!.fund_id, month([theirs]).balance], [null, 100000]);
+  const given = month([theirs, settlement(5, me, marco, 1000)]);
+  assert.deepEqual([given.spent, given.sharedOut, given.balance], [0, 1000, 99000]);
+  // Paid for the others only: no spending, all of it advanced.
+  const forOthers = entry(6, { shares: [{ person_id: marco, amount_minor: 3000 }] });
+  assert.deepEqual(sharedSpending({ groups: [group], entries: [forOthers] }), []);
+  assert.equal(month([forOthers]).balance, 97000);
+  assert.equal(fundInUse(fundId, { movements: [], expenses: [], cash: sharedCash({ groups: [group], entries: [forOthers] }) }), true);
+  // Left behind by a deleted group: ignored.
+  assert.deepEqual([sharedSpending({ groups: [], entries: [entry(1)] }), sharedCash({ groups: [], entries: [entry(1)] })], [[], []]);
+});
+
+test('validazione: quote che non tornano, persone estranee, nomi doppi e codifica compatta', () => {
+  assert.ok(parseSharedEntryData(entry(1)));
+  for (const patch of [{ amount_minor: 2999 }, { shares: [] }, { description: '' }, { date: '2026-02-30' }, { payer_id: 'x' },
+    { shares: [{ person_id: me, amount_minor: 1500 }, { person_id: me, amount_minor: 1500 }] }]) assert.equal(parseSharedEntryData(entry(1, patch)), null, JSON.stringify(patch));
+  assert.equal(parseSharedEntryData(settlement(1, me, me, 100)), null, 'rimborso a sé stessi');
+  assert.throws(() => checkSharedEntry(entry(1, { payer_id: uuid(50) }), group, '2026-12-26'), /non è più nel gruppo/);
+  assert.throws(() => checkSharedEntry(entry(1), null, '2026-12-26'), /non esiste più/);
+  assert.throws(() => checkSharedEntry(entry(1), group, '2026-12-04'), /non valida/);
+  assert.equal(parseSharedGroupData({ ...group, people: [{ id: marco, name: 'Marco' }, { id: sara, name: 'marco' }] }), null);
+  assert.throws(() => checkSharedGroup({ ...group, people: [group.people[0]] }, group, [entry(1)]), /non si può togliere/);
+  assert.ok(checkSharedGroup({ ...group, people: [group.people[0]] }, group, []));
+  const people = [{ id: marco, name: 'Marco: "B"; x' }, { id: sara, name: 'Zoë' }];
+  assert.deepEqual(decodePeople(encodePeople(people)), people);
+  assert.deepEqual(decodeShares(encodeShares(entry(1).shares)), entry(1).shares);
+  assert.deepEqual([decodeShares('x'), decodeShares(`${me}:0`), decodePeople('abc')], [null, null, null]);
+});
+
+test('backup v14: andata e ritorno, unione ripetibile, conflitto, file precedenti e gruppi mancanti rifiutati', () => {
+  const categories = [{ id: food, label: 'Alimentari', icon: 'cart' as const }];
+  const shared = { groups: [group], entries: [entry(1), settlement(2, marco, me, 1000)] };
+  const file = JSON.parse(makeBackup({ expenses: [], categories, shared }, new Date(at)));
+  const data = parseBackup(file);
+  assert.equal(file.version, 14);
+  assert.equal(makeBackup(data, new Date(at)), makeBackup({ expenses: [], categories, shared }, new Date(at)));
+  const empty = planImport(data, { expenses: [], categories: [] }, 'merge');
+  assert.deepEqual([empty.addSharedGroups.length, empty.addSharedEntries.length], [1, 2]);
+  const repeated = planImport(data, { expenses: [], categories, shared }, 'merge');
+  assert.deepEqual([repeated.addSharedGroups.length, repeated.addSharedEntries.length, repeated.conflicts.length], [0, 0, 0]);
+  const changed = { ...shared, entries: [entry(1, { description: 'Altro' }), shared.entries[1]!] };
+  assert.deepEqual(planImport(data, { expenses: [], categories, shared: changed }, 'merge').conflicts.map((c) => c.kind), ['sharedEntry']);
+  assert.deepEqual(planImport(parseBackup(JSON.parse(makeBackup({ expenses: [], categories }))), { expenses: [], categories, shared }, 'replace').removeSharedGroupIds, [casa]);
+  assert.throws(() => parseBackup({ ...file, version: 13 }), /versione 14/);
+  assert.throws(() => parseBackup({ ...file, shared: { ...file.shared, groups: [] } }), /condivise/);
+  // Another archive with its own "Alimentari": the entries follow it.
+  const aligned = alignCategoriesByName(data, [{ id: uuid(77), label: 'alimentari', icon: 'cart' }]).data;
+  assert.equal(aligned.shared!.entries.find((e) => e.kind === 'expense')!.category_id, uuid(77));
+});
+
+test('CSV: contiene la mia quota e non si reimporta come doppione', () => {
+  const shared = { groups: [group], entries: [entry(1), settlement(2, marco, me, 1000)] };
+  const categories = [{ id: food, label: 'Alimentari', icon: 'cart' as const }];
+  const csv = exportCsv([], categories, '2026-12-26', [{ id: fundId, name: 'Conto' }], [], shared);
+  const rows = csv.trim().split('\r\n').slice(1);
+  assert.equal(rows.length, 1, 'il rimborso non è una spesa');
+  assert.match(rows[0]!, /Spesa 1.*Alimentari.*10,00;EUR.*Conto/);
+  const { data } = csvToImport(csv, { categories, funds: [{ id: fundId, name: 'Conto' }], merchants: [] }, '2026-12-26');
+  const overlap = csvOverlap(data, sharedSpending(shared), '2026-12-26');
+  assert.deepEqual([overlap.fresh.expenses.length, overlap.duplicates], [0, ['Spesa 1']]);
+});
+
+test('archivio locale: revisioni, ripetizione, persone in uso, eliminazione con le spese, unione e sostituzione', async () => {
+  const store = createLocalStore(createMemoryDatabase(), null);
+  const { id, created_at: _at, ...data } = group;
+  const observed = async () => {
+    let groups: Parameters<Parameters<typeof store.watchSharedGroups>[0]>[0]['records'] = [], entries: Parameters<Parameters<typeof store.watchSharedEntries>[0]>[0]['records'] = [];
+    const stops = [store.watchSharedGroups((s) => { groups = s.records; }, assert.ifError), store.watchSharedEntries((s) => { entries = s.records; }, assert.ifError)];
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    stops.forEach((stop) => stop());
+    return { groups, entries };
+  };
+  await store.saveSharedGroup(id, data);
+  await store.saveSharedGroup(id, data);
+  const { id: entryId, created_at: _created, ...fields } = entry(1);
+  await store.saveSharedEntry(entryId, fields);
+  await store.saveSharedEntry(entryId, fields);
+  const first = await observed();
+  assert.deepEqual([first.groups.length, first.entries.length, first.entries[0]!.revision], [1, 1, 1]);
+  await store.saveSharedEntry(entryId, { ...fields, description: 'Bollette' }, first.entries[0]);
+  await assert.rejects(store.saveSharedEntry(entryId, { ...fields, description: 'Vecchia' }, first.entries[0]));
+  await assert.rejects(store.saveSharedEntry(randomUUID(), { ...fields, group_id: randomUUID() }), /non esiste più/);
+  const current = await observed();
+  assert.equal(current.entries[0]!.description, 'Bollette');
+  await assert.rejects(store.saveSharedGroup(id, { ...data, people: [data.people[0]!] }, current.groups[0]), /non si può togliere/);
+  const json = makeBackup(await store.exportSnapshot());
+  await store.removeSharedGroup(current.groups[0]!);
+  assert.deepEqual((await store.exportSnapshot()).shared, { groups: [], entries: [] });
+  const file = parseBackup(JSON.parse(json));
+  const bring = (mode: 'merge' | 'replace', from = file) => store.importRecords(from.expenses, from.categories, mode, from.funds, from.movements, from.lists, from.budget,
+    from.merchants, from.templates, from.receipts, undefined, from.shared);
+  await bring('merge');
+  await bring('merge');
+  assert.equal(makeBackup(await store.exportSnapshot(), new Date(JSON.parse(json).exported_at)), json);
+  await bring('replace', parseBackup(JSON.parse(makeBackup({ expenses: [], categories: [] }))));
+  assert.deepEqual((await store.exportSnapshot()).shared, { groups: [], entries: [] });
+});

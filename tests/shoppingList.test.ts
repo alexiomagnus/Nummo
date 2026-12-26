@@ -107,7 +107,7 @@ test('backup corrente: liste con prodotti e collegamento della spesa ricostruiti
   const active = list({ id: uuid(2), name: 'Casa', created_at: '2026-11-03T10:00:00.000Z', items: [{ id: uuid(103), name: 'Detersivo', checked: false, position: 0 }] });
   const file = JSON.parse(makeBackup({ expenses: [expense()], categories: [], lists: [active, registered] }));
   assert.equal(file.version, backupVersion);
-  assert.equal(backupVersion, 13);
+  assert.equal(backupVersion, 14);
   assert.deepEqual(file.lists.map((l: { id: string }) => l.id), [uuid(1), uuid(2)]);
   assert.deepEqual(Object.keys(file.lists[0]).sort(), ['category_id', 'created_at', 'expense_id', 'id', 'items', 'name', 'total_minor']);
   assert.deepEqual(file.expenses[0].list_items, ['Pane', 'Latte']);
@@ -198,7 +198,7 @@ test('liste automatiche: somme parziali, registrazione, copia e backup dei prezz
   assert.deepEqual(copyItems([milk, sample, bread], false).map((product) => product.price_minor), [125, 0, undefined]);
   const priced = list({ total_mode: 'automatic', items: [bread, sample, milk] });
   const file = JSON.parse(makeBackup({ expenses: [], categories: [], lists: [priced] }));
-  assert.equal(file.version, 13);
+  assert.equal(file.version, 14);
   assert.equal(file.lists[0].total_mode, 'automatic');
   assert.equal(file.lists[0].items[1].price_minor, 0);
   assert.ok(sameListRecord(parseBackup(file).lists[0]!, priced));

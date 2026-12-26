@@ -176,7 +176,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
             topActions={<>{themeToggle}{account}</>} />
         </View>
       ) : null}
-      <StartupCover visible={showStartup} start={startSection(preferences)} lists={preferences.listsEnabled} topActions={themeToggle} />
+      <StartupCover visible={showStartup} start={startSection(preferences)} lists={preferences.listsEnabled} funds={preferences.fundsEnabled} topActions={themeToggle} />
       {!signedIn && !showStartup ? (
         <AppShell actions={<>{themeToggle}<SettingsButton onPress={() => setSettingsOpen(true)} /></>} brand={projectMissing
           // Nothing to sign in to yet: home is the choice of the mode.

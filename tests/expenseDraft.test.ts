@@ -47,3 +47,10 @@ test('modifica spesa: cambiata solo se un campo è diverso da come si è aperta'
   assert.equal(sameDraft(saved.draft, { ...saved.draft, amount: '12,50' }), false);
   assert.equal(sameDraft(saved.draft, { ...saved.draft, repeat: true }), false);
 });
+
+test('bozza: conserva il gruppo di "Dividi", ignora valori non validi', () => {
+  const draft = { ...newDraft(), amount: '10' };
+  const base = { draft, scanned: null, templateId: '', templateFill: {} };
+  assert.equal(parseExpenseDraft(JSON.stringify({ ...base, split: 'g1' }))?.split, 'g1');
+  for (const split of ['', 3, null, 'x'.repeat(1001)]) assert.equal(parseExpenseDraft(JSON.stringify({ ...base, split }))?.split, undefined);
+});

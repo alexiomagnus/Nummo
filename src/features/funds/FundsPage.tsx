@@ -17,7 +17,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
   addMonths, firstOverviewMonth, fundInUse, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
-  type FundMonth, type MovementKind,
+  type FundCash, type FundMonth, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -34,6 +34,8 @@ import type { RemoteFunds } from './useRemoteFunds';
 type Props = {
   remote: RemoteFunds;
   expenses: readonly ExpenseRecord[];
+  // The expenses and the owner's share of the shared ones, and the money those moved beyond it (sharedExpense.ts).
+  spending: readonly ExpenseRecord[]; cash: readonly FundCash[]; sharedReady: boolean;
   today: string;
   // Writes need a complete, confirmed view of the data (online, nothing pending, not from cache).
   canWrite: boolean;
@@ -46,7 +48,7 @@ type Props = {
 
 export const FundsPage = memo(FundsPageView);
 
-function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
+function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
@@ -62,12 +64,13 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   // The fund whose screen is open (FundDetail), by ID: it follows the month shown and closes if the fund is deleted.
   const [detailId, setDetailId] = useState<string | null>(null);
   const { funds, movements } = remote;
-  const sources = useMemo(() => ({ funds, movements, expenses }), [funds, movements, expenses]);
+  const sources = useMemo(() => ({ funds, movements, expenses: spending, cash }), [funds, movements, spending, cash]);
   // A fund with expenses (subscriptions too) or movements is never deleted (it is archived): the delete dialog says why, with
   // "Chiudi" only (22 November, user's request). Checked again at the confirmation on the latest data (the dialog keeps the
   // action seen when it opened, so a ref).
   const usageText = (fundId: string, archived = false): string | undefined => {
-    const spent = expenses.filter((e) => e.fund_id === fundId).length;
+    // A shared expense is in both lists, a settlement only in the cash: counted once.
+    const spent = new Set([...spending, ...cash].filter((e) => e.fund_id === fundId).map((e) => e.id)).size;
     const moved = movements.filter((m) => m.to_fund_id === fundId || m.from_fund_id === fundId).length;
     if (spent + moved === 0) return undefined;
     const parts = [spent ? (spent === 1 ? t("1 spesa") : t("{p0} spese", { p0: spent })) : '', moved ? (moved === 1 ? t("1 movimento") : t("{p0} movimenti", { p0: moved })) : ''].filter(Boolean);
@@ -75,10 +78,11 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
     return archived ? t("Lo usano {p0}, quindi non si può eliminare: resta archiviato.", { p0: users })
       : t("Lo usano {p0}, quindi non si può eliminare. Se non ti serve più, archivialo dalla sua scheda.", { p0: users });
   };
-  const latestSources = useRef(sources);
-  latestSources.current = sources;
+  const latestSources = useRef({ sources, sharedReady });
+  latestSources.current = { sources, sharedReady };
   const removeIfUnused = async (fund: SyncedFund) => {
-    if (fundInUse(fund.id, latestSources.current)) { notify("Il fondo è in uso: non è stato eliminato.", 'error'); return false; }
+    // Not deleted either while the shared expenses are unknown: one of them may use it.
+    if (!latestSources.current.sharedReady || fundInUse(fund.id, latestSources.current.sources)) { notify("Il fondo è in uso: non è stato eliminato.", 'error'); return false; }
     const done = await remote.removeFund(fund);
     if (done) notify("Fondo eliminato.");
     return done;
@@ -93,8 +97,10 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
   const movableFunds = activeFunds.filter((fund) => balanceFunds.has(fund.id));
   const balances = useMemo(() => new Map(overview.funds.map((item) => [item.fund.id, item.balance])), [overview]);
   const orphans = useMemo(() => unassignedExpenses(expenses, funds), [expenses, funds]);
+  // Only saved expenses can be given a fund: the shares paid by others, which have none yet, are not among them.
+  const orphansSpent = useMemo(() => monthOverview({ funds: [], movements: [], expenses: orphans }, month, today).unassigned.spent, [orphans, month, today]);
   // Earliest month with data (first fund start or oldest expense), up to one year ahead (forecasts only).
-  const first = useMemo(() => firstOverviewMonth(funds, expenses, today), [funds, expenses, today]);
+  const first = useMemo(() => firstOverviewMonth(funds, spending, today), [funds, spending, today]);
   const last = addMonths(monthOf(today), 12);
   const muted = { color: colors.onSurfaceVariant };
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
@@ -131,7 +137,7 @@ function FundsPageView({ remote, expenses, today, canWrite, defaultFundId, onFun
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.grow}>
           <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
-          <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(overview.unassigned.spent) })}</Text>
+          <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(orphansSpent) })}</Text>
         </View>
         <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning((last) => ({ request: (last?.request ?? 0) + 1, open: true }))}>{t("Assegna a un fondo")}</Button>
       </View>}

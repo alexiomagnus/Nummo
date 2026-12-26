@@ -29,6 +29,7 @@ import { transition } from '../../theme/motion';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
+import { useFundsShown } from '../funds/fundsShown';
 import { ItemEditor, ListEditor } from './ListDialogs';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
@@ -198,6 +199,7 @@ type DetailProps = {
 const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
 
 function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, defaultUnchecked, onBack, onEdit, onOpen }: DetailProps) {
+  const fundsShown = useFundsShown();
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
@@ -329,7 +331,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       return;
     }
     const activeFunds = fundChoices.filter(({ fund }) => !fund.archived).map(({ fund }) => fund);
-    const fundId = list.fund_id ?? '';
+    // With the funds hidden, an archived one is dropped: "Modifica lista" has no field to change it.
+    const fundId = list.fund_id && (fundsShown || activeFunds.some((fund) => fund.id === list.fund_id)) ? list.fund_id : '';
     const result = validateDraft({ ...newDraft(), amount: checkout ? typedTotal(checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
     if (!result.ok) {
       setTotalError(automatic ? null : result.errors.amount ?? null);
