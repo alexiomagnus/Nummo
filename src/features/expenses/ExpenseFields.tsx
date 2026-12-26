@@ -13,9 +13,10 @@ import { DateField } from '../../components/DateField';
 import { SelectField } from '../../components/SelectField';
 import { iconShapes } from '../../components/SvgIcon';
 import { radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
+import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import type { RankedMerchant } from '../../domain/merchant';
 import { suggestDescriptions, type RankedDescription } from '../../domain/description';
+import { AmountHero } from './AmountHero';
 import { MerchantField } from './MerchantField';
 
 export type BaseField = 'amount' | 'description' | 'categoryId' | 'date';
@@ -39,6 +40,8 @@ type Props = {
   descriptions?: readonly RankedDescription[];
   // Templates: no date field (22 November, on request); the amount takes the whole first row.
   withoutDate?: boolean;
+  // Shared expenses: the amount large and centred, as in Nuova spesa, and the date beside the category (below it on phones). The fund goes below.
+  hero?: boolean;
   // The editors (expense, series, template): 'tall' gives the description one more line, only "Modifica spesa" of a one-off expense,
   // which has room to spare (user's request, 25 November).
   editor?: boolean | 'tall';
@@ -49,10 +52,11 @@ type Props = {
 // Shared by the editors, the templates and the receipt review (Nuova spesa has its own rows: NewExpenseFields). One column,
 // amount + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, editor = false, onChange, onBlur }: Props) {
+export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, hero = false, editor = false, onChange, onBlur }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
+  const windowWidth = useWindowWidth();
   const matches = useMemo(() => descriptions ? suggestDescriptions(descriptions, values.description) : [], [descriptions, values.description]);
   // Only real categories (26 December, on request): an empty choice shows "Scegli", never the first one of the list, and saving asks for one.
   const options = useMemo(() => categories.map((category) => ({
@@ -61,7 +65,8 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   const merchantField = merchant ? <MerchantField value={merchant.value} merchants={merchant.merchants} error={merchant.error} disabled={disabled} onChange={merchant.onChange} /> : null;
   return (
     <View style={[styles.layout, (dense || fundBelow) && styles.denseLayout]} aria-busy={dataState === 'loading'}>
-      <View>
+      {hero ? <AmountHero tight value={values.amount} error={errors.amount} disabled={disabled} room={Math.min(windowWidth - spacing.xl * 2, 480)}
+        onChange={(value) => onChange('amount', value)} onBlur={() => onBlur('amount')} /> : <View>
         <View style={[styles.firstRow, compact && styles.firstRowCompact]}>
           <View style={[styles.amount, compact && styles.amountCompact]}>
             <AmountField label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={values.amount} error={Boolean(errors.amount)} disabled={disabled}
@@ -73,13 +78,13 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
         </View>
         {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         {!withoutDate && errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
-      </View>
+      </View>}
       <SuggestField label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled}
         lines={!dense || editor === 'tall' ? 3 : 2} max={expensePolicy.maxDescriptionLength} suggestions={matches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
         onChange={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       {merchantField}
-      <View style={fund ? (fundBelow ? styles.categoryColumn : styles.categoryRow) : undefined}>
-        <View style={fund && !fundBelow ? styles.half : undefined}>
+      <View style={hero ? (compact ? styles.heroColumn : styles.categoryRow) : fund ? (fundBelow ? styles.categoryColumn : styles.categoryRow) : undefined}>
+        <View style={(hero && !compact) || (!hero && fund && !fundBelow) ? styles.half : undefined}>
         {dataState !== 'ready' ? (
           // Keep the category field's footprint while reading: [] is not an empty archive yet.
           <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
@@ -98,8 +103,12 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
             disabled={disabled} error={errors.categoryId} />
         )}
         </View>
-        {fund ? <View style={fundBelow ? undefined : styles.half}>{fund}</View> : null}
+        {hero ? <View style={compact ? undefined : styles.half}>
+          <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
+          {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
+        </View> : fund ? <View style={fundBelow ? undefined : styles.half}>{fund}</View> : null}
       </View>
+      {hero && fund}
       {extra ? <View style={[styles.extra, dense && styles.denseExtra]}>{extra}</View> : null}
     </View>
   );
@@ -114,6 +123,8 @@ const styles = StyleSheet.create({
   firstRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   categoryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   categoryColumn: { gap: spacing.lg },
+  // Half a phone does not hold "Categoria" with its value.
+  heroColumn: { gap: spacing.md },
   half: { flex: 1, minWidth: 0 },
   amount: { flex: 1, minWidth: 0 },
   // Same length as the amount from medium too (user's request, 23 November; it was 200 wide beside a stretched amount).

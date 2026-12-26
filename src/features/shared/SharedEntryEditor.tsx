@@ -1,13 +1,10 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
-import { FieldCard } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
+import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
-import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SelectField } from '../../components/SelectField';
-import { SwitchRow } from '../../components/SwitchRow';
 import { AmountField } from '../../components/TextField';
 import { csvAmount } from '../../domain/backup';
 import type { Category } from '../../domain/category';
@@ -18,12 +15,12 @@ import { expensePolicy, todayInRome } from '../../domain/policy';
 import { equalShares, isEqualSplit, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
 import { existingCategory } from '../categories/preferredCategories';
 import { ExpenseFields, type BaseField } from '../expenses/ExpenseFields';
 import { useFundsShown } from '../funds/fundsShown';
 import { FundField, type FundChoice } from '../funds/FundField';
-import { personName } from './sharedText';
+import { SplitPeople } from './SplitPeople';
+import { debtText, personName } from './sharedText';
 
 type Errors = Partial<Record<BaseField | 'shares', string>>;
 
@@ -35,7 +32,6 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const compact = useSizeClass() === 'compact';
   const id = useRef(record?.id ?? crypto.randomUUID()).current;
   const fundsShown = useFundsShown();
   const [groupChoice, setGroupChoice] = useState(groupId);
@@ -68,6 +64,14 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const custom = everybody.map((person) => ({ person_id: person, amount_minor: typed[person]?.trim() ? parseNonnegativeAmountMinor(typed[person]!) : 0 }));
   const assigned = custom.reduce((sum, s) => sum + (s.amount_minor ?? 0), 0);
   const left = (total ?? 0) - assigned;
+  // What this expense alone leaves to give back, once its parts add up.
+  const split = mode === 'equal' ? parts : total !== null && left === 0 && custom.every((s) => s.amount_minor !== null) ? custom : null;
+  const debts = (split ?? []).filter((s) => s.person_id !== payer && s.amount_minor).map((s) => ({ from: s.person_id, to: payer, amount_minor: s.amount_minor! }));
+  const toggle = (person: string) => {
+    const next = new Set(excluded);
+    if (!next.delete(person)) next.add(person);
+    setExcluded(next); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest);
+  };
   const change = (patch: Partial<Record<BaseField, string>>) => {
     setTouched(true);
     setValues((old) => ({ ...old, ...patch }));
@@ -106,26 +110,24 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   };
 
   const name = (person: string) => personName(group, person, t);
-  const split = <View style={styles.split}>
+  const people = <View style={styles.split}>
     {!record && groups.length > 1 && <SelectField panel whole keepLabel label={t("Gruppo")} value={group.id} disabled={blocked}
       options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(next) => { setGroupChoice(next); setExcluded(new Set()); setTyped({}); setTouched(true); }} />}
-    <SelectField panel whole keepLabel label={t("Pagata da")} value={payer} disabled={blocked} options={everybody.map((person) => ({ value: person, label: name(person) }))}
-      onChange={(next) => { setPayer(next); setTouched(true); }} />
-    <SegmentedButtons label={t("Come dividere la spesa")} value={mode} disabled={blocked} onChange={switchMode}
-      options={[{ value: 'equal', label: t("Parti uguali") }, { value: 'custom', label: t("Importi diversi") }]} />
-    {mode === 'equal' ? everybody.map((person) => {
-      const part = parts?.find((s) => s.person_id === person);
-      return <FieldCard key={person}><SwitchRow label={name(person)} value={!excluded.has(person)} disabled={blocked}
-        supporting={part ? formatAmount(part.amount_minor) : excluded.has(person) ? t("Non partecipa") : undefined}
-        onChange={(value) => { const next = new Set(excluded); if (value) next.delete(person); else next.add(person); setExcluded(next); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} /></FieldCard>;
-    }) : <>
+    <SplitPeople disabled={blocked} onToggle={mode === 'equal' ? toggle : undefined} onPayer={(person) => { setPayer(person); setTouched(true); }}
+      people={everybody.map((person) => {
+        const amount = (mode === 'equal' ? parts : custom)?.find((s) => s.person_id === person)?.amount_minor ?? null;
+        return { id: person, name: name(person), included: mode === 'equal' ? !excluded.has(person) : amount !== 0, payer: person === payer, amount };
+      })} />
+    {mode === 'custom' && <>
       {everybody.map((person) => <AmountField key={person} keepLabel label={name(person)} accessibilityLabel={t("Quota di {p0}", { p0: name(person) })} value={typed[person] ?? ''} disabled={blocked}
         error={custom.some((s) => s.person_id === person && s.amount_minor === null)}
         onChangeText={(value) => { if (!amountInputFits(value)) return; setTyped((old) => ({ ...old, [person]: value })); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} />)}
       {total !== null && left !== 0 && <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={{ color: colors.onSurfaceVariant }}>
         {left > 0 ? t("Da assegnare: {p0}", { p0: formatAmount(left) }) : t("Di troppo: {p0}", { p0: formatAmount(-left) })}</Text>}
     </>}
+    {debts.length > 0 && <View accessibilityLiveRegion="polite">{debts.map((debt) => <Text key={debt.from} variant="titleSmall" style={[styles.center, { color: colors.primary }]}>{debtText(group, debt, t, formatAmount)}</Text>)}</View>}
     {errors.shares && <HelperText type="error" accessibilityRole="alert">{t(errors.shares)}</HelperText>}
+    <Button mode="text" disabled={blocked} onPress={() => switchMode(mode === 'equal' ? 'custom' : 'equal')}>{mode === 'equal' ? t("Importi diversi") : t("Parti uguali")}</Button>
   </View>;
   return <Portal>
     <Dialog visible unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
@@ -133,7 +135,7 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
       <View style={styles.content}>
         <ExpenseFields dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
           fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
-          fundBelow={compact} extra={split} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
+          hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {record && onDelete ? <Dialog.Actions style={dialogActionsRow}>
@@ -152,6 +154,7 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
 
 const styles = StyleSheet.create({
   content: { minHeight: 0, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm },
-  split: { gap: spacing.md },
+  split: { gap: spacing.md, paddingTop: spacing.sm },
+  center: { textAlign: 'center' },
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
 });

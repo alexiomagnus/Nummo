@@ -76,7 +76,7 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   // Laptop windows (23 December, on request): tighter sections, so "Salva spesa" stays inside the panel.
   const shortWindow = useShortWindow(comfortableHeight);
   const roomy = desktop && !shortWindow;
-  // Half of a phone narrower than 380 px cannot hold "Scansiona acquisto" (measured: truncated at 360 px).
+  // Narrow phones: short labels in the row of shortcuts.
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
   // Templates are supplied when the feature is enabled, including an empty list.
@@ -222,6 +222,8 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
   };
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
+  // Three shortcuts on a phone: less padding, and no icon where a third of the row cannot hold it.
+  const crowded = size === 'compact' && scanEnabled && templateShown && splitShown;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = (split?.groups.length ?? 0) > 1;
@@ -263,12 +265,12 @@ function ExpenseFormView({ scope, categories, store, fundChoices = [], defaultFu
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
         {(scanEnabled || templateShown || splitShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {scanEnabled && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending}
-            onPress={() => setScanning(true)} style={styles.shortcut} accessibilityLabel={t("Scansiona acquisto")}>{narrow && templateShown ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
-          {templateShown && <TemplatePicker templates={templates} categories={categories} disabled={!enabled}
+          {scanEnabled && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
+            onPress={() => setScanning(true)} style={styles.shortcut} accessibilityLabel={t("Scansiona acquisto")}>{crowded || (narrow && templateShown) ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
+          {templateShown && <TemplatePicker style={styles.shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || draft.repeat || (!splitOn && !split?.ready)} style={styles.shortcut}
+          {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || draft.repeat || (!splitOn && !split?.ready)} compact={crowded} style={styles.shortcut}
             accessibilityLabel={splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo")}
             icon={({ size: iconSize, color }) => <SvgIcon shape={splitOn ? iconShapes.check : iconShapes.users} size={iconSize} color={color} />}
             onPress={() => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); }}>{severalGroups && splitGroup ? splitGroup.name : t("Dividi")}</Button>}
@@ -329,8 +331,9 @@ const styles = StyleSheet.create({
   // Phones: on a Pixel 8 with its system bars "Salva spesa" ended against the navigation (26 December, user's report).
   heroTight: { paddingBottom: spacing.xs },
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
-  shortcuts: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
-  shortcut: { borderRadius: radius.pill },
+  // All as long as one another (26 December, on request), in one row at every width.
+  shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
+  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
   recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.xs, borderRadius: radius.input },

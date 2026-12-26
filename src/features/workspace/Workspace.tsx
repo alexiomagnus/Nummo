@@ -85,7 +85,7 @@ import { SharedGroupEditor } from '../shared/SharedGroupEditor';
 import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
-import type { SharedDebt, SyncedSharedEntry } from '../../domain/sharedExpense';
+import type { SharedDebt, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
 import { ReceiptsPage } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
@@ -331,6 +331,16 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [groupId, setGroupId] = useState<string | null>(null);
   const [sharedEditor, setSharedEditor] = useState<SharedEditor | null>(null);
   const closeShared = () => { setSharedEditor(null); sharedState.clearError(); };
+  const openShared = (editor: SharedEditor) => { sharedState.clearError(); setSharedEditor(editor); };
+  // The whole debt, today; with the owner on either side the preferred fund, as in any new record.
+  const settleDebt = async (group: SyncedSharedGroup, id: string, debt: SharedDebt) => {
+    const involved = debt.from === group.self_id || debt.to === group.self_id;
+    const fund = involved && fundChoices.some((choice) => choice.fund.id === defaultFundId) ? defaultFundId : null;
+    const saved = await sharedState.saveEntry(id, { group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: todayInRome(), description: '',
+      payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: fund });
+    if (saved) notify("Rimborso registrato.");
+    return saved;
+  };
   const openGroup = sharedState.groups.find((g) => g.id === groupId) ?? null;
   const sharedEntries = useMemo(() => new Map(sharedState.entries.map((e) => [e.id, e])), [sharedState.entries]);
   const sharedIds = useMemo(() => new Set(sharedState.spending.map((e) => e.id)), [sharedState.spending]);
@@ -595,10 +605,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <SubscriptionDetail value={seriesDetail} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
-    {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized} onClose={() => setGroupId(null)}
-      onAdd={() => setSharedEditor({ kind: 'entry', groupId: groupShown.id })} onEdit={() => setSharedEditor({ kind: 'group', groupId: groupShown.id })}
-      onSettle={(debt) => setSharedEditor({ kind: 'settlement', groupId: groupShown.id, debt })}
-      onOpen={(record) => setSharedEditor({ kind: record.kind === 'expense' ? 'entry' : 'settlement', groupId: record.group_id, record })} />}
+    {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized && sharedState.ready} error={sharedEditor ? null : sharedState.error} onClose={() => { setGroupId(null); sharedState.clearError(); }}
+      onAdd={() => openShared({ kind: 'entry', groupId: groupShown.id })} onEdit={() => openShared({ kind: 'group', groupId: groupShown.id })}
+      onSettle={(id, debt) => settleDebt(groupShown, id, debt)}
+      onOpen={(record) => openShared(record.kind === 'expense' ? { kind: 'entry', groupId: record.group_id, record } : { kind: 'settlement', groupId: record.group_id, record })} />}
     {sharedEditor && <SharedEditors editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories} defaultCategoryId={preferred.expense}
       fundChoices={sharedFunds(sharedEditor.kind !== 'group' ? sharedEditor.record?.fund_id : null)} defaultFundId={defaultFundId} descriptions={descriptions} notify={notify} close={closeShared}
       onCreated={(id) => { if (sharedEditor.kind === 'group') setGroupId(id); }} />}
@@ -640,7 +650,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
 const noChoices: readonly FundChoice[] = [];
 const noFunds: RemoteFunds['funds'] = [];
 type SharedEditor = { kind: 'group'; groupId?: string } | { kind: 'entry'; groupId: string; record?: SyncedSharedEntry }
-  | { kind: 'settlement'; groupId: string; record?: SyncedSharedEntry; debt?: SharedDebt };
+  | { kind: 'settlement'; groupId: string; record: SyncedSharedEntry };
 
 // The editors of the shared expenses with their messages. The record is the one the editor opened: a newer one is a conflict.
 function SharedEditors({ editor, remote, ready, notify, close, onCreated, ...form }: {
@@ -660,12 +670,12 @@ function SharedEditors({ editor, remote, ready, notify, close, onCreated, ...for
   const expense = editor.kind === 'entry';
   const save = async (id: string, data: Parameters<RemoteShared['saveEntry']>[1]) => {
     const saved = await remote.saveEntry(id, data, record);
-    if (saved) { notify(expense ? (record ? "Spesa condivisa aggiornata." : "Spesa condivisa salvata.") : record ? "Rimborso aggiornato." : "Rimborso registrato."); if (!record) onCreated(id); }
+    if (saved) { notify(expense ? (record ? "Spesa condivisa aggiornata." : "Spesa condivisa salvata.") : "Rimborso aggiornato."); if (!record) onCreated(id); }
     return saved;
   };
   const remove = record && (async () => { const done = await remote.removeEntry(record); if (done) { notify(expense ? "Spesa condivisa eliminata." : "Rimborso eliminato."); close(); } return done; });
   if (editor.kind === 'entry') return remote.groups.length === 0 ? null : <SharedEntryEditor {...base} {...form} groups={remote.groups} groupId={editor.groupId} record={record} onSave={save} onDelete={remove} />;
-  return group ? <SettlementEditor {...base} fundChoices={form.fundChoices} defaultFundId={form.defaultFundId} group={group} record={record} debt={editor.debt} onSave={save} onDelete={remove} /> : null;
+  return group && remove ? <SettlementEditor {...base} fundChoices={form.fundChoices} group={group} record={editor.record} onSave={save} onDelete={remove} /> : null;
 }
 
 // Once the first page is in use, the destinations are drawn hidden one at a time while the browser is idle: the first visit of a page

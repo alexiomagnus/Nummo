@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -16,9 +16,9 @@ import { debtText, personName } from './sharedText';
 const pageSize = 50;
 
 // Screen of one group: who owes whom, with the settlement of each debt, then its expenses and settlements, most recent first.
-export function SharedGroupDetail({ group, entries, categories, canWrite, onAdd, onSettle, onOpen, onEdit, onClose }: {
-  group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean;
-  onAdd: () => void; onSettle: (debt: SharedDebt) => void; onOpen: (entry: SyncedSharedEntry) => void; onEdit: () => void; onClose: () => void;
+export function SharedGroupDetail({ group, entries, categories, canWrite, error, onAdd, onSettle, onOpen, onEdit, onClose }: {
+  group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean; error: string | null;
+  onAdd: () => void; onSettle: (id: string, debt: SharedDebt) => Promise<boolean>; onOpen: (entry: SyncedSharedEntry) => void; onEdit: () => void; onClose: () => void;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
@@ -26,6 +26,21 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, onAdd,
   const own = useMemo(() => sortSharedEntries(entries.filter((e) => e.group_id === group.id)), [entries, group.id]);
   const debts = useMemo(() => settlements(sharedBalances(group, own)), [group, own]);
   const icons = useMemo(() => new Map(categories.map((c) => [c.id, c.icon])), [categories]);
+  // "Salda" records the whole debt at once (26 December, on request): the repayment can still be opened and changed from the list.
+  // The ID stays the same when a failed attempt is repeated, and the buttons wait for the saved repayment to reach the list,
+  // so a second press never records it twice.
+  const attempt = useRef({ key: '', id: '' });
+  const [settling, setSettling] = useState<string | null>(null);
+  const arrived = settling !== null && own.some((entry) => entry.id === settling);
+  useEffect(() => { if (arrived) setSettling(null); }, [arrived]);
+  const settle = async (debt: SharedDebt) => {
+    if (settling) return;
+    const key = `${debt.from}:${debt.to}:${debt.amount_minor}`;
+    if (attempt.current.key !== key) attempt.current = { key, id: crypto.randomUUID() };
+    const { id } = attempt.current;
+    setSettling(id);
+    if (await onSettle(id, debt)) attempt.current = { key: '', id: '' }; else setSettling(null);
+  };
   const muted = { color: colors.onSurfaceVariant };
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
@@ -44,8 +59,9 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, onAdd,
       <Text variant="bodyLarge" style={styles.grow}>{t("Siete in pari")}</Text></View>]} />
       : <InfoGroup rows={debts.map((debt) => <View key={`${debt.from}:${debt.to}`} style={styles.debt}>
         <Text variant="bodyLarge" style={styles.grow}>{debtText(group, debt, t, formatAmount)}</Text>
-        <Button mode="contained-tonal" disabled={!canWrite} onPress={() => onSettle(debt)} accessibilityLabel={t("Salda: {p0}", { p0: debtText(group, debt, t, formatAmount) })}>{t("Salda")}</Button>
+        <Button mode="contained-tonal" disabled={!canWrite || settling !== null} onPress={() => void settle(debt)} accessibilityLabel={t("Salda: {p0}", { p0: debtText(group, debt, t, formatAmount) })}>{t("Salda")}</Button>
       </View>)} />}
+    {error && <Text variant="bodyMedium" accessibilityRole="alert" style={{ color: colors.error }}>{t(error)}</Text>}
     {own.length === 0 ? <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Nessuna spesa in questo gruppo.")}</Text>
       : <View role="list" accessibilityLabel={t("Spese del gruppo")}>
         {own.slice(0, visible).map((entry) => {

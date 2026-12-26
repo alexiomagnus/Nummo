@@ -19,6 +19,9 @@ type Props = {
   onChange: (id: string) => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  // Little room: without the leading icon, and without the arrow when even that does not fit.
+  plain?: boolean;
+  chevron?: boolean;
 };
 
 // "Template" of Nuova spesa (user's request, 21 November): a button beside "Scansiona acquisto" (or in its place when the
@@ -30,7 +33,7 @@ type Props = {
 // The choices open in a screen, like "Scansiona acquisto" (user's request, 24 November: same
 // animation and behaviour, in Template's colours: the selected row and its check in the
 // primary container/primary), instead of the sheet (phones) and menu (from medium) of the other selects.
-export function TemplatePicker({ templates, categories, value, onChange, disabled, style }: Props) {
+export function TemplatePicker({ templates, categories, value, onChange, disabled, style, plain = false, chevron = true }: Props) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -43,13 +46,13 @@ export function TemplatePicker({ templates, categories, value, onChange, disable
   return (
     <View style={style}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
-        style={[styles.button, { borderColor: color, backgroundColor: colors.background }, disabled && { opacity: stateOpacity.disabled }]}
+        style={[styles.button, { borderColor: color, backgroundColor: colors.background }, plain && styles.plain, disabled && { opacity: stateOpacity.disabled }]}
         accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled}
         accessibilityLabel={`${t("Template")}${chosen ? `: ${chosen.description}` : ''}`}>
-        <View style={styles.lead}><SvgIcon shape={iconShapes.template} size={20} color={color} /></View>
+        {!plain && <View style={styles.lead}><SvgIcon shape={iconShapes.template} size={20} color={color} /></View>}
         <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color }]}>{t("Template")}</Text>
         {/* The arrow says it is a choice, not an action. */}
-        <SvgIcon shape={iconShapes.chevronDown} size={20} color={color} />
+        {chevron && <SvgIcon shape={iconShapes.chevronDown} size={20} color={color} />}
       </StateLayerPressable>
       {/* The same panel as every choice (Categoria, Fondo, Grafico…: 28 November, on request), with the amount before the check. */}
       {open && <ChoiceScreen whole label={t("Template")} options={choices} value={chosen?.id ?? ''} selectedSuffix={t(", selezionata")} onChoose={choose} onClose={() => setOpen(false)} />}
@@ -66,6 +69,7 @@ function TemplateGlyph({ template, categories, size }: { template: TemplateRecor
 const styles = StyleSheet.create({
   // As tall as "Scansiona acquisto", with the corner of every button.
   button: { minHeight: layout.minTouch, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
+  plain: { paddingHorizontal: spacing.sm, gap: spacing.xs },
   lead: { minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
   label: { flexShrink: 1 },
 });
