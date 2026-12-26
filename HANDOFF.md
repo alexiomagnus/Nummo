@@ -2,7 +2,7 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `ff87ec1` verificato online e Rules `40d9a2e` pubblicati il 26. Resta la prova del proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `732a8b4` verificato online e Rules `40d9a2e` pubblicati il 26. Resta la prova del proprietario.
 - **Android**: Latest `android-v1.0.18` (versionCode 57) del 26 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
@@ -13,7 +13,7 @@
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): chat, scansione, Detta. Restano telefono e API reali. Verificare i termini Gemini.
-- **Locale, non pubblicato**: "Compila con AI" al posto della chat, `EntryCard` a riquadri. Resta l'AI reale.
+- **Online**: "Compila con AI" al posto della chat, `EntryCard` a riquadri. Restano AI reale e telefono.
 - **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Check 798, emulatore 44, Chromium Standard. Restano Avanzata e telefono.
 
 ## Funzioni da ricollaudare
