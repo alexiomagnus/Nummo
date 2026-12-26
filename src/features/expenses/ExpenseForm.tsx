@@ -27,7 +27,7 @@ import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { DataStore } from '../../services/dataStore';
-import type { SavedEntries } from '../receipts/ChatHistory';
+import type { SavedEntries } from '../receipts/RegisteredReceipt';
 import { QuickEntry } from '../receipts/QuickEntry';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, type QuickContext } from '../src/domain/quickAi.ts';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, settledText, type QuickContext } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
 import { todayInRome } from '../src/domain/policy.ts';
@@ -136,9 +136,15 @@ test('compila: solo una modifica al testo è una correzione, con il testo preced
   assert.match(next, /"previous":"abbonamento da 10 euro","message":"con categoria alimentari"/);
   assert.match(next, /closest listed name/);
   assert.doesNotMatch(quickPrompt('x', '', { ...ctx, settings: { ...ctx.settings, shareCategories: false } }, today, 'Italian'), /closest listed name/);
-  const reply = JSON.stringify({ correction: true, entries: [base] });
-  assert.equal(readQuickReply(reply, 'abbonamento da 10 euro', ctx, today).correction, true);
-  assert.equal(readQuickReply(reply, '', ctx, today).correction, false, 'senza un testo prima non c’è nulla da correggere');
+  const whole = 'abbonamento da 10 euro, categoria alimentari';
+  const reply = JSON.stringify({ text: whole, entries: [base] });
+  assert.equal(settledText('con categoria alimentari', 'abbonamento da 10 euro', readQuickReply(reply, 'abbonamento da 10 euro', ctx, today).text), whole);
+  // The same sentence with another amount replaces the old one, even if the AI takes it for a change (26 December, on report).
+  const [old, now] = ['Abbonamento di amazon prime a 10 euro al mese', 'Abbonamento di amazon prime a 100 euro al mese'];
+  assert.equal(settledText(now, old, `${old}\n${now}`), now);
+  assert.equal(settledText('benzina 30', old, ''), 'benzina 30');
+  assert.equal(readQuickReply(JSON.stringify({ text: 5, entries: [base] }), old, ctx, today).text, '');
+  assert.equal(readQuickReply(reply, '', ctx, today).text, '', 'senza un testo prima non c’è nulla da correggere');
 });
 
 test('ricompila: restano le modifiche a mano che il nuovo testo non cambia, gli ID e le voci tolte', () => {

@@ -2,7 +2,7 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { ActionRow, DeleteBox, ListGroup, PlainRow, ToggleRow } from '../../components/ActionList';
+import { DeleteBox, ListGroup, ToggleRow } from '../../components/ActionList';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
 import { AnchoredMenu, BottomSheet, type MenuAnchor } from '../../components/Overlay';
@@ -10,10 +10,7 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { SearchField } from '../../components/TextField';
 import { aiChatDay, aiChatTotal, chatPolicy, searchAiChats, type AiChat } from '../../domain/aiChat';
-import type { Category } from '../../domain/category';
-import { parseAmountMinor } from '../../domain/expense';
 import { clipToLength, searchPolicy, todayInRome } from '../../domain/policy';
-import { recurrenceLabels } from '../../domain/recurrence';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
 import { glassSurface } from '../../theme/theme';
@@ -23,9 +20,6 @@ import { useDayName } from '../history/useDayName';
 import { useReceiptAi } from './aiSettings';
 import { useChats, type Chats } from './useChats';
 
-// The expenses a registered chat became: whether one still exists, and its editor.
-export type SavedEntries = Readonly<{ has: (id: string) => boolean; open: (id: string) => void }>;
-
 // A chat is called by what it holds.
 function useChatTitle() {
   const { t } = useI18n();
@@ -34,7 +28,7 @@ function useChatTitle() {
 
 function DeleteAll({ visible, chats, onRemove, onDismiss }: { visible: boolean; chats: readonly AiChat[]; onRemove: (ids: string[]) => void; onDismiss: () => void }) {
   const { t } = useI18n();
-  return <DeleteDialog visible={visible} name={t("Storico dell’AI")} title={t("Eliminare tutto lo storico?")}
+  return <DeleteDialog visible={visible} name={t("Storico dell’AI")} title={t("Eliminare lo storico?")}
     description={t("Si eliminano anche le bozze non registrate. Le spese già registrate restano.")}
     onDismiss={onDismiss} onConfirm={() => { onRemove(chats.map((chat) => chat.id)); return true; }} />;
 }
@@ -57,9 +51,9 @@ function HistoryMenu({ onClear }: { onClear: () => void }) {
   const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, width: 0, height: 0 });
   const button = useRef<ComponentRef<typeof View>>(null);
   const close = () => setOpen(false);
-  const item = <StateLayerPressable layerColor={colors.error} accessibilityRole="menuitem" accessibilityLabel={t("Elimina tutto lo storico")} onPress={() => { close(); onClear(); }} style={styles.item}>
+  const item = <StateLayerPressable layerColor={colors.error} accessibilityRole="menuitem" accessibilityLabel={t("Elimina lo storico")} onPress={() => { close(); onClear(); }} style={styles.item}>
     <SvgIcon shape={iconShapes.trash} size={22} color={colors.error} />
-    <Text variant="bodyLarge" style={{ color: colors.error }}>{t("Elimina tutto lo storico")}</Text>
+    <Text variant="bodyLarge" style={{ color: colors.error }}>{t("Elimina lo storico")}</Text>
   </StateLayerPressable>;
   return <>
     <View ref={button}>
@@ -132,21 +126,6 @@ export function ChatHistory({ remote, onOpen, onRemove, onClose }: { remote: Cha
   </Dialog></Portal>;
 }
 
-// The entries of a registered chat, as they were registered: a tap opens the expense, which may have changed since.
-export function RegisteredEntries({ chat, categories, saved }: { chat: AiChat; categories: readonly Category[]; saved: SavedEntries }) {
-  const { t, formatAmount, formatDate } = useI18n();
-  return <ListGroup icon={iconShapes.checkCircle} label={t("Voci registrate ({p0})", { p0: chat.rows.length })}>
-    {chat.rows.map((row) => {
-      const amount = parseAmountMinor(row.amount);
-      const title = row.description || t("Senza descrizione");
-      const value = amount === null ? '' : formatAmount(amount);
-      if (!saved.has(row.id)) return <PlainRow key={row.id} icon={iconShapes.receipt} tone="secondary" title={title} subtitle={t("La spesa non esiste più")} trailing={<Text variant="bodyLarge">{value}</Text>} />;
-      const subtitle = [row.repeat && row.recurrence && t(recurrenceLabels[row.recurrence]), row.date && formatDate(row.date), categories.find((c) => c.id === row.categoryId)?.label].filter(Boolean).join(' · ');
-      return <ActionRow key={row.id} icon={iconShapes.receipt} title={title} subtitle={subtitle} value={value} label={t("Apri {p0}, {p1}", { p0: title, p1: value })} onPress={() => saved.open(row.id)} />;
-    })}
-  </ListGroup>;
-}
-
 // Last group of the AI settings (ReceiptAiCard), opened with them: whether the chats are kept, and their deletion, also with the AI switched off.
 export function ChatSettings({ backend }: { backend: DataStore }) {
   const { t } = useI18n();
@@ -155,7 +134,7 @@ export function ChatSettings({ backend }: { backend: DataStore }) {
   const [clearing, setClearing] = useState(false);
   if (!ai.settings.enabled && !remote.chats.length) return null;
   return <ListGroup icon={iconShapes.clock} label={t("Storico dell’AI")}>
-    <DeleteBox label={t("Elimina tutto lo storico")} onDelete={remote.chats.length ? () => setClearing(true) : undefined}>
+    <DeleteBox label={t("Elimina lo storico")} onDelete={remote.chats.length ? () => setClearing(true) : undefined}>
       <ToggleRow icon={iconShapes.clock} title={t("Salva lo storico")}
         subtitle={backend.kind === 'local' ? t("Testi e voci restano su questo dispositivo.") : t("Testi e voci si salvano nel tuo Firebase.")}
         value={ai.settings.keepChats} onChange={(keepChats) => ai.change({ keepChats })} />

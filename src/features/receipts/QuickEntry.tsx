@@ -12,7 +12,7 @@ import { useSnackbar } from '../../components/SnackbarHost';
 import { aiChatData, chatPolicy, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
 import { todayInRome } from '../../domain/policy';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, settledText, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -24,9 +24,10 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { message } from '../expenses/useRemoteExpenses';
 import type { FundChoice } from '../funds/FundField';
 import { useReceiptAi } from './aiSettings';
-import { ChatHistory, DeleteChat, RegisteredEntries, type SavedEntries } from './ChatHistory';
+import { ChatHistory, DeleteChat } from './ChatHistory';
 import { ChatIntro } from './ChatIntro';
 import { EntryCard, EntryOutline } from './EntryCard';
+import { RegisteredReceipt, type SavedEntries } from './RegisteredReceipt';
 import { useChats } from './useChats';
 
 type Props = {
@@ -175,8 +176,8 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
       if (controller.signal.aborted) return;
       const reply = readQuickReply(raw, previous, ctx, today);
       const merged = mergeQuickRows(reply.rows, read, rows);
-      // Only what to change was written: the box goes on holding the whole text.
-      const whole = reply.correction ? `${previous}\n${text}`.slice(-chatPolicy.maxMessageLength).trim() : text;
+      // One text, also when only what to change was written.
+      const whole = settledText(text, previous, reply.text);
       setRead(merged.read);
       setRows(merged.rows);
       setFilled(whole);
@@ -231,22 +232,19 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const headerActions = !intro && (store.ready || store.error) && (keep || store.chats.length > 0) ? <>
     {shown && <BoxAction icon={iconShapes.trash} label={t("Elimina testo e voci")} disabled={busy} onPress={() => setRemoving(shown)} />}
     <BoxAction icon={iconShapes.clock} label={t("Storico dell’AI")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
-    {kept && <BoxAction icon={iconShapes.plus} label={t("Nuovo testo")} disabled={busy || (empty && !text)} onPress={() => show(null)} />}
+    {kept && !reading && <BoxAction icon={iconShapes.plus} label={t("Nuovo testo")} disabled={busy || (empty && !text)} onPress={() => show(null)} />}
   </> : undefined;
   return <Portal><Dialog visible focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
-    {/* Beside three buttons a phone has room for one word. */}
-    <Dialog.Title>{wide ? t("Compila con AI") : t("Compila")}</Dialog.Title>
+    {/* A registered text has its own "Nuovo testo" at the foot. Beside three buttons a phone has room for one word. */}
+    <Dialog.Title>{reading ? t("Registrato") : wide ? t("Compila con AI") : t("Compila")}</Dialog.Title>
     <Dialog.Content style={[styles.content, intro && wide && styles.introWide]}>
       {intro ? <>
         <ChatIntro pdf={ai.settings.provider !== 'groq'} onStart={wide ? start : undefined} />
         {!wide && <ConfirmButton style={styles.save} onPress={start}>{t("Inizia")}</ConfirmButton>}
       </> : reading ? <>
-        <View style={[styles.read, glassSurface(colors)]}>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Testo")}</Text>
-          <Text variant="bodyLarge">{textOf(reading)}</Text>
-        </View>
-        <RegisteredEntries chat={reading} categories={categories} saved={saved} />
-        <Text variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("Già registrato. Per altre spese inizia un nuovo testo.")}</Text>
+        <RegisteredReceipt chat={reading} text={textOf(reading)} categories={categories} saved={saved} />
+        <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={[styles.pill, wide ? styles.again : styles.foot]}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />} onPress={() => show(null)}>{t("Nuovo testo")}</Button>
       </> : <>
         <View style={styles.writing}>
           <View style={[styles.box, glassSurface(colors), { borderWidth: 2, borderColor: focused ? colors.primary : colors.outline }]}>
@@ -348,7 +346,8 @@ const styles = StyleSheet.create({
   tools: { flexDirection: 'row', alignItems: 'center', padding: spacing.xs },
   entries: { gap: spacing.sm },
   stale: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  read: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.xs },
+  // As wide as the receipt over it.
+  again: { width: '100%', maxWidth: 440, alignSelf: 'center' },
   consent: { gap: spacing.md },
   consentHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   consentText: { flex: 1, minWidth: 0, gap: 2 },

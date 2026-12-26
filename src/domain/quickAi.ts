@@ -29,9 +29,9 @@ export function quickPrompt(message: string, previous: string, ctx: QuickContext
   const names = (items: readonly Named[]) => items.map((item) => item.name);
   // Never send archive IDs, balances, people, history, the drafts edited by hand, or names excluded by the current permission.
   return [
-    'Extract purchases as JSON only: {"correction":false,"entries":[{"kind":"expense","amount":"12.50","currency":"EUR","date":"YYYY-MM-DD","description":"...","category":null,"fund":null,"group":null,"frequency":null,"payer":"self"}]}.',
-    previous ? 'previous is the text read before, message is what the user has written now. If message states purchases by itself, read only message, correction false. '
-      + 'If message only changes previous (a category, date, amount, frequency, fund or name, without a purchase of its own), apply it to previous, correction true.' : 'correction: false.',
+    'Extract purchases as JSON only: {"text":null,"entries":[{"kind":"expense","amount":"12.50","currency":"EUR","date":"YYYY-MM-DD","description":"...","category":null,"fund":null,"group":null,"frequency":null,"payer":"self"}]}.',
+    previous ? 'previous is the text read before, message is what the user has written now. If message states purchases by itself, read only message, text null. An edited copy of previous counts as this: its new values replace the old ones. '
+      + 'If message only changes previous (a category, date, amount, frequency, fund or name, without a purchase of its own), apply it to previous and set text to previous rewritten with the change, in the user\'s language and words: one version, no old values, no purchase repeated.' : 'text: null.',
     'Always return every resulting entry, complete. Omit irrelevant keys. No purchases: empty entries. Maximum 30 entries, never truncate: return an empty array if exceeded.',
     'Kinds: expense, subscription (weekly/monthly/yearly, null if unclear), shared (whole amount, group if stated, payer self if I paid, otherwise other). No shared subscriptions.',
     'Never invent amounts. Decimal string, EUR unless stated otherwise, never convert. Missing/ambiguous values null. Today ' + today + ' if date omitted. Resolve relative dates. Short descriptions in ' + language + ' including merchant if known.',
@@ -50,8 +50,18 @@ function match(items: readonly Named[], value: unknown) {
 }
 export const quickInvalid = 'Risposta non valida. Riprova con un messaggio più preciso.';
 
-// The entries of a reply, each a new draft. `correction`: the text only said what to change in the previous one.
-export function readQuickReply(raw: string, previous: string, ctx: QuickContext, today: string): { rows: QuickRow[]; correction: boolean } {
+const words = (text: string) => new Set(text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []);
+// The text those entries come from, for the box: what was written, or the previous one with the change when only a change was written.
+// A message that says again most of the previous one is that text corrected, whatever the AI calls it.
+export function settledText(message: string, previous: string, rewritten: string): string {
+  const before = words(previous);
+  const now = words(message);
+  const again = [...before].filter((word) => now.has(word)).length;
+  return rewritten && before.size && again / before.size < 0.6 ? rewritten : message;
+}
+
+// The entries of a reply, each a new draft. `text`: the previous text rewritten with the change, if only a change was written.
+export function readQuickReply(raw: string, previous: string, ctx: QuickContext, today: string): { rows: QuickRow[]; text: string } {
   let reply: unknown;
   try {
     const json = raw.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
@@ -81,7 +91,7 @@ export function readQuickReply(raw: string, previous: string, ctx: QuickContext,
       groupId: group?.id ?? '', payerId: group && e.payer === 'self' ? group.self_id : '',
     };
   });
-  return { rows, correction: previous !== '' && 'correction' in reply && reply.correction === true };
+  return { rows, text: previous && 'text' in reply ? clean(reply.text).slice(0, 4000) : '' };
 }
 
 // What belongs together when an entry is read again: a value changed by hand stays unless the new text changes it too.

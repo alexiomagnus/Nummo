@@ -144,11 +144,12 @@ type MenuProps = {
 const MENU_MAX_HEIGHT = 360;
 // Below this much room under the trigger the menu opens above it, if there is more room there.
 const MENU_MIN_BELOW = 192;
-const menuEnter = transitions([['opacity', motion.fade], ['transform', motion.medium, motion.enter]]);
-const menuExit = transitions([['opacity', motion.fade, motion.exitEasing]]);
+const menuEnter = transitions([['opacity', motion.short], ['transform', motion.long, motion.enter]]);
+const menuExit = transitions([['opacity', motion.short], ['transform', motion.short]]);
 
 // Material 3 menu anchored to its trigger: below it, or above when the room below is too small, always inside the
-// viewport and safe area, with its own scroll. Opens with a short fade and a 4 dp slide/scale from the trigger side.
+// viewport and safe area, with its own scroll. It grows out of the corner by its trigger and goes back
+// into it, fading (26 December, on request: smoother; it used to appear and vanish almost at once).
 // RN Web's `dataSet` (a `data-` attribute) is missing from the React Native types: spread, as AppShell does.
 const menuScrollMark = { dataSet: { menuScroll: 'true' } } as object;
 
@@ -156,7 +157,7 @@ export function AnchoredMenu({ visible, onDismiss, anchor, width, align = 'start
   const { t } = useI18n();
   const { colors } = useTheme();
   const animate = useOverlayMotion();
-  const { mounted, shown } = usePresence(visible, motion.fade, animate);
+  const { mounted, shown } = usePresence(visible, motion.short, animate);
   const container = useRef<ComponentRef<typeof View>>(null);
   const insets = useInsets();
   const screen = useWindowDimensions();
@@ -186,8 +187,8 @@ export function AnchoredMenu({ visible, onDismiss, anchor, width, align = 'start
       <Scrim visible={visible} shown={shown} label={t('Chiudi menu')} onPress={onDismiss} />
       <View pointerEvents="box-none" style={[styles.menuBox, vertical, horizontal]}>
         <View ref={container} role="menu" aria-label={label} pointerEvents={visible ? 'auto' : 'none'}
-          style={[{ opacity: shown ? 1 : 0, transform: [{ translateY: shown ? 0 : offset }, { scale: shown ? 1 : 0.96 }],
-            transformOrigin: below ? 'top' : 'bottom' } as ViewStyle, shown ? menuEnter : menuExit]}>
+          style={[{ opacity: shown ? 1 : 0, transform: [{ translateY: shown ? 0 : offset }, { scale: shown ? 1 : visible ? 0.85 : 0.95 }],
+            transformOrigin: `${below ? 'top' : 'bottom'} ${width !== undefined ? 'center' : align === 'end' ? 'right' : 'left'}`, willChange: 'transform, opacity' } as ViewStyle, shown ? menuEnter : menuExit]}>
           {/* Opaque with a hairline, like the bars (the blurred glass of the Android app was removed on 20 December: see AppShell). */}
           <Surface elevation={2}
             style={[styles.menu, { backgroundColor: colors.elevation.level2, borderColor: glassOf(colors).glassBorder, maxHeight: place.maxHeight }, contentStyle]}>

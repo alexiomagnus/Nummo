@@ -43,18 +43,18 @@ export function PaperReceipt({ icon, date, title, products, totalLabel, total, l
 }
 
 // Whole teeth across the width (`round`), 7 deep; the sheet above overlaps them by half a pixel, so no seam shows.
-const tooth = 7;
-const torn = {
+export const paperTooth = 7;
+export const tornPaper = {
   maskImage: 'linear-gradient(black, black), conic-gradient(from -45deg at bottom, black 90deg, transparent 0)',
-  maskSize: `100% calc(100% - ${tooth - 0.5}px), ${tooth * 2}px ${tooth}px`,
+  maskSize: `100% calc(100% - ${paperTooth - 0.5}px), ${paperTooth * 2}px ${paperTooth}px`,
   maskPosition: 'top, bottom',
   maskRepeat: 'no-repeat, round no-repeat',
 };
 
 const styles = StyleSheet.create({
   cell: { minWidth: 0 },
-  press: { flexGrow: 1, borderRadius: radius.card, paddingHorizontal: spacing.md + 2, paddingTop: spacing.md, paddingBottom: spacing.md + tooth },
-  paper: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, overflow: 'hidden', ...torn } as object,
+  press: { flexGrow: 1, borderRadius: radius.card, paddingHorizontal: spacing.md + 2, paddingTop: spacing.md, paddingBottom: spacing.md + paperTooth },
+  paper: { borderTopLeftRadius: radius.card, borderTopRightRadius: radius.card, overflow: 'hidden', ...tornPaper } as object,
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   // The drawing, not its tile, lines up with the texts.
   icon: { marginLeft: -6 },
