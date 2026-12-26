@@ -7,7 +7,6 @@ import { ListGrid, SectionLabel } from '../../components/ActionList';
 import { EmptyNote } from '../../components/EmptyNote';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
-import { SameWidthGroup } from '../../components/SameWidth';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -55,8 +54,6 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const open = openId ? remote.receipts.find((r) => r.id === openId) ?? null : null;
   const count = (n: number) => n === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: n });
   return (
-    // The AI card's two actions share one width from medium (they did in Settings, with "Ripristina predefiniti").
-    <SameWidthGroup>
     <ListGrid>
       <ReceiptAiCard />
       <View style={styles.group} {...({ role: 'region', 'aria-label': t("Acquisti scansionati") } as object)}>
@@ -81,7 +78,6 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
       </View>
       <ReceiptDetail receipt={open} linked={open ? linked.get(open.id) : undefined} onClose={() => setOpenId(null)} onRemove={remote.remove} />
     </ListGrid>
-    </SameWidthGroup>
   );
 }
 

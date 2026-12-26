@@ -1,37 +1,71 @@
 import { useEffect, useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { ActivityIndicator, HelperText, Text, useTheme } from 'react-native-paper';
+import { StyleSheet, View } from 'react-native';
+import { HelperText, Text, useTheme } from 'react-native-paper';
 import { TextField } from '../../components/TextField';
 import { Button } from '../../components/Button';
-import { ActionRow, ListGroup, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
-import { iconShapes } from '../../components/SvgIcon';
-import { SwitchRow } from '../../components/SwitchRow';
-import { SelectField } from '../../components/SelectField';
-import { aiProviderLabels, aiProviders, recommendedModel } from '../../domain/receiptAi';
+import { ActionRow, ListGroup, OptionRow, PlainRow, RowBody, ToggleRow } from '../../components/ActionList';
+import { MenuSelect } from '../../components/MenuSelect';
+import { Spinner } from '../../components/Spinner';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { aiProviderLabels, aiProviders, pdfPermission, recommendedModel, textPermission } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
-import { radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
-import { useSameWidth } from '../../components/SameWidth';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { useReceiptAi } from './aiSettings';
 import { useAiModels } from './useAiModels';
 
-const pill = { borderRadius: radius.pill };
-const phoneHalf = { flex: 1, minWidth: 0 };
-// Label margins a little tighter than Paper's compact ones: "Dimentica la chiave" fits half of a 320 px screen.
-const phoneLabel = { marginHorizontal: 6 };
+// A key is never shown, not even its end or its length (user's request, 26 December).
+const maskedKey = '•'.repeat(12);
 
-// One destination and model for both tools. Keep existing selections even when a catalog changes.
+// The key: a field while it is being written, then a hidden row that edits or forgets it. The field closes only when asked ("Fine" or
+// Enter): closing on blur would move the rows under the finger that is pressing the next one. "Modifica" starts from an empty field and
+// the key in use stays until "Fine".
+function KeyRow({ enabled }: { enabled: boolean }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const { apiKey, setApiKey, forgetApiKey } = useReceiptAi();
+  const [writing, setWriting] = useState(apiKey === '');
+  const [replacement, setReplacement] = useState<string | null>(null);
+  if (!writing && replacement === null && apiKey.trim() !== '') return <PlainRow icon={iconShapes.key} title={t("Chiave API")} subtitle={maskedKey} trailing={<View style={styles.keyIcons}>
+    <RowIcon icon={iconShapes.pencil} label={t("Modifica la chiave")} color={colors.primary} disabled={!enabled} onPress={() => setReplacement('')} />
+    <RowIcon icon={iconShapes.trash} label={t("Dimentica la chiave")} color={colors.error} onPress={() => { forgetApiKey(); setWriting(true); }} />
+  </View>} />;
+  const value = replacement ?? apiKey;
+  const done = () => {
+    if (!value.trim()) return;
+    if (replacement !== null) setApiKey(replacement);
+    setReplacement(null); setWriting(false);
+  };
+  return <OptionRow icon={iconShapes.key} title={t("Chiave API")}>
+    <TextField label={replacement === null ? t("Incolla qui la chiave") : t("Incolla qui la nuova chiave")} accessibilityLabel={t("Chiave API")} value={value}
+      onChangeText={replacement === null ? setApiKey : setReplacement} disabled={!enabled} autoFocus={replacement !== null}
+      onSubmitEditing={done} secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
+    {(replacement !== null || apiKey !== '') && <View style={styles.keyActions}>
+      {replacement !== null ? <Button mode="text" onPress={() => setReplacement(null)}>{t("Annulla")}</Button>
+        : <Button mode="text" textColor={colors.error} accessibilityLabel={t("Dimentica la chiave")} onPress={forgetApiKey}>{t("Dimentica")}</Button>}
+      <Button mode="contained-tonal" style={styles.pill} disabled={!enabled || !value.trim()} onPress={done}>{t("Fine")}</Button>
+    </View>}
+  </OptionRow>;
+}
+
+// A round icon button at the end of a row.
+function RowIcon({ icon, label, color, disabled, onPress }: { icon: string; label: string; color: string; disabled?: boolean; onPress: () => void }) {
+  return <StateLayerPressable layerColor={color} radius={radius.pill} accessibilityRole="button" accessibilityLabel={label} {...({ title: label } as object)}
+    disabled={disabled} onPress={onPress} style={styles.icon}><SvgIcon shape={icon} size={22} color={color} /></StateLayerPressable>;
+}
+
+// The settings of the AI, one switch, destination and model for the chat and the scan (26 December, on request, chosen among six drawings): what is on,
+// then rows as in Impostazioni in three groups, the connection, the names shared and what may be sent.
+// Keep existing selections even when a catalog changes.
 export function ReceiptAiCard() {
   const { t } = useI18n();
   const { colors } = useTheme();
   const ai = useReceiptAi();
-  const compact = useSizeClass() === 'compact';
-  // From medium: as wide as each other (the `SameWidthGroup` of "Lista scansioni & AI"), never the whole row.
-  const sameWidth = useSameWidth();
-  const { enabled: scan, quick, provider, model } = ai.settings;
-  const enabled = scan || !!quick;
-  const granted = ai.consented || !!ai.settings.pdfConsent || !!ai.settings.textConsent
-    || !!ai.settings.shareCategories || !!ai.settings.shareFunds || !!ai.settings.shareGroups;
+  const { enabled, provider, model } = ai.settings;
+  // A consent counts only for what it was given for: the same service and the same names.
+  const pdfAllowed = ai.settings.pdfConsent === pdfPermission(ai.settings);
+  const textAllowed = ai.settings.textConsent === textPermission(ai.settings);
+  const granted = ai.consented || pdfAllowed || textAllowed;
   // The options can be hidden (user's request, 26 November); they start hidden once a service and a key are set.
   const [shown, setShown] = useState(() => provider === 'none' || ai.apiKey === '');
   const list = useAiModels(ai.settings, enabled ? ai.apiKey : '', shown);
@@ -48,71 +82,71 @@ export function ReceiptAiCard() {
     const names = model !== '' && !list.models.includes(model) ? [model, ...list.models] : list.models;
     return names.map((name) => ({ value: name, label: name === recommended ? t("{p0} (consigliato)", { p0: name }) : name }));
   }, [model, list.models, recommended, t]);
-  const options = aiProviders.map((value) => ({ value, label: aiProviderLabels[value] }));
-  return (
+  const options = [...aiProviders.map((value) => ({ value, label: aiProviderLabels[value] })), { value: 'none' as const, label: t("Nessuno") }];
+  // Images, PDFs and messages are each allowed at their first sending; here only taken back.
+  const sending = (given: boolean, label: string, revoke: () => void) => given
+    ? <Button mode="text" compact accessibilityLabel={label} onPress={revoke}>{t("Revoca")}</Button>
+    : <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Al primo invio")}</Text>;
+  return <>
     <ListGroup icon={iconShapes.flash} label={t("Intelligenza artificiale")}>
-      <ToggleRow icon={iconShapes.receipt} title={t("Scansione acquisti")} subtitle={t("Leggi una foto, uno screenshot o un PDF da Nuova spesa.")}
-        value={scan} onChange={(value) => { ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '' }); if (value) setShown(true); }} />
-      <RowDivider />
-      <ToggleRow icon={iconShapes.flash} title={t("Inserimento rapido")} subtitle={t("Scrivi o detta più spese. Usa lo stesso modello della scansione.")}
-        value={!!quick} onChange={(value) => { ai.change(value ? { quick: true } : { quick: false, textConsent: '', shareFunds: false, shareGroups: false }); if (value) setShown(true); }} />
-      <RowDivider />
+      <ToggleRow icon={iconShapes.sparkles} title={t("AI in Nuova spesa")} subtitle={t("Scrivi o detta più spese, oppure leggi una foto, uno screenshot o un PDF.")}
+        value={enabled} onChange={(value) => { ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '', textConsent: '' }); if (value) setShown(true); }} />
       <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}
         onPress={() => setShown((value) => !value)} arrow={false} />
-      {shown && <>
-      <RowDivider />
-      {/* Greyed out (M3 disabled opacity) and unreachable while both features are off. Same grouped-rows language as "Info" and
-          "Archiviazione e backup" (user's request, 27 November: the page looked confused). */}
-      <RowBody>
-      <View style={{ gap: spacing.md, opacity: enabled ? 1 : 0.38 }} aria-disabled={!enabled} {...{ inert: enabled ? undefined : true }}>
-        <SelectField panel whole label={t("Servizio AI")} options={[...options, { value: 'none', label: t("Nessuno") }]} value={provider} disabled={!enabled}
-          onChange={(value) => {
-            const next = aiProviders.find((id) => id === value) ?? 'none';
-            if (next !== provider) ai.change({ provider: next, model: '', consent: '', textConsent: '', pdfConsent: '', shareCategories: false, shareFunds: false, shareGroups: false });
-          }} />
-        {provider !== 'none' && <View style={{ gap: spacing.md }}>
-          <TextField label={t("Chiave API")} accessibilityLabel={t("Chiave API")} value={ai.apiKey} onChangeText={ai.setApiKey}
-            secureTextEntry autoComplete="off" autoCapitalize="none" autoCorrect={false} spellCheck={false} />
-          <SwitchRow label={t("Ricorda la chiave API su questo dispositivo")}
-            supporting={t("Con l’opzione disattivata, la chiave resta in memoria fino alla ricarica, alla chiusura o all’uscita dall’account.")}
-            value={ai.remembered} disabled={!enabled || (!ai.remembered && !ai.apiKey.trim())} onChange={ai.rememberApiKey} />
-          {ai.keyStorageError && <HelperText type="error" accessibilityRole="alert">
-            {t("Il browser non ha aggiornato la chiave salvata. Riprova.")}
-          </HelperText>}
-          <SelectField panel whole label={t("Modello")} options={modelOptions} value={model} disabled={modelOptions.length === 0}
-            onChange={(value) => ai.change({ model: value })} />
-          {list.status === 'loading' && <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }} accessibilityRole="progressbar" aria-live="polite">
-            <ActivityIndicator size={16} />
-            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Carico i modelli disponibili…")}</Text>
-          </View>}
-          {list.status === 'error' && <View style={{ gap: spacing.sm, alignItems: 'flex-start' }}>
-            <HelperText type="error" accessibilityRole="alert" style={{ paddingHorizontal: 0 }}>
-              {t(list.error)}</HelperText>
-            <Button mode="outlined" onPress={list.retry}>{t("Riprova")}</Button>
-          </View>}
-          {list.status === 'ready' && <Button mode="text" onPress={list.retry}>{t("Aggiorna modelli")}</Button>}
-          {provider === 'groq' && <Text variant="bodySmall">{t("Con Groq usa uno screenshot del PDF.")}</Text>}
-          <Text variant="titleMedium">{t("Permessi AI")}</Text>
-          <Text variant="bodySmall">{t("Autorizzi separatamente immagini, PDF e messaggi al primo invio. Puoi includere anche questi nomi.")}</Text>
-          <SwitchRow label={t("Categorie")} value={!!ai.settings.shareCategories}
-            onChange={(shareCategories) => ai.change({ shareCategories, consent: '', pdfConsent: '', textConsent: '' })} />
-          {quick && <>
-            <SwitchRow label={t("Fondi nella chat")} value={!!ai.settings.shareFunds}
-              onChange={(shareFunds) => ai.change({ shareFunds, textConsent: '' })} />
-            <SwitchRow label={t("Gruppi nella chat")} value={!!ai.settings.shareGroups}
-              onChange={(shareGroups) => ai.change({ shareGroups, textConsent: '' })} />
-          </>}
-          {ai.consented && <Button mode="text" onPress={() => ai.change({ consent: '' })}>{t("Revoca immagini")}</Button>}
-          {!!ai.settings.pdfConsent && <Button mode="text" onPress={() => ai.change({ pdfConsent: '' })}>{t("Revoca PDF")}</Button>}
-          {!!ai.settings.textConsent && <Button mode="text" onPress={() => ai.change({ textConsent: '' })}>{t("Revoca messaggi")}</Button>}
-        </View>}
-      </View>
-      {provider !== 'none' && (ai.apiKey !== '' || granted) && <View style={{ flexDirection: 'row', flexWrap: compact ? 'nowrap' : 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
-            {ai.apiKey !== '' && <Button mode="outlined" style={[pill, compact ? phoneHalf : sameWidth.style]} onLayout={sameWidth.onLayout} labelStyle={compact && phoneLabel} compact={compact} onPress={ai.forgetApiKey}>{t("Dimentica la chiave")}</Button>}
-            {granted && <Button mode="outlined" style={[pill, compact ? phoneHalf : sameWidth.style]} onLayout={sameWidth.onLayout} labelStyle={compact && phoneLabel} compact={compact} onPress={() => ai.change({ consent: '', pdfConsent: '', textConsent: '', shareCategories: false, shareFunds: false, shareGroups: false })}>{t("Revoca tutto")}</Button>}
-          </View>}
-      </RowBody>
-      </>}
     </ListGroup>
-  );
+    {/* With the AI off nothing can be set, only the key forgotten. */}
+    {shown && <ListGroup icon={iconShapes.sparkles} label={t("Collegamento")}>
+      <MenuSelect panel whole label={t("Servizio AI")} icon={iconShapes.sparkles} row={{ title: t("Servizio AI"), icon: iconShapes.sparkles, beside: true }}
+        options={options} value={provider} disabled={!enabled}
+        onChange={(next) => {
+          if (next !== provider) ai.change({ provider: next, model: '', consent: '', textConsent: '', pdfConsent: '' });
+        }} />
+      {provider !== 'none' && <KeyRow key={ai.destination} enabled={enabled} />}
+      {provider !== 'none' && <ToggleRow icon={iconShapes.lock} title={t("Ricorda la chiave")}
+        subtitle={ai.remembered ? t("Salvata su questo dispositivo.") : t("Ora resta in memoria fino alla ricarica, alla chiusura o all’uscita dall’account.")}
+        value={ai.remembered} disabled={!enabled || (!ai.remembered && !ai.apiKey.trim())} onChange={ai.rememberApiKey} />}
+      {ai.keyStorageError && <RowBody><HelperText type="error" accessibilityRole="alert" style={styles.flush}>
+        {t("Il browser non ha aggiornato la chiave salvata. Riprova.")}</HelperText></RowBody>}
+      {provider !== 'none' && <View style={styles.model}>
+        <MenuSelect panel whole style={styles.grow} label={t("Modello")} icon={iconShapes.settings}
+          row={{ title: t("Modello"), icon: iconShapes.settings, beside: true,
+            empty: list.status === 'loading' ? t("Carico i modelli disponibili…") : ai.apiKey.trim() ? t("Da scegliere") : t("Prima inserisci la chiave") }}
+          options={modelOptions} value={model} disabled={!enabled || modelOptions.length === 0} onChange={(value) => ai.change({ model: value })} />
+        {list.status === 'loading' ? <View style={styles.refresh}><Spinner size={20} label={t("Carico i modelli disponibili…")} /></View>
+          : (list.status === 'ready' || list.status === 'error') && <View style={styles.refreshButton}>
+            <RowIcon icon={iconShapes.sync} label={t("Aggiorna modelli")} color={colors.primary} onPress={list.retry} /></View>}
+      </View>}
+      {list.status === 'error' && <RowBody>
+        <HelperText type="error" accessibilityRole="alert" style={styles.flush}>{t(list.error)}</HelperText>
+      </RowBody>}
+    </ListGroup>}
+    {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.tag} label={t("Nomi da condividere")}>
+      <ToggleRow icon={iconShapes.tag} title={t("Categorie")} subtitle={t("Scansione e chat")} value={ai.settings.shareCategories}
+        onChange={(shareCategories) => ai.change({ shareCategories, consent: '', pdfConsent: '', textConsent: '' })} />
+      <ToggleRow icon={iconShapes.wallet} title={t("Fondi")} subtitle={t("Nella chat")} value={ai.settings.shareFunds}
+        onChange={(shareFunds) => ai.change({ shareFunds, textConsent: '' })} />
+      <ToggleRow icon={iconShapes.users} title={t("Gruppi")} subtitle={t("Nella chat")} value={ai.settings.shareGroups}
+        onChange={(shareGroups) => ai.change({ shareGroups, textConsent: '' })} />
+    </ListGroup>}
+    {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.shield} label={t("Invii autorizzati")}>
+      <PlainRow icon={iconShapes.image} title={t("Immagini")} trailing={sending(ai.consented, t("Revoca immagini"), () => ai.change({ consent: '' }))} />
+      {provider === 'groq' ? <PlainRow icon={iconShapes.file} title={t("PDF")} subtitle={t("Con Groq usa uno screenshot del PDF.")} />
+        : <PlainRow icon={iconShapes.file} title={t("PDF")} trailing={sending(pdfAllowed, t("Revoca PDF"), () => ai.change({ pdfConsent: '' }))} />}
+      <PlainRow icon={iconShapes.pencil} title={t("Messaggi")} trailing={sending(textAllowed, t("Revoca messaggi"), () => ai.change({ textConsent: '' }))} />
+      {granted && <ActionRow tone="error" icon={iconShapes.shieldOff} title={t("Revoca tutto")} subtitle={t("Toglie le autorizzazioni e i nomi condivisi.")} arrow={false}
+        onPress={() => ai.change({ consent: '', pdfConsent: '', textConsent: '', shareCategories: false, shareFunds: false, shareGroups: false })} />}
+    </ListGroup>}
+  </>;
 }
+
+const styles = StyleSheet.create({
+  pill: { borderRadius: radius.pill },
+  flush: { paddingHorizontal: 0 },
+  keyActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: spacing.sm },
+  model: { flexDirection: 'row', alignItems: 'center' },
+  grow: { flex: 1, minWidth: 0 },
+  keyIcons: { flexDirection: 'row', marginRight: -spacing.sm },
+  icon: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
+  refreshButton: { marginRight: spacing.sm },
+  refresh: { width: layout.minTouch, height: layout.minTouch, marginRight: spacing.sm, alignItems: 'center', justifyContent: 'center' },
+});

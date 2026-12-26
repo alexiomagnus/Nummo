@@ -54,10 +54,11 @@ export function SectionLabel({ label, icon }: { label: string; icon?: string }) 
 // Rows are cards of their own now: no hairline between them. Kept so the callers stay unchanged.
 export const RowDivider = () => null;
 
-type Tone = 'primary' | 'secondary' | 'tertiary';
+// `error`: a row that takes something away, title included.
+type Tone = 'primary' | 'secondary' | 'tertiary' | 'error';
 function useToneColor(tone: Tone): string {
   const { colors } = useTheme();
-  return tone === 'secondary' ? colors.secondary : tone === 'tertiary' ? colors.tertiary : colors.primary;
+  return tone === 'secondary' ? colors.secondary : tone === 'tertiary' ? colors.tertiary : tone === 'error' ? colors.error : colors.primary;
 }
 
 type Content = { icon: string; tone?: Tone; title: string; subtitle?: string };
@@ -67,24 +68,32 @@ function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading
   return <>
     <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
     <View style={styles.text}>
-      <Text variant="titleMedium" style={styles.title}>{title}</Text>
+      <Text variant="titleMedium" style={[styles.title, tone === 'error' && { color }]}>{title}</Text>
       {subtitle ? <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
     </View>
     {trailing}
   </>;
 }
 
-// Pressable row. `busy` shows a spinner in place of the chevron (the action is running); `disabled` dims it.
-export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, leading, ...content }: Content & { label?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean; leading?: ReactNode }) {
+// Pressable row. `value`: the current choice, on the right before the chevron. `busy` shows a spinner in place of the chevron (the action is running); `disabled` dims it.
+export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, leading, value, ...content }: Content & { label?: string; value?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean; leading?: ReactNode }) {
   const { colors } = useTheme();
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="button" accessibilityLabel={label ?? content.title} disabled={disabled || busy}
       onPress={onPress} style={styles.row}>
       <RowContent {...content} leading={leading} trailing={busy
         ? <Spinner size={20} label={busyLabel ?? content.title} />
-        : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} /> : undefined} />
+        : <>
+          {value ? <Text variant="bodyLarge" style={[styles.value, { color: colors.onSurfaceVariant }]}>{value}</Text> : null}
+          {arrow && <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} />}
+        </>} />
     </StateLayerPressable>
   );
+}
+
+// A row that does not press as a whole, with what stands on its right (a small button, a state).
+export function PlainRow({ trailing, ...content }: Content & { trailing?: ReactNode }) {
+  return <View style={styles.row}><RowContent {...content} trailing={trailing} /></View>;
 }
 
 // A row of "Filtri" (26 December, on request, chosen among six drawings): one low line, the name on the left and the choice on the right.

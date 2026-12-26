@@ -5,7 +5,7 @@ import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { Button, compactIconPadding } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { glassSurface } from '../../theme/theme';
@@ -98,9 +98,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const [templateId, setTemplateId] = useState(restored?.templateId ?? '');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>(restored?.templateFill ?? {});
-  // "Scansiona acquisto" exists only once the scan is switched on in Scan list & AI (off by default, 21 November).
-  const { enabled: scanEnabled, quick } = useReceiptAi().settings;
+  // "AI" exists only once switched on in Scan list & AI (off by default, 21 November). It opens the chat, which holds the scan.
+  const { enabled: aiShown } = useReceiptAi().settings;
   const [chat, setChat] = useState(false);
+  const chatPending = useRef(false);
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
   const dataState = store.ready ? 'ready' : store.error ? 'error' : 'loading';
@@ -225,11 +226,8 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   };
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
-  // Three shortcuts on a phone: less padding, and fewer icons where a third of the row cannot hold it.
-  const crowded = size === 'compact' && scanEnabled && templateShown && splitShown;
-  // "Scansiona acquisto" with its icon needs 184 dp: the short name where its share of the row is less.
-  const shortScan = crowded || (size === 'compact' && windowWidth < 412 && (templateShown || splitShown)) || (size === 'medium' && windowWidth < 700 && templateShown && splitShown);
-  const scanIcon = !crowded || windowWidth >= 390;
+  // Three shortcuts on a phone: less padding, and no template icon where a third of the row cannot hold it.
+  const crowded = size === 'compact' && aiShown && templateShown && splitShown;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = (split?.groups.length ?? 0) > 1;
@@ -262,23 +260,28 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         </View>
         <Button mode="text" labelStyle={styles.recoveredAction} disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
-      {quick && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
+      {aiShown && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
         defaultCategoryId={existingCategory(defaultCategoryId, categories)}
-        backend={backend} ready={synchronized && (!split || split.ready)} onClose={() => setChat(false)} />}
-      {scanEnabled && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
+        backend={backend} ready={synchronized && (!split || split.ready)} onScan={() => setScanning(true)}
+        onPending={(pending) => { chatPending.current = pending; }} onClose={() => setChat(false)} />}
+      {aiShown && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
-        onApply={(patch, read) => { update(patch); setScanned(read); }} />}
+        onApply={(patch, read) => {
+          update(patch);
+          setScanned(read);
+          // Back to the form it filled, unless the chat still holds something unsaved.
+          if (chat && chatPending.current) notify("Dati della scansione inseriti in Nuova spesa.");
+          else setChat(false);
+        }} />}
       {/* The amount first, large, with the shortcuts that fill the form under it. A scan only fills the fields after a review: saving stays on "Salva". */}
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
         <AmountHero key={formKey} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
-        {quick && <Button mode="contained-tonal" style={styles.quick} disabled={!enabled} onPress={() => setChat(true)}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.flash} size={size} color={color} />}>{t("Inserimento rapido")}</Button>}
-        {(scanEnabled || templateShown || splitShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+        {(aiShown || templateShown || splitShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {scanEnabled && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
-            icon={!scanIcon ? undefined : ({ size: iconSize, color }) => <SvgIcon shape={iconShapes.camera} size={iconSize} color={color} />} contentStyle={crowded && scanIcon && compactIconPadding.snug.content} labelStyle={scanIcon && (crowded ? compactIconPadding.snug.label : styles.scanLabel)}
-            onPress={() => setScanning(true)} style={styles.shortcut} accessibilityLabel={t("Scansiona acquisto")}>{shortScan ? t("Scansiona") : t("Scansiona acquisto")}</Button>}
+          {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
+            icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
+            onPress={() => setChat(true)} style={styles.shortcut}>{t("AI")}</Button>}
           {templateShown && <TemplatePicker style={styles.shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
@@ -345,9 +348,6 @@ const styles = StyleSheet.create({
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
-  quick: { borderRadius: radius.pill },
-  // The full name and the icon fit the width of a shortcut.
-  scanLabel: { marginRight: spacing.lg },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },

@@ -13,13 +13,17 @@ export const aiProviderLabels: Readonly<Record<AiProvider, string>> = { openai: 
 // Keep enabled and consent for legacy image scans. PDF and chat require their own grants.
 export type AiSettings = Readonly<{
   provider: AiProvider | 'none'; model: string;
-  enabled: boolean; quick?: boolean;
+  enabled: boolean;
   consent: string; textConsent?: string; pdfConsent?: string;
-  shareCategories?: boolean; shareFunds?: boolean; shareGroups?: boolean;
+  shareCategories: boolean; shareFunds: boolean; shareGroups: boolean;
 }>;
 export const aiSettingsKey = 'nummo.receiptAi.v1';
-export const defaultAiSettings: AiSettings = { enabled: false, provider: 'none', model: '', consent: '' };
+export const defaultAiSettings: AiSettings = { enabled: false, provider: 'none', model: '', consent: '',
+  // The names are included unless switched off (user's request, 26 December). Nothing leaves before the consent, which says which ones.
+  shareCategories: true, shareFunds: true, shareGroups: true };
 
+// Never chosen: included. Anything saved that is not a plain `true` keeps the names out.
+const shared = (value: unknown) => value === undefined || value === true;
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '');
 
 // Untrusted input (localStorage can be edited): every field falls back on its own. A saved key, if someone added one
@@ -31,14 +35,12 @@ export function parseAiSettings(raw: string | null): AiSettings {
   const provider = (aiProviders as readonly string[]).includes(o.provider as string) ? (o.provider as AiProvider) : 'none';
   // Off unless switched on in Scan list & AI: settings saved before the switch existed (a service chosen, no `enabled`) read as
   // off too (user's request of 21 November). The fields of the removed features (`endpoint`, `scan`) are ignored.
-  const enabled = o.enabled === true;
+  // One switch for the chat and the scan (26 December, on request): `quick`, the chat's own until then, still counts when saved.
+  const enabled = o.enabled === true || o.quick === true;
   return { enabled, provider, model: provider === 'none' ? '' : text(o.model, 100), consent: text(o.consent, 400),
-    ...(o.quick === true && { quick: true }),
     ...(o.textConsent && typeof o.textConsent === 'string' ? { textConsent: text(o.textConsent, 400) } : {}),
     ...(o.pdfConsent && typeof o.pdfConsent === 'string' ? { pdfConsent: text(o.pdfConsent, 400) } : {}),
-    ...(o.shareCategories === true && { shareCategories: true }),
-    ...(o.shareFunds === true && { shareFunds: true }),
-    ...(o.shareGroups === true && { shareGroups: true }) };
+    shareCategories: shared(o.shareCategories), shareFunds: shared(o.shareFunds), shareGroups: shared(o.shareGroups) };
 }
 
 // Saved API keys, by destination (see `aiDestination`): a key belongs to one service and is never sent elsewhere.

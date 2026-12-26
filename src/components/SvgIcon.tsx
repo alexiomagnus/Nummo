@@ -107,6 +107,11 @@ export const iconShapes = {
   // Enlarge / reduce a photo (receipt scan): four corners pointing out / in.
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  // An API key.
+  key: '<circle cx="8" cy="15.5" r="4"/><path d="m11 12.5 8.5-8.5m-3.5 3.5 3 3"/>',
+  // The AI chat of Nuova spesa.
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/>',
+  send: '<path d="M12 19V5m-6 6 6-6 6 6"/>',
   // Torch of the camera (receipt scan): a lightning bolt.
   flash: '<path d="M13 3 5 13.5h6L10 21l9-11h-6l1-7Z"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 16v-4.5M12 8h.01"/>',

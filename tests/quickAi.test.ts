@@ -10,7 +10,7 @@ const ctx: QuickContext = {
   categories: [{ id: 'cat-id', label: 'Alimentari', icon: null }],
   funds: [{ id: 'fund-id', name: 'Carta' }],
   groups: [{ id: 'group-id', name: 'Vacanza', people: [{ name: 'Mario', id: 'other' }], self_id: 'self-id', created_at: '' }],
-  settings: { ...defaultAiSettings, provider: 'gemini', quick: true, shareCategories: true, shareGroups: true, shareFunds: true },
+  settings: { ...defaultAiSettings, provider: 'gemini', enabled: true, shareCategories: true, shareGroups: true, shareFunds: true },
 };
 const base = { row: 0, amount: '15.33', currency: 'EUR', date: today, category: 'Alimentari', description: 'Cena', kind: 'expense', fund: 'Carta' };
 const mixed = JSON.stringify({ entries: [base, { ...base, kind: 'subscription', frequency: 'monthly' },
@@ -37,7 +37,7 @@ test('chat: drafts, exact cents, stable IDs on corrections, equal split and paye
 
 test('chat: only authorized names, no archive IDs, people, user history or keys', () => {
   const rows = applyQuickReply(mixed, [], ctx, today);
-  const hidden = { ...ctx, settings: { ...defaultAiSettings, provider: 'gemini' as const } };
+  const hidden = { ...ctx, settings: { ...defaultAiSettings, provider: 'gemini' as const, shareCategories: false, shareFunds: false, shareGroups: false } };
   const full = quickPrompt('Pasta',rows,ctx,today,'Italian');
   const filtered = quickPrompt('Pasta',rows,hidden,today,'English');
   for (const word of ['Alimentari','Vacanza','Carta']) {
@@ -49,7 +49,19 @@ test('chat: only authorized names, no archive IDs, people, user history or keys'
   assert.notEqual(textPermission(ctx.settings),textPermission(hidden.settings));
   assert.notEqual(pdfPermission(ctx.settings),pdfPermission(hidden.settings));
   assert.notEqual(textPermission(ctx.settings),textPermission({ ...ctx.settings,provider:'groq' }));
-  assert.equal(parseAiSettings('{"shareFunds":"yes","quick":1}').shareFunds,undefined);
+  assert.equal(parseAiSettings('{"shareFunds":"yes","quick":1}').shareFunds,false);
+  // Names are included until switched off, and a refusal survives a reload.
+  const names = parseAiSettings('{"provider":"gemini","quick":true,"shareGroups":false}');
+  assert.deepEqual([names.shareCategories,names.shareFunds,names.shareGroups],[true,true,false]);
+  assert.deepEqual(parseAiSettings(JSON.stringify(names)),names);
+  // One switch: either of the two saved before turns it on, with no consent added.
+  assert.deepEqual([names.enabled,names.consent,names.textConsent],[true,'',undefined]);
+  assert.equal(parseAiSettings('{"quick":1}').enabled,false);
+  // A consent given without the names does not cover them.
+  const before = { ...names, shareCategories: false, shareFunds: false };
+  assert.notEqual(textPermission(before),textPermission(names));
+  assert.notEqual(aiScanConsent(before),aiScanConsent(names));
+  assert.notEqual(pdfPermission(before),pdfPermission(names));
 });
 
 test('untrusted chat output: no partial replies, fabricated references or foreign amounts as EUR', () => {

@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { Text } from 'react-native-paper';
-import { Button } from '../../components/Button';
-import { SvgIcon } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { deviceDictation } from '../../services/androidApp';
 
@@ -14,7 +11,6 @@ type Recognition = {
   onend: () => void;
 };
 type Constructor = new () => Recognition;
-const mic = 'M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V22h2v-4.07A7 7 0 0 0 19 11z';
 
 type Props = {
   busy: boolean;
@@ -24,15 +20,16 @@ type Props = {
   error: (value: string) => void;
 };
 
-export function Dictation({ busy, listening, setListening, append, error }: Props) {
-  const { t, locale } = useI18n();
+// Dictation of the AI chat: null where neither the app nor the browser offers it (the keyboard's microphone remains).
+export function useDictation({ busy, listening, setListening, append, error }: Props): { toggle: () => void } | null {
+  const { locale } = useI18n();
   const native = deviceDictation();
   const page = globalThis as { SpeechRecognition?: Constructor; webkitSpeechRecognition?: Constructor };
   const Speech = page.SpeechRecognition ?? page.webkitSpeechRecognition;
   const cancel = useRef<(() => void) | null>(null);
   const [unavailable, setUnavailable] = useState(false);
   useEffect(() => () => cancel.current?.(), []);
-  if (unavailable || (!native && !Speech)) return <Text variant="bodySmall">{t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>;
+  if (unavailable || (!native && !Speech)) return null;
 
   const start = () => {
     if (busy || cancel.current) return;
@@ -84,11 +81,5 @@ export function Dictation({ busy, listening, setListening, append, error }: Prop
     }
   };
 
-  return <>
-    <Button mode="outlined" disabled={busy} icon={({size,color}) => <SvgIcon shape={mic} size={size} color={color} />}
-      onPress={listening ? () => { cancel.current?.(); setListening(false); } : start}>
-      {listening ? t("In ascolto… Annulla") : t("Detta")}
-    </Button>
-    <Text variant="bodySmall">{t("Il dispositivo o il browser può elaborare la voce online. Controlla il testo prima di inviarlo.")}</Text>
-  </>;
+  return { toggle: listening ? () => { cancel.current?.(); setListening(false); } : start };
 }

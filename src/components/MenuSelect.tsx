@@ -52,15 +52,18 @@ type Props<T extends string> = {
   whole?: boolean;
   // With `panel`: the trigger is a settings row (icon, title, the current choice below, chevron) in place of the outlined field, as in
   // Morphe's "Animazione dello sfondo" (28 November, on request). `icon` is the shape shown, usually the current choice's.
+  // `beside`: from medium the choice is on the right instead of below. `empty`: said while there is no choice.
   // `changed` given: a row of "Filtri" (FilterRow), and whether it is away from its default.
-  row?: { title: string; icon: string; useOptionIcon?: boolean; changed?: boolean };
+  row?: { title: string; icon: string; useOptionIcon?: boolean; changed?: boolean; beside?: boolean; empty?: string };
+  // Only with `row`.
+  disabled?: boolean;
 };
 
 
 // Compact single-choice selector: a 50 dp field showing the caption and the current value. Used where chips would eat
 // too much width (sort, filters). On phones the choices open in a modal bottom sheet, as in SelectField; from medium
 // width in a Material 3 menu below the field (or above it when there is no room), which returns focus to the field.
-export function MenuSelect<T extends string>({ label, icon, options, value, onChange, style, matchFieldWidth, large, iconOnPhones, panel = false, whole = false, row }: Props<T>) {
+export function MenuSelect<T extends string>({ label, icon, options, value, onChange, style, matchFieldWidth, large, iconOnPhones, panel = false, whole = false, row, disabled }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -95,7 +98,8 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
     <View style={style}>
       {row && panel ? row.changed !== undefined
         ? <FilterRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} value={current?.label ?? ''} changed={row.changed} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} />
-        : <ActionRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
+        : <ActionRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} disabled={disabled}
+          {...(row.beside && !compact ? { value: current?.label ?? row.empty } : { subtitle: current?.label ?? row.empty })} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
         <StateLayerPressable layerColor={colors.onSurface} radius={radius.input} accessibilityRole="button"
           aria-haspopup="menu" aria-expanded={open} accessibilityLabel={`${label}: ${current?.label ?? ''}`}
           onPress={openMenu} style={[styles.field, large && styles.fieldLarge, large && compact && styles.fieldLargeCompact, tight && styles.fieldTight, { borderColor: colors.outline, backgroundColor: colors.background }]}>

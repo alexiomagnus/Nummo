@@ -2,8 +2,8 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `dc0581c` e Rules `f42f5dc` pubblicati il 26, verificati online. Rules da provare.
-- **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, icona "Pixel art" (ID `original`). SHA-256 e aggiornamento verificati.
+- **Produzione** (`nummo-6b6e2`): Hosting `52c1e41` verificato online e Rules `aff1a56` pubblicati il 26. Resta la prova del proprietario.
+- **Android**: Latest `android-v1.0.18` (versionCode 57) del 26 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
@@ -11,8 +11,9 @@
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- **Locale**: "Lista scansioni & AI", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
-- **Locale**, [AI](docs/funzionalita.md#scontrini) e Detta. Check 794, emulatore 43, Chromium IT/EN simulato, Kotlin debug. Restano telefono e API reali. Verificare i termini Gemini. Groq richiede nuove Rules e Detta un nuovo APK.
+- **Online**: "Lista scansioni & AI", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
+- **Online**, [AI](docs/funzionalita.md#scontrini) e Detta. Check 794, emulatore 43, Chromium IT/EN simulato, build release. Restano telefono e API reali. Verificare i termini Gemini.
+- **Locale**: "AI", chat con scansione, impostazioni a righe. Resta il telefono.
 
 ## Funzioni da ricollaudare
 
