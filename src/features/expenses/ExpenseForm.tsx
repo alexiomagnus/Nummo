@@ -27,6 +27,7 @@ import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { DataStore } from '../../services/dataStore';
+import type { SavedEntries } from '../receipts/ChatHistory';
 import { QuickEntry } from '../receipts/QuickEntry';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
@@ -59,6 +60,8 @@ type Props = {
   prefill?: PrefillLink | null;
   // "Dividi", given while the shared expenses are switched on (it shows with at least one group).
   split?: SplitTarget;
+  // The expenses registered from the chats ("Storico" of the AI).
+  savedEntries: SavedEntries;
 };
 // `ready`: the groups are loaded and a shared expense can be written now (it needs the server in Avanzata).
 export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; error: string | null; save: (id: string, data: SharedEntryData) => Promise<boolean> }>;
@@ -68,7 +71,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, savedEntries }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -262,7 +265,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       </View>}
       {aiShown && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
         defaultCategoryId={existingCategory(defaultCategoryId, categories)}
-        backend={backend} ready={synchronized && (!split || split.ready)} onScan={() => setScanning(true)}
+        backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)} onScan={() => setScanning(true)}
         onPending={(pending) => { chatPending.current = pending; }} onClose={() => setChat(false)} />}
       {aiShown && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}

@@ -92,7 +92,10 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   }, [preview]);
   const running = useRef<AbortController | null>(null);
   const camera = useRef<HTMLInputElement>(null);
+  // Any file accepted (the drop area, "Cambia file"), only pictures, only PDFs.
   const gallery = useRef<HTMLInputElement>(null);
+  const pictures = useRef<HTMLInputElement>(null);
+  const documents = useRef<HTMLInputElement>(null);
 
   // Closing in any way stops the work in progress and releases the picture.
   useEffect(() => () => running.current?.abort(), []);
@@ -292,12 +295,13 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const inputs = <>
     <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={(event) => { void choose(event.target.files?.[0]); event.target.value = ''; }} />
     {/* Also opened from the live camera: a picture chosen there closes the camera first. */}
-    <input ref={gallery} type="file" accept={supportsPdf ? 'image/*,application/pdf,.pdf' : 'image/*'} hidden onChange={(event) => {
-      const file = event.target.files?.[0];
-      event.target.value = '';
-      if (file && stream.current) closeCamera();
-      void choose(file);
-    }} />
+    {([[gallery, supportsPdf ? 'image/*,application/pdf,.pdf' : 'image/*'], [pictures, 'image/*'], [documents, 'application/pdf,.pdf']] as const).map(([ref, accept], index) =>
+      <input key={index} ref={ref} type="file" accept={accept} hidden onChange={(event) => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (file && stream.current) closeCamera();
+        void choose(file);
+      }} />)}
   </>;
   // In the preview: two tonal pills in equal halves, under the photo or, on desktop, under "Scansiona".
   const sourceButtons = <View style={[styles.sources, desktop && styles.sourcesWrap]}>
@@ -346,10 +350,17 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const takePhoto = <Button key="camera" mode={pointerFine ? 'contained-tonal' : 'contained'} disabled={preparing} onPress={() => void openCamera()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.camera} size={side} color={color} />}
       style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scatta una foto")}</Button>;
-    const chooseImage = <Button key="image" mode={pointerFine ? 'contained' : 'contained-tonal'} disabled={preparing} onPress={() => gallery.current?.click()}
+    const chooseImage = <Button key="image" mode={pointerFine ? 'contained' : 'contained-tonal'} disabled={preparing} onPress={() => pictures.current?.click()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.image} size={side} color={color} />}
-      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{supportsPdf ? t("Immagine o PDF") : t("Scegli un’immagine")}</Button>;
-    const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>{pointerFine ? [chooseImage, takePhoto] : [takePhoto, chooseImage]}</View>;
+      style={[styles.pickButton, (wide || supportsPdf) && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{supportsPdf ? t("Immagine") : t("Scegli un’immagine")}</Button>;
+    const choosePdf = supportsPdf && <Button key="pdf" mode="contained-tonal" disabled={preparing} onPress={() => documents.current?.click()}
+      icon={({ size: side, color }) => <SvgIcon shape={iconShapes.file} size={side} color={color} />}
+      style={[styles.pickButton, styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("PDF")}</Button>;
+    // Pictures and PDFs apart (26 December, on request): on phones side by side under the camera, from medium one row of three.
+    const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>
+      {wide ? (pointerFine ? [chooseImage, choosePdf, takePhoto] : [takePhoto, chooseImage, choosePdf])
+        : [takePhoto, <View key="files" style={styles.pickFiles}>{chooseImage}{choosePdf}</View>]}
+    </View>;
     body = <>
       {setupProblem && notice(setupProblem, 'setup')}
       <View style={[styles.pickCard, short && styles.pickCardShort, glassSurface(colors), styles.dropArea, { borderColor: colors.outline },
@@ -504,7 +515,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     {actions && <Dialog.Actions style={dialogActionsRow}>{actions}</Dialog.Actions>}
     {stage === 'camera' && <CameraViewfinder videoRef={video} ready={cameraReady} galleryDisabled={preparing} busy={preparing}
       torch={torch === null ? null : { on: torch, toggle: toggleTorch }}
-      onShoot={() => void shoot()} onGallery={() => gallery.current?.click()} onClose={closeCamera} />}
+      onShoot={() => void shoot()} onGallery={() => pictures.current?.click()} onClose={closeCamera} />}
   </Dialog></Portal>;
 }
 
@@ -544,7 +555,8 @@ const styles = StyleSheet.create({
   centred: { textAlign: 'center' },
   // Full-width pills on phones, like "Salva spesa"; from medium side by side, in equal parts.
   pickButtons: { alignSelf: 'stretch', gap: spacing.md },
-  pickButtonsWide: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 480 },
+  pickButtonsWide: { flexDirection: 'row', alignSelf: 'center', width: '100%', maxWidth: 600 },
+  pickFiles: { flexDirection: 'row', gap: spacing.md },
   pickButton: { flexGrow: 1, flexBasis: 'auto', borderRadius: radius.pill },
   pickButtonWide: { flexBasis: 0, minWidth: 0 },
   pickButtonContent: { minHeight: layout.controlHeight },

@@ -351,6 +351,22 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if owner(uid);
     }
+    match /users/{uid}/chats/{id} {
+      // Chat of "AI" (mirrors src/domain/aiChat.ts; 26 December 2026): messages and entries as one JSON string each. A draft can
+      // change until its entries are registered; from then on it is only read or deleted.
+      function aiChat(d) {
+        return d.keys().hasAll(['messages', 'rows', 'registered', 'created_at', 'updated_at'])
+          && d.keys().hasOnly(['messages', 'rows', 'registered', 'created_at', 'updated_at'])
+          && d.messages is string && d.messages.size() >= 2 && d.messages.size() <= 150000 && d.messages.matches('(?s)\\[.*\\]')
+          && d.rows is string && d.rows.size() > 2 && d.rows.size() <= 150000 && d.rows.matches('(?s)\\[.*\\]')
+          && d.registered is bool && d.updated_at == request.time;
+      }
+      allow read: if owner(uid);
+      allow create: if owner(uid) && uuid(id) && aiChat(request.resource.data) && request.resource.data.created_at == request.time;
+      allow update: if owner(uid) && aiChat(request.resource.data) && resource.data.registered == false
+        && request.resource.data.created_at == resource.data.created_at;
+      allow delete: if owner(uid);
+    }
     match /users/{uid}/sharedGroups/{id} {
       // Group of shared expenses (mirrors parseSharedGroupData in src/domain/sharedExpense.ts; 26 December 2026). Only the owner
       // of the archive reads it: the other people are names. People as one string, "uuid:name" joined by '\n'.

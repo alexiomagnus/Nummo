@@ -16,11 +16,15 @@ export type AiSettings = Readonly<{
   enabled: boolean;
   consent: string; textConsent?: string; pdfConsent?: string;
   shareCategories: boolean; shareFunds: boolean; shareGroups: boolean;
+  // The chats are kept in the archive (aiChat.ts). Off: nothing of a chat is saved.
+  keepChats: boolean;
+  // The explanation of what the AI is for, shown before the first chat, was read.
+  introSeen: boolean;
 }>;
 export const aiSettingsKey = 'nummo.receiptAi.v1';
 export const defaultAiSettings: AiSettings = { enabled: false, provider: 'none', model: '', consent: '',
   // The names are included unless switched off (user's request, 26 December). Nothing leaves before the consent, which says which ones.
-  shareCategories: true, shareFunds: true, shareGroups: true };
+  shareCategories: true, shareFunds: true, shareGroups: true, keepChats: true, introSeen: false };
 
 // Never chosen: included. Anything saved that is not a plain `true` keeps the names out.
 const shared = (value: unknown) => value === undefined || value === true;
@@ -40,7 +44,7 @@ export function parseAiSettings(raw: string | null): AiSettings {
   return { enabled, provider, model: provider === 'none' ? '' : text(o.model, 100), consent: text(o.consent, 400),
     ...(o.textConsent && typeof o.textConsent === 'string' ? { textConsent: text(o.textConsent, 400) } : {}),
     ...(o.pdfConsent && typeof o.pdfConsent === 'string' ? { pdfConsent: text(o.pdfConsent, 400) } : {}),
-    shareCategories: shared(o.shareCategories), shareFunds: shared(o.shareFunds), shareGroups: shared(o.shareGroups) };
+    shareCategories: shared(o.shareCategories), shareFunds: shared(o.shareFunds), shareGroups: shared(o.shareGroups), keepChats: shared(o.keepChats), introSeen: o.introSeen === true };
 }
 
 // Saved API keys, by destination (see `aiDestination`): a key belongs to one service and is never sent elsewhere.

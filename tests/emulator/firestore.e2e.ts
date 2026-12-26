@@ -10,7 +10,8 @@ import { createFirestoreStore } from '../../src/services/firestoreStore.ts';
 import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
 import { listPolicy, todayInRome } from '../../src/domain/policy.ts';
-import { dataOf } from '../../src/domain/expense.ts';
+import { dataOf, newDraft } from '../../src/domain/expense.ts';
+import { aiChatData, chatPolicy, type AiChat } from '../../src/domain/aiChat.ts';
 import { applyReactivation } from '../../src/domain/reactivation.ts';
 import { maxStatusChanges } from '../../src/domain/subscription.ts';
 import { maxCalendarChanges } from '../../src/domain/recurrence.ts';
@@ -1186,6 +1187,51 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await store.removeExpense(snapshot.expenses.find(x => x.id === first.id)!);
       await store.removeExpense(snapshot.expenses.find(x => x.id === other.expense_id)!);
     });
+    await t.test('chat AI: bozza, registrazione atomica, sola lettura, regole ed eliminazione', async () => {
+      const chatRef = (id: string) => doc(owner.db, 'users', uid, 'chats', id);
+      let seen: AiChat[] = [];
+      const stop = second.store.watchChats((s) => { seen = s.records; }, () => {});
+      const until = async (check: () => boolean) => deadline((async () => { while (!check()) await new Promise((r) => setTimeout(r, 20)); })());
+      const id = randomUUID(), category_id = randomUUID();
+      const request = { ...expense(), category_id };
+      const row = { ...newDraft(), id: request.expense_id, kind: 'expense' as const, amount: '12.50', description: 'Caffè "doppio"', date: todayInRome(), categoryId: category_id, groupId: '', payerId: '', foreign: '' };
+      owner.store.saveChat(id, aiChatData(['caffè\n12,50'], [row], false), false);
+      await waitForPendingWrites(owner.db);
+      owner.store.saveChat(id, aiChatData(['caffè\n12,50', 'doppio'], [row], false), true);
+      await waitForPendingWrites(owner.db);
+      await until(() => seen.find((c) => c.id === id)?.messages.length === 2);
+      assert.deepEqual(seen.find((c) => c.id === id)!.rows, [row]);
+      const batch = [{ id: request.expense_id, request }];
+      const chat = { id, data: aiChatData(['caffè\n12,50', 'doppio'], [row], true) };
+      await assert.rejects(owner.store.createQuickBatch([{ id: request.expense_id, request: { ...request, amount_minor: 0 } }], chat));
+      assert.equal((await getDocFromServer(chatRef(id))).get('registered'), false);
+      await owner.store.createQuickBatch(batch, chat);
+      await owner.store.createQuickBatch(batch, chat);
+      assert.equal((await getDocFromServer(chatRef(id))).get('registered'), true);
+      await denied(updateDoc(chatRef(id), { registered: false, updated_at: serverTimestamp() }));
+      const created = (await owner.store.exportSnapshot()).expenses.filter((e) => e.id === request.expense_id);
+      assert.equal(created.length, 1);
+      await owner.store.removeExpense(created[0]!);
+      await assert.rejects(owner.store.createQuickBatch(batch, chat), /già stata registrata/);
+      // A chat never saved as a draft is registered with its entries too.
+      const other = randomUUID(), again = { ...request, expense_id: randomUUID() };
+      await owner.store.createQuickBatch([{ id: again.expense_id, request: again }], { id: other, data: aiChatData(['caffè'], [{ ...row, id: again.expense_id }], true) });
+      assert.equal((await getDocFromServer(chatRef(other))).get('registered'), true);
+      await owner.store.removeExpense((await owner.store.exportSnapshot()).expenses.find((e) => e.id === again.expense_id)!);
+      // Rules: shape, limits, server times, owner only.
+      const raw = { messages: '["a"]', rows: '[{}]', registered: false, created_at: serverTimestamp(), updated_at: serverTimestamp() };
+      const largest = randomUUID();
+      await setDoc(chatRef(largest), { ...raw, messages: `[${'x'.repeat(chatPolicy.maxJson - 2)}]`, rows: `[${'x'.repeat(chatPolicy.maxJson - 2)}]` });
+      await denied(updateDoc(chatRef(largest), { created_at: serverTimestamp(), updated_at: serverTimestamp() }));
+      for (const patch of [{ messages: ['a'] }, { messages: 'a' }, { messages: `[${'x'.repeat(chatPolicy.maxJson - 1)}]` }, { rows: '[]' }, { rows: `[${'x'.repeat(chatPolicy.maxJson - 1)}]` },
+        { registered: 'no' }, { created_at: Timestamp.fromMillis(0) }, { updated_at: Timestamp.fromMillis(0) }, { extra: 1 }]) await denied(setDoc(chatRef(randomUUID()), { ...raw, ...patch }));
+      await denied(setDoc(chatRef('not-a-uuid'), raw));
+      await denied(setDoc(doc(intruder.db, 'users', uid, 'chats', randomUUID()), raw));
+      owner.store.removeChats([id, other, largest]);
+      await waitForPendingWrites(owner.db);
+      assert.ok((await getDocsFromServer(collection(owner.db, 'users', uid, 'chats'))).empty);
+      stop();
+    });
     await t.test('spese condivise: regole, revisioni, conflitti, persone con spese, backup ed eliminazione del gruppo', async () => {
       const groupRef = (id: string) => doc(owner.db, 'users', uid, 'sharedGroups', id);
       const entryRef = (id: string) => doc(owner.db, 'users', uid, 'sharedEntries', id);
@@ -1404,7 +1450,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(deleteDoc(doc(owner.db, 'config', 'owner')));
     });
     await t.test('audit Rules: confine di tutte le collezioni applicative', async () => {
-      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts', 'sharedGroups', 'sharedEntries'];
+      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts', 'chats', 'sharedGroups', 'sharedEntries'];
       for (const name of collections) {
         await getDocsFromServer(collection(owner.db, 'users', uid, name));
         await denied(getDocsFromServer(collection(intruder.db, 'users', uid, name)));

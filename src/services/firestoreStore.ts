@@ -1,4 +1,5 @@
 import { checkBatch } from './quickBatch.ts';
+import { aiChatData, chatAlreadyRegistered, decodeAiChatField, parseAiChat, storedAiChat, type AiChat } from '../domain/aiChat.ts';
 import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
@@ -80,6 +81,8 @@ const storedSharedGroup = (g: SharedGroupData) => ({ ...sharedGroupFields(g), pe
 const storedSharedEntry = (e: SharedEntryData) => ({ ...sharedEntryFields(e), shares: encodeShares(e.shares) });
 const decodeSharedGroup = (data: DocumentData, id: string) => ({ ...decode(data, id), people: decodePeople(data.people) });
 const decodeSharedEntry = (data: DocumentData, id: string) => ({ ...decode(data, id), shares: decodeShares(data.shares) });
+// A chat of "AI": messages and entries as one JSON string each (aiChat.ts, firestore.rules).
+const decodeChat = (data: DocumentData, id: string) => ({ ...decode(data, id), messages: decodeAiChatField(data.messages), rows: decodeAiChatField(data.rows) });
 const storedList = (data: ShoppingListData) => ({ name: data.name, category_id: data.category_id, ...optionalListFields(data), total_minor: data.total_minor, expense_id: data.expense_id });
 
 export function createFirestoreStore(db: Firestore, uid: string): DataStore {
@@ -94,6 +97,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
   const merchants = collection(db, 'users', uid, 'merchants');
   const templates = collection(db, 'users', uid, 'templates');
   const receipts = collection(db, 'users', uid, 'receipts');
+  const chats = collection(db, 'users', uid, 'chats');
   const sharedGroups = collection(db, 'users', uid, 'sharedGroups');
   const sharedEntries = collection(db, 'users', uid, 'sharedEntries');
   // General monthly budget (issue #7): the only document of `settings`.
@@ -182,6 +186,22 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         try { next(parseSnapshot(s, parseScannedReceipt, decodeReceipt)); } catch (e) { error(e as Error); }
       }, error);
     },
+    watchChats(next: (value: SnapshotState<AiChat>) => void, error: (reason: Error) => void) {
+      return onSnapshot(chats, { includeMetadataChanges: true }, (s) => {
+        try { next(parseSnapshot(s, parseAiChat, decodeChat)); } catch (e) { error(e as Error); }
+      }, error);
+    },
+    saveChat(id, data, exists) {
+      const fields = { ...storedAiChat(aiChatData(data.messages, data.rows, false)), updated_at: serverTimestamp() };
+      queued(exists ? updateDoc(doc(chats, id), fields) : setDoc(doc(chats, id), { ...fields, created_at: serverTimestamp() }));
+    },
+    removeChats(ids) {
+      for (let i = 0; i < ids.length; i += 400) {
+        const batch = writeBatch(db);
+        for (const id of ids.slice(i, i + 400)) batch.delete(doc(chats, id));
+        queued(batch.commit());
+      }
+    },
     watchSharedGroups(next: (value: SnapshotState<SyncedSharedGroup>) => void, error: (reason: Error) => void) {
       return onSnapshot(sharedGroups, { includeMetadataChanges: true }, (s) => {
         try { next(parseSnapshot(s, parseSyncedSharedGroup, decodeSharedGroup)); } catch (e) { error(e as Error); }
@@ -247,11 +267,14 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         for (const { id } of removed) tx.delete(doc(sharedEntries, id));
       });
     },
-    async createQuickBatch(rows) {
+    async createQuickBatch(rows, chat) {
+      const fields = chat && storedAiChat(aiChatData(chat.data.messages, chat.data.rows, true));
       await runTransaction(db, async tx => {
         const refs = rows.map(row => doc('shared' in row ? sharedEntries : expenses, row.id));
         const ids = new Set(rows.flatMap(row => 'shared' in row ? [row.shared.group_id] : []));
         const snapshots = await Promise.all(refs.map(ref => tx.get(ref)));
+        const savedChat = chat && await tx.get(doc(chats, chat.id));
+        const wasRegistered = savedChat?.exists() === true && savedChat.data().registered === true;
         const groups = new Map<string, SyncedSharedGroup>();
         for (const id of ids) {
           const snap = await tx.get(doc(sharedGroups, id));
@@ -261,7 +284,14 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         }
         const existing = snapshots.map((s, i) => s.exists()
           ? ('shared' in rows[i]! ? decodeSharedEntry : decode)(s.data(), s.id) : null);
-        if (!checkBatch(rows, existing, groups)) return;
+        const missing = checkBatch(rows, existing, groups);
+        if (missing && wasRegistered) throw new Error(chatAlreadyRegistered);
+        if (chat && fields && !wasRegistered) {
+          const ref = doc(chats, chat.id);
+          if (savedChat?.exists()) tx.update(ref, { ...fields, updated_at: serverTimestamp() });
+          else tx.set(ref, { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp() });
+        }
+        if (!missing) return;
         rows.forEach((row, i) => {
           const stamp = { created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
           if ('shared' in row) tx.set(refs[i]!, { ...storedSharedEntry(row.shared), ...stamp });

@@ -11,7 +11,9 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { aiProviderLabels, aiProviders, pdfPermission, recommendedModel, textPermission } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
+import type { DataStore } from '../../services/dataStore';
 import { useReceiptAi } from './aiSettings';
+import { ChatSettings } from './ChatHistory';
 import { useAiModels } from './useAiModels';
 
 // A key is never shown, not even its end or its length (user's request, 26 December).
@@ -57,7 +59,7 @@ function RowIcon({ icon, label, color, disabled, onPress }: { icon: string; labe
 // The settings of the AI, one switch, destination and model for the chat and the scan (26 December, on request, chosen among six drawings): what is on,
 // then rows as in Impostazioni in three groups, the connection, the names shared and what may be sent.
 // Keep existing selections even when a catalog changes.
-export function ReceiptAiCard() {
+export function ReceiptAiCard({ backend }: { backend: DataStore }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const ai = useReceiptAi();
@@ -89,7 +91,7 @@ export function ReceiptAiCard() {
     : <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Al primo invio")}</Text>;
   return <>
     <ListGroup icon={iconShapes.flash} label={t("Intelligenza artificiale")}>
-      <ToggleRow icon={iconShapes.sparkles} title={t("AI in Nuova spesa")} subtitle={t("Scrivi o detta più spese, oppure leggi una foto, uno screenshot o un PDF.")}
+      <ToggleRow icon={iconShapes.sparkles} title={t("AI")} subtitle={t("Scrivi o detta più spese, oppure leggi una foto, uno screenshot o un PDF.")}
         value={enabled} onChange={(value) => { ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '', textConsent: '' }); if (value) setShown(true); }} />
       <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}
         onPress={() => setShown((value) => !value)} arrow={false} />
@@ -136,6 +138,7 @@ export function ReceiptAiCard() {
       {granted && <ActionRow tone="error" icon={iconShapes.shieldOff} title={t("Revoca tutto")} subtitle={t("Toglie le autorizzazioni e i nomi condivisi.")} arrow={false}
         onPress={() => ai.change({ consent: '', pdfConsent: '', textConsent: '', shareCategories: false, shareFunds: false, shareGroups: false })} />}
     </ListGroup>}
+    {shown && <ChatSettings backend={backend} />}
   </>;
 }
 

@@ -352,6 +352,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     if (entry) setSharedEditor({ kind: 'entry', groupId: entry.group_id, record: entry });
     else setEditing(store.expenses.find((r) => r.id === id) ?? null);
   }, [store.expenses, sharedEntries]);
+  // What a registered chat of "AI" became.
+  const savedEntries = useMemo(() => { const ids = new Set(store.expenses.map((e) => e.id)); return { has: (id: string) => ids.has(id) || sharedEntries.has(id), open: edit }; }, [store.expenses, sharedEntries, edit]);
   // Detail screen of one expense of the Spese list (ExpenseDetail): looked up by ID among every one-off expense, not only the
   // filtered ones, so an edit that takes it out of the fund filter does not close it. Gone (deleted here or on another
   // device), or the page or view changed: it closes.
@@ -587,7 +589,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split}
+          split={split} savedEntries={savedEntries}
           templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>
@@ -632,7 +634,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
       fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
       onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
-    {section === 'receipts' && !starting && <ReceiptsPage remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
+    {section === 'receipts' && !starting && <ReceiptsPage backend={backend} remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
     {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}
     {section === 'categories' && !starting && <>

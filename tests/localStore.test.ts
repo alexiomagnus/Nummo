@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { alignCategoriesByName, archiveAsImport, makeBackup, parseBackup } from '../src/domain/backup.ts';
+import { aiChatData } from '../src/domain/aiChat.ts';
+import { newDraft } from '../src/domain/expense.ts';
 import { emptyFund } from '../src/domain/funds.ts';
 import { todayInRome } from '../src/domain/policy.ts';
 import type { DataStore, SnapshotState } from '../src/services/dataStore.ts';
@@ -31,16 +33,17 @@ test('schema locale: versione = numero di migrazioni, passi mancanti in ordine, 
   const steps = [() => {}, () => {}, () => {}];
   assert.deepEqual(pendingMigrations(1, steps), steps.slice(1));
   assert.throws(() => pendingMigrations(steps.length + 1, steps), new RegExp(newerDatabase.slice(0, 20)));
-  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts, step 5 the shared expenses; together
+  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts, step 5 the shared expenses, step 6 the chats; together
   // every store, keyed by `id`.
   const created: [string, unknown][] = [];
   const fake = { createObjectStore: (name: string, options: unknown) => { created.push([name, options]); } } as unknown as IDBDatabase;
   localMigrations[0]!(fake, {} as IDBTransaction);
-  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts' && !name.startsWith('shared')));
+  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts' && name !== 'chats' && !name.startsWith('shared')));
   localMigrations[1]!(fake, {} as IDBTransaction);
   localMigrations[2]!(fake, {} as IDBTransaction);
   localMigrations[3]!(fake, {} as IDBTransaction);
   localMigrations[4]!(fake, {} as IDBTransaction);
+  localMigrations[5]!(fake, {} as IDBTransaction);
   assert.deepEqual(created, localStoreNames.map((name) => [name, { keyPath: 'id' }]));
 });
 
@@ -931,4 +934,42 @@ test('inserimento rapido: operazione mista atomica e idempotente', async () => {
   await store.removeSharedGroup(snapshot.shared.groups.find(x => x.id === group_id)!);
   await store.removeExpense(snapshot.expenses.find(x => x.id === first.id)!);
   await store.removeExpense(snapshot.expenses.find(x => x.id === other.expense_id)!);
+});
+
+test('chat: bozza salvata e ripresa, registrata con le spese in una transazione, mai riscritta né registrata due volte', async () => {
+  const { store } = open();
+  const chats = latest(store.watchChats);
+  const failures: unknown[] = [];
+  store.onQueuedWriteError((reason) => failures.push(reason));
+  const id = randomUUID(), category_id = randomUUID();
+  const request = { ...expense(), category_id };
+  const row = { ...newDraft(), id: request.expense_id, kind: 'expense' as const, amount: '12.50', description: 'Caffè', date: today, categoryId: category_id, groupId: '', payerId: '', foreign: '' };
+  store.saveChat(id, aiChatData(['caffè 12,50'], [row], false), false);
+  await tick();
+  const draft = chats.state.value!.records[0]!;
+  assert.deepEqual([draft.id, draft.registered, draft.messages, draft.rows], [id, false, ['caffè 12,50'], [row]]);
+  const batch = [{ id: request.expense_id, request }];
+  const chat = { id, data: aiChatData(['caffè 12,50'], [row], true) };
+  // Refused entries leave the draft as it was.
+  await assert.rejects(store.createQuickBatch([{ id: request.expense_id, request: { ...request, amount_minor: 0 } }], chat));
+  await tick();
+  assert.equal(chats.state.value!.records[0]!.registered, false);
+  await store.createQuickBatch(batch, chat);
+  await store.createQuickBatch(batch, chat);
+  const registered = chats.state.value!.records[0]!;
+  assert.deepEqual([registered.registered, registered.created_at], [true, draft.created_at]);
+  assert.equal((await store.exportSnapshot()).expenses.length, 1);
+  store.saveChat(id, aiChatData(['altro'], [row], false), true);
+  await tick();
+  assert.match(String(failures[0]), /già stata registrata/);
+  assert.equal(chats.state.value!.records[0]!.registered, true);
+  // Expenses deleted since: the old chat does not bring them back.
+  await store.removeExpense((await store.exportSnapshot()).expenses[0]!);
+  await assert.rejects(store.createQuickBatch(batch, chat), /già stata registrata/);
+  assert.equal((await store.exportSnapshot()).expenses.length, 0);
+  assert.ok(!makeBackup(await store.exportSnapshot()).includes('caffè 12,50'), 'fuori dai backup');
+  store.removeChats([id]);
+  await tick();
+  assert.deepEqual(chats.state.value!.records, []);
+  chats.stop();
 });

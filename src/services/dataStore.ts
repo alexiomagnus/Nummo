@@ -8,6 +8,7 @@ import type { Category, CategoryIcon } from '../domain/category.ts';
 import type { ExpenseRecord, Receipt } from '../domain/contract.ts';
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import type { SyncedBudget, SyncedCategory, SyncedExpense, SyncedFund, SyncedList, SyncedListItem, SyncedMovement, SyncedTemplate } from '../domain/firestore.ts';
+import type { AiChat, AiChatData } from '../domain/aiChat.ts';
 import type { TemplateData, TemplateRecord } from '../domain/template.ts';
 import type { ScannedReceipt, ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import type { BudgetChange, Fund, FundData, Movement, MovementData } from '../domain/funds.ts';
@@ -56,8 +57,16 @@ export type DataStore = {
   // Scanned receipts ("AI & Lista scansioni", scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
   // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
+  // `chat`: the chat the entries come from, saved as registered in the same atomic write. One already registered only finds the same
+  // expenses again, it never adds them a second time.
+  createQuickBatch(rows: readonly import('../domain/quickAi.ts').QuickWrite[], chat?: { id: string; data: AiChatData }): Promise<void>;
+  // Chats of "AI" (aiChat.ts): drafts saved in the background like a template, the last write wins; a registered chat never changes.
+  // Not part of exports and imports.
+  watchChats: Watch<AiChat>;
+  // `exists`: the chat is already saved (its creation time stays).
+  saveChat(id: string, data: AiChatData, exists: boolean): void;
+  removeChats(ids: readonly string[]): void;
   // Read-only verification of an uncertain save; never a second write.
-  createQuickBatch(rows: readonly import('../domain/quickAi.ts').QuickWrite[]): Promise<void>;
   confirmExpense(request: ExpenseRequest): Promise<Receipt>;
   // `merchant`: a merchant used for the first time (its ID is `request.merchant_id`), saved in the same atomic write as the
   // expense; a merchant that already exists keeps the name it has. `scanned`: what the scan that filled the form read, saved

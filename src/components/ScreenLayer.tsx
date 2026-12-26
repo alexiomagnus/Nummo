@@ -34,6 +34,8 @@ export type ScreenLayerProps = {
   label: string;
   // Title in the top bar, beside Back (editors); details put their own heading in the content.
   title?: ReactNode;
+  // Buttons at the end of the top bar (the chat: its history and a new one). Not on sheets.
+  headerActions?: ReactNode;
   backLabel: string;
   onBack: () => void;
   // Back disabled while an operation runs (Escape and the system Back are refused too, through `onEscape`).
@@ -76,7 +78,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, headerActions, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -509,6 +511,7 @@ export function ScreenLayer({ label, title, backLabel, onBack, backDisabled = fa
               <SvgIcon shape={iconShapes.chevronLeft} size={28} color={button.color} />
             </StateLayerPressable>}
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
+            {headerActions !== undefined && <View style={styles.headerActions}>{headerActions}</View>}
           </View>}
           {scroll ? <>
           <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...{ dataSet: { screenScroll: 'true', panelScroll: size === 'expanded' ? 'true' : undefined } }}
@@ -881,6 +884,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.sm },
   back: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderWidth: 1 },
   title: { flex: 1, minWidth: 0 },
+  headerActions: { flexDirection: 'row', gap: spacing.sm, marginLeft: 'auto' },
   scroll: { flexGrow: 1, gap: spacing.xl, paddingTop: spacing.sm },
   sheetScrim: { cursor: 'auto' } as object,
   catcher: { position: 'absolute', top: 0, left: 0, right: 0, cursor: 'auto' } as object,

@@ -21,9 +21,11 @@ import { DetailHero, DetailScreen, InfoGroup, InfoRow } from '../history/DetailS
 import { ProductsDialog } from '../history/ProductsDialog';
 import { PaperReceipt } from './PaperReceipt';
 import { ReceiptAiCard } from './ReceiptAiCard';
+import type { DataStore } from '../../services/dataStore';
 import type { RemoteReceipts } from './useRemoteReceipts';
 
 type Props = {
+  backend: DataStore;
   remote: RemoteReceipts;
   // Every expense of the archive and the categories: each receipt shows the expense it belongs to.
   expenses: readonly ExpenseRecord[];
@@ -36,7 +38,7 @@ type Linked = { description: string; category?: Category } | undefined;
 // "AI & Lista scansioni" (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
 // Settings, and every receipt read by a scan and saved with its expense, newest first. A tap opens what was read; a receipt
 // can be removed on its own (the expense stays). No photo: it was never kept.
-export function ReceiptsPage({ remote, expenses, categories }: Props) {
+export function ReceiptsPage({ backend, remote, expenses, categories }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const compact = useSizeClass() === 'compact';
   const [openId, setOpenId] = useState<string | null>(null);
@@ -55,7 +57,7 @@ export function ReceiptsPage({ remote, expenses, categories }: Props) {
   const count = (n: number) => n === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: n });
   return (
     <ListGrid>
-      <ReceiptAiCard />
+      <ReceiptAiCard backend={backend} />
       <View style={styles.group} {...({ role: 'region', 'aria-label': t("Acquisti scansionati") } as object)}>
         <SectionLabel icon={iconShapes.receipt} label={t("Acquisti scansionati")} />
         {/* The note about what is kept (the data read, never the photo) is gone (27 November, on request); only an error is shown here. */}

@@ -1,4 +1,5 @@
 import { checkBatch } from './quickBatch.ts';
+import { aiChatData, chatAlreadyRegistered, parseAiChat } from '../domain/aiChat.ts';
 import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // "Standard" mode: the archive lives in IndexedDB on this device (localDatabase.ts). Same contract, validation and
 // messages as the Firestore store, without an account or a network: every mutation is one atomic local transaction on
@@ -237,6 +238,19 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     watchMerchants: watch('merchants', parseMerchant),
     watchTemplates: watch('templates', parseSyncedTemplate),
     watchReceipts: watch('receipts', parseScannedReceipt),
+    watchChats: watch('chats', parseAiChat),
+    saveChat(id, data) {
+      const fields = aiChatData(data.messages, data.rows, false);
+      queued(['chats'], async (tx) => {
+        const current = await tx.get('chats', id);
+        if (current?.registered === true) throw new Error(chatAlreadyRegistered);
+        const time = now();
+        tx.put('chats', { id, ...fields, created_at: current?.created_at ?? time, updated_at: time });
+      });
+    },
+    removeChats(ids) {
+      if (ids.length) queued(['chats'], async (tx) => { for (const id of ids) tx.delete('chats', id); });
+    },
     watchSharedGroups: watch('sharedGroups', parseSyncedSharedGroup),
     watchSharedEntries: watch('sharedEntries', parseSyncedSharedEntry),
     watchPreferredDefaults: (next, error) => subscribe('settings', settingsRow, (rows) => {
@@ -253,16 +267,21 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     },
     watchBudget: (next, error) => subscribe('settings', settingsRow, (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),
 
-    async createQuickBatch(rows) {
-      await commit(['expenses', 'sharedEntries'], async (tx) => {
+    async createQuickBatch(rows, chat) {
+      const fields = chat && aiChatData(chat.data.messages, chat.data.rows, true);
+      await commit(['expenses', 'sharedEntries', 'chats'], async (tx) => {
+        const savedChat = chat && await tx.get('chats', chat.id);
         const groups = new Map<string, unknown>();
         const existing = [];
         for (const row of rows) {
           existing.push(await tx.get('shared' in row ? 'sharedEntries' : 'expenses', row.id));
           if ('shared' in row) groups.set(row.shared.group_id, await tx.get('sharedGroups', row.shared.group_id));
         }
-        if (!checkBatch(rows, existing, groups)) return;
+        const missing = checkBatch(rows, existing, groups);
+        if (missing && savedChat?.registered === true) throw new Error(chatAlreadyRegistered);
         const time = now();
+        if (chat && fields && savedChat?.registered !== true) tx.put('chats', { id: chat.id, ...fields, created_at: savedChat?.created_at ?? time, updated_at: time });
+        if (!missing) return;
         for (const row of rows) {
           const stamp = { id: row.id, created_at: time, updated_at: time, revision: 1 };
           if ('shared' in row) tx.put('sharedEntries', { ...sharedEntryFields(row.shared), ...stamp });

@@ -12,7 +12,8 @@
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
-- **Online**, [AI](docs/funzionalita.md#scontrini): chat con scansione, un interruttore, impostazioni a righe, Detta. Check 794, emulatore 43, Chromium IT/EN simulato, build release. Restano telefono e API reali. Verificare i termini Gemini.
+- **Online**, [AI](docs/funzionalita.md#scontrini): chat, scansione, Detta. Restano telefono e API reali. Verificare i termini Gemini.
+- **Non pubblicato**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Check 798, emulatore 44, Chromium Standard. Prima le Rules, poi Hosting.
 
 ## Funzioni da ricollaudare
 

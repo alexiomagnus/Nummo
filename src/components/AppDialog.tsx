@@ -28,6 +28,8 @@ type Props = Pick<ComponentProps<typeof Dialog>, 'visible' | 'onDismiss' | 'dism
   variant?: 'screen' | 'sheet' | 'alert';
   // Accessible name of a screen without Title (the date picker, whose headline is the date).
   label?: string;
+  // Buttons at the end of the top bar of a screen (ScreenLayer).
+  headerActions?: ReactNode;
   // Colours of a screen opened from a coloured element (the payment history, from its accent row): see ScreenLayer.
   tone?: ScreenTone;
   // On phones: a panel with three positions (whole, peek, closed), dragged from anywhere, no Back button (ScreenLayer `detents`
@@ -65,7 +67,7 @@ function AppDialogRoot(props: Props) {
 // Editors and content panels as screens: Title goes into the top bar beside Back, the other blocks (Content, ScrollArea)
 // fill the screen. Form actions follow the fields in the same scroller, filling the screen when content is short.
 // Back, Escape and the system Back dismiss it, unless `dismissable` is false (an operation running).
-function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, tone, variant, detents = false, opensHalf = false, fitPeek = false, unsaved = false, fastScroll = true, fits = false, children }: Props) {
+function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = false, label, headerActions, tone, variant, detents = false, opensHalf = false, fitPeek = false, unsaved = false, fastScroll = true, fits = false, children }: Props) {
   const { t } = useI18n();
   const [asking, setAsking] = useState(false);
   // A sheet only on phones; from medium every screen fills the content panel (user's request, 24 November: Nuova lista and the
@@ -105,7 +107,7 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
   };
   const scroller = useRef<ScrollViewInstance>(null);
   const floor = useFormFloor(formScroll && !sheet);
-  return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} backLabel={t("Indietro")} onBack={() => { dismiss(); }} backDisabled={!dismissable}
+  return <ScreenLayer label={label ?? (typeof title === 'string' ? title : t("Indietro"))} title={title} headerActions={headerActions} backLabel={t("Indietro")} onBack={() => { dismiss(); }} backDisabled={!dismissable}
     onEscape={dismiss} scroll={false} textEntry={focusTextEntry} tone={tone} sheet={sheet} detents={detents && !sheet ? 'panel' : false} opensHalf={opensHalf} fitPeek={fitPeek}>
     <View testID={testID} style={sheet ? screenStyles.sheetBody : screenStyles.body}>
       {formScroll ? <><ScrollView ref={scroller} keyboardShouldPersistTaps="handled" style={screenStyles.form} onLayout={floor.onLayout}
