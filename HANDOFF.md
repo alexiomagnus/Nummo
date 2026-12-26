@@ -1,9 +1,9 @@
 # HANDOFF — Nummo
 
-## Stato al 26 dicembre 2026
+## Stato al 27 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `1d08e13` verificato online e Rules `40d9a2e` pubblicati il 26. Resta la prova del proprietario.
-- **Android**: Latest `android-v1.0.18` (versionCode 57) del 26 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
+- **Produzione** (`nummo-6b6e2`): Hosting `5fc15bf` verificato online il 27, Rules `40d9a2e` del 26. Resta la prova del proprietario.
+- **Android**: Latest `android-v1.0.19` (versionCode 58) del 27 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
@@ -14,7 +14,7 @@
 - **Online**: Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): restano telefono e API reali. Verificare i termini Gemini.
 - **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Restano Avanzata e telefono.
-- **Da pubblicare** (`7762502`): scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario. Non in Git: dettatura nella pagina, serve nuova APK (`Dictation.kt`). Resta il telefono.
+- **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura nella pagina (1.0.19). Resta il telefono: voce, onda, permesso.
 
 ## Funzioni da ricollaudare
 
