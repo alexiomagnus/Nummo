@@ -2,7 +2,7 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `732a8b4` verificato online e Rules `40d9a2e` pubblicati il 26. Resta la prova del proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `31a65c8` verificato online e Rules `40d9a2e` pubblicati il 26. Resta la prova del proprietario.
 - **Android**: Latest `android-v1.0.18` (versionCode 57) del 26 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
