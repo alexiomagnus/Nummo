@@ -2,10 +2,10 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `a0b235f` pubblicato il 26 dicembre e verificato. Rules `29718d3` pubblicate il 24 dicembre (liste registrate non modificabili), da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting e Rules `f42f5dc` pubblicati il 26 dicembre, file online verificati. Rules da provare con il proprietario.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, icona "Pixel art" (ID `original`). SHA-256 e aggiornamento verificati.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
-- **Da pubblicare**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1. Prima le Rules, poi Hosting: senza, il backup in Avanzata fallisce. Fase 2 (accesso di altri) non approvata.
+- **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta il giudizio del proprietario. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
