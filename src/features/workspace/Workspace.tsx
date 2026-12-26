@@ -551,9 +551,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // The tiles of the page side by side from medium, wrapping, one column on phones (27 November, on request).
   const backupPage = useMemo(() => (
     <ListGrid>
-      <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
       {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown, archive }) : storage}
       <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} />
+      {/* At the foot of the page, as in the others (26 December, on request). */}
+      <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
     </ListGrid>
   ), [t, storage, backend, synchronized, archive, backupShown, backupDownloaded]);
   // The open group closes with its page, or when it is deleted (here or on another device).
@@ -563,8 +564,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <FundsShownContext.Provider value={fundsEnabled}>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
-    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !(section === 'info' && infoView === 'game') && <PageHeader title={heading} onBack={section === 'merchants' ? onDone : undefined}
-      action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
+    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
+      action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}
     {!!store.recovery?.length && (
