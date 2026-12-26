@@ -2,7 +2,7 @@
 
 ## Stato al 26 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `8f9b474` e Rules `f42f5dc` pubblicati il 26 dicembre, file online verificati. Rules da provare con il proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `9d21fd8` e Rules `f42f5dc` pubblicati il 26 dicembre, file online verificati. Rules da provare con il proprietario.
 - **Android**: Latest `android-v1.0.17` (versionCode 56) del 25 dicembre, icona "Pixel art" (ID `original`). SHA-256 e aggiornamento verificati.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, con [prova di possesso e avviso di budget](docs/notifiche-push.md#come-funziona), di cui resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
