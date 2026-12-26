@@ -1,12 +1,14 @@
 import type { TourTarget } from '../../components/tourMark.ts';
 
 // The steps after the welcome slide. `targets`: what each one points at, the first one on screen (on phones the "Nuova spesa" action is
-// not there while its own page is open: the amount takes its place). A step with none of them on screen is skipped.
+// not there while its own page is open: the amount takes its place). A step with none of them on screen is skipped (Liste, when its page is off).
 export type TourStep = Readonly<{ id: string; targets: readonly TourTarget[]; title: string; text: string }>;
 export const tourSteps: readonly TourStep[] = [
   { id: 'expense', targets: ['expense', 'amount'], title: 'Nuova spesa', text: 'Bastano importo, descrizione e categoria. Senza data vale oggi.' },
   { id: 'list', targets: ['list'], title: 'Uscite', text: 'Qui trovi le spese di ogni mese e gli abbonamenti, con ricerca e filtri.' },
   { id: 'dashboard', targets: ['dashboard'], title: 'Analisi', text: 'I grafici mostrano dove vanno i tuoi soldi per settimana, mese o anno.' },
+  { id: 'funds', targets: ['funds'], title: 'Fondi', text: 'Dividi il denaro in fondi, ad esempio casa o vacanze, e segui saldo e budget di ognuno.' },
+  { id: 'lists', targets: ['lists'], title: 'Liste', text: 'Prepara la spesa, spunta i prodotti e registra il totale come spesa.' },
   { id: 'menu', targets: ['menu'], title: 'Menu', text: 'Da qui apri Impostazioni, Notifiche, Categorie e Archiviazione e backup.' },
 ];
 

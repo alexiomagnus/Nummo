@@ -15,8 +15,8 @@ test('tour: solo al primo avvio, mai a chi usava già Nummo; interrotto riparte'
   for (const bad of ['{non json', '{"tourSeen":"no"}']) assert.equal(tourAlreadySeen(bad, false), true);
 });
 
-test('tour: al massimo quattro passi, quelli senza elemento saltati in entrambe le direzioni', () => {
-  assert.ok(tourSteps.length <= 4);
+test('tour: al massimo sei passi, quelli senza elemento saltati in entrambe le direzioni', () => {
+  assert.ok(tourSteps.length <= 6);
   assert.equal(nextStep(-1, 1, [false, true, false, true]), 1);
   assert.equal(nextStep(1, 1, [false, true, false, true]), 3);
   assert.equal(nextStep(3, 1, [false, true, false, true]), null);
