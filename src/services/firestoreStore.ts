@@ -238,12 +238,12 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         tx.update(groupRef, { revision: group!.revision + 1, updated_at: serverTimestamp() });
       });
     },
-    async removeSharedEntry(previous: SyncedSharedEntry) {
+    async removeSharedEntry(previous: SyncedSharedEntry, repayments: readonly SyncedSharedEntry[] = []) {
+      const removed = [previous, ...repayments];
       await runTransaction(db, async (tx) => {
-        const ref = doc(sharedEntries, previous.id);
-        const current = await tx.get(ref);
-        if (!current.exists() || current.data().revision !== previous.revision) throw conflict();
-        tx.delete(ref);
+        const current = await Promise.all(removed.map(({ id }) => tx.get(doc(sharedEntries, id))));
+        if (current.some((found, i) => !found.exists() || found.data().revision !== removed[i]!.revision)) throw conflict();
+        for (const { id } of removed) tx.delete(doc(sharedEntries, id));
       });
     },
     async confirmExpense(request: ExpenseRequest) {

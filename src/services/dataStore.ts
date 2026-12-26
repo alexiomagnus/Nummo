@@ -101,7 +101,8 @@ export type DataStore = {
   saveSharedGroup(id: string, data: SharedGroupData, previous?: SyncedSharedGroup): Promise<void>;
   removeSharedGroup(previous: SyncedSharedGroup): Promise<void>;
   saveSharedEntry(id: string, data: SharedEntryData, previous?: SyncedSharedEntry): Promise<void>;
-  removeSharedEntry(previous: SyncedSharedEntry): Promise<void>;
+  // `repayments` go with the expense in one write: all or nothing.
+  removeSharedEntry(previous: SyncedSharedEntry, repayments?: readonly SyncedSharedEntry[]): Promise<void>;
   exportSnapshot(): Promise<ArchiveSnapshot>;
   previewImport(data: ImportData): Promise<{ merge: ImportPlan; replace: ImportPlan }>;
   importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode?: ImportMode, fundRecords?: readonly Fund[],

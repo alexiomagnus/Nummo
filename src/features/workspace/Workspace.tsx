@@ -669,9 +669,9 @@ function SharedEditors({ editor, remote, ready, notify, close, onCreated, ...for
     if (saved) { notify(expense ? (record ? "Spesa condivisa aggiornata." : "Spesa condivisa salvata.") : "Rimborso aggiornato."); if (!record) onCreated(id); }
     return saved;
   };
-  const remove = record && (async () => { const done = await remote.removeEntry(record); if (done) { notify(expense ? "Spesa condivisa eliminata." : "Rimborso eliminato."); close(); } return done; });
-  if (editor.kind === 'entry') return remote.groups.length === 0 ? null : <SharedEntryEditor {...base} {...form} groups={remote.groups} groupId={editor.groupId} record={record} onSave={save} onDelete={remove} />;
-  return group && remove ? <SettlementEditor {...base} fundChoices={form.fundChoices} group={group} record={editor.record} onSave={save} onDelete={remove} /> : null;
+  const remove = record && (async (repayments: readonly SyncedSharedEntry[] = []) => { const done = await remote.removeEntry(record, repayments); if (done) { notify(!expense ? "Rimborso eliminato." : repayments.length > 0 ? "Spesa e rimborsi eliminati." : "Spesa condivisa eliminata."); close(); } return done; });
+  if (editor.kind === 'entry') return remote.groups.length === 0 ? null : <SharedEntryEditor {...base} {...form} groups={remote.groups} groupId={editor.groupId} record={record} entries={remote.entries} onSave={save} onDelete={remove} />;
+  return group && remove ? <SettlementEditor {...base} fundChoices={form.fundChoices} group={group} record={editor.record} onSave={save} onDelete={() => remove()} /> : null;
 }
 
 // Once the first page is in use, the destinations are drawn hidden one at a time while the browser is idle: the first visit of a page

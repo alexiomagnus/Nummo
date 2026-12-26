@@ -1196,6 +1196,15 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await assert.rejects(owner.store.saveSharedEntry(randomUUID(), { ...smaller, payer_id: others[5]!.id }), /non è più nel gruppo/);
       const back = randomUUID();
       await owner.store.saveSharedEntry(back, { ...smaller, kind: 'settlement', description: '', amount_minor: 500, payer_id: marco, shares: [{ person_id: self, amount_minor: 500 }], category_id: null });
+      // An expense goes with its repayment in one write, or not at all.
+      const [spent, repaid] = [randomUUID(), randomUUID()];
+      await owner.store.saveSharedEntry(spent, smaller);
+      await owner.store.saveSharedEntry(repaid, { ...smaller, kind: 'settlement', description: '', amount_minor: 1500, payer_id: marco, shares: [{ person_id: self, amount_minor: 1500 }], category_id: null });
+      const pair = [await listened(owner.store.watchSharedEntries, spent), await listened(owner.store.watchSharedEntries, repaid)] as const;
+      await assert.rejects(owner.store.removeSharedEntry(pair[0], [{ ...pair[1], revision: 9 }]));
+      assert.ok((await getDocFromServer(entryRef(spent))).exists() && (await getDocFromServer(entryRef(repaid))).exists());
+      await owner.store.removeSharedEntry(pair[0], [pair[1]]);
+      assert.ok(!(await getDocFromServer(entryRef(spent))).exists() && !(await getDocFromServer(entryRef(repaid))).exists());
       // Rules: other accounts, shape, limits, revisions, fields that never change.
       const raw = { group_id: id, kind: 'expense', amount_minor: 100, date: todayInRome(), description: 'Pane', payer_id: self, shares: `${self}:100`, category_id: null, fund_id: null,
         created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };

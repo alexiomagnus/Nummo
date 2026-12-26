@@ -1,4 +1,4 @@
-import type { SharedDebt, SharedEntry, SharedGroupData } from '../../domain/sharedExpense';
+import type { entryRemoval, SharedDebt, SharedEntry, SharedGroupData } from '../../domain/sharedExpense';
 import type { useI18n } from '../../i18n/I18nProvider';
 
 type Translate = ReturnType<typeof useI18n>['t'];
@@ -21,4 +21,14 @@ export function repaymentText(group: SharedGroupData, entry: Pick<SharedEntry, '
   if (to === group.self_id) return { person: from, label: t("Ti ha rimborsato"), way: 'received' };
   if (entry.payer_id === group.self_id) return { person: personName(group, to, t), label: t("Rimborso dato"), way: 'given' };
   return { person: from, label: t("Ha rimborsato {p0}", { p0: personName(group, to, t) }), way: 'others' };
+}
+
+// The confirmation of deleting an expense in a group with repayments: they stay, and what everybody owes then.
+export function removalText(group: SharedGroupData, { repayments, linked, debts }: Omit<ReturnType<typeof entryRemoval>, 'repayments'> & { repayments: readonly Pick<SharedEntry, 'amount_minor'>[] },
+  t: Translate, formatAmount: FormatAmount): string {
+  const total = formatAmount(repayments.reduce((sum, r) => sum + r.amount_minor, 0));
+  const then = debts.length === 0 ? t("Siete in pari") : debts.map((debt) => debtText(group, debt, t, formatAmount)).join('. ');
+  return linked ? (repayments.length === 1 ? t("Questa spesa ha un rimborso di {p0}. Se lo tieni: {p1}.", { p0: total, p1: then })
+    : t("Questa spesa ha rimborsi per {p0}. Se li tieni: {p1}.", { p0: total, p1: then }))
+    : t("I rimborsi del gruppo restano. Dopo: {p0}.", { p0: then });
 }

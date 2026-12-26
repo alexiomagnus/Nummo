@@ -522,11 +522,11 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         tx.put('sharedEntries', { id, ...fields, created_at: saved?.created_at ?? time, updated_at: time, revision: (saved?.revision ?? 0) + 1 });
       });
     },
-    async removeSharedEntry(previous) {
+    async removeSharedEntry(previous, repayments = []) {
+      const removed = [previous, ...repayments];
       await commit(['sharedEntries'], async (tx) => {
-        const current = await tx.get('sharedEntries', previous.id);
-        if (!current || current.revision !== previous.revision) throw conflict();
-        tx.delete('sharedEntries', previous.id);
+        for (const { id, revision } of removed) if ((await tx.get('sharedEntries', id))?.revision !== revision) throw conflict();
+        for (const { id } of removed) tx.delete('sharedEntries', id);
       });
     },
     // ONE write creates the expense and archives the list. Repeating it finds the same expense and does nothing; a list

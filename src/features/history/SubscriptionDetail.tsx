@@ -68,11 +68,11 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
   const when = status !== 'active' && since ? t("Annullato dal {p0}", { p0: formatDate(since) }) : '';
   const icon = (shape: string) => <SvgIcon shape={shape} size={26} color={muted} />;
   const paid = payments.length === 1 ? t("1 pagamento") : t("{p0} pagamenti", { p0: payments.length });
-  // Two columns so that the whole detail fits one phone screen (user's request, 23 November); the payments and their total
-  // are one row that opens the history (it replaces the separate "Storico dei pagamenti" button).
+  // Two columns so that the whole detail fits one phone screen (user's request, 23 November); the payments
+  // are one row that opens the history, where their total is (26 December, on request; the row replaces the separate "Storico dei pagamenti" button).
   const cells: GridCell[] = [
     // In the palette's colour (user's request, 23 November), like the history screen it opens.
-    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: `${paid} • ${formatAmount(total)}`,
+    { key: 'payments', wide: true, accent: true, icon: <SvgIcon shape={iconShapes.receipt} size={26} color={colors.onSecondaryContainer} />, label: t("Storico dei pagamenti"), value: paid,
       onPress: () => setHistory(true), accessibilityLabel: t("Storico dei pagamenti di {p0}, {p1}", { p0: entry.description, p1: payments.length }) },
     { key: 'category', icon: category?.icon ? <CategoryGlyph icon={category.icon} size={26} color={muted} /> : icon(iconShapes.tag),
       label: t("Categoria"), value: category?.label ?? t("Senza categoria") },

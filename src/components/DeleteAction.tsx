@@ -20,6 +20,8 @@ type DialogProps = {
   confirmDisabled?: boolean;
   onDismiss: () => void;
   onConfirm: () => boolean | Promise<boolean>;
+  // A second way to delete, wider than the first (a shared expense with its repayments): the three actions are stacked.
+  wider?: { label: string; onConfirm: () => boolean | Promise<boolean> };
   // Extra content under the description (e.g. the offer of a backup before deleting).
   children?: ReactNode;
   // The deletion is not allowed: `blocked` says why, and "Chiudi" is the only action (a category still in use).
@@ -29,12 +31,13 @@ type DialogProps = {
 // Confirmation for every irreversible deletion (M3 basic dialog): small error-coloured icon,
 // left-aligned title and consequences, actions at the bottom right (full width on phones).
 // Escape cancels; the safe action ("Annulla") takes the initial focus.
-export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, children, blocked, confirmDisabled }: DialogProps) {
+export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, wider, children, blocked, confirmDisabled }: DialogProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const danger = useDangerColors();
   const [busy, setBusy] = useState(false);
+  const run = async (action: DialogProps['onConfirm']) => { setBusy(true); try { if (await action()) onDismiss(); } finally { setBusy(false); } };
   // With extra content (the backup offered before deleting, full width), "Annulla" and the confirmation share the whole row in
   // equal halves from medium too, lined up with it (user's request, 22 November); phones stack them at full width anyway.
   const halves = children && !compact ? styles.half : undefined;
@@ -53,12 +56,13 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
               {children && <View style={styles.extra}>{children}</View>}
             </ScrollView>
           </Dialog.ScrollArea>
-          <View style={[styles.actions, compact && styles.actionsCompact]}>
+          <View style={[styles.actions, (compact || wider) && styles.actionsCompact]}>
             {blocked ? <CancelButton onPress={onDismiss} style={dangerPill} contentStyle={outlinedContent}>{t("Chiudi")}</CancelButton> : <>
             <CancelButton disabled={busy} onPress={onDismiss} style={[halves, dangerPill]} contentStyle={outlinedContent}>{t("Annulla")}</CancelButton>
             <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy || confirmDisabled} loading={busy} style={[halves, dangerPill]}
               accessibilityLabel={confirmLabel ?? t("Conferma eliminazione di {p0}", { p0: name })}
-              onPress={async () => { setBusy(true); try { if (await onConfirm()) onDismiss(); } finally { setBusy(false); } }}>{confirmLabel ?? t("Elimina")}</ConfirmButton>
+              onPress={() => void run(onConfirm)}>{confirmLabel ?? t("Elimina")}</ConfirmButton>
+            {wider && <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy} style={dangerPill} onPress={() => void run(wider.onConfirm)}>{wider.label}</ConfirmButton>}
             </>}
           </View>
         </View>
@@ -94,7 +98,7 @@ const styles = StyleSheet.create({
 // `labeled="wide"`: "Elimina" with its label from medium, only the outlined trash icon (error colour, 48×48) on phones, where the
 // label next to "Annulla"/"Salva" did not fit and the row wrapped, leaving Elimina alone on a line (user's choice, 21 November).
 // `small`: the trash of a dense tile (Esercenti, `smallIcon`).
-export function DeleteAction({ name, title, description, blocked, onDelete, labeled: labeledProp, disabled, small, onOpenChange }: { small?: boolean; name: string; title?: string; description?: string; blocked?: string; onDelete: () => boolean | Promise<boolean>; labeled?: boolean | 'wide'; disabled?: boolean; onOpenChange?: (open: boolean) => void }) {
+export function DeleteAction({ name, title, description, confirmLabel, wider, blocked, onDelete, labeled: labeledProp, disabled, small, onOpenChange }: { small?: boolean; name: string; title?: string; description?: string; confirmLabel?: string; wider?: DialogProps['wider']; blocked?: string; onDelete: () => boolean | Promise<boolean>; labeled?: boolean | 'wide'; disabled?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t } = useI18n();
   const phone = useSizeClass() === 'compact';
   // On a screen (AppDialog as a screen) Elimina has a row of its own above "Annulla"/"Salva": always with its label.
@@ -102,9 +106,10 @@ export function DeleteAction({ name, title, description, blocked, onDelete, labe
   const labeled = labeledProp === 'wide' ? !phone || onScreen : labeledProp;
   const danger = labeledProp === 'wide';
   const action = useRef(onDelete);
+  const widerAction = useRef(wider?.onConfirm);
   const [open, setOpen] = useState(false);
   const { colors } = useTheme();
-  const request = () => { action.current = onDelete; setOpen(true); onOpenChange?.(true); };
+  const request = () => { action.current = onDelete; widerAction.current = wider?.onConfirm; setOpen(true); onOpenChange?.(true); };
   const dismiss = () => { setOpen(false); onOpenChange?.(false); };
   const icon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />;
   return <>
@@ -118,6 +123,7 @@ export function DeleteAction({ name, title, description, blocked, onDelete, labe
       // the icon's own error red (user's request, 21 November).
       : <IconButton disabled={disabled} icon={icon} size={small ? smallIcon.glyph : undefined} mode={danger ? 'outlined' : undefined} iconColor={danger ? colors.error : undefined}
         style={{ margin: 0, width: small ? smallIcon.width : layout.minTouch, height: small ? smallIcon.height : layout.minTouch, borderRadius: danger ? radius.button : 4, ...(danger ? { borderColor: colors.error } : {}) }} accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request} />}
-    <DeleteDialog visible={open} name={name} title={title} description={description} blocked={blocked} onDismiss={dismiss} onConfirm={() => action.current()} />
+    <DeleteDialog visible={open} name={name} title={title} description={description} confirmLabel={confirmLabel} blocked={blocked} onDismiss={dismiss} onConfirm={() => action.current()}
+      wider={wider && { label: wider.label, onConfirm: () => widerAction.current?.() ?? false }} />
   </>;
 }

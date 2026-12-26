@@ -8,7 +8,7 @@ import { listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import type { Occurrence } from '../../domain/history';
 import { useI18n } from '../../i18n/I18nProvider';
-import { groupGap, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
 
 // Payment history of a subscription (paid occurrences up to today, newest first), opened from its details. A payment can be
 // removed — e.g. a renewal charged because a pause or cancellation was forgotten — only that one: the others never move.
@@ -38,7 +38,11 @@ export function PaymentsDialog({ description, payments, total, canRemove, onRemo
   return <Portal><AppDialog visible onDismiss={onClose}>
     <AppDialog.Title>{t("Storico dei pagamenti")}</AppDialog.Title>
     <AppDialog.Content style={styles.intro}>
-      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} • ${count} • ${formatAmount(total)}`}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{`${description} • ${count}`}</Text>
+      {payments.length > 0 && <View style={[styles.total, { backgroundColor: colors.primaryContainer }]}>
+        <Text variant="titleSmall" style={[styles.strong, { color: colors.onPrimaryContainer }]}>{t("Totale pagato")}</Text>
+        <Text variant="headlineMedium" style={[styles.amount, { color: colors.onPrimaryContainer }]}>{formatAmount(total)}</Text>
+      </View>}
       {!canRemove && payments.length > 0 && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
         {t("Per eliminare un pagamento serve la connessione con la sincronizzazione completata.")}</Text>}
     </AppDialog.Content>
@@ -57,7 +61,11 @@ const paymentKey = (payment: Occurrence) => payment.key;
 const paymentEstimate = 52 + 2 + groupGap;
 
 const styles = StyleSheet.create({
-  intro: { gap: spacing.xs },
+  intro: { gap: spacing.md },
+  // The look of the month card of Uscite (MonthSearchCard): the total was a small figure at the end of the line above.
+  total: { borderRadius: radius.group, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
+  strong: { fontWeight: '600' },
+  amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   // Only the rows draw separators; the area's dividers appear only on an edge that hides rows (AppDialog.ScrollArea).
   area: { minHeight: 0 },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 52, paddingLeft: spacing.lg, paddingRight: spacing.xs },

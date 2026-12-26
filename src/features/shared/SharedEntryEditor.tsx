@@ -11,7 +11,7 @@ import { isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAm
 import { noFund } from '../../domain/funds';
 import { amountText } from '../../domain/receipt';
 import { expensePolicy, todayInRome } from '../../domain/policy';
-import { equalShares, isEqualSplit, tapPerson, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { entryRemoval, equalShares, isEqualSplit, tapPerson, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { existingCategory } from '../categories/preferredCategories';
@@ -21,15 +21,15 @@ import { FundField, type FundChoice } from '../funds/FundField';
 import { DebtTable } from './DebtTable';
 import { ShareTiles } from './ShareTiles';
 import { SplitPeople } from './SplitPeople';
-import { personName } from './sharedText';
+import { personName, removalText } from './sharedText';
 
 type Errors = Partial<Record<BaseField | 'shares', string>>;
 
 // A shared expense: the fields of a normal one, then who paid and how it is split. The fund is asked only when the owner paid.
-export function SharedEntryEditor({ groups, groupId, record, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
-  groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry;
+export function SharedEntryEditor({ groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
+  groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
-  ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: () => Promise<boolean>; close: () => void;
+  ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
 }) {
   const { t, locale, formatAmount } = useI18n();
   const typedAmount = (minor: number) => amountText(minor, locale === 'it-IT' ? ',' : '.');
@@ -136,6 +136,10 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
       {left > 0 ? t("Da assegnare: {p0}", { p0: formatAmount(left) }) : t("Di troppo: {p0}", { p0: formatAmount(-left) })}</Text>}
     {errors.shares && <HelperText type="error" accessibilityRole="alert">{t(errors.shares)}</HelperText>}
   </View>;
+  // Repayments are not deleted with an expense by themselves: the confirmation says what is left, and offers it when they are surely its own.
+  const recordGroup = record && groups.find((g) => g.id === record.group_id);
+  const after = record && recordGroup ? entryRemoval(recordGroup, entries, record) : null;
+  const removal = after && after.repayments.length > 0 && recordGroup ? { ...after, description: removalText(recordGroup, after, t, formatAmount) } : null;
   return <Portal>
     <Dialog visible unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t("Modifica spesa condivisa") : t("Nuova spesa condivisa")}</Dialog.Title>
@@ -146,7 +150,9 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {record && onDelete ? <Dialog.Actions style={dialogActionsRow}>
-        <View style={styles.remove}><DeleteAction labeled="wide" name={record.description} disabled={blocked} onOpenChange={setDeleting} onDelete={onDelete} /></View>
+        <View style={styles.remove}><DeleteAction labeled="wide" name={record.description} disabled={blocked} onOpenChange={setDeleting}
+          description={removal?.description} confirmLabel={removal?.linked ? t("Elimina solo la spesa") : undefined} onDelete={() => onDelete()}
+          wider={removal?.linked ? { label: removal.repayments.length === 1 ? t("Elimina anche il rimborso") : t("Elimina anche i rimborsi"), onConfirm: () => onDelete(removal.repayments) } : undefined} /></View>
         <View style={dialogActionPair}>
           <CancelButton narrowOnPhone disabled={busy || deleting} onPress={close}>{t("Annulla")}</CancelButton>
           <ConfirmButton narrowOnPhone disabled={blocked || deleting} loading={busy} onPress={() => void save()}>{t("Salva")}</ConfirmButton>

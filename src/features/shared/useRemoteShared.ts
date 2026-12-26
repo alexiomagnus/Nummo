@@ -34,7 +34,7 @@ export function useRemoteShared(backend: DataStore) {
     saveGroup: (id: string, data: SharedGroupData, previous?: SyncedSharedGroup) => mutate(() => backend.saveSharedGroup(id, data, previous)),
     removeGroup: (group: SyncedSharedGroup) => mutate(() => backend.removeSharedGroup(group)),
     saveEntry: (id: string, data: SharedEntryData, previous?: SyncedSharedEntry) => mutate(() => backend.saveSharedEntry(id, data, previous)),
-    removeEntry: (entry: SyncedSharedEntry) => mutate(() => backend.removeSharedEntry(entry)),
+    removeEntry: (entry: SyncedSharedEntry, repayments?: readonly SyncedSharedEntry[]) => mutate(() => backend.removeSharedEntry(entry, repayments)),
   };
 }
 export type RemoteShared = ReturnType<typeof useRemoteShared>;

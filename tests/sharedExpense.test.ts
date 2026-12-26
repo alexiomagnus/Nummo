@@ -4,7 +4,7 @@ import test from 'node:test';
 import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
 import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
 import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
-import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
+import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
   settlements, sharedBalances, sharedCash, sharedSpending, tapPerson, type SharedEntry, type SharedGroup, type SplitChoice } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
@@ -169,4 +169,34 @@ test('tocco sulle persone: divide, ha pagato, non divide, e qualcuno ha sempre p
   assert.deepEqual(taps(marco, marco, sara, sara), { payer: me, excluded: [marco, sara] });
   // The payment goes back to the last payer, not to the first.
   assert.deepEqual(taps(marco, sara, sara), { payer: marco, excluded: [sara] });
+});
+
+test('eliminare una spesa: i rimborsi vanno con lei solo se sono sicuramente i suoi', () => {
+  const lone = entry(1), back = settlement(2, marco, me, 1000);
+  const only = entryRemoval(group, [lone, back], lone);
+  assert.equal(only.linked, true);
+  assert.deepEqual(only.repayments, [back]);
+  assert.deepEqual(only.debts, [{ from: me, to: marco, amount_minor: 1000 }]);
+  // Given back in two times, and by both people.
+  assert.equal(entryRemoval(group, [lone, settlement(2, marco, me, 400), settlement(3, marco, me, 600), settlement(4, sara, me, 1000)], lone).linked, true);
+  // Another expense, a different amount, the other way round, nothing given back.
+  for (const rest of [[entry(5), back], [settlement(2, marco, me, 900)], [settlement(2, me, marco, 1000)], [settlement(2, marco, sara, 1000)], []]) assert.equal(entryRemoval(group, [lone, ...rest], lone).linked, false);
+  // Another group never counts.
+  assert.equal(entryRemoval(group, [lone, back, entry(6, { group_id: uuid(99) })], lone).linked, true);
+});
+
+test('spesa e rimborsi si eliminano insieme o per niente', async () => {
+  const store = createLocalStore(createMemoryDatabase(), null);
+  const { id, created_at: _, ...data } = group;
+  await store.saveSharedGroup(id, data);
+  const fields = ({ id: _id, created_at: _at, ...rest }: SharedEntry) => ({ ...rest, date: '2026-12-05', category_id: null, fund_id: null });
+  const expense = randomUUID(), back = randomUUID();
+  await store.saveSharedEntry(expense, fields(entry(1)));
+  await store.saveSharedEntry(back, fields(settlement(2, marco, me, 1000)));
+  const read = async () => (await store.exportSnapshot()).shared.entries as unknown as Parameters<typeof store.removeSharedEntry>[0][];
+  const find = async (wanted: string) => (await read()).find((e) => e.id === wanted)!;
+  await assert.rejects(store.removeSharedEntry(await find(expense), [{ ...await find(back), revision: 7 }]));
+  assert.equal((await read()).length, 2);
+  await store.removeSharedEntry(await find(expense), [await find(back)]);
+  assert.equal((await read()).length, 0);
 });

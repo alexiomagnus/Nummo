@@ -216,6 +216,19 @@ export function settlements(balances: ReadonlyMap<string, number>): SharedDebt[]
   return result;
 }
 
+// What deleting an expense leaves behind (26 December, on request). A repayment settles the whole debt with a person, not one expense:
+// it can go with the expense only when that is the only one of the group and each repayment gives back exactly a share of it.
+// `debts`: the group without the expense and with its repayments.
+export function entryRemoval<T extends SharedEntry>(group: SharedGroup, entries: readonly T[], expense: SharedEntry): { repayments: T[]; linked: boolean; debts: SharedDebt[] } {
+  const others = entries.filter((e) => e.group_id === group.id && e.id !== expense.id);
+  const repayments = others.filter((e) => e.kind === 'settlement');
+  const given = new Map<string, number>();
+  for (const { payer_id, amount_minor } of repayments) given.set(payer_id, (given.get(payer_id) ?? 0) + amount_minor);
+  const linked = repayments.length > 0 && repayments.length === others.length && repayments.every((r) => r.payer_id !== expense.payer_id && r.shares[0]!.person_id === expense.payer_id)
+    && [...given].every(([person, value]) => expense.shares.some((s) => s.person_id === person && s.amount_minor === value));
+  return { repayments, linked, debts: settlements(sharedBalances(group, others)) };
+}
+
 // ---- What the rest of the app counts ----
 
 // Entries of a group that still exists (one deleted on another device may leave some behind for a moment), with the group.
