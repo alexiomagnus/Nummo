@@ -350,15 +350,19 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     const takePhoto = <Button key="camera" mode={pointerFine ? 'contained-tonal' : 'contained'} disabled={preparing} onPress={() => void openCamera()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.camera} size={side} color={color} />}
       style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("Scatta una foto")}</Button>;
-    const chooseImage = <Button key="image" mode={pointerFine ? 'contained' : 'contained-tonal'} disabled={preparing} onPress={() => pictures.current?.click()}
+    // With a mouse one button for both, like the area around it: the system's file window already shows pictures and PDFs together.
+    const chooseFile = <Button key="file" mode="contained" disabled={preparing} onPress={() => gallery.current?.click()}
+      icon={({ size: side, color }) => <SvgIcon shape={supportsPdf ? iconShapes.file : iconShapes.image} size={side} color={color} />}
+      style={[styles.pickButton, wide && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{supportsPdf ? t("Scegli un file") : t("Scegli un’immagine")}</Button>;
+    const chooseImage = <Button key="image" mode="contained-tonal" disabled={preparing} onPress={() => pictures.current?.click()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.image} size={side} color={color} />}
       style={[styles.pickButton, (wide || supportsPdf) && styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{supportsPdf ? t("Immagine") : t("Scegli un’immagine")}</Button>;
     const choosePdf = supportsPdf && <Button key="pdf" mode="contained-tonal" disabled={preparing} onPress={() => documents.current?.click()}
       icon={({ size: side, color }) => <SvgIcon shape={iconShapes.file} size={side} color={color} />}
       style={[styles.pickButton, styles.pickButtonWide]} contentStyle={styles.pickButtonContent} labelStyle={styles.pickButtonLabel}>{t("PDF")}</Button>;
-    // Pictures and PDFs apart (26 December, on request): on phones side by side under the camera, from medium one row of three.
+    // On touch pictures and PDFs apart (26 December, on request): on phones side by side under the camera, from medium one row of three.
     const sources = <View style={[styles.pickButtons, wide && styles.pickButtonsWide]}>
-      {wide ? (pointerFine ? [chooseImage, choosePdf, takePhoto] : [takePhoto, chooseImage, choosePdf])
+      {pointerFine ? [chooseFile, takePhoto] : wide ? [takePhoto, chooseImage, choosePdf]
         : [takePhoto, <View key="files" style={styles.pickFiles}>{chooseImage}{choosePdf}</View>]}
     </View>;
     body = <>

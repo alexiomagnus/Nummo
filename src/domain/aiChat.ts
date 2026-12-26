@@ -6,6 +6,7 @@ import { isUtcTimestamp, isUuid } from './contract.ts';
 import { newDraft, parseAmountMinor } from './expense.ts';
 import { isValidDate, todayInRome } from './policy.ts';
 import type { QuickRow } from './quickAi.ts';
+import { searchKey } from './history.ts';
 import { isRecurrence } from './recurrence.ts';
 
 // `maxJson`: length of `messages` and of `rows` as stored in Firestore, one JSON string each (firestore.rules). `maxRegistered`: how many
@@ -68,6 +69,11 @@ export const sortAiChats = (chats: readonly AiChat[]): AiChat[] =>
 // The registered chats over the limit, once `added` more is registered.
 export const expiredAiChats = (chats: readonly AiChat[], added: string): string[] =>
   sortAiChats(chats).filter((chat) => chat.registered && chat.id !== added).slice(chatPolicy.maxRegistered - 1).map((chat) => chat.id);
+// "Cerca nelle chat": what was written and what came out of it, whatever the case and the accents.
+export function searchAiChats(chats: readonly AiChat[], query: string): readonly AiChat[] {
+  const key = searchKey(query);
+  return key ? chats.filter((chat) => [...chat.messages, ...chat.rows.map((row) => row.description)].some((text) => searchKey(text).includes(key))) : chats;
+}
 // Day of the last change, in the app's time zone.
 export const aiChatDay = (chat: AiChat): string => todayInRome(new Date(chat.updated_at));
 // Sum of the amounts that can be read; null when an entry has none yet.

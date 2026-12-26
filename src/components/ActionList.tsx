@@ -99,14 +99,15 @@ export function PlainRow({ trailing, ...content }: Content & { trailing?: ReactN
 // A row of "Filtri" (26 December, on request, chosen among six drawings): one low line, the name on the left and the choice on the right.
 // A filter away from its default is told by its choice alone, in the accent: no filled row.
 // A long choice (a category with its group) goes under the name instead of being cut.
-export function FilterRow({ icon, leading, title, value, changed, label, onPress }: { icon: string; leading?: ReactNode; title: string; value: string; changed: boolean; label: string; onPress: () => void }) {
+// `missing`: still to be chosen (an entry of the AI chat).
+export function FilterRow({ icon, leading, title, value, changed, missing = false, disabled, label, onPress }: { icon: string; leading?: ReactNode; title: string; value: string; changed: boolean; missing?: boolean; disabled?: boolean; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <StateLayerPressable layerColor={colors.onSurface} radius={0} role="button" accessibilityLabel={label} onPress={onPress} style={styles.filterRow}>
+    <StateLayerPressable layerColor={colors.onSurface} radius={0} role="button" accessibilityLabel={label} disabled={disabled} onPress={onPress} style={styles.filterRow}>
       <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={20} color={colors.onSurfaceVariant} />}</View>
       <View style={styles.filterText}>
         <Text variant="bodyLarge">{title}</Text>
-        <Text variant="bodyLarge" style={[styles.filterValue, changed ? { color: colors.primary, fontWeight: '600' } : { color: colors.onSurfaceVariant }]}>{value}</Text>
+        <Text variant="bodyLarge" style={[styles.filterValue, missing ? { color: colors.error } : changed ? { color: colors.primary, fontWeight: '600' } : { color: colors.onSurfaceVariant }]}>{value}</Text>
       </View>
       <SvgIcon shape={iconShapes.chevronRight} size={20} color={colors.onSurfaceVariant} />
     </StateLayerPressable>

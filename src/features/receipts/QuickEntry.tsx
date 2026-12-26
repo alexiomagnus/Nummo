@@ -3,20 +3,17 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { ActivityIndicator, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button, CancelButton, ConfirmButton } from '../../components/Button';
-import { SelectField } from '../../components/SelectField';
+import { Button, ConfirmButton } from '../../components/Button';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { ToggleRow } from '../../components/ActionList';
+import { ListGroup, PlainRow, RowBody, ToggleRow } from '../../components/ActionList';
 import { TextField } from '../../components/TextField';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { aiChatData, chatPolicy, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
-import { parseAmountMinor } from '../../domain/expense';
 import { todayInRome } from '../../domain/policy';
 import { applyQuickReply, prepareQuickWrite, quickPrompt, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
-import { recurrences, recurrenceLabels } from '../../domain/recurrence';
 import type { SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
@@ -24,12 +21,12 @@ import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { glassSurface } from '../../theme/theme';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { ExpenseFields } from '../expenses/ExpenseFields';
 import { message } from '../expenses/useRemoteExpenses';
-import { FundField, type FundChoice } from '../funds/FundField';
+import type { FundChoice } from '../funds/FundField';
 import { useReceiptAi } from './aiSettings';
-import { ChatHistory, RegisteredEntries, type SavedEntries } from './ChatHistory';
+import { ChatHistory, DeleteChat, RegisteredEntries, type SavedEntries } from './ChatHistory';
 import { ChatIntro } from './ChatIntro';
+import { EntryCard } from './EntryCard';
 import { useChats } from './useChats';
 
 type Props = {
@@ -48,69 +45,14 @@ type Props = {
   onClose: () => void;
 };
 
-function RowCard({ row, index, ctx, choices, disabled, update, remove }: {
-  row: QuickRow; index: number; ctx: QuickContext; choices: readonly FundChoice[];
-  disabled: boolean; update: (patch: Partial<QuickRow>) => void; remove: () => void;
-}) {
-  const { t, formatAmount, formatDate } = useI18n();
-  const { colors } = useTheme();
-  const checked = prepareQuickWrite(row, ctx);
-  const issue = typeof checked === 'string' ? checked : null;
-  const [editing, setEditing] = useState(false);
-  const group = ctx.groups.find(g => g.id === row.groupId);
-  const payer = group?.people.find(p => p.id === row.payerId);
-  const amount = parseAmountMinor(row.amount);
-  const types = [
-    { value: 'expense', label: t("Spesa") }, { value: 'subscription', label: t("Abbonamento") },
-    { value: 'shared', label: t("Spesa condivisa") },
-  ] as const;
-  const details = [
-    types.find(x => x.value === row.kind)?.label,
-    row.repeat && row.recurrence && t(recurrenceLabels[row.recurrence]),
-    row.date && formatDate(row.date), ctx.categories.find(c => c.id === row.categoryId)?.label,
-    !payer && ctx.funds.find(f => f.id === row.fundId)?.name,
-  ].filter(Boolean).join(' · ');
-  return <View style={[styles.card, glassSurface(colors)]}>
-    <View style={styles.line}>
-      <Text variant="titleMedium" style={{ flex: 1 }}>{index + 1}. {row.description || t("Descrizione")}</Text>
-      <Text variant="titleMedium" style={{ color: colors.primary }}>{amount !== null ? formatAmount(amount) : '—'}</Text>
-    </View>
-    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{details}</Text>
-    {!!row.foreign && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in euro.", { p0: row.foreign })}</Text>}
-    {row.kind === 'shared' && group && <Text>{t("{p0} · Paga {p1} · Quote uguali per {p2}", {
-      p0: group.name, p1: payer?.name ?? (row.payerId === group.self_id ? t("Tu") : '—'), p2: group.people.length + 1,
-    })}</Text>}
-    {issue && <Text style={{ color: colors.error }}>{t(issue)}</Text>}
-    {editing && <>
-      <SelectField panel whole disabled={disabled} label={t("Tipo")} value={row.kind} options={types}
-        onChange={kind => update({ kind, repeat: kind === 'subscription', recurrence: '', groupId: '', payerId: '' })} />
-      <ExpenseFields dense values={row} errors={{}} categories={ctx.categories} disabled={disabled}
-        onChange={(field, value) => update({ [field]: field === 'date' && !value ? todayInRome() : value })} onBlur={() => {}} />
-      {row.repeat && <SelectField panel whole label={t("Frequenza")} disabled={disabled} value={row.recurrence}
-        options={recurrences.map(value => ({ value, label: t(recurrenceLabels[value]) }))} onChange={recurrence => update({ recurrence })} />}
-      {row.kind === 'shared' && (ctx.groups.length === 0 ? <Text>{t("Attiva le spese condivise e crea un gruppo prima di registrarle.")}</Text> : <>
-        <SelectField panel whole label={t("Gruppo")} disabled={disabled} value={row.groupId}
-          options={ctx.groups.map(g => ({ value: g.id, label: g.name }))} onChange={groupId => update({ groupId, payerId: '' })} />
-        {group && <SelectField panel whole label={t("Chi ha pagato?")} value={row.payerId} disabled={disabled}
-          options={[{ value: group.self_id, label: t("Tu") }, ...group.people.map(p => ({ value: p.id, label: p.name }))]}
-          onChange={payerId => update({ payerId })} />}
-      </>)}
-      {!payer && choices.length > 0 && <FundField choices={choices} value={row.fundId} disabled={disabled} onChange={fundId => update({ fundId })} />}
-    </>}
-    <View style={styles.line}>
-      <Button mode="text" textColor={colors.error} disabled={disabled} onPress={remove}>{t("Rimuovi")}</Button>
-      <Button mode="outlined" disabled={disabled} onPress={() => setEditing(!editing)}>{editing ? t("Fine") : t("Modifica")}</Button>
-    </View>
-  </View>;
-}
-
 // A round action inside the message box. `filled`: the one that matters now (send, or stop listening).
-function BoxAction({ icon, label, filled = false, disabled, onPress }: { icon: string; label: string; filled?: boolean; disabled: boolean; onPress: () => void }) {
+function BoxAction({ icon, label, filled = false, small = false, disabled, onPress }: { icon: string; label: string; filled?: boolean; small?: boolean; disabled: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const color = filled ? colors.onPrimary : colors.onSurfaceVariant;
   return <StateLayerPressable layerColor={color} radius={radius.pill} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onPress}
-    {...({ title: label } as object)} style={[styles.action, filled && { backgroundColor: colors.primary }]}>
-    <SvgIcon shape={icon} size={24} color={color} />
+    {...({ title: label } as object)} style={[styles.action, filled && !small && { backgroundColor: colors.primary }]}>
+    {/* `small`: a smaller drawing in the same target. */}
+    {small ? <View style={[styles.disc, filled && { backgroundColor: colors.primary }]}><SvgIcon shape={icon} size={20} color={color} /></View> : <SvgIcon shape={icon} size={24} color={color} />}
   </StateLayerPressable>;
 }
 
@@ -148,6 +90,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   // The registered chat being read, in place of the one being written.
   const [reading, setReading] = useState<AiChat | null>(null);
   const [browsing, setBrowsing] = useState(false);
+  const [removing, setRemoving] = useState<AiChat | null>(null);
   const dirty = useRef(false);
   const savedId = useRef('');
   const exists = savedId.current === chatId || store.chats.some((chat) => chat.id === chatId);
@@ -254,6 +197,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     } catch (reason) { setError(message(reason)); }
     finally { savingRef.current = false; setSaving(false); flushRef.current(); }
   };
+  const removeRow = (id: string) => { setError(''); dirty.current = true; setRows(old => old.filter(r => r.id !== id)); };
   const valid = rows.every(row => typeof prepareQuickWrite(row, ctx) !== 'string');
   const dictation = useDictation({ busy: saving || sending, listening, setListening, error: setError,
     append: text => {
@@ -275,14 +219,19 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const bubble = (line: string, key: string) => <View key={key} style={[styles.bubble, { backgroundColor: colors.secondaryContainer }]}>
     <Text variant="bodyLarge" style={{ color: colors.onSecondaryContainer }}>{line}</Text>
   </View>;
+  const saveButton = (label: string) => <ConfirmButton style={rows.length === 1 ? styles.grow : styles.save} disabled={!ready || !valid || busy || !!input.trim()} loading={saving}
+    onPress={() => void save()}>{label}</ConfirmButton>;
+  // The chat on the screen, once it is in the archive.
+  const shown = reading ?? store.chats.find((chat) => chat.id === chatId) ?? null;
   const headerActions = !intro && (store.ready || store.error) && (keep || store.chats.length > 0) ? <>
+    {shown && <BoxAction icon={iconShapes.trash} label={t("Elimina questa chat")} disabled={busy} onPress={() => setRemoving(shown)} />}
     <BoxAction icon={iconShapes.clock} label={t("Storico delle chat")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
     {kept && <BoxAction icon={iconShapes.plus} label={t("Nuova chat")} disabled={busy || (empty && !reading)} onPress={() => show(null)} />}
   </> : undefined;
   return <Portal><Dialog visible label={t("AI")} focusTextEntry={pointerFine} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
     <Dialog.ScrollArea style={styles.chat}>
       <ScrollView ref={thread} keyboardShouldPersistTaps="handled" style={styles.thread} {...{ dataSet: { screenScroll: 'true' } }}
-        contentContainerStyle={[styles.content, intro && wide && styles.introWide, !intro && empty && (wide ? styles.greetingWide : styles.greeting), consent && styles.atEnd]}>
+        contentContainerStyle={[styles.content, intro && wide && styles.introWide, !intro && empty && (wide ? styles.greetingWide : styles.greeting)]}>
         {intro ? <ChatIntro pdf={ai.settings.provider !== 'groq'} onStart={wide ? start : undefined} /> : <>
         {empty && <View style={styles.hello}>
           <SvgIcon shape={iconShapes.sparkles} size={40} color={colors.primary} />
@@ -290,44 +239,60 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
         </View>}
         {(reading?.messages ?? history).map((line, i) => bubble(line, String(i)))}
         {reading && <RegisteredEntries chat={reading} categories={categories} saved={saved} />}
-        {!!rows.length && <Text variant="titleMedium" role="status">{t("Controlla le voci ({p0})", { p0: rows.length })}</Text>}
-        {rows.map((row, i) => <RowCard key={row.id} index={i} row={row} choices={choices} ctx={ctx} disabled={busy}
-          remove={() => { setError(''); dirty.current = true; setRows(old => old.filter(r => r.id !== row.id)); }}
+        {rows.length > 1 && <Text variant="titleMedium" role="status">{t("Controlla le voci ({p0})", { p0: rows.length })}</Text>}
+        {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
           update={patch => { setError(''); dirty.current = true; setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
-        {!!rows.length && !valid && <Text role="status">{t("Completa le voci segnalate con Modifica.")}</Text>}
+        {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
         {!!rows.length && !ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
+        {/* One entry: what to do with it is right under it. Several are saved together, from above the box. */}
+        {rows.length === 1 && <View style={styles.pair}>
+          <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={styles.pill} disabled={busy} onPress={() => removeRow(rows[0]!.id)}>{t("Rimuovi")}</Button>
+          {saveButton(rows[0]!.kind === 'subscription' ? t("Registra abbonamento") : t("Registra spesa"))}
+        </View>}
         {!!pending && bubble(pending, 'pending')}
         {sending && ai.settings.provider !== 'none' && <View role="status" style={styles.working}>
           <ActivityIndicator size={20} />
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
         </View>}
-        {consent && ai.settings.provider !== 'none' && <View role="region" aria-label={t("Consenso all’invio")} style={[styles.card, styles.consentCard, glassSurface(colors)]}>
-          <View style={styles.consentText}>
-            <Text variant="titleLarge" accessibilityRole="header" aria-level={2}>{t("Inviare il messaggio a {p0}?", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
-            <Text variant="bodyLarge">{t("Nummo invia quello che hai scritto e le voci ancora da registrare. L’audio e le altre chat non vengono inviati.")}</Text>
+        {/* The message waits in the conversation while the consent is asked, in the rows of the app (26 December, on request, chosen among six drawings). */}
+        {consent && ai.settings.provider !== 'none' && <>
+          <View style={styles.waiting}>
+            {bubble(input.trim(), 'waiting')}
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Non ancora inviato")}</Text>
           </View>
-          {/* One switch for the three kinds of names: each one apart is in AI & Lista scansioni. */}
-          <ToggleRow icon={iconShapes.tag} title={t("Includi i nomi")} value={!!names} disabled={busy}
-            subtitle={names ? t("{p0}: servono a compilare le voci.", { p0: names }) : t("Categorie, fondi e gruppi li scegli tu.")}
-            onChange={(on) => ai.change({ shareCategories: on, shareFunds: on, shareGroups: on, consent: '', textConsent: '', pdfConsent: '' })} />
-          <View style={styles.consentText}>
-            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Valgono le condizioni del servizio. Puoi revocare il consenso in AI & Lista scansioni.")}</Text>
-            <View style={[styles.consent, wide && styles.consentWide]}>
-              <ConfirmButton style={wide && styles.grow} disabled={busy || !input.trim()} onPress={() => void send(true)}>{t("Acconsento e invio")}</ConfirmButton>
-              <CancelButton style={wide && styles.grow} onPress={() => setAsking(false)}>{t("Annulla")}</CancelButton>
+          <View role="region" aria-label={t("Consenso all’invio")} style={styles.consent}>
+            <ListGroup>
+              <RowBody>
+                <View style={styles.consentHead}>
+                  <View style={[styles.tile, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.sparkles} size={24} color={colors.onPrimaryContainer} /></View>
+                  <View style={styles.consentText}>
+                    <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.strong}>{t("Inviare il messaggio a {p0}?", { p0: aiProviderLabels[ai.settings.provider] })}</Text>
+                    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Il consenso vale finché non cambi servizio o nomi inclusi.")}</Text>
+                  </View>
+                </View>
+              </RowBody>
+              <PlainRow icon={iconShapes.receipt} title={t("Messaggio e voci da registrare")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Inviati")}</Text>} />
+              {/* One switch for the three kinds of names: each one apart is in AI & Lista scansioni. */}
+              <ToggleRow icon={iconShapes.tag} title={t("Includi i nomi")} value={!!names} disabled={busy}
+                subtitle={names ? t("{p0}: servono a compilare le voci.", { p0: names }) : t("Categorie, fondi e gruppi li scegli tu.")}
+                onChange={(on) => ai.change({ shareCategories: on, shareFunds: on, shareGroups: on, consent: '', textConsent: '', pdfConsent: '' })} />
+              <PlainRow icon={iconShapes.lock} title={t("Audio e altre chat")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Mai inviati")}</Text>} />
+            </ListGroup>
+            <View style={styles.pair}>
+              <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={styles.pill} onPress={() => setAsking(false)}>{t("Annulla")}</Button>
+              <ConfirmButton style={styles.grow} disabled={busy || !input.trim()} onPress={() => void send(true)}>{t("Acconsento e invio")}</ConfirmButton>
             </View>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Valgono le condizioni del servizio. Puoi revocare il consenso in AI & Lista scansioni.")}</Text>
           </View>
-        </View>}
+        </>}
         {!!failure && <Text role="alert" style={[{ color: colors.error }, empty && styles.centred]}>{t(failure)}</Text>}
         </>}
       </ScrollView>
       {intro ? !wide && <View style={[styles.dock, styles.introDock]}><ConfirmButton style={styles.save} onPress={start}>{t("Inizia")}</ConfirmButton></View> : reading ? <View style={styles.dock}><Text variant="bodySmall" style={[styles.centred, { color: colors.onSurfaceVariant }]}>{t("Chat registrata. Per aggiungere spese aprine una nuova.")}</Text></View> : <View style={styles.dock}>
-        {!!rows.length && <ConfirmButton style={styles.save} disabled={!ready || !valid || busy || !!input.trim()} loading={saving} onPress={() => void save()}>
-          {t("Registra tutto ({p0})", { p0: rows.length })}
-        </ConfirmButton>}
-        <View style={[styles.box, glassSurface(colors), focused && { borderColor: colors.primary }]}>
-          <TextField plain label={rows.length ? t("Aggiungi o correggi") : t("Descrivi le spese")} lines={1} maxLength={4000}
-            value={input} onChangeText={setInput} disabled={busy} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+        {rows.length > 1 && saveButton(t("Registra tutto ({p0})", { p0: rows.length }))}
+        <View style={[styles.box, glassSurface(colors), focused && { borderColor: colors.primary }, consent && styles.resting]}>
+          <TextField plain textStyle={styles.messageText} label={rows.length ? t("Aggiungi o correggi") : t("Descrivi le spese")} lines={1} maxLength={4000}
+            value={consent ? '' : input} onChangeText={setInput} disabled={busy || consent} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
             onKeyPress={event => {
               // With a physical keyboard Enter sends and Shift+Enter starts a new line, as in every chat.
               const key = event.nativeEvent as unknown as KeyboardEvent;
@@ -336,11 +301,11 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
               void send();
             }} />
           <View style={styles.tools}>
-            <BoxAction icon={iconShapes.camera} label={t("Scansiona acquisto")} disabled={busy} onPress={onScan} />
+            <BoxAction small icon={iconShapes.camera} label={t("Scansiona acquisto")} disabled={busy || consent} onPress={onScan} />
             <View style={styles.grow} />
-            {dictation && <BoxAction icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
-              disabled={saving || sending} onPress={dictation.toggle} />}
-            {!listening && <BoxAction icon={iconShapes.send} label={t("Invia")} filled disabled={busy || !!problem || !input.trim()} onPress={() => void send()} />}
+            {dictation && <BoxAction small icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
+              disabled={saving || sending || consent} onPress={dictation.toggle} />}
+            {!listening && <BoxAction small icon={iconShapes.send} label={t("Invia")} filled disabled={busy || !!problem || consent || !input.trim()} onPress={() => void send()} />}
           </View>
         </View>
         <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
@@ -352,6 +317,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
       {/* Under the box while the chat is empty: it holds the greeting and the box in the middle. */}
       <View style={wide && !intro && empty && styles.grow} />
     </Dialog.ScrollArea>
+    <DeleteChat chat={removing} onRemove={removeChats} onDismiss={() => setRemoving(null)} />
     {browsing && <ChatHistory remote={store} onOpen={(chat) => { setBrowsing(false); show(chat); }} onRemove={removeChats} onClose={() => setBrowsing(false)} />}
   </Dialog></Portal>;
 }
@@ -370,21 +336,26 @@ const styles = StyleSheet.create({
   hello: { alignItems: 'center', gap: spacing.md },
   centred: { textAlign: 'center' },
   working: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  // Near the box it speaks about.
-  atEnd: { justifyContent: 'flex-end' },
-  consentCard: { padding: 0, paddingVertical: spacing.lg },
-  consentText: { paddingHorizontal: spacing.lg, gap: spacing.md },
+  waiting: { alignItems: 'flex-end', gap: spacing.xs },
   consent: { gap: spacing.md },
-  consentWide: { flexDirection: 'row-reverse' },
+  consentHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  consentText: { flex: 1, minWidth: 0, gap: 2 },
+  strong: { fontWeight: '600' },
+  tile: { width: 44, height: 44, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
+  // The quiet choice as wide as its name, the main one takes the rest.
+  pair: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  pill: { borderRadius: radius.pill },
   dock: { width: '100%', maxWidth: chatWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.sm },
   save: { alignSelf: 'stretch' },
   introWide: { maxWidth: 960 },
   introDock: { paddingTop: spacing.md },
+  // The message over its actions, growing with it.
   box: { borderRadius: radius.group, padding: spacing.xs },
-  tools: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  resting: { opacity: 0.5 },
+  messageText: { minHeight: 64 },
+  tools: { flexDirection: 'row', alignItems: 'center' },
+  disc: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   action: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   grow: { flexGrow: 1, flexBasis: 0 },
-  card: { borderRadius: radius.group, padding: spacing.md, gap: spacing.sm },
   bubble: { alignSelf: 'flex-end', maxWidth: '92%', borderRadius: radius.group, padding: spacing.md },
-  line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
 });

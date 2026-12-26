@@ -50,7 +50,7 @@ export function DateField({ value, error, disabled, name, label, minDate = expen
 
 // Material 3 modal date picker: headline with the pending date, month grid, Annulla / OK. Days outside the allowed
 // range are disabled; the default remains 2000-01-01 … today for ordinary expenses.
-function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfirm }: { visible: boolean; value: string; minDate: string; maxDate: string; onDismiss: () => void; onConfirm: (date: string) => void }) {
+export function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, onConfirm }: { visible: boolean; value: string; minDate: string; maxDate: string; onDismiss: () => void; onConfirm: (date: string) => void }) {
   // Phones: a panel with three positions (opens in peek or whole as chosen in Settings; a sheet until 24 November, changed on
   // request); lowered, it rises as far as the whole month needs (`fitPeek`, user's request of 24 November); from medium the whole content panel, as before (user's request, 23 November: the sheet in the middle of a desktop
   // page did not please). `sheet` keeps the phone layout: the headline inside, no title.

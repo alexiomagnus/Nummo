@@ -13,21 +13,22 @@
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
 - **Online**, [AI](docs/funzionalita.md#scontrini): chat, scansione, Detta. Restano telefono e API reali. Verificare i termini Gemini.
+- **Locale, da pubblicare**: file unico in scansione, `EntryCard`, consenso a righe, storico a linea del tempo.
 - **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Check 798, emulatore 44, Chromium Standard. Restano Avanzata e telefono.
 
 ## Funzioni da ricollaudare
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
-- Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
+- Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
-- Ricerca scansioni, barra rapida mobile e filtri desktop sul telefono.
-- Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga: resta il telefono.
-- Termini e Informativa: resta l’accesso OAuth del proprietario.
-- Easter egg, Campo minato e suggerimenti di Descrizione: resta il telefono.
+- Ricerca scansioni, barra rapida e filtri: telefono.
+- Liste, backup v13, categoria obbligatoria e prezzo in riga: telefono.
+- Termini e Informativa: resta l’accesso OAuth.
+- Easter egg, Campo minato, suggerimenti: telefono.
 
 ## Attività aperte
 
-- "Modifica esercente": sale con la tastiera. Resta il telefono.
+- "Modifica esercente" sale con la tastiera: telefono.
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android. Vibrazione provata nell’audit.
 - Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
