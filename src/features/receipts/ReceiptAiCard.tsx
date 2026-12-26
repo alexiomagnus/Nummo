@@ -26,7 +26,7 @@ export function ReceiptAiCard() {
   const { colors } = useTheme();
   const ai = useReceiptAi();
   const compact = useSizeClass() === 'compact';
-  // From medium: as wide as each other (the `SameWidthGroup` of "Lista scansioni"), never the whole row.
+  // From medium: as wide as each other (the `SameWidthGroup` of "Lista scansioni & AI"), never the whole row.
   const sameWidth = useSameWidth();
   const { enabled: scan, quick, provider, model } = ai.settings;
   const enabled = scan || !!quick;

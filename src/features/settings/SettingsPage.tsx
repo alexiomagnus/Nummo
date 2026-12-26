@@ -94,7 +94,7 @@ const startPageIcons: Record<StartPage, string> = { expense: iconShapes.plus, li
 export function SettingsPage({ preferences, dark, onChange, onReset, onDone, archiveSections, onResetArchive, profile, lockPin = false }: Props) {
   // "Ripristina predefiniti" brings back the defaults of everything on this page (user's request, 21 November): the
   // preferences, the profile picture and, with an archive open, its preferred categories and fund. The receipt scan moved to
-  // "Lista scansioni" (26 November, on request) and is no longer reset from here.
+  // "Lista scansioni & AI" (26 November, on request) and is no longer reset from here.
   // The app lock is the exception: only its delay goes back to the default, since turning it off asks for the fingerprint.
   // Scale and app icon change the whole interface at once: the choice waits for "Applica" (or "Reimposta"), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
@@ -121,7 +121,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   return (
     <View style={styles.root}>
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
-      {/* The grouped rows of "Lista scansioni" and "Info" (user's request, 27 November), one column at every size: each setting is a
+      {/* The grouped rows of "Lista scansioni & AI" and "Info" (user's request, 27 November), one column at every size: each setting is a
           row with a tonal tile and its choices under it. */}
       {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} name={preferences.userName} onName={(userName) => onChange({ userName })} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
@@ -242,10 +242,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.users} title={t("Spese condivise")} subtitle={t("Gruppi per dividere le spese. Spenta, i dati restano salvati.")}
           value={preferences.sharedEnabled} onChange={(sharedEnabled) => onChange({ sharedEnabled })} />
-        {/* Moved here from "Nascondi" (26 December, on request). */}
-        <RowDivider />
-        <ToggleRow icon={iconShapes.chart} title={t("Andamento nel tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
-          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
@@ -268,6 +264,10 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       <ListGroup icon={iconShapes.checklist} label={t("Liste")}>
         <ToggleRow icon={iconShapes.checklist} title={t("Pagina Liste")} subtitle={t("Le liste della spesa nel menu. Spenta, la pagina sparisce e le liste restano salvate.")}
           value={preferences.listsEnabled} onChange={(listsEnabled) => onChange({ listsEnabled })} />
+        {/* Here and under "Fondi" from "Nascondi" (26 December, on request). */}
+        <RowDivider />
+        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")} disabled={!preferences.listsEnabled}
+          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
         <RowDivider />
         <OptionRow icon={iconShapes.checklist} title={t("Tipo di lista predefinito")} disabled={!preferences.listsEnabled}>
           <ListTotalModePicker disabled={!preferences.listsEnabled} value={preferences.listTotalMode} onChange={(listTotalMode) => onChange({ listTotalMode })} />
@@ -278,13 +278,12 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
             { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
         </OptionRow>
-        {/* Here and under "Fondi" from "Nascondi" (26 December, on request). */}
-        <RowDivider />
-        <ToggleRow icon={iconShapes.archive} title={t("Mostra liste archiviate")} subtitle={t("Nella pagina Liste, le liste già registrate come spesa.")} disabled={!preferences.listsEnabled}
-          value={preferences.showArchivedLists} onChange={(showArchivedLists) => onChange({ showArchivedLists })} />
       </ListGroup>
       {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
+        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento del tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
+          onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
+        <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />
         <RowDivider />
@@ -303,7 +302,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   );
 }
 
-// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in "Lista scansioni").
+// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in "Lista scansioni & AI").
 // The launcher icons of the app (the current one read from the app, the choice made through it): three tiles with a preview.
 // "Reimposta" / "Applica" under a setting that waits for confirmation: two pills of the same width, as in Morphe.
 function ApplyBar({ onReset, onApply }: { onReset: () => void; onApply: () => void }) {

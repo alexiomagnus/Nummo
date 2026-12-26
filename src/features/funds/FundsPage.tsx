@@ -123,10 +123,10 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* One pill with the two actions (26 December, on request, chosen among six drawings); short visible labels, complete accessible names. */}
       {movableFunds.length > 0 && <View style={[styles.actions, glassSurface(colors), !compact && styles.actionsWide]}>
-        <PillAction icon={iconShapes.euro} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
+        <PillAction side={movableFunds.length > 1 ? 'left' : undefined} icon={iconShapes.euro} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
         {movableFunds.length > 1 && <>
           <View style={[styles.actionsDivider, { backgroundColor: colors.outlineVariant }]} />
-          <PillAction icon={iconShapes.swap} label={t("Trasferisci")} disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} />
+          <PillAction side="right" icon={iconShapes.swap} label={t("Trasferisci")} disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} />
         </>}
       </View>}
       {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
@@ -198,12 +198,13 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   );
 }
 
-// Half of the pill of actions, or all of it when there is one.
-function PillAction({ icon, label, accessibilityLabel = label, disabled, onPress }: { icon: string; label: string; accessibilityLabel?: string; disabled: boolean; onPress: () => void }) {
+// Half of the pill of actions, or all of it when there is one. A half is round only on its outer side, so that its state layer
+// and focus ring fill the shape up to the divider.
+function PillAction({ side, icon, label, accessibilityLabel = label, disabled, onPress }: { side?: 'left' | 'right'; icon: string; label: string; accessibilityLabel?: string; disabled: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={accessibilityLabel}
-      disabled={disabled} onPress={onPress} style={styles.action}>
+    <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={accessibilityLabel}
+      disabled={disabled} onPress={onPress} style={[styles.action, side !== 'right' && roundLeft, side !== 'left' && roundRight]}>
       <SvgIcon shape={icon} size={20} color={colors.primary} />
       <Text variant="titleMedium" numberOfLines={1} style={styles.shrink}>{label}</Text>
     </StateLayerPressable>
@@ -281,6 +282,10 @@ function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, on
     </DialogFrame>
   );
 }
+
+// Plain objects, not StyleSheet: the inline corners of StateLayerPressable win over a class.
+const roundLeft = { borderTopLeftRadius: radius.pill, borderBottomLeftRadius: radius.pill };
+const roundRight = { borderTopRightRadius: radius.pill, borderBottomRightRadius: radius.pill };
 
 const styles = StyleSheet.create({
   root: { width: '100%', gap: spacing.lg },

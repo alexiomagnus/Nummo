@@ -48,7 +48,7 @@ export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false
     [iconShapes.tag, t("Categorie"), onOpenCategories],
     [iconShapes.template, t("Templates"), onOpenTemplates],
     // The receipts read by the scan and its settings (26 November, on request; the settings were in Impostazioni).
-    [iconShapes.receipt, t("Lista scansioni"), onOpenReceipts],
+    [iconShapes.receipt, t("Lista scansioni & AI"), onOpenReceipts],
     [iconShapes.database, t("Archiviazione e backup"), onOpenBackup],
     // The merchants learned for the "Esercente" suggestions (22 November, on request).
     [iconShapes.store, t("Esercenti"), onOpenMerchants],

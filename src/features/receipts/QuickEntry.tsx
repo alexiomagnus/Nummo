@@ -153,7 +153,6 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   return <Portal><Dialog visible unsaved={!!input.trim() || !!rows.length} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
     <Dialog.Title>{t("Inserimento rapido")}</Dialog.Title>
     <View style={styles.content}>
-      {!rows.length && <Text variant="bodyLarge">{t("Scrivi o detta con la tastiera. Ad esempio, ieri 30 € di benzina, oggi 9 € al mese per la musica e 40 € di cena da dividere.")}</Text>}
       {history.map((line, i) => <View key={i} style={[styles.bubble, { backgroundColor: colors.secondaryContainer }]}>
         <Text style={{ color: colors.onSecondaryContainer }}>{line}</Text>
       </View>)}
@@ -169,7 +168,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
           value={!!ai.settings.shareCategories} disabled={busy}
           onChange={shareCategories => ai.change({ shareCategories, consent: '', textConsent: '', pdfConsent: '' })} />
         {!!extra && <Text>{t("Includi anche i nomi di: {p0}.", { p0: extra })}</Text>}
-        <Text variant="bodySmall">{t("Il servizio applica le sue condizioni. Puoi revocare il consenso in Lista scansioni.")}</Text>
+        <Text variant="bodySmall">{t("Il servizio applica le sue condizioni. Puoi revocare il consenso in Lista scansioni & AI.")}</Text>
       </View>}
       {!!(problem || error) && <Text role="alert" style={{ color: colors.error }}>{t(problem || error)}</Text>}
       <Button mode={rows.length ? 'outlined' : 'contained'} onPress={() => void send()} loading={sending}

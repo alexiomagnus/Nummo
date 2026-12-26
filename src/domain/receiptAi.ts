@@ -29,7 +29,7 @@ export function parseAiSettings(raw: string | null): AiSettings {
   try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
   const o = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
   const provider = (aiProviders as readonly string[]).includes(o.provider as string) ? (o.provider as AiProvider) : 'none';
-  // Off unless switched on in Scan list: settings saved before the switch existed (a service chosen, no `enabled`) read as
+  // Off unless switched on in Scan list & AI: settings saved before the switch existed (a service chosen, no `enabled`) read as
   // off too (user's request of 21 November). The fields of the removed features (`endpoint`, `scan`) are ignored.
   const enabled = o.enabled === true;
   return { enabled, provider, model: provider === 'none' ? '' : text(o.model, 100), consent: text(o.consent, 400),
@@ -98,7 +98,7 @@ export function pdfPermission(s: AiSettings): string {
 
 // What is still missing before the AI scan can be offered.
 export function aiSetupProblem(settings: AiSettings): string | null {
-  if (settings.provider === 'none') return 'Scegli il servizio AI in Lista scansioni.';
+  if (settings.provider === 'none') return 'Scegli il servizio AI in Lista scansioni & AI.';
   if (!settings.model) return 'Indica il modello da usare.';
   return null;
 }

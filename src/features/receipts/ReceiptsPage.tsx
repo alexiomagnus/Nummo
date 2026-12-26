@@ -34,7 +34,7 @@ type Props = {
 // The expense a receipt belongs to (same ID), with its category; undefined when it is no longer there.
 type Linked = { description: string; category?: Category } | undefined;
 
-// "Lista scansioni" (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
+// "Lista scansioni & AI" (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
 // Settings, and every receipt read by a scan and saved with its expense, newest first. A tap opens what was read; a receipt
 // can be removed on its own (the expense stays). No photo: it was never kept.
 export function ReceiptsPage({ remote, expenses, categories }: Props) {

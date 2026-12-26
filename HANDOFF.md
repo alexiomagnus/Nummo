@@ -11,17 +11,18 @@
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- **Locale**, [AI](docs/funzionalita.md#scontrini) e inserimento rapido. `npm run check` (793), emulatore isolato (43), Chromium Standard IT/EN 320–1280 px con API simulate. Restano telefono e API reali. Verificare i termini Gemini. Aggiornare le Rules per le scansioni Groq in Avanzata.
+- **Locale**: "Lista scansioni & AI", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
+- **Locale**, [AI](docs/funzionalita.md#scontrini) e inserimento rapido. `npm run check` (793), emulatore isolato (43), Chromium IT/EN. Restano telefono e API reali. Verificare i termini Gemini. Aggiornare le Rules per le scansioni Groq in Avanzata.
 
 ## Funzioni da ricollaudare
 
-- Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash da 900 ms e icona "Pixel art".
+- Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta la prova con il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
 - Ricerca scansioni, barra rapida mobile e filtri desktop sul telefono.
 - Liste rapida e dettagliata, backup v13, categoria obbligatoria e prezzo in riga: resta il telefono.
 - Termini e Informativa: resta l’accesso OAuth del proprietario.
-- Easter egg (3 secondi su Nummo in Info), Campo minato e suggerimenti di Descrizione: resta il telefono.
+- Easter egg, Campo minato e suggerimenti di Descrizione: resta il telefono.
 
 ## Attività aperte
 
