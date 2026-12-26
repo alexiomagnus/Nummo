@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { SharedEntry } from '../src/domain/sharedExpense.ts';
 import { searchShared, sharedMonths, type SharedQuery } from '../src/domain/sharedSearch.ts';
+import { repaymentText } from '../src/features/shared/sharedText.ts';
 
 const entry = (id: string, date: string, amount: number, over: Partial<SharedEntry> = {}): SharedEntry => ({
   id, group_id: 'g', kind: 'expense', amount_minor: amount, date, description: id, payer_id: 'me', shares: [], category_id: null, fund_id: null,
@@ -40,4 +41,13 @@ test('the filters of a group narrow the rows and the month total together', () =
 test('the months of a group go from its first entry to today, or to a later entry', () => {
   assert.deepEqual(sharedMonths(entries, '2026-12-26'), { first: '2026-10', last: '2026-12' });
   assert.deepEqual(sharedMonths([], '2026-12-26'), { first: '2026-12', last: '2026-12' });
+});
+
+test("rimborso in elenco: l'altra persona e il verso dei soldi", () => {
+  const group = { self_id: 'me', people: [{ id: 'a', name: 'Emma' }, { id: 'b', name: 'Leo' }] } as unknown as Parameters<typeof repaymentText>[0];
+  const t = ((text: string, values: Record<string, string> = {}) => text.replace('{p0}', values.p0 ?? '')) as Parameters<typeof repaymentText>[2];
+  const way = (from: string, to: string) => repaymentText(group, { payer_id: from, shares: [{ person_id: to, amount_minor: 100 }] }, t);
+  assert.deepEqual(way('a', 'me'), { person: 'Emma', label: 'Ti ha rimborsato', way: 'received' });
+  assert.deepEqual(way('me', 'b'), { person: 'Leo', label: 'Rimborso dato', way: 'given' });
+  assert.deepEqual(way('a', 'b'), { person: 'Emma', label: 'Ha rimborsato Leo', way: 'others' });
 });

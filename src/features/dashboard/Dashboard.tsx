@@ -10,15 +10,12 @@ import { MenuSelect } from '../../components/MenuSelect';
 import { EmptyNote } from '../../components/EmptyNote';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { layout, radius, spacing } from '../../theme/tokens';
-import { glassSurface } from '../../theme/theme';
+import { groupGap, layout, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { Category } from '../../domain/category';
 import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, bucketsFor, isSteppablePeriod, periodChoices, periodLabels, type Breakdown, type Occurrence, type Period, type Series } from '../../domain/history';
 import type { Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
-import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
-import { GlassCardTheme } from '../../components/GlassCardTheme';
 import { FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
@@ -59,10 +56,9 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // Desktop windows (≥ 1024 dp, 29 November, on request): period bar beside the total, and the legend beside the chart, so the
   // categories are on the first screen instead of below a half-visible donut.
   const wide = size === 'expanded';
-  // The period bar joins the total only when the row also holds a readable month and the total on one line; at 1024 dp with the
-  // navigation open it took "Di…" (19 December, on request), and it stays on its own row as on tablets.
-  const [metricWidth, setMetricWidth] = useState<number | null>(null);
-  const inlineStepper = wide && (metricWidth === null || metricWidth >= inlineStepperFrom);
+  // One row (chart, period, "Filtri") only where it also holds a readable month; below it the period has a row of its own.
+  const [headWidth, setHeadWidth] = useState<number | null>(null);
+  const oneRow = headWidth === null ? wide : headWidth >= oneRowFrom;
   const { dashboardChart: chart, dashboardPeriod: period } = preferences;
   // The "Fondo" filter (when the setting is on and there are funds): every figure of the page follows the chosen fund.
   const [fundChoice, setFundChoice] = useState(allFunds);
@@ -124,56 +120,48 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const periodSelect = <MenuSelect panel label={t("Periodo")} icon={iconShapes.calendar} value={period} row={{ title: t("Periodo"), icon: iconShapes.calendar, changed: period !== defaultPreferences.dashboardPeriod }}
     onChange={(value) => changePeriod(value)} options={periodChoices.map((value) => ({ value, label: t(periodLabels[value]), icon: choiceIcon(periodIcons[value]) }))} />;
 
-  const stepper = <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />;
+  // Before 4 December the period could be one without steps ("Ultimi 3 mesi"): saved ones keep their name and dates.
+  const periodBar = steppable ? <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />
+    : <View style={styles.fixedPeriod}>
+      <Text variant="titleLarge">{t(periodLabels[period])}</Text>
+      <Text variant="labelLarge" style={muted}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
+    </View>;
+  // The chart type is a view of the data, not a filter: three icons, always there.
+  const chartSwitch = <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
+    {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
+      tabIndex={value === chart ? 0 : -1} aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
+      icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
+  </View>;
+  // What the total refers to: the chosen fund, otherwise everything.
+  const totalLabel = fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? t("Totale");
   return (
     <View style={styles.layout}>
-      <View style={styles.layout}>
-        {/* Filters hidden until asked (4 December, on request): the button opens one group of rows, as in Spese and Abbonamenti. */}
+      {/* No card and no written total (26 December, on request, chosen among six drawings): only the period and the controls, so the
+          chart rises; the total is in the hole of the donut, or above the bars and the blocks. */}
+      <View onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
         <FiltersPanel active={activeFilters}
           onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}
-          card={(button, filtersOpen) => <GlassCardTheme><View style={[styles.header, glassSurface(theme.colors)]}>
-          {/* What the page shows: the fund (with its avatar) in bold, period and chart under it in the accent colour. */}
-          <View style={[styles.headerTile, { backgroundColor: theme.colors.secondaryContainer }]}>
-            {selectedFund ? <FundAvatar fund={selectedFund} size={40} /> : fundFilter === noFund ? <NoFundAvatar size={40} />
-              : <SvgIcon shape={fundFilterShown ? iconShapes.wallet : periodIcons[period]} size={22} color={theme.colors.onSecondaryContainer} />}
-          </View>
-          <View style={styles.summary} role="group" aria-label={t("Filtri attivi")}>
-            <Text variant="titleMedium" numberOfLines={1} style={[styles.headerTitle, { color: theme.colors.onSurface }]}>
-              {fundFilterShown ? (fundFilter === allFunds ? t("Tutti i fondi") : fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? '') : t(periodLabels[period])}</Text>
-            {/* Open, the rows below say the same: the line goes, so the card does not repeat them. */}
-            {!filtersOpen && fundFilterShown && <Text variant="bodyMedium" numberOfLines={1} style={{ color: theme.colors.primary }}>
-              {t(periodLabels[period])}</Text>}
-          </View>
-          {button}
-        </View></GlassCardTheme>}>
+          card={(button) => <View style={styles.head}>
+            {!oneRow && periodBar}
+            <View style={styles.controls}>
+              <View style={styles.side}>{chartSwitch}</View>
+              {oneRow && <View style={styles.period}>{periodBar}</View>}
+              <View style={[styles.side, styles.sideEnd]}>{button}</View>
+            </View>
+          </View>}>
           {fundSelect}{periodSelect}
         </FiltersPanel>
-
-        {steppable && !inlineStepper && stepper}
-
-        {/* One tile: total, period and number of transactions (28 November, on request: the count alone in a second tile was noise).
-            The chart type is a view of the data, not a filter: three icons beside the total, so the chart rises on the screen. */}
-        <View style={[styles.metricRow, !wide && styles.metricRowWrap]} onLayout={(event) => setMetricWidth(event.nativeEvent.layout.width)}>
-          <View style={[styles.metric, !wide && styles.metricNatural]}>
-            <Text variant="titleSmall" style={{ color: theme.colors.primary }}>{t('Totale nel periodo')}</Text>
-            <Text variant="headlineLarge" style={styles.total}>{formatAmount(source.total)}</Text>
-            <Text variant="bodyMedium" style={[muted, !wide && styles.metricDates]}>{formatDate(insights.from)} – {formatDate(insights.to)}</Text>
-          </View>
-          {steppable && inlineStepper && <View style={styles.wideStepper}>{stepper}</View>}
-          <View style={styles.chartSwitch} accessibilityRole="radiogroup" accessibilityLabel={t("Grafico")}>
-            {chartTypes.map((value) => <IconButton key={value} mode={value === chart ? 'contained-tonal' : 'outlined'} size={22} accessibilityRole="radio"
-              tabIndex={value === chart ? 0 : -1} aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
-              icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
-          </View>
-        </View>
-
       </View>
 
       {source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
         <Card>
+          {chart !== 'donut' && <View style={styles.total}>
+            <Text variant="bodyMedium" numberOfLines={1} style={muted}>{totalLabel}</Text>
+            <Text variant="headlineLarge" style={styles.totalAmount}>{formatAmount(source.total)}</Text>
+          </View>}
           {chart === 'bars' ? <BarChart rows={insights.rows} total={source.total} categories={categories} colors={colors} onOpen={openCategory} /> :
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} blockCounts={blockCounts} categories={categories} colors={colors}
-              compact={compact} wide={wide} onOpen={openCategory} />}
+              compact={compact} wide={wide} onOpen={openCategory} totalLabel={totalLabel} />}
         </Card>}
       {preferences.dashboardTrend && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       <TipNote id="funds.income-split" icon={iconShapes.wallet}
@@ -185,11 +173,11 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
 }
 
 type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: readonly Series[]; categories: readonly Category[];
-  blockCounts: ReadonlyMap<string, number>; colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void };
+  blockCounts: ReadonlyMap<string, number>; colors: ChartColors; compact: boolean; wide: boolean; onOpen: (key: string) => void; totalLabel: string };
 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
-const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, blockCounts, colors, compact, wide, onOpen }: CategoryChartProps) {
+const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, blockCounts, colors, compact, wide, onOpen, totalLabel }: CategoryChartProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
@@ -203,15 +191,15 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     <View style={wide && [styles.chartColWide, styles.blocksColWide]}>
       <BlockChart counts={blockCounts} compact={compact} stretchDetails={wide}
         legendAlignment={alignWithLegend ? {
-          height: data.series.length * categoryLegendRowHeight,
-          detailHeight: 3 * categoryLegendRowHeight,
+          height: data.series.length * categoryLegendRowHeight - groupGap,
+          detailHeight: 3 * categoryLegendRowHeight - groupGap,
         } : undefined}
         maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     </View>
   ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
       <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
-        <DonutChart data={data} colors={colors} active={active} onActive={setActive} />
+        <DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={totalLabel} />
       </View>
       {/* The hint and "Mostra transazioni" take the same box, so the space before the legend is the same in both states. */}
       <View style={[styles.donutAction, wide && styles.donutActionWide]}>
@@ -224,9 +212,8 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     colors={colors} active={active} onActive={setActive} onOpen={onOpen} chart={chartContent} wide={wide} />;
 });
 
-// Narrowest total row that holds the period bar too: the total on one line (~200), the phone-sized bar with a long month (380,
-// StepBar), the three chart icons and the gaps.
-const inlineStepperFrom = 740;
+// Narrowest row for the chart icons, the phone-sized bar with a long month (380, StepBar) and "Filtri".
+const oneRowFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
 // Height left out of the donut's size for the hint or "Mostra transazioni" under it.
@@ -238,33 +225,25 @@ const wideDonutMaxSize =
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },
-  // Fondo alone on the first row, then Periodo and Grafico sharing the second in equal halves.
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.md },
-  headerTile: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
-  headerTitle: { fontWeight: '600' },
-  summary: { flex: 1, minWidth: 0, gap: 2 },
-  total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).
   chartColWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
   blocksColWide: { alignSelf: 'stretch' },
   // As tall as the legend: the donut in the middle of the free space, its caption on the line of the last row (23 December, on request).
   donutColWide: { alignSelf: 'stretch' },
-  // At least the phone-sized bar with a long month (StepBar), see inlineStepperFrom.
-  wideStepper: { flex: 1.4, minWidth: 380 },
   // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
   donutHintBelow: { textAlign: 'center' },
   donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },
-  donutActionWide: { marginBottom: (categoryLegendRowHeight - layout.minTouch) / 2 },
+  donutActionWide: { marginBottom: (categoryLegendRowHeight - groupGap - layout.minTouch) / 2 },
   chartCol: { minWidth: 0, gap: spacing.sm },
-  // Two glass tiles side by side, a little apart (the connected cards of the glass language).
-  // No card (4 December, on request): the figure sits on the page, aligned with the bars and the rows around it.
-  metric: { flex: 1, minWidth: 0, gap: spacing.xs, paddingHorizontal: spacing.sm },
-  metricRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  // The total asks for its width on one line: where the icons leave less, they go under it instead of breaking the amount. The dates
-  // may wrap, so they do not count.
-  metricRowWrap: { flexWrap: 'wrap' },
-  metricNatural: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-  metricDates: { width: 0, minWidth: '100%' },
+  head: { gap: spacing.sm },
+  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // Equal sides, so the period stays in the middle of the page.
+  side: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
+  sideEnd: { alignItems: 'flex-end' },
+  period: { flex: 2.2, minWidth: 380 },
+  fixedPeriod: { alignItems: 'center' },
+  total: { alignItems: 'center' },
+  totalAmount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   chartSwitch: { flexDirection: 'row', flexShrink: 0 },
 });
 

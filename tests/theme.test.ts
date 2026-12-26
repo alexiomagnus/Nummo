@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, positiveColors, templateTints, withAlpha } from '../src/theme/palette.ts';
+import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, positiveColors, receivedTints, templateTints, withAlpha } from '../src/theme/palette.ts';
 import { sizeClassOf, type Scheme } from '../src/theme/tokens.ts';
 
 // WCAG 2.x relative luminance and contrast ratio.
@@ -125,4 +125,8 @@ test('template: testi ed etichette leggibili sulle due tinte, in chiaro e scuro'
       for (const ink of ['onSurface', 'onSurfaceVariant'] as const) assert.ok(contrastRatio(s[ink], background) >= 4.5, `${accent}/${mode}/${dark}: ${ink} su ${background}`);
     }
   }
+});
+
+test("etichetta di un rimborso ricevuto: testo leggibile sul suo verde", () => {
+  for (const { background, label } of [receivedTints.light, receivedTints.dark]) assert.ok(contrast(label, background) >= 4.5);
 });

@@ -274,6 +274,8 @@ export function glassColors(scheme: Scheme, dark: boolean): GlassColors {
 // Semantic green for money coming in (additions, recharges), the counterpart of `error` for money going out. Fixed, not tied to
 // the accent: the meaning must not change with the chosen colour. Contrast ≥ 4.5:1 on every surface (tests/theme.test.ts).
 export const positiveColors = { light: '#18692C', dark: '#7DD992' } as const;
+// The label of a repayment received (shared groups): the same meaning as a small filled pill. ≥ 4.5:1 (tests/theme.test.ts).
+export const receivedTints = { light: { background: '#BFE8C6', label: '#0B4A1C' }, dark: { background: '#1F4A2C', label: '#BFF0C9' } } as const;
 // The two tints of the template cards (25 December, on request), teal and blue, fixed like the green above. `label` is the ink of the
 // pencil; the other texts use onSurface and onSurfaceVariant. All ≥ 4.5:1 (tests/theme.test.ts).
 export const templateTints = {

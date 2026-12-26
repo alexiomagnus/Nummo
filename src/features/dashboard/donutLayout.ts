@@ -14,3 +14,9 @@ export function donutMetrics(width: number, amount: string) {
   const amountFontSize = Math.min(donutMaxAmountFont, centerSide / Math.max(1, Array.from(amount).length * 0.7));
   return { size, outer, inner, centerSide, amountFontSize };
 }
+
+// The total of the period in the hole (Analisi, 26 December, on request): one line across the middle, so it may be wider than the square.
+export function donutTotalMetrics(inner: number, amount: string) {
+  const width = Math.max(0, 2 * Math.sqrt(Math.max(0, inner * inner - 24 * 24)) - 24);
+  return { width, fontSize: Math.min(donutMaxAmountFont, width / Math.max(1, Array.from(amount).length * 0.62)) };
+}

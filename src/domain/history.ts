@@ -137,7 +137,7 @@ export function paymentsRemoved(entry: ExpenseEntry, next: readonly StatusChange
 export const subscriptionSortOptions = ['renewal', 'amount-desc', 'amount-asc', 'name'] as const;
 export type SubscriptionSort = (typeof subscriptionSortOptions)[number];
 export const subscriptionSortLabels: Record<SubscriptionSort, string> = {
-  renewal: 'Prossimo rinnovo', 'amount-desc': 'Importo più alto', 'amount-asc': 'Importo più basso', name: 'Nome (A–Z)',
+  renewal: 'Rinnovo', 'amount-desc': 'Importo alto', 'amount-asc': 'Importo basso', name: 'Nome',
 };
 export function sortSubscriptions(items: readonly SubscriptionSummary[], sort: SubscriptionSort): SubscriptionSummary[] {
   if (sort === 'renewal') return [...items];
@@ -175,7 +175,7 @@ export function addDays(date: string, days: number): string {
 export const sortOptions = ['date-desc', 'date-asc', 'amount-desc', 'amount-asc'] as const;
 export type SortOption = (typeof sortOptions)[number];
 export const sortLabels: Record<SortOption, string> = {
-  'date-desc': 'Più recenti', 'date-asc': 'Meno recenti', 'amount-desc': 'Importo più alto', 'amount-asc': 'Importo più basso',
+  'date-desc': 'Più recenti', 'date-asc': 'Meno recenti', 'amount-desc': 'Importo alto', 'amount-asc': 'Importo basso',
 };
 
 // Case- and accent-insensitive: "caffe" finds "Caffè".

@@ -3,17 +3,15 @@ import { EmptyNote } from '../../components/EmptyNote';
 import { ActivityRow, ActivitySummary } from './ActivityDetail';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
-import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Portal, Text, useTheme } from 'react-native-paper';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ScreenLayer } from '../../components/ScreenLayer';
-import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { Renewal } from '../../domain/history';
 import { monthKind, type Month } from '../../domain/funds';
-import { radius, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 
 const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 
@@ -21,7 +19,7 @@ const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', 
 // follows the month): `total` adds them all, due and still to come.
 type Props = { renewals: readonly Renewal[]; categories: readonly Category[]; total: number; month: Month; today: string };
 
-// Texts of the card and of its screen: the past month lists payments made, the others renewals.
+// Texts of the screen: the past month lists payments made, the others renewals.
 function useMonthTexts({ renewals, month, today }: Pick<Props, 'renewals' | 'month' | 'today'>) {
   const { t, formatDate } = useI18n();
   const past = monthKind(month, today) === 'past';
@@ -31,39 +29,14 @@ function useMonthTexts({ renewals, month, today }: Pick<Props, 'renewals' | 'mon
 }
 
 // Forecast, kept apart from the spending list: these payments have not happened yet, so they are not in the totals, the
-// dashboard or the exports. A prominent summary card; a tap opens the renewals on a screen of their own, sliding up from
-// the bottom (23 November, on request: in place of the list opened inside the card).
-const cardId = 'upcoming-renewals-card';
-
-export function UpcomingRenewals({ renewals, categories, total, month, today }: Props) {
-  const { t, formatAmount } = useI18n();
-  const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
-  const { title, label } = useMonthTexts({ renewals, month, today });
-  const tone = { color: colors.onPrimaryContainer };
-  return (
-    <View nativeID={cardId} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
-      <StateLayerPressable onPress={() => setOpen(true)} layerColor={colors.onPrimaryContainer} radius={radius.group}
-        accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${title}: ${formatAmount(total)}, ${label}`}
-        style={styles.header}>
-        <View style={[styles.tile, { backgroundColor: colors.primary }]}>
-          <SvgIcon shape={iconShapes.calendar} size={26} color={colors.onPrimary} />
-        </View>
-        <View style={styles.text}>
-          <Text variant="titleMedium" style={[tone, styles.strong]}>{title}</Text>
-          {/* The number of payments is only on the screen this opens (user's request, 24 December). */}
-          <Text variant="headlineSmall" style={[tone, styles.amount, styles.strong]}>{formatAmount(total)}</Text>
-        </View>
-        <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onPrimaryContainer} />
-      </StateLayerPressable>
-      {/* The page's own colours, like every other screen (user's request, 24 November; the card's colour from the 23rd), with the
-          summary in the card's colour. Like the details it is always whole and closed with Back, with no drag. */}
-      {open && <Portal><ScreenLayer label={title} backLabel={t("Torna agli abbonamenti")}
-        onBack={() => setOpen(false)} onEscape={() => setOpen(false)}>
-        <RenewalsContent renewals={renewals} categories={categories} total={total} month={month} today={today} />
-      </ScreenLayer></Portal>}
-    </View>
-  );
+// dashboard or the exports. Opened by the total of Abbonamenti (MonthSearchCard) on a screen of its own, sliding up from the bottom
+// (23 November, on request), with the page's own colours. Always whole and closed with Back, with no drag.
+export function RenewalsScreen({ onClose, ...props }: Props & { onClose: () => void }) {
+  const { t } = useI18n();
+  const { title } = useMonthTexts(props);
+  return <Portal><ScreenLayer label={title} backLabel={t("Torna agli abbonamenti")} onBack={onClose} onEscape={onClose}>
+    <RenewalsContent {...props} />
+  </ScreenLayer></Portal>;
 }
 
 function RenewalsContent({ renewals, categories, total, month, today }: Props) {
@@ -104,12 +77,5 @@ function RenewalsContent({ renewals, categories, total, month, today }: Props) {
 }
 
 const styles = StyleSheet.create({
-  // Same footprint as a subscription row (ListRow outlined: radius, side padding, height with the status badge).
-  card: { borderRadius: radius.group },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 80, paddingVertical: spacing.xs, paddingHorizontal: spacing.md },
-  tile: { width: 44, height: 44, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, minWidth: 0 },
-  amount: { fontVariant: ['tabular-nums'] },
-  strong: { fontWeight: '600' },
   group: { gap: spacing.sm, marginBottom: spacing.lg },
 });

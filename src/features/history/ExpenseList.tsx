@@ -44,7 +44,7 @@ type Props = {
   emptyLabel?: string;
   // Month shown by the "< mese >" bar (kept separately from Abbonamenti) and today's date: without a search the list is that month's.
   month: Month; onMonth: (month: Month) => void; today: string;
-  // Puts the page's Fondo filter back to "Tutti i fondi" (for "Azzera filtri" of the panel).
+  // Puts the page's Fondo filter back to "Tutti" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
 };
 
@@ -99,7 +99,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const byDate = sort === 'date-desc' || sort === 'date-asc';
   const sortIcons: Record<(typeof sortOptions)[number], string> = { 'date-desc': iconShapes.sortNewest, 'date-asc': iconShapes.sortOldest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow };
   const sortChoices = sortOptions.map((value) => ({ value, label: t(sortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={theme.colors.onSurfaceVariant} /> }));
-  const categoryChoices = [{ value: ALL, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={theme.colors.onSurfaceVariant} /> },
+  const categoryChoices = [{ value: ALL, label: t("Tutte"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={theme.colors.onSurfaceVariant} /> },
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
@@ -118,7 +118,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // Search and the filters button share a row even when no fund exists. The panel contains the available choices.
   const activeFilters = (filter !== ALL ? 1 : 0) + (fundFiltered ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const filters = (
-    <FiltersPanel plain active={activeFilters} card={(button) => <MonthSearchCard month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
+    <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard open={open} month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
       last={monthLimits.last < month ? month : monthLimits.last} today={today} total={monthTotal}>{search}{button}</MonthSearchCard>}
       onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
       {fundFilter}{categoryRow}{sortRow}

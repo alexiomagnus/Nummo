@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { donutMaxAmountFont, donutMaxSize, donutMetrics } from '../src/features/dashboard/donutLayout.ts';
+import { donutMaxAmountFont, donutMaxSize, donutMetrics, donutTotalMetrics } from '../src/features/dashboard/donutLayout.ts';
 
 test('ciambella: raggi validi anche con superfici più strette dello spessore originale', () => {
   for (const width of [0, 1, 32, 59, 96, 136, 240, 340, 600]) {
@@ -33,5 +33,17 @@ test('ciambella: misure assenti o invalide non producono geometria SVG negativa 
     const metrics = donutMetrics(width, '');
     assert.equal(metrics.size, 0);
     assert.ok(Object.values(metrics).every(Number.isFinite));
+  }
+});
+
+test('ciambella: il totale del periodo sta su una riga dentro il foro', () => {
+  for (const width of [0, 100, 200, 320, 640]) {
+    const { inner } = donutMetrics(width, '');
+    for (const amount of ['4,00 €', '1529,94 €', '999.999.999,99 €']) {
+      const total = donutTotalMetrics(inner, amount);
+      assert.ok(total.width >= 0 && total.width <= 2 * inner);
+      assert.ok(total.fontSize <= donutMaxAmountFont);
+      assert.ok(total.fontSize * Array.from(amount).length * 0.62 <= total.width + 1e-9);
+    }
   }
 });

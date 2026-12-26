@@ -7,7 +7,7 @@ import type { Category } from '../../domain/category';
 import type { Fund } from '../../domain/funds';
 import type { Occurrence } from '../../domain/history';
 import { recurrenceLabels } from '../../domain/recurrence';
-import { ownShare, type SharedEntry, type SharedGroup } from '../../domain/sharedExpense';
+import type { SharedEntry, SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { personName } from '../shared/sharedText';
@@ -52,9 +52,10 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
   // No fund yet for a share someone else paid: it is chosen with the settlement.
   if (fund !== undefined && (!shared || shared.entry.payer_id === shared.group.self_id)) rows.push(<InfoRow key="fund" icon={fund ? <FundAvatar fund={fund} size={32} /> : <NoFundAvatar size={32} />}
     label={t("Fondo")} value={fund ? fund.name : t("Nessun fondo")} />);
-  if (shared) rows.push(<InfoRow key="shared" icon={<SvgIcon shape={iconShapes.users} size={28} color={muted} />} label={t("Gruppo {p0}", { p0: shared.group.name })}
-    value={shared.entry.payer_id === shared.group.self_id ? t("Hai pagato tu {p0}, la tua quota è {p1}", { p0: formatAmount(shared.entry.amount_minor), p1: formatAmount(ownShare(shared.group, shared.entry)) })
-      : t("{p0} ha pagato {p1}, la tua quota è {p2}", { p0: personName(shared.group, shared.entry.payer_id, t), p1: formatAmount(shared.entry.amount_minor), p2: formatAmount(ownShare(shared.group, shared.entry)) })} />);
+  // The share is the large amount above (its mark says so): here only the group and the whole amount with who paid it.
+  if (shared) rows.push(<InfoRow key="group" icon={<SvgIcon shape={iconShapes.users} size={28} color={muted} />} label={t("Gruppo")} value={shared.group.name} />,
+    <InfoRow key="paid" icon={<SvgIcon shape={iconShapes.euro} size={28} color={muted} />} value={formatAmount(shared.entry.amount_minor)}
+      label={shared.entry.payer_id === shared.group.self_id ? t("Totale pagato da te") : t("Totale pagato da {p0}", { p0: personName(shared.group, shared.entry.payer_id, t) })} />);
   if (item.recurrence) rows.push(<InfoRow key="repeat" icon={<SvgIcon shape={iconShapes.rotateCcw} size={28} color={muted} />}
     label={t("Ripetizione")} value={t(recurrenceLabels[item.recurrence])} />);
   if (products) rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />}
@@ -67,7 +68,7 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     <DetailHero largeIconTile icon={category?.icon ?? null} title={item.description} amount={formatAmount(item.amount_minor)}>
       {merchant && <DetailMerchant name={merchant} label={t("Esercente")} />}
       {(products || pending || shared) && <DetailMarks>
-        {shared && <Mark icon={iconShapes.users} label={t("Condivisa")} background={colors.secondaryContainer} color={colors.onSecondaryContainer} />}
+        {shared && <Mark icon={iconShapes.users} label={t("La tua quota")} background={colors.secondaryContainer} color={colors.onSecondaryContainer} />}
         {products && <Mark icon={iconShapes.checklist} label={t("Lista spesa")} background={colors.secondaryContainer} color={colors.onSecondaryContainer} />}
         {pending && <Mark icon={iconShapes.sync} label={t("In attesa di invio")} background={colors.surfaceVariant} color={colors.onSurfaceVariant} />}
       </DetailMarks>}

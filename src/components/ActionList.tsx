@@ -2,8 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassOf, glassSurface } from '../theme/theme';
-import { transition } from '../theme/motion';
-import { groupGap, layout, motion, radius, spacing } from '../theme/tokens';
+import { groupGap, layout, radius, spacing } from '../theme/tokens';
 import { FieldBox } from './FieldRow';
 import { GlassCardTheme } from './GlassCardTheme';
 import { M3Switch } from './M3Switch';
@@ -61,17 +60,15 @@ function useToneColor(tone: Tone): string {
   return tone === 'secondary' ? colors.secondary : tone === 'tertiary' ? colors.tertiary : colors.primary;
 }
 
-// `changed`: a filter that is not at its default (26 December, on request): the whole row in the colour of a chosen item.
-type Content = { icon: string; tone?: Tone; title: string; subtitle?: string; changed?: boolean };
-function RowContent({ icon, tone = 'primary', title, subtitle, changed, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
+type Content = { icon: string; tone?: Tone; title: string; subtitle?: string };
+function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
   const { colors } = useTheme();
-  const toneColor = useToneColor(tone);
-  const color = changed ? colors.onPrimaryContainer : toneColor;
+  const color = useToneColor(tone);
   return <>
     <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
     <View style={styles.text}>
-      <Text variant="titleMedium" style={[styles.title, changed && { color }]}>{title}</Text>
-      {subtitle ? <Text variant="bodyMedium" style={{ color: changed ? color : colors.onSurfaceVariant }}>{subtitle}</Text> : null}
+      <Text variant="titleMedium" style={styles.title}>{title}</Text>
+      {subtitle ? <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
     </View>
     {trailing}
   </>;
@@ -82,15 +79,30 @@ export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = t
   const { colors } = useTheme();
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="button" accessibilityLabel={label ?? content.title} disabled={disabled || busy}
-      onPress={onPress} style={[styles.row, changedFade, content.changed && { backgroundColor: colors.primaryContainer }]}>
+      onPress={onPress} style={styles.row}>
       <RowContent {...content} leading={leading} trailing={busy
         ? <Spinner size={20} label={busyLabel ?? content.title} />
-        : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={content.changed ? colors.onPrimaryContainer : colors.onSurfaceVariant} /> : undefined} />
+        : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} /> : undefined} />
     </StateLayerPressable>
   );
 }
-// The fill of a filter fades in and out.
-const changedFade = transition(['background-color'], motion.long);
+
+// A row of "Filtri" (26 December, on request, chosen among six drawings): one low line, the name on the left and the choice on the right.
+// A filter away from its default is told by its choice alone, in the accent: no filled row.
+// A long choice (a category with its group) goes under the name instead of being cut.
+export function FilterRow({ icon, leading, title, value, changed, label, onPress }: { icon: string; leading?: ReactNode; title: string; value: string; changed: boolean; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  return (
+    <StateLayerPressable layerColor={colors.onSurface} radius={0} role="button" accessibilityLabel={label} onPress={onPress} style={styles.filterRow}>
+      <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={20} color={colors.onSurfaceVariant} />}</View>
+      <View style={styles.filterText}>
+        <Text variant="bodyLarge">{title}</Text>
+        <Text variant="bodyLarge" style={[styles.filterValue, changed ? { color: colors.primary, fontWeight: '600' } : { color: colors.onSurfaceVariant }]}>{value}</Text>
+      </View>
+      <SvgIcon shape={iconShapes.chevronRight} size={20} color={colors.onSurfaceVariant} />
+    </StateLayerPressable>
+  );
+}
 
 // A row with a switch: the whole row turns it on and off (role switch), same icon, title and line as the other rows.
 export function ToggleRow({ value, onChange, disabled, ...content }: Content & { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {
@@ -168,6 +180,9 @@ export function QuietToggle({ title, open, onPress }: { title: string; open: boo
 const rowSide = 18;
 
 const styles = StyleSheet.create({
+  filterRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 56, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm },
+  filterText: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
+  filterValue: { flexGrow: 1, flexShrink: 1, maxWidth: '100%', textAlign: 'right' },
   quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
   fieldCard: { overflow: 'hidden' },

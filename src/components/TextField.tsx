@@ -30,7 +30,8 @@ type Props = Omit<TextInputProps, 'style' | 'placeholder' | 'multiline' | 'numbe
   lines?: number;
   // The count of characters, always there in the corner of a field with `lines`.
   max?: number;
-  // Without a box of its own: it sits in one (MonthSearchCard). The focus still draws the outline.
+  // Without a box of its own: it sits in one (MonthSearchCard). No outline on focus either (26 December, on request: a box inside the
+  // box): the icon takes the accent, beside the caret.
   plain?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -53,7 +54,7 @@ export function TextField({ label, shortLabel, keepLabel = false, example, value
   return (
     <View style={style} onLayout={name.onLayout}>
       {name.probes}
-      <FieldBox error={error} focused={focused} disabled={disabled} style={[styles.box, plain && [styles.plain, !focused && styles.noEdge]]}>
+      <FieldBox error={error} focused={focused && !plain} disabled={disabled} style={[styles.box, plain && styles.plain]}>
         <TextInput autoComplete="off" {...input} value={value} multiline={lines !== undefined} rows={lines === undefined ? undefined : 1}
           placeholder={keepLabel ? undefined : example ?? name.text} placeholderTextColor={quiet.color}
           readOnly={disabled || readOnly} aria-disabled={disabled || readOnly} aria-invalid={error} accessibilityLabel={accessibilityLabel ?? label}
@@ -61,7 +62,7 @@ export function TextField({ label, shortLabel, keepLabel = false, example, value
           style={[fonts.bodyLarge as object, styles.input, { color: colors.onSurface, caretColor: colors.primary } as object,
             { paddingLeft: start + (showUnit && !keepLabel ? unitRoom : 0), paddingRight: end + (showUnit && keepLabel ? unitRoom : 0) }, keepLabel && styles.right, input.secureTextEntry && styles.secret,
             lines !== undefined && [styles.lines, { minHeight: Math.max(70, lines * lineHeight + 13 + (max === undefined ? 13 : 28)), paddingBottom: max === undefined ? 13 : 28 } as object], textStyle]} />
-        {icon && <View aria-hidden pointerEvents="none" style={[styles.over, styles.icon]}>{typeof icon === 'string' ? <SvgIcon shape={icon} size={iconSize} color={quiet.color} /> : icon}</View>}
+        {icon && <View aria-hidden pointerEvents="none" style={[styles.over, styles.icon]}>{typeof icon === 'string' ? <SvgIcon shape={icon} size={iconSize} color={plain && focused ? colors.primary : quiet.color} /> : icon}</View>}
         {keepLabel && <View aria-hidden pointerEvents="none" style={[styles.over, { left: start }]}><Text variant="bodyLarge" style={quiet}>{label}</Text></View>}
         {showUnit && <View aria-hidden pointerEvents="none" style={[styles.over, keepLabel ? { right: end } : { left: start }]}><Text variant="bodyLarge" style={quiet}>{unit}</Text></View>}
         {trailing && <View style={styles.trailing}>{trailing}</View>}
@@ -89,8 +90,7 @@ export function SearchField({ value, onChange, ...props }: Pick<Props, 'label' |
 const unitRoom = 18;
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'stretch' },
-  plain: { backgroundColor: 'transparent' },
-  noEdge: { borderColor: 'transparent' },
+  plain: { backgroundColor: 'transparent', borderColor: 'transparent' },
   input: { flex: 1, minWidth: 0, minHeight: fieldRowHeight - 2, paddingVertical: 0, borderWidth: 0, borderRadius: radius.input, backgroundColor: 'transparent', outlineStyle: 'none', textOverflow: 'ellipsis' } as object,
   right: { textAlign: 'right' },
   // A hidden value is all dots: the ellipsis of a long one looked like three dots of another size at its end (26 December, on report).

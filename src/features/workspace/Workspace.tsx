@@ -43,7 +43,6 @@ import { InfoPage, type InfoView } from '../info/InfoPage';
 import { ExpenseList } from '../history/ExpenseList';
 import { ExpenseDetail, type ExpenseDetailValue } from '../history/ExpenseDetail';
 import { SubscriptionDetail, type SubscriptionDetailValue } from '../history/SubscriptionDetail';
-import { UpcomingRenewals } from '../history/UpcomingRenewals';
 import { SubscriptionList } from '../history/SubscriptionList';
 import { makeBackup } from '../../domain/backup';
 import { backendMode, firestoreEmulator } from '../../services/backendConfig';
@@ -386,7 +385,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const subCategory = subCategoryChoice === allCategories || categoryState.categories.some((category) => category.id === subCategoryChoice) ? subCategoryChoice : allCategories;
   const inCategory = (item: { category_id?: string | null }) => subCategory === allCategories || item.category_id === subCategory;
   const shownSubscriptions = useMemo(() => subscriptions.filter((item) => matchesFund(item.entry, fundFilter) && inCategory(item.entry)), [subscriptions, fundFilter, subCategory]);
-  // The "Rinnovi del mese" card follows the month of the bar and the page's filters (fund, category).
+  // The total of the month's renewals follows the month of the bar and the page's filters (fund, category).
   const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter), [store.expenses, fundFilter]);
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
   const renewals = useMemo(() => monthRenewals(renewalEntries, subscriptionMonth, today), [renewalEntries, subscriptionMonth, today]);
@@ -535,7 +534,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
       {listView === 'subscriptions' && <>
-        <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+        <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} renewals={renewals} renewalsTotal={renewalsTotal} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
           onOpen={openSeries} />
       </>}
       {listView === 'shared' && <SharedPage groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}

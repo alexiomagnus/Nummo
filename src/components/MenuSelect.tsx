@@ -1,11 +1,11 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { cloneElement, isValidElement, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { layout, radius, spacing } from '../theme/tokens';
 import { useSizeClass } from '../theme/useSizeClass';
 import { AnchoredMenu, BottomSheet, type MenuAnchor } from './Overlay';
-import { ActionRow } from './ActionList';
+import { ActionRow, FilterRow } from './ActionList';
 import { ChoiceScreen } from './ChoiceScreen';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -52,7 +52,7 @@ type Props<T extends string> = {
   whole?: boolean;
   // With `panel`: the trigger is a settings row (icon, title, the current choice below, chevron) in place of the outlined field, as in
   // Morphe's "Animazione dello sfondo" (28 November, on request). `icon` is the shape shown, usually the current choice's.
-  // `changed`: a filter away from its default, in colour.
+  // `changed` given: a row of "Filtri" (FilterRow), and whether it is away from its default.
   row?: { title: string; icon: string; useOptionIcon?: boolean; changed?: boolean };
 };
 
@@ -73,7 +73,7 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   };
   const closeMenu = () => setOpen(false);
   // Natural width of the widest row, measured off-screen while the menu is closed: the menu is at least as wide as the
-  // field and grows to show whole labels ("Importo più basso" next to a half-width field), within the viewport margins.
+  // field and grows to show whole labels ("Importo basso" next to a half-width field), within the viewport margins.
   const [contentWidth, setContentWidth] = useState(0);
   // On phones the leading icon is dropped to leave room for the value, unless `iconOnPhones`.
   const showIcon = !compact || iconOnPhones;
@@ -81,9 +81,6 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   // gaps, so that "Ultimi 12 mesi" stays whole beside its icon at 360 px.
   const tight = compact && Boolean(iconOnPhones) && !large;
   const current = options.find((option) => option.value === value);
-  // On the colour of a changed filter a plain icon takes the colour of its text; avatars and category pictures keep their own.
-  const rowIcon = row?.changed && isValidElement<{ color: string }>(current?.icon) && current.icon.type === SvgIcon
-    ? cloneElement(current.icon, { color: colors.onPrimaryContainer }) : current?.icon;
   const rows = options.map((option) => (
     <StateLayerPressable key={option.value} layerColor={colors.onSurface} accessibilityRole="menuitem" style={styles.item}
       onPress={() => { closeMenu(); onChange(option.value); }}
@@ -96,7 +93,9 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   ));
   return (
     <View style={style}>
-      {row && panel ? <ActionRow icon={row.icon} leading={row.useOptionIcon ? rowIcon : undefined} changed={row.changed} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
+      {row && panel ? row.changed !== undefined
+        ? <FilterRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} value={current?.label ?? ''} changed={row.changed} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} />
+        : <ActionRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
         <StateLayerPressable layerColor={colors.onSurface} radius={radius.input} accessibilityRole="button"
           aria-haspopup="menu" aria-expanded={open} accessibilityLabel={`${label}: ${current?.label ?? ''}`}
           onPress={openMenu} style={[styles.field, large && styles.fieldLarge, large && compact && styles.fieldLargeCompact, tight && styles.fieldTight, { borderColor: colors.outline, backgroundColor: colors.background }]}>

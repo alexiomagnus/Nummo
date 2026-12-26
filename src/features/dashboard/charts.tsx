@@ -5,7 +5,7 @@ import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-
 import { Text } from 'react-native-paper';
 import type { Breakdown, Series } from '../../domain/history';
 import { spacing } from '../../theme/tokens';
-import { donutMetrics } from './donutLayout';
+import { donutMetrics, donutTotalMetrics } from './donutLayout';
 import { useHaptics } from '../../components/Haptics';
 import { entranceEasing, useChartEntrance } from './chartEntrance';
 
@@ -40,7 +40,8 @@ function useWidth(): [number, (event: LayoutChangeEvent) => void] {
   return [width, (event) => setWidth(Math.round(event.nativeEvent.layout.width))];
 }
 
-export function DonutChart({ data, colors, active, onActive }: ChartProps) {
+// `totalLabel`: what the total in the hole refers to; a highlighted category takes its place.
+export function DonutChart({ data, colors, active, onActive, totalLabel }: ChartProps & { totalLabel: string }) {
   const { t, formatAmount } = useI18n();
   const [width, onLayout] = useWidth();
   // Hover is only a preview. A clicked/tapped selection belongs to the dashboard and survives pointer exit.
@@ -53,6 +54,8 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
   const caption = focus ? seriesLabel(focus, t) : '';
   const percent = `${share > 0 && share < 1 ? '<1' : Math.round(share)}%`;
   const { size, outer, inner, centerSide, amountFontSize } = donutMetrics(width, amount);
+  const totalAmount = formatAmount(data.total);
+  const total = donutTotalMetrics(inner, totalAmount);
   const { entered, settled } = useChartEntrance(size > 0, donutSweep);
   // An id usable in `url(#…)` (React's ids contain colons).
   const maskId = `donut-sweep-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
@@ -89,7 +92,7 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
           opacity: entered ? 1 : 0, transform: [{ scale: entered ? 1 : donutScale }],
           transitionProperty: 'opacity, transform', transitionDuration: `300ms, ${donutSweep}ms`, transitionTimingFunction: entranceEasing,
         } as ViewStyle]}>
-        <svg width={size} height={size} role="group" aria-label={t("Grafico ad anello delle spese per categoria: {p0}, {p1}", { p0: focus ? amount : formatAmount(data.total), p1: focus ? caption + ' • ' + percent : t('totale') })}
+        <svg width={size} height={size} role="group" aria-label={t("Grafico ad anello delle spese per categoria: {p0}, {p1}", { p0: focus ? amount : totalAmount, p1: focus ? caption + ' • ' + percent : t('totale') })}
           onPointerLeave={() => setHovered(null)}>
           {!settled && <defs><mask id={maskId} maskUnits="userSpaceOnUse" x={0} y={0} width={size} height={size}>
             <circle cx={outer} cy={outer} r={middle} fill="none" stroke="#fff" strokeWidth={outer - inner + 8}
@@ -109,6 +112,12 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
           ))}
           </g>
         </svg>
+        {!focus && centerSide >= 64 && <View pointerEvents="none" style={[styles.caption, {
+          width: total.width, height: centerSide, left: outer - total.width / 2, top: outer - centerSide / 2,
+        }]}>
+          <Text numberOfLines={1} style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{totalLabel}</Text>
+          <Text numberOfLines={1} style={[styles.captionText, styles.total, { color: colors.text, fontSize: total.fontSize, lineHeight: total.fontSize * 1.2 }]}>{totalAmount}</Text>
+        </View>}
         {focus && centerSide >= 64 && <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.caption, {
           width: centerSide, height: centerSide, left: outer - centerSide / 2, top: outer - centerSide / 2,
         }]}>
@@ -125,5 +134,6 @@ export function DonutChart({ data, colors, active, onActive }: ChartProps) {
 const styles = StyleSheet.create({
   center: { alignItems: 'center', width: '100%', aspectRatio: 1 },
   caption: { position: 'absolute', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, overflow: 'hidden' },
+  total: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   captionText: { width: '100%', textAlign: 'center' },
 });

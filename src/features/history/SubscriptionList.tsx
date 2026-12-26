@@ -5,17 +5,18 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
 import { QuietToggle } from '../../components/ActionList';
-import { EmptyHistoryResults, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
+import { EmptyHistoryResults, FiltersPanel } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
-import { searchSubscriptions, sortSubscriptions, subscriptionSortLabels, subscriptionSortOptions, type SubscriptionSort, type SubscriptionSummary } from '../../domain/history';
+import { searchSubscriptions, sortSubscriptions, subscriptionSortLabels, subscriptionSortOptions, type SubscriptionSort, type SubscriptionSummary, type Renewal } from '../../domain/history';
 import { MenuSelect } from '../../components/MenuSelect';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { recurrenceLabels } from '../../domain/recurrence';
 import { statusLabels, type SubscriptionStatus } from '../../domain/subscription';
-import { MonthBar } from './MonthBar';
+import { MonthSearchCard } from './MonthSearchCard';
+import { RenewalsScreen } from './UpcomingRenewals';
 import type { Month } from '../../domain/funds';
 import { groupGap, radius, spacing } from '../../theme/tokens';
 
@@ -32,14 +33,14 @@ type Props = {
   fundFilter?: ReactNode;
   fundFiltered?: boolean;
   monthLimits: { first: Month; last: Month };
-  // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
+  // Category filter, kept by the page because it also narrows the month's renewals (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
   onCategoryFilter: (value: string) => void;
-  // Month of the "< mese >" bar (kept separately from Spese) and today's date: the card under the month bar adds up that month's payments.
+  // Month of the card at the top (kept separately from Spese) and today's date.
   month: Month; onMonth: (month: Month) => void; today: string;
-  // The month's renewals card, drawn under the bar (4 December, on request).
-  monthCard?: ReactNode;
-  // Puts the page's Fondo filter back to "Tutti i fondi" (for "Azzera filtri" of the panel).
+  // The payments of that month and what they add up to: the total opens them on a screen of their own.
+  renewals: readonly Renewal[]; renewalsTotal: number;
+  // Puts the page's Fondo filter back to "Tutti" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
   // Settings → Nascondi: false hides the "Annullati" section (the data stays).
   showCancelled?: boolean;
@@ -66,7 +67,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundFiltered = false, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundFiltered = false, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, renewals, renewalsTotal, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -74,6 +75,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const categoryById = useMemo(() => new Map(categories.map((category) => [category.id, category])), [categories]);
   const [query, setQuery] = useState('');
   const [sort, setSort] = useState<SubscriptionSort>('renewal');
+  const [renewalsOpen, setRenewalsOpen] = useState(false);
   const [showCancelled, setShowCancelled] = useState(false);
   const found = useMemo(() => sortSubscriptions(searchSubscriptions(allSeries, query), sort), [allSeries, query, sort]);
   // Cancelled series wait in their own collapsed section (29 November, on request), so a new subscription with the same name
@@ -84,29 +86,27 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request).
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: categoryFilter !== allCategories }}
-      options={[{ value: allCategories, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
+      options={[{ value: allCategories, label: t("Tutte"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
         ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))]} />
   );
   const sortRow = (
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={setSort} row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'renewal' }}
       options={subscriptionSortOptions.map((value) => ({ value, label: t(subscriptionSortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))} />
   );
-  const monthSection = (
-    <><MonthBar month={month} onMonth={onMonth} first={monthLimits.first} last={monthLimits.last} today={today} />{monthCard}</>
-  );
   const searchField = (
-    <SearchField label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
+    <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
   const activeFilters = (fundFiltered ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
-  const filtersBar = <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={filtersStyles.row}>{searchField}{button}</View></SearchCard>}
+  const filtersBar = <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard open={open} renewals month={month} onMonth={onMonth} first={monthLimits.first} last={monthLimits.last} today={today}
+    total={renewalsTotal} onOpen={() => setRenewalsOpen(true)}>{searchField}{button}</MonthSearchCard>}
     onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
     {fundFilter}{categoryRow}{sortRow}
   </FiltersPanel>;
   return (
     <View style={styles.root}>
-      {monthSection}
       {filtersBar}
+      {renewalsOpen && <RenewalsScreen renewals={renewals} categories={categories} total={renewalsTotal} month={month} today={today} onClose={() => setRenewalsOpen(false)} />}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 ? allSeries.length > 0 && found.length === 0
         ? <EmptyHistoryResults search message={t("Nessun abbonamento corrisponde alla ricerca.")} hint={t("Prova con altre parole o cambia i filtri.")} />

@@ -16,16 +16,17 @@ import { clipToLength, searchPolicy, todayInRome } from '../../domain/policy';
 import { ownShare, settlements, sharedBalances, sortSharedEntries, type SharedDebt, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { searchShared, sharedKinds, sharedMonths, type SharedKind } from '../../domain/sharedSearch';
 import { useI18n } from '../../i18n/I18nProvider';
+import { receivedTints } from '../../theme/palette';
 import { radius, spacing } from '../../theme/tokens';
 import { InfoGroup, PrimaryAction, detailActions, outlinedActionContent, primaryActionLabel } from '../history/DetailScreen';
 import { EmptyHistoryResults, FiltersPanel } from '../history/FiltersButton';
 import { MonthSearchCard } from '../history/MonthSearchCard';
 import { useDayName } from '../history/useDayName';
-import { debtText, personName } from './sharedText';
+import { debtText, personName, repaymentText } from './sharedText';
 
 const pageSize = 50;
 const ALL = 'all';
-const kindLabels: Record<SharedKind, string> = { all: 'Spese e rimborsi', expense: 'Solo spese', settlement: 'Solo rimborsi' };
+const kindLabels: Record<SharedKind, string> = { all: 'Tutto', expense: 'Spese', settlement: 'Rimborsi' };
 const kindIcons: Record<SharedKind, string> = { all: iconShapes.list, expense: iconShapes.euro, settlement: iconShapes.swap };
 const sortIcons: Record<SortOption, string> = { 'date-desc': iconShapes.sortNewest, 'date-asc': iconShapes.sortOldest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow };
 
@@ -36,7 +37,7 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
   onAdd: () => void; onSettle: (id: string, debt: SharedDebt) => Promise<boolean>; onOpen: (entry: SyncedSharedEntry) => void; onEdit: () => void; onClose: () => void;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
-  const { colors } = useTheme();
+  const { colors, dark } = useTheme();
   const [visible, setVisible] = useState(pageSize);
   const own = useMemo(() => sortSharedEntries(entries.filter((e) => e.group_id === group.id)), [entries, group.id]);
   const debts = useMemo(() => settlements(sharedBalances(group, own)), [group, own]);
@@ -75,18 +76,18 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
   const active = [kind !== 'all', payer !== ALL, category !== undefined, sort !== 'date-desc'].filter(Boolean).length;
   const choose = <T,>(set: (value: T) => void) => (value: T) => { set(value); setVisible(pageSize); };
   const choiceIcon = (shape: string) => <SvgIcon shape={shape} size={20} color={colors.onSurfaceVariant} />;
-  const filters = <FiltersPanel plain active={active} onReset={() => { setKind('all'); setPayer(ALL); setCategory(ALL); setSort('date-desc'); setVisible(pageSize); }}
-    card={(button) => <MonthSearchCard month={month} onMonth={choose(setMonth)} first={limits.first} last={limits.last < month ? month : limits.last} today={today} total={monthTotal}>
+  const filters = <FiltersPanel joined active={active} onReset={() => { setKind('all'); setPayer(ALL); setCategory(ALL); setSort('date-desc'); setVisible(pageSize); }}
+    card={(button, open) => <MonthSearchCard open={open} month={month} onMonth={choose(setMonth)} first={limits.first} last={limits.last < month ? month : limits.last} today={today} total={monthTotal}>
       <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow}
         onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisible(pageSize); }} />{button}
     </MonthSearchCard>}>
     <MenuSelect panel label={t("Mostra")} icon={iconShapes.list} value={kind} onChange={choose(setKind)} row={{ title: t("Mostra"), icon: iconShapes.list, useOptionIcon: true, changed: kind !== 'all' }}
       options={sharedKinds.map((value) => ({ value, label: t(kindLabels[value]), icon: choiceIcon(kindIcons[value]) }))} />
     <MenuSelect panel label={t("Chi ha pagato")} icon={iconShapes.user} value={payer} onChange={choose(setPayer)} row={{ title: t("Chi ha pagato"), icon: iconShapes.user, useOptionIcon: true, changed: payer !== ALL }}
-      options={[{ value: ALL, label: t("Chiunque"), icon: choiceIcon(iconShapes.users) },
+      options={[{ value: ALL, label: t("Tutti"), icon: choiceIcon(iconShapes.users) },
         ...[group.self_id, ...group.people.map((p) => p.id)].map((value) => ({ value, label: personName(group, value, t), icon: choiceIcon(iconShapes.user) }))]} />
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={category?.id ?? ALL} onChange={choose(setCategory)} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: category !== undefined }}
-      options={[{ value: ALL, label: t("Tutte le categorie"), icon: choiceIcon(iconShapes.tag) },
+      options={[{ value: ALL, label: t("Tutte"), icon: choiceIcon(iconShapes.tag) },
         ...categories.map((c) => ({ value: c.id, label: c.label, icon: c.icon ? <CategoryGlyph icon={c.icon} size={20} /> : undefined }))]} />
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={choose(setSort)} row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'date-desc' }}
       options={sortOptions.map((value) => ({ value, label: t(sortLabels[value]), icon: choiceIcon(sortIcons[value]) }))} />
@@ -138,13 +139,18 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
         {date && <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[styles.dayName, muted]}>{dayName(date)}</Text>}
         <View role="list" accessibilityLabel={t("Spese del gruppo, {p0}", { p0: date ? dayName(date) : t(sortLabels[sort]) })}>{rows.map((entry) => {
           const paidBy = personName(group, entry.payer_id, t);
-          const settled = entry.kind === 'settlement';
-          const title = settled ? t("Rimborso") : entry.description;
+          const repayment = entry.kind === 'settlement' ? repaymentText(group, entry, t) : null;
+          const title = repayment ? repayment.person : entry.description;
           const mine = ownShare(group, entry);
           // Only who paid: the day is above, the owner's part and the rest are one tap away, and in the name read aloud.
-          const paid = settled ? `${paidBy} → ${personName(group, entry.shares[0]!.person_id, t)}` : entry.payer_id === group.self_id ? t("Hai pagato tu") : t("Ha pagato {p0}", { p0: paidBy });
-          const quota = settled ? null : mine === 0 ? t("Non partecipi") : t("Tua quota: {p0}", { p0: formatAmount(mine) });
-          return <ListRow key={entry.id} outlined dense opens iconless={settled} icon={settled ? null : icons.get(entry.category_id ?? '') ?? null} title={title} subtitle={date ? paid : `${formatDate(entry.date, { day: 'numeric', month: 'short', ...(entry.date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) })} • ${paid}`}
+          const paid = repayment ? repayment.label : entry.payer_id === group.self_id ? t("Hai pagato tu") : t("Ha pagato {p0}", { p0: paidBy });
+          const quota = repayment ? null : mine === 0 ? t("Non partecipi") : t("Tua quota: {p0}", { p0: formatAmount(mine) });
+          const tint = repayment?.way === 'received' ? receivedTints[dark ? 'dark' : 'light'] : repayment?.way === 'given'
+            ? { background: colors.secondaryContainer, label: colors.onSecondaryContainer } : { background: colors.surfaceVariant, label: colors.onSurfaceVariant };
+          const shortDate = date ? null : formatDate(entry.date, { day: 'numeric', month: 'short', ...(entry.date.slice(0, 4) === today.slice(0, 4) ? {} : { year: 'numeric' }) });
+          return <ListRow key={entry.id} outlined dense opens iconless={repayment !== null} icon={repayment ? null : icons.get(entry.category_id ?? '') ?? null} title={title}
+            subtitle={repayment ? shortDate ?? undefined : [shortDate, paid].filter(Boolean).join(' • ')}
+            subtitleExtra={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
             onPress={() => onOpen(entry)}
             pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: title, p1: [formatAmount(entry.amount_minor), formatDate(entry.date), paid, quota].filter(Boolean).join(', ') })}
             trailing={<Text variant="titleMedium" style={listRowStyles.amount}>{formatAmount(entry.amount_minor)}</Text>} />;
@@ -155,6 +161,8 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
 }
 
 const styles = StyleSheet.create({
+  // The direction of a repayment, a small pill under the person's name.
+  repayment: { flexShrink: 1, minWidth: 0, marginVertical: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
   head: { gap: spacing.xs },
   center: { textAlign: 'center' },
   // Settled: a small pill under the names, apart from the wide card of the month (26 December, on request).
