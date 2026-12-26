@@ -30,6 +30,8 @@ type Props = Omit<TextInputProps, 'style' | 'placeholder' | 'multiline' | 'numbe
   lines?: number;
   // The count of characters, always there in the corner of a field with `lines`.
   max?: number;
+  // Without a box of its own: it sits in one (MonthSearchCard). The focus still draws the outline.
+  plain?: boolean;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
 };
@@ -40,7 +42,7 @@ const iconSize = 24;
 // Every field to type in (25 December, on request): the box of the rows of Nuova spesa (FieldBox), the name inside until something is
 // written, the text from the left edge. The name is also the accessible one unless a fuller one is given. What is drawn over the field
 // never takes the press: the whole box is the field.
-export function TextField({ label, shortLabel, keepLabel = false, example, value, error = false, disabled = false, icon, unit, trailing, lines, max, style, textStyle, readOnly, accessibilityLabel, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, shortLabel, keepLabel = false, example, value, error = false, disabled = false, icon, unit, trailing, lines, max, plain = false, style, textStyle, readOnly, accessibilityLabel, onFocus, onBlur, ...input }: Props) {
   const { colors, fonts } = useTheme();
   const [focused, setFocused] = useState(false);
   const start = spacing.lg + (icon ? iconSize + spacing.md : 0);
@@ -51,7 +53,7 @@ export function TextField({ label, shortLabel, keepLabel = false, example, value
   return (
     <View style={style} onLayout={name.onLayout}>
       {name.probes}
-      <FieldBox error={error} focused={focused} disabled={disabled} style={styles.box}>
+      <FieldBox error={error} focused={focused} disabled={disabled} style={[styles.box, plain && [styles.plain, !focused && styles.noEdge]]}>
         <TextInput autoComplete="off" {...input} value={value} multiline={lines !== undefined} rows={lines === undefined ? undefined : 1}
           placeholder={keepLabel ? undefined : example ?? name.text} placeholderTextColor={quiet.color}
           readOnly={disabled || readOnly} aria-disabled={disabled || readOnly} aria-invalid={error} accessibilityLabel={accessibilityLabel ?? label}
@@ -76,7 +78,7 @@ export function AmountField({ value, onChangeText, ...props }: Omit<Props, 'unit
 }
 
 // A search: the lens and, with something written, the cross that clears it.
-export function SearchField({ value, onChange, ...props }: Pick<Props, 'label' | 'shortLabel' | 'value' | 'style'> & { onChange: (value: string) => void }) {
+export function SearchField({ value, onChange, ...props }: Pick<Props, 'label' | 'shortLabel' | 'value' | 'plain' | 'style'> & { onChange: (value: string) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   return <TextField {...props} value={value} onChangeText={onChange} autoCorrect={false} icon={iconShapes.search}
@@ -87,6 +89,8 @@ export function SearchField({ value, onChange, ...props }: Pick<Props, 'label' |
 const unitRoom = 18;
 const styles = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'stretch' },
+  plain: { backgroundColor: 'transparent' },
+  noEdge: { borderColor: 'transparent' },
   input: { flex: 1, minWidth: 0, minHeight: fieldRowHeight - 2, paddingVertical: 0, borderWidth: 0, borderRadius: radius.input, backgroundColor: 'transparent', outlineStyle: 'none', textOverflow: 'ellipsis' } as object,
   right: { textAlign: 'right' },
   // A hidden value is all dots: the ellipsis of a long one looked like three dots of another size at its end (26 December, on report).

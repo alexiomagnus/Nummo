@@ -61,7 +61,6 @@ import type { DataStore } from '../../services/dataStore';
 import type { ExpenseStore } from '../expenses/expenseStore';
 import { FundsPage } from '../funds/FundsPage';
 import { FundFilter } from '../funds/FundFilter';
-import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { allCategories } from '../history/SubscriptionList';
 import { useRemoteFunds, type RemoteFunds } from '../funds/useRemoteFunds';
 import { DoneButton } from '../../components/DoneButton';
@@ -377,9 +376,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const fundFilterShown = fundsEnabled && fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
   const selectedFund = fundState.funds.find((fund) => fund.id === fundFilter);
-  const historyFundSummary = useMemo(() => fundFilter === noFund ? { label: t("Senza fondo"), icon: <NoFundAvatar size={24} /> }
-    : selectedFund ? { label: selectedFund.name, icon: <FundAvatar fund={selectedFund} size={24} /> } : undefined,
-  [fundFilter, selectedFund, t]);
+  const fundFiltered = fundFilter === noFund || selectedFund !== undefined;
   // The available months describe the archive, so a filter cannot disable navigation to another month.
   const expenseMonthLimits = useMemo(() => monthRange(spending.filter((item) => item.recurrence === null), today, false), [spending, today]);
   const subscriptionMonthLimits = useMemo(() => monthRange(subscriptions.map((item) => item.entry), today, true), [subscriptions, today]);
@@ -534,17 +531,17 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
         options={listViews.filter((view) => sharedEnabled || view.value !== 'shared').map((view) => ({ value: view.value, label: t(view.label) }))} />
       {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
-      {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundSummary={historyFundSummary}
+      {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
       {listView === 'subscriptions' && <>
-        <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundSummary={historyFundSummary} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
+        <SubscriptionList showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} monthCard={<UpcomingRenewals renewals={renewals} categories={categoryState.categories} total={renewalsTotal} month={subscriptionMonth} today={today} />} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
           onOpen={openSeries} />
       </>}
       {listView === 'shared' && <SharedPage groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />}
     </View>
-  ), [t, listView, sharedEnabled, resetFund, expenseMonth, expenseMonthLimits, today, historyFundSummary, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, listView, sharedEnabled, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup]);
   const backupShown = section === 'backup' && !starting;

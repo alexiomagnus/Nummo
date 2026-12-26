@@ -26,5 +26,5 @@ export function FundFilter({ funds, value, onChange, style, large = true, groupe
       .map((fund) => ({ value: fund.id, label: fund.archived ? t("{p0} (archiviato)", { p0: fund.name }) : fund.name, icon: <FundAvatar fund={fund} size={24} /> })),
   ], [funds, t, colors]);
   if (funds.length === 0) return null;
-  return <MenuSelect label={t("Fondo")} icon={iconShapes.wallet} options={options} value={value} onChange={onChange} style={style} matchFieldWidth large={large} iconOnPhones panel whole row={grouped ? { title: t("Fondo"), icon: iconShapes.wallet, useOptionIcon: true } : undefined} />;
+  return <MenuSelect label={t("Fondo")} icon={iconShapes.wallet} options={options} value={value} onChange={onChange} style={style} matchFieldWidth large={large} iconOnPhones panel whole row={grouped ? { title: t("Fondo"), icon: iconShapes.wallet, useOptionIcon: true, changed: value !== allFunds } : undefined} />;
 }

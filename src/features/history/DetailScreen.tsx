@@ -189,6 +189,8 @@ export const detailActions = StyleSheet.create({
   part: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
 });
 export const outlinedActionContent = { minHeight: layout.controlHeight - 2 } as const;
+// The label of PrimaryAction, for an outlined action beside it.
+export const primaryActionLabel = { fontSize: 16, fontWeight: '600', letterSpacing: 0.1 } as const;
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.sm },
@@ -214,5 +216,5 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row' },
   action: { flexGrow: 1, borderRadius: radius.pill },
   actionContent: { minHeight: layout.controlHeight },
-  actionLabel: { fontSize: 16, fontWeight: '600', letterSpacing: 0.1 },
+  actionLabel: primaryActionLabel,
 });

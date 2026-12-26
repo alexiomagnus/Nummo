@@ -1,11 +1,11 @@
 import { SearchField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
-import { useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Reveal } from '../../components/Reveal';
 import { QuietToggle } from '../../components/ActionList';
-import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
+import { EmptyHistoryResults, FiltersPanel, SearchCard, filtersStyles } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -27,10 +27,10 @@ type Props = {
   emptyLabel?: string;
   // Opens the subscription's detail screen (SubscriptionDetail, drawn by the workspace above the list), where its actions are.
   onOpen: (expenseId: string) => void;
-  // The page's "Fondo" filter on phones, in the "Filtri" panel beside the search (28 November, on request, as in Spese); `fundSummary` =
+  // The page's "Fondo" filter on phones, in the "Filtri" panel beside the search (28 November, on request, as in Spese); `fundFiltered` =
   // a fund is chosen. Undefined elsewhere: the page draws Fondo above the list.
   fundFilter?: ReactNode;
-  fundSummary?: { label: string; icon: ReactElement };
+  fundFiltered?: boolean;
   monthLimits: { first: Month; last: Month };
   // Category filter, kept by the page because it also narrows the month's renewals card (as Fondo does): an ID or `allCategories`.
   categoryFilter: string;
@@ -66,7 +66,7 @@ export function StatusBadge({ status, inTrial = false }: { status: SubscriptionS
   );
 }
 
-export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundSummary, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
+export function SubscriptionList({ subscriptions: allSeries, categories, error, emptyLabel, onOpen, fundFilter, fundFiltered = false, monthLimits, categoryFilter, onCategoryFilter, month, onMonth, today, monthCard, onResetFund, showCancelled: cancelledAllowed = true }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const dates = useMemo(() => dateFormat(locale), [locale]);
@@ -83,12 +83,12 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const sortIcons: Record<SubscriptionSort, string> = { renewal: iconShapes.sortNewest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow, name: iconShapes.sort };
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request).
   const categoryRow = (
-    <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }}
+    <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: categoryFilter !== allCategories }}
       options={[{ value: allCategories, label: t("Tutte le categorie"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
         ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))]} />
   );
   const sortRow = (
-    <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={setSort} row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true }}
+    <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} value={sort} onChange={setSort} row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'renewal' }}
       options={subscriptionSortOptions.map((value) => ({ value, label: t(subscriptionSortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))} />
   );
   const monthSection = (
@@ -98,14 +98,8 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     <SearchField label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.grow} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />
   );
   // With the filter in the panel it must stay reachable when the fund leaves no subscription: an empty list still draws the button.
-  const activeFilters = (fundSummary !== undefined ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
-  const selectedCategory = categoryFilter === allCategories ? undefined : categoryById.get(categoryFilter);
-  const filterSummary = <FilterSummary entries={[
-    [t("Fondo"), fundSummary?.label, fundSummary?.icon ?? iconShapes.wallet],
-    [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
-    [t("Ordina"), sort === 'renewal' ? undefined : t(subscriptionSortLabels[sort]), sortIcons[sort]],
-  ]} />;
-  const filtersBar = <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={filtersStyles.row}>{searchField}{button}</View>{filterSummary}</SearchCard>}
+  const activeFilters = (fundFiltered ? 1 : 0) + (categoryFilter !== allCategories ? 1 : 0) + (sort !== 'renewal' ? 1 : 0);
+  const filtersBar = <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={filtersStyles.row}>{searchField}{button}</View></SearchCard>}
     onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
     {fundFilter}{categoryRow}{sortRow}
   </FiltersPanel>;

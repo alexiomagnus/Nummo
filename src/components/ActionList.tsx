@@ -2,7 +2,8 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassOf, glassSurface } from '../theme/theme';
-import { groupGap, layout, radius, spacing } from '../theme/tokens';
+import { transition } from '../theme/motion';
+import { groupGap, layout, motion, radius, spacing } from '../theme/tokens';
 import { FieldBox } from './FieldRow';
 import { GlassCardTheme } from './GlassCardTheme';
 import { M3Switch } from './M3Switch';
@@ -60,15 +61,17 @@ function useToneColor(tone: Tone): string {
   return tone === 'secondary' ? colors.secondary : tone === 'tertiary' ? colors.tertiary : colors.primary;
 }
 
-type Content = { icon: string; tone?: Tone; title: string; subtitle?: string };
-function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
+// `changed`: a filter that is not at its default (26 December, on request): the whole row in the colour of a chosen item.
+type Content = { icon: string; tone?: Tone; title: string; subtitle?: string; changed?: boolean };
+function RowContent({ icon, tone = 'primary', title, subtitle, changed, trailing, leading }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
   const { colors } = useTheme();
-  const color = useToneColor(tone);
+  const toneColor = useToneColor(tone);
+  const color = changed ? colors.onPrimaryContainer : toneColor;
   return <>
     <View style={styles.icon}>{leading ?? <SvgIcon shape={icon} size={24} color={color} />}</View>
     <View style={styles.text}>
-      <Text variant="titleMedium" style={styles.title}>{title}</Text>
-      {subtitle ? <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
+      <Text variant="titleMedium" style={[styles.title, changed && { color }]}>{title}</Text>
+      {subtitle ? <Text variant="bodyMedium" style={{ color: changed ? color : colors.onSurfaceVariant }}>{subtitle}</Text> : null}
     </View>
     {trailing}
   </>;
@@ -79,13 +82,15 @@ export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = t
   const { colors } = useTheme();
   return (
     <StateLayerPressable layerColor={colors.onSurface} role="button" accessibilityLabel={label ?? content.title} disabled={disabled || busy}
-      onPress={onPress} style={styles.row}>
+      onPress={onPress} style={[styles.row, changedFade, content.changed && { backgroundColor: colors.primaryContainer }]}>
       <RowContent {...content} leading={leading} trailing={busy
         ? <Spinner size={20} label={busyLabel ?? content.title} />
-        : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} /> : undefined} />
+        : arrow ? <SvgIcon shape={iconShapes.chevronRight} size={22} color={content.changed ? colors.onPrimaryContainer : colors.onSurfaceVariant} /> : undefined} />
     </StateLayerPressable>
   );
 }
+// The fill of a filter fades in and out.
+const changedFade = transition(['background-color'], motion.long);
 
 // A row with a switch: the whole row turns it on and off (role switch), same icon, title and line as the other rows.
 export function ToggleRow({ value, onChange, disabled, ...content }: Content & { value: boolean; onChange: (value: boolean) => void; disabled?: boolean }) {

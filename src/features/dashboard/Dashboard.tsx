@@ -121,7 +121,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const fundSelect = fundFilterShown && <FundFilter funds={funds} value={fundFilter} onChange={changeFund} large={false} grouped />;
   // A screen of their own at every size (MenuSelect `panel`, ChoiceScreen), each choice with its icon.
   const choiceIcon = (shape: string) => <SvgIcon shape={shape} size={20} color={theme.colors.onSurfaceVariant} />;
-  const periodSelect = <MenuSelect panel label={t("Periodo")} icon={iconShapes.calendar} value={period} row={{ title: t("Periodo"), icon: iconShapes.calendar }}
+  const periodSelect = <MenuSelect panel label={t("Periodo")} icon={iconShapes.calendar} value={period} row={{ title: t("Periodo"), icon: iconShapes.calendar, changed: period !== defaultPreferences.dashboardPeriod }}
     onChange={(value) => changePeriod(value)} options={periodChoices.map((value) => ({ value, label: t(periodLabels[value]), icon: choiceIcon(periodIcons[value]) }))} />;
 
   const stepper = <PeriodStepper period={period} offset={offset} onOffset={setOffset} occurrences={occurrences} />;

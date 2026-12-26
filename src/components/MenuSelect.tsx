@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { cloneElement, isValidElement, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { layout, radius, spacing } from '../theme/tokens';
@@ -52,7 +52,8 @@ type Props<T extends string> = {
   whole?: boolean;
   // With `panel`: the trigger is a settings row (icon, title, the current choice below, chevron) in place of the outlined field, as in
   // Morphe's "Animazione dello sfondo" (28 November, on request). `icon` is the shape shown, usually the current choice's.
-  row?: { title: string; icon: string; useOptionIcon?: boolean };
+  // `changed`: a filter away from its default, in colour.
+  row?: { title: string; icon: string; useOptionIcon?: boolean; changed?: boolean };
 };
 
 
@@ -80,6 +81,9 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   // gaps, so that "Ultimi 12 mesi" stays whole beside its icon at 360 px.
   const tight = compact && Boolean(iconOnPhones) && !large;
   const current = options.find((option) => option.value === value);
+  // On the colour of a changed filter a plain icon takes the colour of its text; avatars and category pictures keep their own.
+  const rowIcon = row?.changed && isValidElement<{ color: string }>(current?.icon) && current.icon.type === SvgIcon
+    ? cloneElement(current.icon, { color: colors.onPrimaryContainer }) : current?.icon;
   const rows = options.map((option) => (
     <StateLayerPressable key={option.value} layerColor={colors.onSurface} accessibilityRole="menuitem" style={styles.item}
       onPress={() => { closeMenu(); onChange(option.value); }}
@@ -92,7 +96,7 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
   ));
   return (
     <View style={style}>
-      {row && panel ? <ActionRow icon={row.icon} leading={row.useOptionIcon ? current?.icon : undefined} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
+      {row && panel ? <ActionRow icon={row.icon} leading={row.useOptionIcon ? rowIcon : undefined} changed={row.changed} title={row.title} subtitle={current?.label} label={`${label}: ${current?.label ?? ''}`} onPress={openMenu} /> : <View ref={anchorRef}>
         <StateLayerPressable layerColor={colors.onSurface} radius={radius.input} accessibilityRole="button"
           aria-haspopup="menu" aria-expanded={open} accessibilityLabel={`${label}: ${current?.label ?? ''}`}
           onPress={openMenu} style={[styles.field, large && styles.fieldLarge, large && compact && styles.fieldLargeCompact, tight && styles.fieldTight, { borderColor: colors.outline, backgroundColor: colors.background }]}>

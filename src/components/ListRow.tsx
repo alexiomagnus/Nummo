@@ -69,8 +69,8 @@ export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divid
     <View style={styles.text}>
       <Text variant="bodyLarge" numberOfLines={dense ? 2 : 3}>{title}</Text>
       {meta}
-      {subtitle && subtitleExtra ? <View style={styles.subtitleLine}>
-        <Text variant="bodySmall" style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text>
+      {subtitleExtra ? <View style={styles.subtitleLine}>
+        {subtitle ? <Text variant="bodySmall" style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
         {subtitleExtra}
       </View> : subtitle ? <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{subtitle}</Text> : null}
       {subtitleBelow}

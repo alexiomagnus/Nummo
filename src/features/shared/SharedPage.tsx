@@ -4,6 +4,7 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
+import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { sharedBalances, type SharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -21,9 +22,12 @@ export const SharedPage = memo(function SharedPage({ groups, entries, ready, err
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
     {ready && groups.length === 0 && <EmptyNote icon={iconShapes.users} title={t("Nessun gruppo")}
       text={t("Crea un gruppo con coinquilini o amici, dividi le spese e vedi chi deve quanto a chi.")} />}
-    {(ready || error) && <View role="list" accessibilityLabel={t("Gruppi")} style={styles.list}>
+    {(ready || error) && <View><View role="list" accessibilityLabel={t("Gruppi")} style={styles.list}>
       {groups.map((group) => <GroupCard key={group.id} group={group} entries={entries} onOpen={onOpen} />)}
       <AddCard label={t("Nuovo gruppo")} disabled={!canWrite} onPress={onNew} />
+    </View>
+      {/* On the first card of the page, "Nuovo gruppo" when there is no other. */}
+      <SnowPile radius={radius.group} />
     </View>}
     {!canWrite && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View>;

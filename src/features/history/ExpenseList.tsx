@@ -1,6 +1,6 @@
 import { SearchField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
-import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactElement, type ReactNode } from 'react';
+import { memo, useCallback, useDeferredValue, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -10,15 +10,15 @@ import { searchAndSort, sortLabels, sortOptions, type Occurrence, type SortOptio
 import { MenuSelect } from '../../components/MenuSelect';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { EmptyHistoryResults, FilterSummary, FiltersPanel, SearchCard } from './FiltersButton';
+import { EmptyHistoryResults, FiltersPanel } from './FiltersButton';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { radius, spacing } from '../../theme/tokens';
 import { expenseMonths } from './expenseMonths';
 import { expenseCardId } from './ExpenseDetail';
-import { MonthBar } from './MonthBar';
-import { MonthTotalCard } from './MonthTotalCard';
+import { MonthSearchCard } from './MonthSearchCard';
+import { useDayName } from './useDayName';
 import { monthOf, type Month } from '../../domain/funds';
 
 type Props = {
@@ -36,9 +36,9 @@ type Props = {
   // Shares of shared expenses: "Condivisa".
   sharedIds?: ReadonlySet<string>;
   // The page's "Fondo" filter, handed over so that on phones it lives in the "Filtri" panel with Categoria (28 November, on
-  // request); `fundSummary` describes the active choice. Without it (or on wider pages) the page draws Fondo itself, above the list.
+  // request); `fundFiltered`: a fund is chosen. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
-  fundSummary?: { label: string; icon: ReactElement };
+  fundFiltered?: boolean;
   monthLimits: { first: Month; last: Month };
   // Shown instead of "Nessuna spesa." when the list is empty because of the fund filter (source text, translated here).
   emptyLabel?: string;
@@ -61,12 +61,13 @@ const pageSize = 50;
 const rowEstimate = 70;
 type ExpenseListItem =
   | { kind: 'month'; key: string; month: Month; first: boolean; summary: { count: number; total: number } }
+  | { kind: 'day'; key: string; date: string; first: boolean }
   | { kind: 'expense'; key: string; item: Occurrence };
 const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, emptyLabel, fundFilter, fundSummary, monthLimits, month, onMonth, today, onResetFund }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund }: Props) {
   const { t, locale } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -102,34 +103,33 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))];
 
   const search = (
-    <SearchField label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.searchGrow}
+    <SearchField plain label={t("Cerca per nome")} shortLabel={t("Cerca")} value={query} style={styles.searchGrow}
       onChange={(value) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setVisibleCount(pageSize); }} />
   );
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (
     <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
-      row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
+      row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: filter !== ALL }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
   );
   const sortRow = (
     <MenuSelect panel label={t("Ordina")} icon={iconShapes.sort} options={sortChoices} value={sort}
-      row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
+      row={{ title: t("Ordina"), icon: iconShapes.sort, useOptionIcon: true, changed: sort !== 'date-desc' }} onChange={(value) => { setSort(value); setVisibleCount(pageSize); }} />
   );
   // Search and the filters button share a row even when no fund exists. The panel contains the available choices.
-  const activeFilters = (filter !== ALL ? 1 : 0) + (fundSummary !== undefined ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
-  const selectedCategory = filter === ALL ? undefined : categoryById.get(filter);
-  const filterSummary = <FilterSummary entries={[
-    [t("Fondo"), fundSummary?.label, fundSummary?.icon ?? iconShapes.wallet],
-    [t("Categoria"), selectedCategory?.label, selectedCategory?.icon ? <CategoryGlyph icon={selectedCategory.icon} size={24} /> : iconShapes.tag],
-    [t("Ordina"), sort === 'date-desc' ? undefined : t(sortLabels[sort]), sortIcons[sort]],
-  ]} />;
+  const activeFilters = (filter !== ALL ? 1 : 0) + (fundFiltered ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
   const filters = (
-    <FiltersPanel active={activeFilters} card={(button) => <SearchCard><View style={styles.searchRow}>{search}{button}</View>{filterSummary}</SearchCard>}
+    <FiltersPanel plain active={activeFilters} card={(button) => <MonthSearchCard month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
+      last={monthLimits.last < month ? month : monthLimits.last} today={today} total={monthTotal}>{search}{button}</MonthSearchCard>}
       onReset={() => { setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
       {fundFilter}{categoryRow}{sortRow}
     </FiltersPanel>
   );
 
-  // Month headings are their own measured rows, so expense cards stay direct siblings.
+  // By date the month is split by day, and the rows drop the date (26 December, on request, as in the shared groups). A search crosses
+  // the months: its headings are the months with their totals, and the rows keep the date. By amount there are no headings.
+  const byDay = byDate && !searching;
+  const dayName = useDayName(today);
+  // Headings are their own measured rows, so expense cards stay direct siblings.
   const page = useMemo(() => {
     const rows: ExpenseListItem[] = [];
     results.slice(0, visibleCount).forEach((item, index) => {
@@ -138,10 +138,11 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
       if (searching && byDate && (!previous || monthOf(previous.date) !== currentMonth)) {
         rows.push({ kind: 'month', key: `month:${currentMonth}`, month: currentMonth, first: index === 0, summary: summaries.get(currentMonth)! });
       }
+      if (byDay && previous?.date !== item.date) rows.push({ kind: 'day', key: `day:${item.date}`, date: item.date, first: index === 0 });
       rows.push({ kind: 'expense', key: item.key, item });
     });
     return rows;
-  }, [results, visibleCount, searching, byDate, summaries]);
+  }, [results, visibleCount, searching, byDate, byDay, summaries]);
 
   const renderRow = useCallback((row: ExpenseListItem) => {
     if (row.kind === 'month') return (
@@ -153,19 +154,18 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{amounts.format(row.summary.total / 100)}</Text>
       </View>
     );
+    if (row.kind === 'day') return <Text variant="titleSmall" accessibilityRole="header" aria-level={2}
+      style={[styles.day, !row.first && styles.nextDay, { color: theme.colors.onSurfaceVariant }]}>{dayName(row.date)}</Text>;
     const { item } = row;
     return <ExpenseRow item={item} category={categoryById.get(item.category_id ?? '')}
       products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false} shared={sharedIds?.has(item.expenseId) ?? false}
-      shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
-  }, [theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, sharedIds, shortDates, onOpen]);
+      dated={!byDay} shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
+  }, [byDay, dayName, theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, sharedIds, shortDates, onOpen]);
 
   const totalCount = results.length === 1 ? t("1 spesa") : t("{p0} spese", { p0: results.length });
 
   return (
     <View style={styles.root}>
-      <MonthBar month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
-        last={monthLimits.last < month ? month : monthLimits.last} today={today} />
-      <MonthTotalCard total={monthTotal} />
       {filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {/* Search total across every matching month, including results beyond the visible page. */}
@@ -196,10 +196,10 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 // Stable props let appending a page leave existing rows alone. A tap opens the expense's detail screen (ExpenseDetail,
 // 23 November, on request: it replaced the details opened inside the card); the element around the card carries a stable
 // id (`expenseCardId`), a hook for checks in the browser.
-const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared,
+const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared, dated,
   shortDates, amounts, onOpen }: {
   item: Occurrence;
-  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean; shared: boolean;
+  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean; shared: boolean; dated: boolean;
   shortDates: Intl.DateTimeFormat; amounts: Intl.NumberFormat;
   onOpen?: (expenseId: string) => void;
 }) {
@@ -230,7 +230,7 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <Text variant="labelMedium" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.primary }]}>{merchant}</Text>
   </View>;
   return (
-    <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={shortDate}
+    <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={dated ? shortDate : undefined}
       meta={marks || undefined} subtitleExtra={merchantMark}
       pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (pending ? `, ${t("In attesa di invio")}` : '') })}
       onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
@@ -240,11 +240,13 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
 
 const styles = StyleSheet.create({
   searchGrow: { flex: 1, minWidth: 0 },
-  searchRow: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.md },
   root: { gap: spacing.lg },
   // The first month already sits below the root gap (lg) plus lg of padding; later months get the same total (xxl = 2 × lg) from the previous row.
   month: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md, paddingTop: spacing.xxl, paddingBottom: spacing.md },
   firstMonth: { paddingTop: spacing.lg },
+  // Close to its own rows, apart from the day before (each card already leaves its small gap).
+  day: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  nextDay: { paddingTop: spacing.xl },
   monthLabel: { flex: 1, minWidth: 0, gap: spacing.xs },
   monthName: { fontWeight: '700', fontSize: 15, lineHeight: 22 },
   amount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
