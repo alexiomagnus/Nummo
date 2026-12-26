@@ -187,6 +187,18 @@ export function sharedBalances(group: SharedGroupData & { id: string }, entries:
   return balances;
 }
 
+// A tap on a person of an equal split (26 December, chosen by the user): splits → paid → left out → splits. Somebody always paid,
+// so leaving out the payer gives the payment back to who had it before the tap; with nobody before, the payer stays and only
+// stops splitting ("I paid everything for them").
+export type SplitChoice = Readonly<{ payer: string; previous: string | null; excluded: ReadonlySet<string> }>;
+export function tapPerson({ payer, previous, excluded }: SplitChoice, person: string): SplitChoice {
+  const next = new Set(excluded);
+  if (next.delete(person)) return { payer, previous, excluded: next };
+  if (person !== payer) return { payer: person, previous: payer, excluded };
+  next.add(person);
+  return { payer: previous ?? payer, previous: null, excluded: next };
+}
+
 export type SharedDebt = Readonly<{ from: string; to: string; amount_minor: number }>;
 // Payments that bring everybody to zero: the largest debt towards the largest credit, until none is left. At most one fewer
 // than the people. Equal amounts keep the group's order, so the same balances always give the same payments.

@@ -7,8 +7,8 @@ import { DateField } from '../../components/DateField';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import { AmountField } from '../../components/TextField';
-import { csvAmount } from '../../domain/backup';
 import { amountInputFits, parseAmountMinor } from '../../domain/expense';
+import { amountText } from '../../domain/receipt';
 import { noFund } from '../../domain/funds';
 import { todayInRome } from '../../domain/policy';
 import type { SharedEntryData, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
@@ -24,12 +24,12 @@ export function SettlementEditor({ group, record, fundChoices, ready, error, onS
   group: SyncedSharedGroup; record: SyncedSharedEntry; fundChoices: readonly FundChoice[]; ready: boolean; error: string | null;
   onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete: () => Promise<boolean>; close: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const fundsShown = useFundsShown();
   const everybody = [group.self_id, ...group.people.map((p) => p.id)];
   const [from, setFrom] = useState(record.payer_id);
   const [to, setTo] = useState(record.shares[0]!.person_id);
-  const [amount, setAmount] = useState(csvAmount(record.amount_minor));
+  const [amount, setAmount] = useState(amountText(record.amount_minor, locale === 'it-IT' ? ',' : '.'));
   const [date, setDate] = useState(record.date);
   const [fundId, setFundId] = useState(() => {
     const wanted = record.fund_id ?? noFund;

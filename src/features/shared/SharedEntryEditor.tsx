@@ -6,13 +6,13 @@ import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow
 import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import { AmountField } from '../../components/TextField';
-import { csvAmount } from '../../domain/backup';
 import type { Category } from '../../domain/category';
 import type { RankedDescription } from '../../domain/description';
 import { amountInputFits, isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAmountMinor } from '../../domain/expense';
 import { noFund } from '../../domain/funds';
+import { amountText } from '../../domain/receipt';
 import { expensePolicy, todayInRome } from '../../domain/policy';
-import { equalShares, isEqualSplit, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { equalShares, isEqualSplit, tapPerson, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { existingCategory } from '../categories/preferredCategories';
@@ -30,7 +30,8 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
   ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: () => Promise<boolean>; close: () => void;
 }) {
-  const { t, formatAmount } = useI18n();
+  const { t, locale, formatAmount } = useI18n();
+  const typedAmount = (minor: number) => amountText(minor, locale === 'it-IT' ? ',' : '.');
   const { colors } = useTheme();
   const id = useRef(record?.id ?? crypto.randomUUID()).current;
   const fundsShown = useFundsShown();
@@ -38,10 +39,12 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const group = groups.find((g) => g.id === groupChoice) ?? groups[0]!;
   const everybody = [group.self_id, ...group.people.map((p) => p.id)];
   const [values, setValues] = useState<Record<BaseField, string>>(() => ({
-    amount: record ? csvAmount(record.amount_minor) : '', description: record?.description ?? '',
+    amount: record ? typedAmount(record.amount_minor) : '', description: record?.description ?? '',
     categoryId: existingCategory(record ? record.category_id ?? '' : defaultCategoryId, categories), date: record?.date ?? '',
   }));
   const [payerChoice, setPayer] = useState(record?.payer_id ?? group.self_id);
+  // Who had paid before the last tap that moved the payment (tapPerson).
+  const [previousPayer, setPreviousPayer] = useState<string | null>(null);
   const payer = everybody.includes(payerChoice) ? payerChoice : group.self_id;
   const mine = payer === group.self_id;
   const [fundId, setFundId] = useState(() => {
@@ -51,7 +54,7 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const [mode, setMode] = useState<'equal' | 'custom'>(record && !isEqualSplit(record) ? 'custom' : 'equal');
   // People left out of the equal parts (a new person joins by default); amounts typed for the custom ones.
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set(record ? everybody.filter((person) => !record.shares.some((s) => s.person_id === person)) : []));
-  const [typed, setTyped] = useState<Readonly<Record<string, string>>>(() => Object.fromEntries((record?.shares ?? []).map((s) => [s.person_id, csvAmount(s.amount_minor)])));
+  const [typed, setTyped] = useState<Readonly<Record<string, string>>>(() => Object.fromEntries((record?.shares ?? []).map((s) => [s.person_id, typedAmount(s.amount_minor)])));
   const [errors, setErrors] = useState<Errors>({});
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -68,9 +71,10 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const split = mode === 'equal' ? parts : total !== null && left === 0 && custom.every((s) => s.amount_minor !== null) ? custom : null;
   const debts = (split ?? []).filter((s) => s.person_id !== payer && s.amount_minor).map((s) => ({ from: s.person_id, to: payer, amount_minor: s.amount_minor! }));
   const toggle = (person: string) => {
-    const next = new Set(excluded);
-    if (!next.delete(person)) next.add(person);
-    setExcluded(next); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest);
+    // With custom amounts the parts say who splits: a tap only moves the payment.
+    if (mode === 'custom') { setPayer(person); setPreviousPayer(null); setTouched(true); return; }
+    const next = tapPerson({ payer, previous: previousPayer, excluded }, person);
+    setPayer(next.payer); setPreviousPayer(next.previous); setExcluded(next.excluded); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest);
   };
   const change = (patch: Partial<Record<BaseField, string>>) => {
     setTouched(true);
@@ -79,7 +83,7 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   };
   const switchMode = (next: 'equal' | 'custom') => {
     // The equal parts are the starting point of the custom ones, unless some were already typed.
-    if (next === 'custom' && parts && Object.values(typed).every((text) => !text.trim())) setTyped(Object.fromEntries(parts.map((s) => [s.person_id, csvAmount(s.amount_minor)])));
+    if (next === 'custom' && parts && Object.values(typed).every((text) => !text.trim())) setTyped(Object.fromEntries(parts.map((s) => [s.person_id, typedAmount(s.amount_minor)])));
     setTouched(true); setMode(next); setErrors(({ shares: _gone, ...rest }) => rest);
   };
   const save = async () => {
@@ -112,8 +116,8 @@ export function SharedEntryEditor({ groups, groupId, record, categories, default
   const name = (person: string) => personName(group, person, t);
   const people = <View style={styles.split}>
     {!record && groups.length > 1 && <SelectField panel whole keepLabel label={t("Gruppo")} value={group.id} disabled={blocked}
-      options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(next) => { setGroupChoice(next); setExcluded(new Set()); setTyped({}); setTouched(true); }} />}
-    <SplitPeople disabled={blocked} onToggle={mode === 'equal' ? toggle : undefined} onPayer={(person) => { setPayer(person); setTouched(true); }}
+      options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(next) => { setGroupChoice(next); setExcluded(new Set()); setPreviousPayer(null); setTyped({}); setTouched(true); }} />}
+    <SplitPeople disabled={blocked} hint={mode === 'equal' ? t("Tocca le icone per cambiare") : t("Tocca chi ha pagato")} onPress={toggle}
       people={everybody.map((person) => {
         const amount = (mode === 'equal' ? parts : custom)?.find((s) => s.person_id === person)?.amount_minor ?? null;
         return { id: person, name: name(person), included: mode === 'equal' ? !excluded.has(person) : amount !== 0, payer: person === payer, amount };
