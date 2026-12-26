@@ -11,7 +11,7 @@ import { glassSurface } from '../../theme/theme';
 import { transition } from '../../theme/motion';
 import { groupGap, layout, motion, radius, spacing } from '../../theme/tokens';
 
-// The head of Uscite (Spese and Abbonamenti) and of a shared group (26 December, on request, chosen among six drawings): one card in two halves. Above, in
+// The head of Uscite (Spese and Abbonamenti) (26 December, on request, chosen among six drawings): one card in two halves. Above, in
 // colour, what the month adds up to with the arrows that change it; below, the search and "Filtri" (`children`, both `plain`: the half is
 // their box). `open`: the filters
 // go on below as its third part. It took the place of the month bar, the total and the search card, one under the other. The parent draws it as the

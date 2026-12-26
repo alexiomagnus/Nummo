@@ -2,70 +2,49 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
 import { ActivityIndicator, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
-import { SwitchRow } from '../../components/SwitchRow';
+import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Category } from '../../domain/category';
-import type { RankedMerchant } from '../../domain/merchant';
-import { parseAmountMinor } from '../../domain/expense';
 import { todayInRome } from '../../domain/policy';
-import {
-  amountText, emptyProposal, receiptNotes, parseAiReceipt, receiptFields, scanConflicts, scanPatch,
-  type ReceiptField, type ReceiptProposal, type ReceiptValues,
-} from '../../domain/receipt';
-import { receiptFromScan, type ScannedReceiptData } from '../../domain/scannedReceipt';
+import { emptyProposal, parseAiReceipt, type ReceiptProposal } from '../../domain/receipt';
 import { aiProviderLabels, aiSetupProblem, pdfPermission, receiptPrompt } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { glassSurface } from '../../theme/theme';
 import { dashedOutline, layout, radius, spacing } from '../../theme/tokens';
-import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
-import { ExpenseFields } from '../expenses/ExpenseFields';
+import { useShortWindow, useSizeClass } from '../../theme/useSizeClass';
 import { useReceiptAi } from './aiSettings';
 import { CameraViewfinder } from './CameraViewfinder';
 import { frameToJpeg, prepareImage, toBase64 } from './image';
 
 type Props = {
   categories: readonly Category[];
-  // Saved merchants ranked by use: the suggestions of "Esercente" in the review.
-  merchants: readonly RankedMerchant[];
-  // What the form holds now, as typed by the user (an untouched field is '').
-  draft: ReceiptValues;
-  // The reviewed values the user accepted. The form only fills its fields: saving stays on its own Save button. `scanned`:
-  // what the receipt says (shop, total and date as reviewed, products and discount as read), kept by the form and saved
-  // with the expense as its receipt ("AI & Lista scansioni", 26 November) only when "Salva" is pressed.
-  onApply: (patch: Partial<Record<ReceiptField, string>>, scanned: ScannedReceiptData | null) => void;
+  // What the AI read becomes an entry of "Compila con AI", where it is checked and corrected.
+  onRead: (proposal: ReceiptProposal) => void;
   onClose: () => void;
 };
 
-// Width of the column of the fields under which the three review buttons no longer fit one row (natural widths ≈ 466 + gaps).
-const inlineRowMinimum = 500;
 // Windows lower than this get a tighter first step, so both sources stay in view without scrolling.
 const pickRoomyHeight = 700;
-// Half of a phone narrower than this cannot hold "Usa questi dati" (measured: truncated from 384 px down, whole at 390).
-const shortUseLabelBelow = 390;
-type Stage = 'pick' | 'camera' | 'ready' | 'consent' | 'working' | 'review';
+type Stage = 'pick' | 'camera' | 'ready' | 'consent' | 'working';
 
-const fieldLabels: Readonly<Record<ReceiptField, string>> = { amount: 'Importo', date: 'Data', description: 'Descrizione', merchant: 'Esercente', categoryId: 'Categoria' };
 const unreadable = 'Acquisto non riconosciuto. Prova con una foto nitida o uno screenshot della conferma di acquisto.';
 
-// Scan of a receipt for the new-expense form, in one dialog: choose or take a picture, preview it, read it with the
-// user's AI provider (the only kind of scan since 21 November: the local OCR was removed on request), then review. The picture exists only in this component's
-// memory and is released when the dialog closes. Nothing is ever saved from here: what was read reaches the form, which saves
-// it with the expense (never the photo).
-export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClose }: Props) {
+// Scan of a purchase, over "Compila con AI": choose or take a picture, preview it, read it with the user's AI provider (the only kind of scan
+// since 21 November: the local OCR was removed on request). What was read becomes an entry there, with no review of its own (26 December, on
+// request). The picture exists only in this component's memory and is released when the dialog closes. Nothing is ever saved from here.
+export function ScanReceiptDialog({ categories, onRead, onClose }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const size = useSizeClass();
   const wide = size !== 'compact';
   const desktop = size === 'expanded';
-  const windowWidth = useWindowWidth();
   const short = useShortWindow(pickRoomyHeight);
   const ai = useReceiptAi();
   // The API key is written only in Settings (user's request, 21 November: no key field in this dialog); a missing key is
   // said here like a missing service or model, and the scan waits for it.
-  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in AI & Lista scansioni.');
+  const setupProblem = aiSetupProblem(ai.settings) ?? (ai.apiKey.trim() ? null : 'Inserisci la chiave API in Scansioni & AI.');
   const aiReady = setupProblem === null;
   const provider = ai.settings.provider === 'none' ? '' : aiProviderLabels[ai.settings.provider];
 
@@ -74,14 +53,10 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   const pdf = image?.type === 'application/pdf';
   const supportsPdf = ai.settings.provider !== 'groq';
   const [preview, setPreview] = useState('');
-  const [actionsWidth, setActionsWidth] = useState(0);
   const [preparing, setPreparing] = useState(false);
   const [dragging, setDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
-  const [proposal, setProposal] = useState<ReceiptProposal | null>(null);
-  const [values, setValues] = useState<ReceiptValues>({ amount: '', date: '', description: '', merchant: '', categoryId: '' });
-  const [replace, setReplace] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   // Width / height of the picture and of its box before enlarging: they tell how tall the enlarged picture is, and whether enlarging helps.
   const [ratio, setRatio] = useState<number | null>(null);
@@ -174,7 +149,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       }
       const ready = document ? new File([file], file instanceof File ? file.name : 'PDF', { type: 'application/pdf' })
         : prepared ? file : await prepareImage(file);
-      setImage(ready); setPreview(document ? '' : URL.createObjectURL(ready)); setProposal(null); setZoomed(false); setStage('ready');
+      setImage(ready); setPreview(document ? '' : URL.createObjectURL(ready)); setZoomed(false); setStage('ready');
       return true;
     } catch (problem) {
       setError(problem instanceof Error ? problem.message : 'Formato non supportato: usa una foto JPEG, PNG o WebP.');
@@ -195,12 +170,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       const result: ReceiptProposal = parseAiReceipt(raw, ai.settings.shareCategories ? categories : [], today);
       if (controller.signal.aborted) return;
       if (emptyProposal(result)) { setError(unreadable); setFailed(true); setStage('ready'); return; }
-      setProposal(result);
-      // The model already answers in the user's language.
-      setValues({ amount: result.foreignTotal ? '' : amountText(result.amountMinor, locale === 'it-IT' ? ',' : '.'), date: result.date,
-        description: result.description, merchant: result.merchant, categoryId: result.categoryId });
-      setReplace(false);
-      setStage('review');
+      onRead(result);
+      onClose();
     } catch (problem) {
       if (controller.signal.aborted || isAbort(problem)) return;
       setError(problem instanceof Error ? problem.message : unreadable); setFailed(true); setStage('ready');
@@ -213,31 +184,21 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
   };
   const cancelWork = () => { running.current?.abort(); running.current = null; setStage('ready'); };
 
-  const conflicts = stage === 'review' ? scanConflicts(draft, values) : [];
-  const patch = scanPatch(draft, values, replace);
-  const apply = () => {
-    const service = ai.settings.provider;
-    onApply(patch, proposal && service !== 'none' ? receiptFromScan(values, proposal, service) : null);
-    onClose();
-  };
-  const flagged = (status: 'uncertain' | 'missing') => (proposal ? receiptFields.filter((field) => proposal.status[field] === status).map((field) => t(fieldLabels[field])).join(', ') : '');
   // Before the scan and while it runs the photo takes all the free space (24 December, on request: it was a 240 dp strip over an empty
   // page), and enlarged it is as wide as its column, at its own proportions, in the page's scroll. On phones a picture already as wide
   // as its box has nothing to enlarge.
-  const canZoom = zoomed || stage === 'review' || desktop || (ratio !== null && boxRatio !== null && ratio < boxRatio * 0.9);
-  const pictureSize = stage === 'review' ? (zoomed ? { height: 640 } : wide ? styles.pictureFill : { height: 240 })
-    : [styles.pictureGrow, short && styles.pictureGrowShort, zoomed && ratio !== null && { aspectRatio: ratio }];
+  const canZoom = zoomed || desktop || (ratio !== null && boxRatio !== null && ratio < boxRatio * 0.9);
+  const pictureSize = [styles.pictureGrow, short && styles.pictureGrowShort, zoomed && ratio !== null && { aspectRatio: ratio }];
   const picture = pdf ? <View style={[styles.block, glassSurface(colors), { padding: spacing.lg, borderRadius: radius.group }]}>
     <Text variant="titleMedium">{image instanceof File ? image.name : 'PDF'}</Text>
-    {stage !== 'review' && <Text>{t("Viene inviato il PDF intero. Controlla tutte le pagine prima di continuare.")}</Text>}
+    <Text>{t("Viene inviato il PDF intero. Controlla tutte le pagine prima di continuare.")}</Text>
   </View> : preview ? (
-    // Review on a wide window: the photo takes the height of the form beside it (no fixed height, no empty space under the fields).
     <View style={[styles.picture, glassSurface(colors), pictureSize]}
       onLayout={zoomed ? undefined : ({ nativeEvent: { layout: box } }) => { if (box.height > 0) setBoxRatio(box.width / box.height); }}>
       <Image source={{ uri: preview }} resizeMode="contain" style={StyleSheet.absoluteFill} accessibilityLabel={t("Immagine dell’acquisto")} />
-      {/* Enlarge/reduce as an icon on the photo's corner, before the scan and in the review, never a loose line of text
+      {/* Enlarge/reduce as an icon on the photo's corner, never a loose line of text
           between photo and buttons (user's requests, 22 November). */}
-      {(stage === 'ready' || stage === 'review') && canZoom && <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} onPress={() => setZoomed((value) => !value)}
+      {stage === 'ready' && canZoom && <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.pill} onPress={() => setZoomed((value) => !value)}
         accessibilityRole="button" accessibilityLabel={zoomed ? t("Riduci la foto") : t("Ingrandisci la foto")}
         style={[styles.zoomIcon, { backgroundColor: colors.secondaryContainer }]}>
         <SvgIcon shape={zoomed ? iconShapes.shrink : iconShapes.expand} size={22} color={colors.onSecondaryContainer} />
@@ -320,7 +281,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       <Text variant="bodyMedium" style={[styles.noticeText, { color: ink }]}>{t(message)}</Text>
     </View>;
   };
-  // Desktop, before and during the scan: the photo in one column and what to do beside it, as in the review that follows.
+  // Desktop, before and during the scan: the photo in one column and what to do beside it.
   const beside = (content: ReactNode) => <View style={[styles.columns, styles.columnsGrow]}>
     <View style={zoomed ? styles.sideZoomed : styles.half}>{picture}</View>
     <View style={[styles.half, styles.besideColumn, zoomed && styles.besideTop]}><View style={styles.besideContent}>{content}</View></View>
@@ -421,7 +382,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
     // the body, not in the dialog's actions, which leave "Annulla" out: here it goes back to the photo instead of closing the page.
     const title = pdf ? t("Inviare il PDF a {p0}?", { p0: provider }) : t("Inviare l’immagine a {p0}?", { p0: provider });
     const terms = <View style={styles.block}>
-      <Text variant="bodyMedium">{t("Nummo invia il file a {p0} ({p1}). Il servizio applica le proprie condizioni. Nummo conserva i dati letti quando salvi la spesa.", { p0: provider, p1: ai.destination })}</Text>
+      <Text variant="bodyMedium">{t("Nummo invia il file a {p0} ({p1}). Il servizio applica le proprie condizioni. Nummo conserva i dati letti, mai il file.", { p0: provider, p1: ai.destination })}</Text>
       {ai.settings.shareCategories && <Text>{t("Sono inclusi i nomi delle categorie.")}</Text>}
       <View style={styles.sensitive}>
         <SvgIcon shape={iconShapes.shieldAlert} size={20} color={colors.onSurfaceVariant} />
@@ -439,7 +400,7 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       {choices}
     </>;
     actions = null;
-  } else if (shown === 'working') {
+  } else {
     const running = t("Analisi con {p0} in corso…", { p0: provider });
     // Paper's web wrapper is as tall as its parent: without a box of its own it pushed "Annulla" out of view.
     const progress = <View style={styles.progress}><ProgressBar indeterminate style={styles.progress} accessibilityLabel={t("Scansione in corso")} /></View>;
@@ -456,65 +417,15 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
       </View>
     </>;
     actions = desktop ? null : cancel;
-  } else {
-    const uncertain = flagged('uncertain');
-    const missing = flagged('missing');
-    // Wide window, photo not enlarged: the buttons move into the column of the fields (the dialog then has no action row).
-    const inline = wide && !zoomed;
-    const review = <View style={styles.block}>
-      {(uncertain || missing || proposal!.notes.length > 0) && (
-        <View style={[styles.notice, { backgroundColor: colors.tertiaryContainer }]} accessibilityRole="alert">
-          <SvgIcon shape={iconShapes.alert} size={20} color={colors.onTertiaryContainer} />
-          <View style={styles.noticeText}>
-            {uncertain !== '' && <Text variant="bodyMedium" style={{ color: colors.onTertiaryContainer }}>{t("Da controllare: {p0}", { p0: uncertain })}</Text>}
-            {missing !== '' && <Text variant="bodyMedium" style={{ color: colors.onTertiaryContainer }}>{t("Non trovato: {p0}", { p0: missing })}</Text>}
-            {proposal!.foreignTotal && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in euro.", { p0: locale === 'it-IT' ? proposal!.foreignTotal : proposal!.foreignTotal.replace(',', '.') })}</Text>}
-            {proposal!.notes.filter(note => !proposal!.foreignTotal || note !== receiptNotes.notEuro).map((note) => <Text key={note} variant="bodySmall" style={{ color: colors.onTertiaryContainer }}>{t(note)}</Text>)}
-          </View>
-        </View>
-      )}
-      <ExpenseFields dense values={values} errors={{}} categories={categories}
-        merchant={{ value: values.merchant, merchants, onChange: (merchant) => setValues((current) => ({ ...current, merchant })) }}
-        onChange={(field, value) => setValues((current) => ({ ...current, [field]: value }))} onBlur={() => {}} />
-      {/* Products and discounts read are not shown (removed on request, 17 November): only the expense fields are reviewed. */}
-      {conflicts.length > 0 && <SwitchRow label={t("Sostituisci i dati già inseriti")} value={replace} onChange={setReplace}
-        supporting={t("Hai già compilato: {p0}. Senza questa scelta restano come sono.", { p0: conflicts.map((field) => t(fieldLabels[field])).join(', ') })} />}
-    </View>;
-    // Phone: "Scansiona di nuovo" on its own full-width row, then "Annulla" and "Usa questi dati" sharing the next one, so all three
-    // line up with the fields (user's request, 21 November).
-    // Wide window with a narrow column of fields (the three do not fit one row, ≈500): stacked like on a phone, never two rows of
-    // unequal buttons.
-    const stacked = inline && actionsWidth > 0 && actionsWidth < inlineRowMinimum;
-    const grow = stacked || !wide ? styles.equal : inline ? styles.inlineAction : undefined;
-    const again = <CancelButton key="again" onPress={() => setStage('ready')} style={[grow, (stacked || !wide) && styles.fullRow]}>{t("Scansiona di nuovo")}</CancelButton>;
-    const cancel = <CancelButton onPress={onClose} style={grow}>{t("Annulla")}</CancelButton>;
-    // Narrow phones: short label, full name for screen readers (like "Scansiona acquisto" in the form).
-    const use = <ConfirmButton disabled={Object.keys(patch).length === 0 || (!!proposal?.foreignTotal && parseAmountMinor(values.amount) === null)} onPress={apply} style={grow} accessibilityLabel={t("Usa questi dati")}>
-      {!wide && windowWidth < shortUseLabelBelow ? t("Usa i dati") : t("Usa questi dati")}</ConfirmButton>;
-    body = inline
-      ? <>
-        <View style={styles.columns}><View style={styles.side}>{picture}</View><View style={styles.main}>{review}</View></View>
-        {/* The three buttons sit under the column of the fields, as wide as the inputs, well below the last one. They are a row of their own, so the
-            photo (as tall as the fields) never ends on the same line as the buttons (user's request, 21 November). */}
-        <View style={styles.actionsRow}><View style={styles.sideActions} /><View style={styles.main}><View style={styles.inlineActions} onLayout={(event) => setActionsWidth(event.nativeEvent.layout.width)}>{again}{cancel}{use}</View></View></View>
-      </>
-      : <>{picture}{review}</>;
-    // "Scansiona di nuovo" outlined like "Annulla" (a way back, to the photo), never a bare text action among the buttons.
-    // "Annulla" and "Usa questi dati" stay together: on a phone the row wraps with "Scansiona di nuovo" above the pair,
-    // instead of leaving the confirmation alone on the second line. All right-aligned (no auto margin, unlike Elimina).
-    actions = inline ? null : [
-      again,
-      <View key="pair" style={[dialogActionPair, styles.pairEnd, !wide && styles.fullRow]}>{cancel}{use}</View>,
-    ];
   }
 
-  return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose} style={wide && stage === 'review' ? styles.wideDialog : undefined}>
-    <Dialog.Title>{stage === 'review' ? t("Controlla i dati") : t("Scansiona acquisto")}</Dialog.Title>
-    <View style={[styles.area, styles.content, shown !== 'review' && styles.pickContent, shown !== 'pick' && actions != null && styles.aboveActions]}>
+  return <Portal><Dialog visible dismissable={stage !== 'working' && stage !== 'camera'} onDismiss={onClose}>
+    <Dialog.Title>{t("Scansiona acquisto")}</Dialog.Title>
+    <View style={[styles.area, styles.content, styles.pickContent, shown !== 'pick' && actions != null && styles.aboveActions]}>
       {inputs}
       {body}
     </View>
-    {/* `actions` is a button or an array of keyed buttons (or a keyed View holding a pair), never a Fragment: Dialog.Actions clones each child to add
+    {/* `actions` is a button never a Fragment: Dialog.Actions clones each child to add
         `compact` and its margin, and a Fragment cannot take them ("Invalid prop `compact` supplied to React.Fragment"). */}
     {actions && <Dialog.Actions style={dialogActionsRow}>{actions}</Dialog.Actions>}
     {stage === 'camera' && <CameraViewfinder videoRef={video} ready={cameraReady} galleryDisabled={preparing} busy={preparing}
@@ -527,10 +438,8 @@ export function ScanReceiptDialog({ categories, merchants, draft, onApply, onClo
 const balanced = { textWrap: 'balance' } as object;
 
 const styles = StyleSheet.create({
-  wideDialog: { maxWidth: 920 },
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.lg },
-  pairEnd: { marginLeft: 0 },
   block: { gap: spacing.md },
   // The two photo buttons in equal halves; in the desktop column they wrap to a row each when it is narrow.
   sources: { flexDirection: 'row', flexWrap: 'nowrap', gap: spacing.md },
@@ -570,19 +479,8 @@ const styles = StyleSheet.create({
   pictureGrowShort: { minHeight: 160 },
   dropCover: { alignItems: 'center', justifyContent: 'center', padding: spacing.lg, ...dashedOutline, borderRadius: radius.group },
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  pictureFill: { flex: 1, minHeight: 240 },
   progress: { height: 6, borderRadius: radius.pill },
   columns: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.xl },
-  side: { flex: 2, minWidth: 0, gap: spacing.lg },
-  main: { flex: 3, minWidth: 0 },
-  actionsRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.xl, marginTop: spacing.xxxl + spacing.xl - spacing.lg, marginBottom: spacing.lg },
-  // Empty space under the photo, so the buttons line up with the column of the fields.
-  sideActions: { flex: 2, minWidth: 0, justifyContent: 'flex-start', alignItems: 'flex-start' },
-  inlineActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
-  inlineAction: { flexGrow: 1 },
-  fullRow: { flexBasis: '100%', flexGrow: 1 },
-  // Phone: "Annulla" and "Usa questi dati" exactly as wide as each other.
-  equal: { flex: 1 },
   notice: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
   noticeText: { flex: 1, minWidth: 0, gap: spacing.xs },
 });

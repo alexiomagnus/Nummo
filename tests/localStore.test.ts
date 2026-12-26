@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { alignCategoriesByName, archiveAsImport, makeBackup, parseBackup } from '../src/domain/backup.ts';
 import { aiChatData } from '../src/domain/aiChat.ts';
 import { newDraft } from '../src/domain/expense.ts';
+import { newMerchant, type Merchant } from '../src/domain/merchant.ts';
 import { emptyFund } from '../src/domain/funds.ts';
 import { todayInRome } from '../src/domain/policy.ts';
 import type { DataStore, SnapshotState } from '../src/services/dataStore.ts';
@@ -874,15 +875,21 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   const { store } = open();
   const receipts = latest(store.watchReceipts);
   const scanned = { merchant: 'Conad', total_minor: 2475, date: today, items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' as const };
-  const first = expense({ description: 'Spesa' });
-  await store.createExpense(first, null, scanned);
+  const merchant = newMerchant('Conad') as Merchant;
+  const first = { ...expense({ description: 'Spesa' }), category_id: randomUUID(), merchant_id: merchant.id };
+  const entry = { id: first.expense_id, request: first, merchant, receipt: scanned };
+  await store.createQuickBatch([entry]);
+  await store.createQuickBatch([entry]);
+  assert.deepEqual((await store.exportSnapshot()).merchants, [merchant]);
   await store.createExpense(expense({ description: 'Senza scontrino' }));
   await tick();
   assert.deepEqual(receipts.state.value!.records.map((r) => [r.id, r.merchant, r.items, r.provider]), [[first.expense_id, 'Conad', ['Latte', 'Pane'], 'gemini']]);
   // Same ID and creation time as the expense; a receipt is not valid on its own.
   const snapshot = await store.exportSnapshot();
   assert.equal(snapshot.receipts[0]!.created_at, snapshot.expenses.find((e) => e.id === first.expense_id)!.created_at);
-  await assert.rejects(store.createExpense(expense(), null, { ...scanned, items: ['a\nb'] }), /Scontrino non valido/);
+  const wrong = { ...expense(), category_id: randomUUID() };
+  await assert.rejects(store.createQuickBatch([{ id: wrong.expense_id, request: wrong, receipt: { ...scanned, items: ['a\nb'] } }]), /Scontrino non valido/);
+  await assert.rejects(store.createQuickBatch([{ id: wrong.expense_id, request: wrong, merchant }]), /Esercente non valido/);
   assert.equal((await store.exportSnapshot()).expenses.length, 2, 'nessuna spesa senza il suo scontrino valido');
   // Backup v12: round trip byte for byte, then the receipt alone, then with its expense.
   const json = makeBackup(await store.exportSnapshot());

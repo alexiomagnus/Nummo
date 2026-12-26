@@ -18,7 +18,7 @@ import { useFundsShown } from '../funds/fundsShown';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { personName } from './sharedText';
 
-// Change of a repayment, recorded by "Salda": money given back between two people of the group. With the owner on either side the fund says where it left or arrived:
+// Change of a repayment, recorded by "Segna pagato": money given back between two people of the group. With the owner on either side the fund says where it left or arrived:
 // it changes that balance and is neither income nor spending.
 export function SettlementEditor({ group, record, fundChoices, ready, error, onSave, onDelete, close }: {
   group: SyncedSharedGroup; record: SyncedSharedEntry; fundChoices: readonly FundChoice[]; ready: boolean; error: string | null;

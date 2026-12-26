@@ -5,12 +5,11 @@
 import { newDraft, type ExpenseDraft } from '../domain/expense.ts';
 import { isValidDate } from '../domain/policy.ts';
 import { isRecurrence } from '../domain/recurrence.ts';
-import { parseScannedReceiptData, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import type { TemplateFill } from '../domain/template.ts';
 
-// `scanned`: the receipt that filled the form, saved with the expense; `templateId` and `templateFill`: the template it came from; `split`: the group of
+// `templateId` and `templateFill`: the template it came from; `split`: the group of
 // "Dividi", so that a form brought back is never saved whole by mistake.
-export type SavedDraft = Readonly<{ draft: ExpenseDraft; scanned: ScannedReceiptData | null; templateId: string; templateFill: TemplateFill; split?: string }>;
+export type SavedDraft = Readonly<{ draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string }>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export const expenseDraftKey = (scope: string) => `nummo.expenseDraft.v1.${scope}`;
 
@@ -34,9 +33,8 @@ export function parseExpenseDraft(raw: string | null): SavedDraft | null {
   if (!valid) return null;
   const draft = Object.fromEntries(fields.map((field) => [field, stored[field]])) as ExpenseDraft;
   if ((draft.recurrence !== '' && !isRecurrence(draft.recurrence)) || [draft.date, draft.firstPaymentDate].some((date) => date !== '' && !isValidDate(date)) || isEmptyDraft(draft)) return null;
-  const scanned = object(saved.scanned);
   const fill = object(saved.templateFill) ?? {};
-  return { draft, scanned: scanned ? parseScannedReceiptData(scanned) : null,
+  return { draft,
     templateId: typeof saved.templateId === 'string' && saved.templateId.length <= maxText ? saved.templateId : '',
     templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])),
     ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}) };

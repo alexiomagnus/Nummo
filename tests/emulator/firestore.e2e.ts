@@ -11,6 +11,7 @@ import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
 import { listPolicy, todayInRome } from '../../src/domain/policy.ts';
 import { dataOf, newDraft } from '../../src/domain/expense.ts';
+import { newMerchant, type Merchant } from '../../src/domain/merchant.ts';
 import { aiChatData, chatPolicy, type AiChat } from '../../src/domain/aiChat.ts';
 import { applyReactivation } from '../../src/domain/reactivation.ts';
 import { maxStatusChanges } from '../../src/domain/subscription.ts';
@@ -1121,8 +1122,12 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     await t.test('scontrini: salvati con la spesa, regole, immutabili, eliminati da soli o con la spesa, backup', async () => {
       const receiptRef = (id: string) => doc(owner.db, 'users', uid, 'receipts', id);
       const scanned = { merchant: `Conad ${suffix}`, total_minor: 2475, date: todayInRome(), items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' as const };
-      const request = expense();
-      await owner.store.createExpense(request, null, scanned);
+      const merchant = newMerchant(scanned.merchant) as Merchant;
+      const request = { ...expense(), category_id: randomUUID(), merchant_id: merchant.id };
+      const entry = { id: request.expense_id, request, merchant, receipt: scanned };
+      await owner.store.createQuickBatch([entry]);
+      await owner.store.createQuickBatch([entry]);
+      assert.equal((await owner.store.exportSnapshot()).merchants.filter((m) => m.id === merchant.id).length, 1);
       let snapshot = await second.store.exportSnapshot();
       const saved = snapshot.receipts.find((r) => r.id === request.expense_id)!;
       assert.deepEqual([saved.merchant, saved.items, saved.discount_minor, saved.provider], [scanned.merchant, ['Latte', 'Pane'], 120, 'gemini']);
@@ -1417,7 +1422,8 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     });
     await t.test('elimina tutte le spese: solo le spese del proprietario, categorie conservate, ripetibile', async () => {
       await owner.store.createExpense(expense());
-      await owner.store.createExpense(expense(), null, { merchant: null, total_minor: null, date: null, items: [], discount_minor: null, provider: 'openai' });
+      const scanned = { ...expense(), category_id: randomUUID() };
+      await owner.store.createQuickBatch([{ id: scanned.expense_id, request: scanned, receipt: { merchant: null, total_minor: null, date: null, items: [], discount_minor: null, provider: 'openai' } }]);
       const before = await owner.store.exportSnapshot();
       assert.ok(before.expenses.length >= 2 && before.receipts.length >= 1);
       assert.equal(await owner.store.removeAllExpenses(), before.expenses.length);

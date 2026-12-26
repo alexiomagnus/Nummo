@@ -6,10 +6,11 @@ import { glassOf } from '../theme/theme';
 import { groupGap, radius, spacing } from '../theme/tokens';
 import { radioTabIndex } from './controlKeys';
 import { StateLayerPressable } from './StateLayerPressable';
+import { SvgIcon } from './SvgIcon';
 import { useHaptics } from './Haptics';
 
 // `label` is the short visible text; `accessibilityLabel` the full name when the short one is abbreviated.
-export type Segment<T extends string> = { value: T; label: string; accessibilityLabel?: string };
+export type Segment<T extends string> = { value: T; label: string; accessibilityLabel?: string; icon?: string };
 type Props<T extends string> = {
   options: readonly Segment<T>[];
   value: T | '';
@@ -22,6 +23,7 @@ type Props<T extends string> = {
 };
 
 // Horizontal padding, from the comfortable measure to the narrowest that still looks balanced.
+const iconSize = 18;
 const paddings = [spacing.md, spacing.sm, spacing.xs] as const;
 
 // Material 3 Expressive connected button group, as in Morphe (26 November, on request, in place of the joined segmented
@@ -67,11 +69,12 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
             style={[styles.segment, corners, { paddingHorizontal: padding }, basis(option.value),
               selected ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
                 : { backgroundColor: glass.glass, borderColor: error ? colors.error : glass.glassBorder }, shapeMorph]}>
+            {option.icon && <SvgIcon shape={option.icon} size={iconSize} color={color} />}
             <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
             {/* Natural width of the label (bold, the widest state), out of the layout and invisible; +2 because onLayout rounds. */}
             <View aria-hidden style={styles.clip} pointerEvents="none">
               <Text variant="labelLarge" style={[styles.clone, { fontWeight: '700' }]}
-                onLayout={(event) => measure(option.value, 'text', Math.ceil(event.nativeEvent.layout.width) + 2)}>{option.label}</Text>
+                onLayout={(event) => measure(option.value, 'text', Math.ceil(event.nativeEvent.layout.width) + 2 + (option.icon ? iconSize + spacing.sm : 0))}>{option.label}</Text>
             </View>
           </StateLayerPressable>
         );
@@ -82,7 +85,7 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: groupGap, minHeight: 44 },
-  segment: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+  segment: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     paddingVertical: spacing.sm, borderWidth: 1 },
   label: { flexShrink: 1, minWidth: 0, textAlign: 'center' },
   clip: { position: 'absolute', width: 0, height: 0, overflow: 'hidden', opacity: 0 },

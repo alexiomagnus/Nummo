@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Category } from '../src/domain/category.ts';
-import { newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
-  aiResponseError, amountText, emptyProposal, parseAiReceipt, receiptNotes, scanConflicts, scanPatch,
+  aiResponseError, amountText, emptyProposal, parseAiReceipt,
 } from '../src/domain/receipt.ts';
 import {
   aiDestination, aiScanConsent, aiErrors, aiModelsEmpty, aiProviders, aiSetupProblem, buildAiRequest, buildModelsRequest, parseAiKeys, readAiModels, recommendedModel, withAiKey, defaultAiSettings, parseAiSettings, readAiAnswer, receiptPrompt, type AiSettings,
@@ -49,8 +48,6 @@ test('AI: risposte non valide rifiutate; campi sbagliati o impossibili restano m
   assert.equal(odd.date, '');
   // A category that does not exist is never proposed as if it did.
   assert.equal(odd.categoryId, '');
-  assert.ok(odd.notes.includes(receiptNotes.unknownCategory));
-  assert.ok(odd.notes.includes(receiptNotes.dateRange));
   assert.deepEqual(odd.items, []);
   assert.equal(emptyProposal(odd), true);
   // A description is the model's guess, not a reading: alone it leaves nothing to review.
@@ -60,54 +57,18 @@ test('AI: risposte non valide rifiutate; campi sbagliati o impossibili restano m
   assert.deepEqual([future.date, future.amountMinor], ['', null]);
   const huge = parseAiReceipt(answer({ total: '1000000000.00' }), categories, today);
   assert.equal(huge.amountMinor, null);
-  assert.ok(huge.notes.includes(receiptNotes.amountRange));
   const dollars = parseAiReceipt(answer({ total: '10.00', currency: 'usd' }), categories, today);
   assert.deepEqual([dollars.amountMinor, dollars.status.amount], [1000, 'uncertain']);
-  assert.ok(dollars.notes.includes(receiptNotes.notEuro));
+  assert.equal(dollars.foreignTotal, '10,00 USD');
   assert.equal(parseAiReceipt(answer({ merchant: 'SPAZIO CONAD' }), categories, today).merchant, 'Spazio Conad');
   const long = parseAiReceipt(answer({ merchant: 'x'.repeat(300), description: 'y'.repeat(300) }), categories, today);
   assert.deepEqual([long.merchant.length, long.description.length], [60, 100]);
 });
 
-test('scansione: i dati accettati compilano solo i campi vuoti, salvo sostituzione esplicita', () => {
-  const values = { amount: amountText(2475), date: '2026-11-12', description: 'Spesa', merchant: 'Supermercato Prova', categoryId: 'c-food' };
-  assert.equal(values.amount, '24,75');
+test('scansione: importo scritto come nel campo', () => {
+  assert.equal(amountText(2475), '24,75');
   assert.equal(amountText(5, '.'), '0.05');
   assert.equal(amountText(null), '');
-  const empty = newDraft();
-  assert.deepEqual(scanConflicts(empty, values), []);
-  assert.deepEqual(scanPatch(empty, values, false), values);
-  const typed = { ...newDraft(), amount: '20', description: 'Spesa grande', date: '2026-11-12' };
-  assert.deepEqual(scanConflicts(typed, values), ['amount', 'description']);
-  assert.deepEqual(scanPatch(typed, values, false), { merchant: 'Supermercato Prova', categoryId: 'c-food' });
-  assert.deepEqual(scanPatch(typed, values, true), { amount: '24,75', description: 'Spesa', merchant: 'Supermercato Prova', categoryId: 'c-food' });
-  // A merchant already typed is kept like any other field; a draft without the field counts as empty.
-  assert.deepEqual(scanConflicts({ ...newDraft(), merchant: 'Conad' }, values), ['merchant']);
-  const { merchant: _none, ...older } = newDraft();
-  assert.equal(scanPatch(older, values, false).merchant, 'Supermercato Prova');
-  // A value the scan did not find never clears what the user typed.
-  assert.deepEqual(scanPatch(typed, { amount: '', date: '', description: '', merchant: '', categoryId: '' }, true), {});
-});
-
-test('scansione: nessuna registrazione automatica, il modulo compilato passa dalla validazione di sempre', () => {
-  const scan = parseAiReceipt(answer({ merchant: 'SUPERMERCATO PROVA SRL', description: 'Spesa', date: '2026-11-12', total: '24.75', category: 'Alimentari' }), categories, today);
-  const values = { amount: amountText(scan.amountMinor), date: scan.date, description: scan.description, merchant: scan.merchant, categoryId: scan.categoryId };
-  const patch = scanPatch(newDraft(), values, false);
-  // Only the base fields: recurrence, trial, promo and fund are never set by a scan.
-  assert.deepEqual(Object.keys(patch).sort(), ['amount', 'categoryId', 'date', 'description', 'merchant']);
-  const draft = { ...newDraft(), ...patch };
-  assert.equal(draft.repeat, false);
-  assert.equal(draft.fundId, '');
-  const result = validateDraft(draft, categories, new Date('2026-11-16T12:00:00Z'));
-  assert.equal(result.ok, true);
-  if (result.ok) {
-    assert.deepEqual([result.data.amount_minor, result.data.expense_date, result.data.category_id, result.data.recurrence], [2475, '2026-11-12', 'c-food', null]);
-    // The merchant read is new: it is created only together with the expense, by the form's own save.
-    assert.deepEqual([result.data.merchant_id, result.merchant?.name], [result.merchant?.id, 'Supermercato Prova Srl']);
-    assert.deepEqual([result.data.list_id, result.data.list_items, result.data.schema_version], [null, [], 1]);
-  }
-  // A wrong value edited in the review is still stopped by the form.
-  assert.equal(validateDraft({ ...draft, amount: '24,7x' }, categories).ok, false);
 });
 
 const openai: AiSettings = { ...defaultAiSettings, enabled: true, provider: 'openai', model: 'modello-prova', consent: '' };
@@ -128,7 +89,7 @@ test('AI: impostazioni dal browser validate, la chiave non ne fa mai parte', () 
   // The removed OpenAI-compatible API reads as no service chosen (and off, for old settings).
   assert.deepEqual(parseAiSettings(JSON.stringify({ provider: 'compatible', model: 'llava', endpoint: 'http://localhost/v1', scan: 'ai' })), defaultAiSettings);
   assert.deepEqual(aiProviders, ['gemini', 'openai', 'claude', 'groq']);
-  assert.equal(aiSetupProblem(defaultAiSettings), 'Scegli il servizio AI in AI & Lista scansioni.');
+  assert.equal(aiSetupProblem(defaultAiSettings), 'Scegli il servizio AI in Scansioni & AI.');
   assert.equal(aiSetupProblem({ ...openai, model: '' }), 'Indica il modello da usare.');
   assert.equal(aiSetupProblem(openai), null);
 });
@@ -170,7 +131,7 @@ test('AI: richiesta per provider, chiave solo nelle intestazioni, categorie esis
   assert.deepEqual([claudeBody.model, claudeBody.max_tokens, 'thinking' in claudeBody, 'temperature' in claudeBody], ['claude-opus-5-5', 16000, false, false]);
   assert.equal(aiDestination({ ...openai, provider: 'claude' }), 'api.anthropic.com');
   assert.throws(() => buildAiRequest(openai, '  ', image, prompt), { message: 'Inserisci la chiave API.' });
-  assert.throws(() => buildAiRequest(defaultAiSettings, 'k', image, prompt), { message: 'Scegli il servizio AI in AI & Lista scansioni.' });
+  assert.throws(() => buildAiRequest(defaultAiSettings, 'k', image, prompt), { message: 'Scegli il servizio AI in Scansioni & AI.' });
 });
 
 test('AI: risposte ed errori del provider (chiave, limite, modello, server, risposta vuota)', () => {
@@ -217,7 +178,7 @@ test('AI: invio con rete assente, timeout, annullamento e risposta malformata', 
 });
 
 test('scansione: ogni messaggio di dominio ha la traduzione inglese', () => {
-  for (const message of [...Object.values(receiptNotes), ...Object.values(aiErrors), aiResponseError, 'Indica il modello da usare.', 'Inserisci la chiave API.', 'Scegli il servizio AI in AI & Lista scansioni.']) {
+  for (const message of [...Object.values(aiErrors), aiResponseError, 'Indica il modello da usare.', 'Inserisci la chiave API.', 'Scegli il servizio AI in Scansioni & AI.']) {
     assert.ok(Object.hasOwn(english, message), message);
   }
 });

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, settledText, type QuickContext } from '../src/domain/quickAi.ts';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, type QuickContext } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
 import { todayInRome } from '../src/domain/policy.ts';
@@ -165,4 +165,26 @@ test('ricompila: restano le modifiche a mano che il nuovo testo non cambia, gli 
   // A type changed by hand keeps its frequency with it.
   const typed = mergeQuickRows(read({ description: 'Cena', amount: '10' }), before.slice(0, 1), [{ ...before[0]!, kind: 'subscription', repeat: true, recurrence: 'monthly' }]).rows[0]!;
   assert.deepEqual([typed.kind, typed.repeat, typed.recurrence], ['subscription', true, 'monthly']);
+});
+
+test('scansione: diventa una voce da controllare, registrata con esercente e scontrino', () => {
+  const scan = (value: object) => quickRowFromScan(parseAiReceipt(JSON.stringify(value), ctx.categories, today), 'gemini', { ...ctx, defaultFundId: 'fund-id' }, ',');
+  const read = scan({ merchant: 'SPAZIO CONAD', description: 'Spesa', date: today, total: '24.75', currency: 'EUR', items: ['Latte', 'Pane'], discount_total: '1.20', category: 'Alimentari' });
+  assert.deepEqual([read.kind, read.amount, read.description, read.merchant, read.date, read.categoryId, read.fundId, read.foreign], ['expense', '24,75', 'Spesa', 'Spazio Conad', today, 'cat-id', 'fund-id', '']);
+  // The receipt follows what was corrected in the entry; products and discount stay as read.
+  const write = prepareQuickWrite({ ...read, amount: '20', merchant: 'Conad' }, ctx);
+  assert.ok(typeof write !== 'string' && 'request' in write);
+  assert.equal(write.request.amount_minor, 2000);
+  assert.deepEqual([write.merchant?.name, write.request.merchant_id], ['Conad', write.merchant?.id]);
+  assert.deepEqual(write.receipt, { merchant: 'Conad', total_minor: 2000, date: today, items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' });
+  // A merchant already saved is not created again.
+  const known = prepareQuickWrite({ ...read, merchant: 'conad' }, { ...ctx, merchants: [write.merchant!] });
+  assert.ok(typeof known !== 'string' && 'request' in known && known.merchant === undefined && known.request.merchant_id === write.merchant!.id);
+  // Not read: left empty, never guessed; another currency is never converted.
+  const partial = scan({ merchant: 'Bar', total: '10.00', currency: 'USD' });
+  assert.deepEqual([partial.amount, partial.foreign, partial.date, partial.description], ['', '10,00 USD', '', 'Bar']);
+  assert.equal(typeof prepareQuickWrite(partial, ctx), 'string');
+  // Shared: neither merchant nor receipt.
+  const shared = prepareQuickWrite({ ...read, kind: 'shared', groupId: 'group-id', payerId: 'self-id' }, ctx);
+  assert.ok(typeof shared !== 'string' && 'shared' in shared && !('receipt' in shared) && !('merchant' in shared));
 });

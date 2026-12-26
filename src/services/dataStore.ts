@@ -10,7 +10,7 @@ import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import type { SyncedBudget, SyncedCategory, SyncedExpense, SyncedFund, SyncedList, SyncedListItem, SyncedMovement, SyncedTemplate } from '../domain/firestore.ts';
 import type { AiChat, AiChatData } from '../domain/aiChat.ts';
 import type { TemplateData, TemplateRecord } from '../domain/template.ts';
-import type { ScannedReceipt, ScannedReceiptData } from '../domain/scannedReceipt.ts';
+import type { ScannedReceipt } from '../domain/scannedReceipt.ts';
 import type { BudgetChange, Fund, FundData, Movement, MovementData } from '../domain/funds.ts';
 import type { SharedArchive, SharedEntryData, SharedGroupData, SyncedSharedEntry, SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { parseMerchant, type Merchant } from '../domain/merchant.ts';
@@ -54,9 +54,10 @@ export type DataStore = {
   // many expenses changed; same atomicity as `renameMerchant`.
   removeMerchant(merchant: Merchant): Promise<number>;
   watchTemplates: Watch<SyncedTemplate>;
-  // Scanned receipts ("AI & Lista scansioni", scannedReceipt.ts): written only with their expense (`createExpense`), deleted with
+  // Scanned receipts ("Scansioni & AI", scannedReceipt.ts): written only with their expense (`createQuickBatch`), deleted with
   // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
+  // Entries of "Compila con AI", all or nothing, each with its new merchant and its scanned receipt (same ID).
   // `chat`: the chat the entries come from, saved as registered in the same atomic write. One already registered only finds the same
   // expenses again, it never adds them a second time.
   createQuickBatch(rows: readonly import('../domain/quickAi.ts').QuickWrite[], chat?: { id: string; data: AiChatData }): Promise<void>;
@@ -69,9 +70,8 @@ export type DataStore = {
   // Read-only verification of an uncertain save; never a second write.
   confirmExpense(request: ExpenseRequest): Promise<Receipt>;
   // `merchant`: a merchant used for the first time (its ID is `request.merchant_id`), saved in the same atomic write as the
-  // expense; a merchant that already exists keeps the name it has. `scanned`: what the scan that filled the form read, saved
-  // as the expense's receipt (same ID) in the same atomic write.
-  createExpense(request: ExpenseRequest, merchant?: Merchant | null, scanned?: ScannedReceiptData | null): Promise<Receipt>;
+  // expense; a merchant that already exists keeps the name it has.
+  createExpense(request: ExpenseRequest, merchant?: Merchant | null): Promise<Receipt>;
   // Updates and removals act on the revision seen when the editor opened; a newer one is an explicit conflict.
   updateExpense(previous: SyncedExpense, data: ExpenseData, merchant?: Merchant | null): Promise<void>;
   removeExpense(previous: SyncedExpense): Promise<void>;

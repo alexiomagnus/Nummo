@@ -9,7 +9,7 @@ import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
 import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
 import { androidImeAnticipation, currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, setAndroidThemeMode, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
-import { createImeAnticipation, createImeLift, imeEasing, imeLiftingAttribute, imeTravelAttribute, planImeLift } from './imeTransition';
+import { createImeAnticipation, createImeLift, imeEasing, imeLiftingAttribute, imeSettleLimit, imeTravelAttribute, planImeLift } from './imeTransition';
 
 // Web-only rules RN Web cannot express: the font family (the @font-face rules live in public/index.html, so the font
 // is available from the first render), visible keyboard focus, dynamic
@@ -280,6 +280,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     const stopInsets = subscribeTopInset(refreshIme);
     const supports = (value: string) => CSS.supports('transition-timing-function', value);
     let revealFrame = 0;
+    // The scroll room lent to the field's form while the keyboard rises (revealFocusedField), returned once the page is shorter.
+    let returnRoom: (() => void) | undefined;
+    let roomTimer: ReturnType<typeof setTimeout> | undefined;
+    const settleRoom = () => { clearTimeout(roomTimer); returnRoom?.(); returnRoom = undefined; };
     const stopIme = lift ? subscribeAndroidIme((move) => {
       const plan = planImeLift(move.current, move.target, move.padding, window.visualViewport?.scale ?? 1);
       lift.start(plan, move.duration, imeEasing(move.easing, supports));
@@ -287,10 +291,11 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       // Two frames later: on a short screen the top bar has just given its room away, and an editor over the page follows its panel
       // a frame after that. Measured before, the field went too far and came back.
       cancelAnimationFrame(revealFrame);
+      settleRoom();
       if (plan.to > plan.from) revealFrame = requestAnimationFrame(() => { revealFrame = requestAnimationFrame(() => {
-        if (currentImeTarget() > 0) revealFocusedField(document, spacing.xl + plan.to, null, 'smooth');
+        if (currentImeTarget() > 0) returnRoom = revealFocusedField(document, spacing.xl, null, 'smooth', plan.to);
       }); });
-    }, () => lift.end()) : () => {};
+    }, () => { lift.end(); clearTimeout(roomTimer); roomTimer = setTimeout(settleRoom, imeSettleLimit); }) : () => {};
     let focusTimer: ReturnType<typeof setTimeout>;
     const refreshAfterFocus = () => {
       if (currentAndroidWindowHeight() <= 0) return;
@@ -312,7 +317,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
     document.addEventListener('focusout', onFieldOut, true);
     const stopTop = observeViewportTop(window, (top) => root.style.setProperty('--nummo-viewport-top', `${top}px`));
     return () => {
-      stopHeight(); stopTop(); stopInsets(); stopIme(); cancelAnimationFrame(revealFrame); moving.cancel(); lift?.cancel();
+      stopHeight(); stopTop(); stopInsets(); stopIme(); cancelAnimationFrame(revealFrame); settleRoom(); moving.cancel(); lift?.cancel();
       clearTimeout(focusTimer);
       document.removeEventListener('focusin', onFieldIn, true);
       document.removeEventListener('focusout', onFieldOut, true);

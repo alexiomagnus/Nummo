@@ -59,10 +59,10 @@ export function RegisteredReceipt({ chat, text, categories, saved }: { chat: AiC
       <Text variant="titleLarge" style={styles.strong}>{t("Totale")}</Text>
       <Text variant="titleLarge" style={styles.amount}>{formatAmount(total)}</Text>
     </View>}
-    <View style={styles.written}>
+    {!!text && <View style={styles.written}>
       <Text variant="bodySmall" style={muted}>{t("Hai scritto")}</Text>
       <Text variant="bodyMedium" style={styles.wrap}>{text}</Text>
-    </View>
+    </View>}
   </View>;
 }
 

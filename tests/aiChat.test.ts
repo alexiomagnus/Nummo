@@ -53,3 +53,15 @@ test('ricerca nelle chat: messaggi e descrizioni, senza maiuscole né accenti', 
   assert.deepEqual(searchAiChats([dinner, fuel], '  '), [dinner, fuel]);
   assert.deepEqual(searchAiChats([dinner, fuel], 'treno'), []);
 });
+
+test('chat salvata: voci scansionate senza testo; lo scontrino resta nella bozza, non nel testo registrato', () => {
+  const scan = { merchant: 'Conad', total_minor: 1010, date: '2026-12-20', items: ['Latte'], discount_minor: null, provider: 'gemini' as const };
+  const scanned = row({ merchant: 'Conad', scan });
+  const draft = aiChatData([], [scanned], false);
+  assert.deepEqual([draft.messages, draft.rows[0]], [[], scanned]);
+  assert.equal(aiChatData([], [scanned], true).rows[0]!.scan, undefined);
+  assert.equal(parseAiChatData({ ...draft, rows: [{ ...scanned, scan: { ...scan, provider: 'x' } }] }), null);
+  // Too long for the archive: the products go, the entries stay.
+  const long = Array.from({ length: 10 }, () => row({ scan: { ...scan, items: Array.from({ length: 500 }, () => 'x'.repeat(60)) } }));
+  assert.ok(aiChatData([], long, false).rows.every((item) => item.scan === undefined && item.amount === '10.10'));
+});

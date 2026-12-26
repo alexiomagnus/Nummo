@@ -268,29 +268,53 @@ export function revealDelta(field: { top: number; bottom: number }, top: number,
   return Math.max(0, Math.min(field.bottom - (bottom - margin), field.top - top - (singleLine ? 0 : floatingLabelRoom)));
 }
 
+// How much a scroller lacks to move by `delta` now, before the keyboard takes `covered` off its height: what it will be able to
+// scroll once shorter, never more, so that taking the room away after the resize moves nothing.
+export function missingScrollRoom(delta: number, scrollTop: number, clientHeight: number, scrollHeight: number, covered: number): number {
+  return Math.max(0, Math.min(Math.ceil(scrollTop + delta - (scrollHeight - clientHeight)), Math.floor(covered)));
+}
+
+// An empty, out-of-flow element past the end of the content: the scroll range grows, nothing is laid out again (padding would move
+// the actions anchored at the foot of a short form).
+function addScrollRoom(node: HTMLElement, room: number): () => void {
+  const spacer = node.ownerDocument.createElement('div');
+  spacer.setAttribute('aria-hidden', 'true');
+  spacer.style.cssText = `position:absolute;left:0;width:1px;height:1px;top:${node.scrollHeight + room - 1}px;visibility:hidden;pointer-events:none`;
+  node.appendChild(spacer);
+  return () => spacer.remove();
+}
+
 // Reveal inside the actual scrolling container. scrollIntoView also scrolls overflow:hidden ancestors and can
 // shift a clipping frame or the document while an editor is translated.
-export function revealFocusedField(doc: Document, margin: number, within?: Element | null, behavior: 'auto' | 'smooth' = 'auto'): void {
+// `covered`: the part of the page a rising Android keyboard is about to take, still laid out. A field near the end of a form has no
+// room to scroll above it until the WebView shrinks: it stayed covered and jumped up at the end (26 December, user's video). The
+// room is lent meanwhile; the returned function takes it back, after the resize.
+export function revealFocusedField(doc: Document, margin: number, within?: Element | null, behavior: 'auto' | 'smooth' = 'auto', covered = 0): (() => void) | undefined {
   const active = doc.activeElement;
-  if (!(active instanceof HTMLElement) || !isTextEntry(active) || (within && !within.contains(active))) return;
+  if (!(active instanceof HTMLElement) || !isTextEntry(active) || (within && !within.contains(active))) return undefined;
   const field = active.getBoundingClientRect();
+  // Sheets and centred dialogs ride on the keyboard by themselves.
+  const lends = covered > 0 && !active.closest('[data-ime-lift], [data-ime-center]');
   for (let node = active.parentElement; node && node !== doc.body; node = node.parentElement) {
-    if (node.clientHeight >= node.scrollHeight) continue;
+    // A form that fits now will scroll once shorter, since it keeps its height (useFormFloor in AppDialog).
+    if (node.clientHeight >= node.scrollHeight && !(lends && node.dataset.screenScroll)) continue;
     const style = getComputedStyle(node);
     if (!/^(auto|scroll)$/.test(style.overflowY)) continue;
     const bounds = node.getBoundingClientRect();
     const top = bounds.top + node.clientTop + (parseFloat(style.scrollPaddingTop) || 0);
     const bottom = bounds.top + node.clientTop + node.clientHeight - (parseFloat(style.scrollPaddingBottom) || 0);
-    const delta = revealDelta(field, top, bottom, margin, active.tagName !== 'TEXTAREA');
-    if (Math.abs(delta) > 1) {
-      // Smooth: the Android keyboard announces its height before it rises (imeTransition.ts), the field moves up with it.
-      // `scroll`, not `scrollTo`: React Native Web replaces the latter on its scrollers with a method that reads `y` and, given
-      // `top`, went to the top of the page.
-      if (behavior === 'smooth') node.scroll({ top: node.scrollTop + delta, behavior });
-      else node.scrollTop += delta;
-    }
-    return;
+    const delta = revealDelta(field, top, bottom, margin + covered, active.tagName !== 'TEXTAREA');
+    if (Math.abs(delta) <= 1) return undefined;
+    const room = lends ? missingScrollRoom(delta, node.scrollTop, node.clientHeight, node.scrollHeight, covered) : 0;
+    const release = room > 0 ? addScrollRoom(node, room) : undefined;
+    // Smooth: the Android keyboard announces its height before it rises (imeTransition.ts), the field moves up with it.
+    // `scroll`, not `scrollTo`: React Native Web replaces the latter on its scrollers with a method that reads `y` and, given
+    // `top`, went to the top of the page.
+    if (behavior === 'smooth') node.scroll({ top: node.scrollTop + delta, behavior });
+    else node.scrollTop += delta;
+    return release;
   }
+  return undefined;
 }
 
 // While the keyboard is open, call `onShrink` whenever the visible viewport gets shorter again: iOS shrinks its visual

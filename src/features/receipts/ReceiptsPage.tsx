@@ -3,10 +3,11 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { SearchField } from '../../components/TextField';
 import { Button, DangerButton } from '../../components/Button';
-import { ListGrid, SectionLabel } from '../../components/ActionList';
+import { ListGrid } from '../../components/ActionList';
 import { EmptyNote } from '../../components/EmptyNote';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
+import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -20,11 +21,15 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { DetailHero, DetailScreen, InfoGroup, InfoRow } from '../history/DetailScreen';
 import { ProductsDialog } from '../history/ProductsDialog';
 import { PaperReceipt } from './PaperReceipt';
+import { useReceiptAi } from './aiSettings';
 import { ReceiptAiCard } from './ReceiptAiCard';
 import type { DataStore } from '../../services/dataStore';
 import type { RemoteReceipts } from './useRemoteReceipts';
 
+export type ReceiptsView = 'scans' | 'settings';
 type Props = {
+  view: ReceiptsView;
+  onView: (view: ReceiptsView) => void;
   backend: DataStore;
   remote: RemoteReceipts;
   // Every expense of the archive and the categories: each receipt shows the expense it belongs to.
@@ -35,12 +40,13 @@ type Props = {
 // The expense a receipt belongs to (same ID), with its category; undefined when it is no longer there.
 type Linked = { description: string; category?: Category } | undefined;
 
-// "AI & Lista scansioni" (account menu, under Templates; 26 November, on request): the receipt scan settings, moved here from
-// Settings, and every receipt read by a scan and saved with its expense, newest first. A tap opens what was read; a receipt
+// "Scansioni & AI" (account menu, under Templates; 26 November, on request): every receipt read by a scan and saved with
+// its expense, newest first, and in a second tab the settings of the AI (26 December, on request, chosen among six drawings). A tap opens what was read; a receipt
 // can be removed on its own (the expense stays). No photo: it was never kept.
-export function ReceiptsPage({ backend, remote, expenses, categories }: Props) {
+export function ReceiptsPage({ view, onView, backend, remote, expenses, categories }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const compact = useSizeClass() === 'compact';
+  const { enabled } = useReceiptAi().settings;
   const [openId, setOpenId] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const linked = useMemo(() => {
@@ -57,15 +63,16 @@ export function ReceiptsPage({ backend, remote, expenses, categories }: Props) {
   const count = (n: number) => n === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: n });
   return (
     <ListGrid>
-      <ReceiptAiCard backend={backend} />
-      <View style={styles.group} {...({ role: 'region', 'aria-label': t("Acquisti scansionati") } as object)}>
-        <SectionLabel icon={iconShapes.receipt} label={t("Acquisti scansionati")} />
+      <SegmentedButtons label={t("Scansioni & AI")} value={view} onChange={onView}
+        options={[{ value: 'scans', label: t("Scansioni"), icon: iconShapes.receipt }, { value: 'settings', label: t("Impostazioni AI"), icon: iconShapes.settings }]} />
+      {view === 'settings' ? <ReceiptAiCard backend={backend} /> : <View style={styles.group} {...({ role: 'region', 'aria-label': t("Acquisti scansionati") } as object)}>
         {/* The note about what is kept (the data read, never the photo) is gone (27 November, on request); only an error is shown here. */}
         {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
         {(remote.receipts.length > 0 || query !== '') &&
           <SearchField label={t("Cerca scansioni")} value={query} onChange={(value) => setQuery(clipToLength(value, searchPolicy.maxQueryLength))} />}
         {remote.ready && remote.receipts.length === 0 && <EmptyNote icon={iconShapes.receipt} title={t("Nessuna scansione")}
-          text={t("Gli acquisti scansionati in Nuova spesa compaiono qui.")} />}
+          text={enabled ? t("Gli acquisti scansionati in Nuova spesa compaiono qui.") : t("Attiva l’AI per scansionare gli acquisti da Nuova spesa.")}
+          action={enabled ? undefined : <Button mode="contained" style={styles.remove} onPress={() => onView('settings')}>{t("Impostazioni AI")}</Button>} />}
         {remote.receipts.length > 0 && receipts.length === 0 && <EmptyNote icon={iconShapes.search} title={t("Nessuna scansione corrisponde alla ricerca.")} />}
         {receipts.length > 0 && <View role="list" accessibilityLabel={t("Acquisti scansionati")} style={[styles.grid, !compact && styles.gridWide]}>
           {receipts.map((r) => {
@@ -77,7 +84,7 @@ export function ReceiptsPage({ backend, remote, expenses, categories }: Props) {
               label={t("Dettagli della scansione di {p0}", { p0: title })} onPress={() => setOpenId(r.id)} />;
           })}
         </View>}
-      </View>
+      </View>}
       <ReceiptDetail receipt={open} linked={open ? linked.get(open.id) : undefined} onClose={() => setOpenId(null)} onRemove={remote.remove} />
     </ListGrid>
   );

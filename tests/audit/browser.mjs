@@ -260,8 +260,8 @@ async function run(profile, verifyOffline) {
     if (process.env.NUMMO_AUDIT_PRIVACY === '1') {
       const language = profile.mobile ? 'en' : 'it';
       const names = language === 'en'
-        ? { notice: 'Offline copy still on this device', dismiss: 'Got it', receipts: 'AI & Scan list', scan: 'AI', remember: 'Remember the key' }
-        : { notice: 'Copia offline ancora presente', dismiss: 'Ho capito', receipts: 'AI & Lista scansioni', scan: 'AI', remember: 'Ricorda la chiave' };
+        ? { notice: 'Offline copy still on this device', dismiss: 'Got it', receipts: 'Scans & AI', settings: 'AI settings', scan: 'AI', remember: 'Remember the key' }
+        : { notice: 'Copia offline ancora presente', dismiss: 'Ho capito', receipts: 'Scansioni & AI', settings: 'Impostazioni AI', scan: 'AI', remember: 'Ricorda la chiave' };
       await evaluate(`localStorage.setItem('nummo.preferences.v1', JSON.stringify({language:${JSON.stringify(language)}}));
         sessionStorage.setItem('nummo.firestore.cacheCleanup.v1', '1')`);
       await send('Page.navigate', { url: origin + '/?audit-privacy=1' });
@@ -280,6 +280,7 @@ async function run(profile, verifyOffline) {
       assert.equal(await evaluate("sessionStorage.getItem('nummo.firestore.cacheCleanup.v1')"), null);
       await click('Menu');
       await click(names.receipts);
+      await click(names.settings);
       await click(names.scan);
       await click(language === 'en' ? 'AI service: None' : 'Servizio AI: Nessuno');
       await click('OpenAI');

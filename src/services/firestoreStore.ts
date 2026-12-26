@@ -21,7 +21,7 @@ import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFu
 
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
-import { parseScannedReceipt, parseScannedReceiptData, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
+import { parseScannedReceipt, sameScannedReceipt, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntry, sameSharedEntryData, sameSharedGroup, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { checkNewMerchant, listRecords, type BudgetSnapshot, type DataStore, type SnapshotState } from './dataStore.ts';
 import { trackPendingWrites } from './pendingWrites.ts';
@@ -275,6 +275,9 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         const snapshots = await Promise.all(refs.map(ref => tx.get(ref)));
         const savedChat = chat && await tx.get(doc(chats, chat.id));
         const wasRegistered = savedChat?.exists() === true && savedChat.data().registered === true;
+        // Merchants used for the first time, once each; one saved meanwhile keeps its name.
+        const created = new Map(rows.flatMap(row => 'request' in row && row.merchant ? [[row.merchant.id, row.merchant] as const] : []));
+        for (const id of [...created.keys()]) if ((await tx.get(doc(merchants, id))).exists()) created.delete(id);
         const groups = new Map<string, SyncedSharedGroup>();
         for (const id of ids) {
           const snap = await tx.get(doc(sharedGroups, id));
@@ -298,8 +301,11 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           else {
             const { expense_id, ...data } = row.request;
             tx.set(refs[i]!, { ...stored(data), ...stamp });
+            // The scanned receipt never exists without its expense.
+            if (row.receipt) tx.set(doc(receipts, row.id), { ...storedReceipt(scannedReceiptFields(row.receipt)), created_at: serverTimestamp() });
           }
         });
+        for (const merchant of created.values()) tx.set(doc(merchants, merchant.id), storedMerchant(merchant));
         for (const group of groups.values()) tx.update(doc(sharedGroups, group.id), { revision: group.revision + 1, updated_at: serverTimestamp() });
       });
     },
@@ -310,20 +316,16 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       if (!record || Object.entries(data).some(([key, value]) => !sameFieldValue(record[key as keyof ExpenseData], value))) throw new Error('Spesa non ancora confermata dal server. Attendi la riconnessione.');
       return { expense_id, created_at: record.created_at };
     },
-    async createExpense(request: ExpenseRequest, merchant?: Merchant | null, scanned?: ScannedReceiptData | null) {
+    async createExpense(request: ExpenseRequest, merchant?: Merchant | null) {
       if (!parseExpenseRequest(request, new Date())) throw new Error('Spesa non valida.');
       const { expense_id, ...data } = request;
       const created = checkNewMerchant(data, merchant);
-      const receipt = scanned ? scannedReceiptFields(scanned) : null;
-      if (receipt && !parseScannedReceiptData({ ...receipt })) throw new Error('Scontrino non valido.');
       // One stable document ID; SDK owns the queue/retries. No application retry queue. A new merchant goes in the same
       // batch (queued offline like the expense, all or nothing); its ID is its name key, so a merchant created meanwhile
       // elsewhere is the same document, never a duplicate.
       const batch = writeBatch(db);
       batch.set(doc(expenses, expense_id), { ...stored(data), created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
       if (created) batch.set(doc(merchants, created.id), storedMerchant(created));
-      // The scanned receipt, if any, in the same batch: it never exists without its expense.
-      if (receipt) batch.set(doc(receipts, expense_id), { ...storedReceipt(receipt), created_at: serverTimestamp() });
       await trackWrite(batch.commit());
       const saved = await getDocFromServer(doc(expenses, expense_id));
       const record = saved.exists() ? parseSyncedExpense(decode(saved.data(), saved.id)) : null;

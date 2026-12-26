@@ -94,7 +94,7 @@ const startPageIcons: Record<StartPage, string> = { expense: iconShapes.plus, li
 export function SettingsPage({ preferences, dark, onChange, onReset, onDone, archiveSections, onResetArchive, profile, lockPin = false }: Props) {
   // "Ripristina predefiniti" brings back the defaults of everything on this page (user's request, 21 November): the
   // preferences, the profile picture and, with an archive open, its preferred categories and fund. The receipt scan moved to
-  // "AI & Lista scansioni" (26 November, on request) and is no longer reset from here.
+  // "Scansioni & AI" (26 November, on request) and is no longer reset from here.
   // The app lock is the exception: only its delay goes back to the default, since turning it off asks for the fingerprint.
   // Scale and app icon change the whole interface at once: the choice waits for "Applica" (or "Reimposta"), as in Morphe (28 November,
   // on request; first a confirm dialog the same day). Until then the slider shows the pending value and nothing is applied.
@@ -121,7 +121,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   return (
     <View style={styles.root}>
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
-      {/* The grouped rows of "AI & Lista scansioni" and "Info" (user's request, 27 November), one column at every size: each setting is a
+      {/* The grouped rows of "Scansioni & AI" and "Info" (user's request, 27 November), one column at every size: each setting is a
           row with a tonal tile and its choices under it. */}
       {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} name={preferences.userName} onName={(userName) => onChange({ userName })} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
@@ -302,7 +302,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   );
 }
 
-// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in "AI & Lista scansioni").
+// Its own width from medium (until 26 November it was as wide as the two actions of the AI card, now in "Scansioni & AI").
 // The launcher icons of the app (the current one read from the app, the choice made through it): three tiles with a preview.
 // "Reimposta" / "Applica" under a setting that waits for confirmation: two pills of the same width, as in Morphe.
 function ApplyBar({ onReset, onApply }: { onReset: () => void; onApply: () => void }) {

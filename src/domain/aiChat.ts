@@ -8,6 +8,7 @@ import { isValidDate, todayInRome } from './policy.ts';
 import type { QuickRow } from './quickAi.ts';
 import { searchKey } from './history.ts';
 import { isRecurrence } from './recurrence.ts';
+import { parseScannedReceiptData } from './scannedReceipt.ts';
 
 // `maxJson`: length of `messages` and of `rows` as stored in Firestore, one JSON string each (firestore.rules). `maxRegistered`: how many
 // registered chats are kept; drafts are never removed on their own.
@@ -27,7 +28,11 @@ function parseRow(value: unknown): QuickRow | null {
   if (!v || !isUuid(v.id) || (v.kind !== 'expense' && v.kind !== 'subscription' && v.kind !== 'shared')) return null;
   const valid = rowFields.every((field) => typeof v[field] === typeof template[field] && (typeof v[field] !== 'string' || (v[field] as string).length <= maxField));
   if (!valid || (v.recurrence !== '' && !isRecurrence(v.recurrence)) || [v.date, v.firstPaymentDate].some((date) => date !== '' && !isValidDate(date as string))) return null;
-  return Object.fromEntries(rowFields.map((field) => [field, v[field]])) as QuickRow;
+  const row = Object.fromEntries(rowFields.map((field) => [field, v[field]])) as QuickRow;
+  if (v.scan === undefined) return row;
+  const scan = object(v.scan);
+  const read = scan && parseScannedReceiptData(scan);
+  return read && { ...row, scan: read };
 }
 
 // Untrusted input (a stored document).
@@ -47,11 +52,14 @@ export function parseAiChat(value: unknown): AiChat | null {
   return data && { ...data, id: v.id, created_at: v.created_at, updated_at: v.updated_at };
 }
 
-// What is stored: every field of the rows, the latest messages that fit. Throws on entries that could not be read back.
+// What is stored: every field of the rows, the latest messages that fit (none when every entry was scanned). The receipts read stay in a draft, unless
+// too long; once registered they are in their own archive. Throws on entries that could not be read back.
 export function aiChatData(messages: readonly string[], rows: readonly QuickRow[], registered: boolean): AiChatData {
   let kept = messages.slice(-chatPolicy.maxMessages);
   while (JSON.stringify(kept).length > chatPolicy.maxJson) kept = kept.slice(1);
-  const data = parseAiChatData({ messages: kept, rows: rows.map((row) => ({ ...template, ...row })), registered });
+  const full = rows.map((row) => ({ ...template, ...row }));
+  const plain = registered || JSON.stringify(full).length > chatPolicy.maxJson;
+  const data = parseAiChatData({ messages: kept, rows: plain ? full.map(({ scan: _, ...row }) => row) : full, registered });
   if (!data || JSON.stringify(data.rows).length > chatPolicy.maxJson) throw new Error('Testo o voci non validi.');
   return data;
 }

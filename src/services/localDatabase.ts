@@ -41,7 +41,7 @@ export const localMigrations: readonly Migration[] = [
   (db) => { db.createObjectStore('templates', { keyPath: 'id' }); },
   // 3: merchants ("Esercente" of an expense), keyed by the key of their name (merchant.ts).
   (db) => { db.createObjectStore('merchants', { keyPath: 'id' }); },
-  // 4: scanned receipts ("AI & Lista scansioni", 26 November 2026), keyed by the ID of the expense they belong to.
+  // 4: scanned receipts ("Scansioni & AI", 26 November 2026), keyed by the ID of the expense they belong to.
   (db) => { db.createObjectStore('receipts', { keyPath: 'id' }); },
   // 5: shared expenses (sharedExpense.ts, 26 December 2026).
   (db) => { for (const name of ['sharedGroups', 'sharedEntries']) db.createObjectStore(name, { keyPath: 'id' }); },

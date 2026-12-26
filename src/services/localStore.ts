@@ -20,7 +20,7 @@ import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, l
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
-import { parseScannedReceipt, parseScannedReceiptData, scannedReceiptFields, type ScannedReceipt, type ScannedReceiptData } from '../domain/scannedReceipt.ts';
+import { parseScannedReceipt, scannedReceiptFields, type ScannedReceipt } from '../domain/scannedReceipt.ts';
 import { checkSharedEntry, checkSharedGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntryData, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData } from '../domain/sharedExpense.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
 import type { LocalDatabase, LocalRow, LocalStoreName, LocalTx } from './localDatabase.ts';
@@ -269,7 +269,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
 
     async createQuickBatch(rows, chat) {
       const fields = chat && aiChatData(chat.data.messages, chat.data.rows, true);
-      await commit(['expenses', 'sharedEntries', 'chats'], async (tx) => {
+      await commit(['expenses', 'merchants', 'receipts', 'sharedEntries', 'chats'], async (tx) => {
         const savedChat = chat && await tx.get('chats', chat.id);
         const groups = new Map<string, unknown>();
         const existing = [];
@@ -287,7 +287,9 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
           if ('shared' in row) tx.put('sharedEntries', { ...sharedEntryFields(row.shared), ...stamp });
           else {
             const { expense_id, ...data } = row.request;
+            await putMerchant(tx, data.merchant_id ?? null, row.merchant ?? null);
             tx.put('expenses', { ...data, ...stamp });
+            if (row.receipt) tx.put('receipts', { ...scannedReceiptFields(row.receipt), id: row.id, created_at: time });
           }
         }
       });
@@ -299,13 +301,11 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       if (!record || !sameRequest(record, data)) throw new Error('La spesa non risulta salvata su questo dispositivo.');
       return { expense_id, created_at: record.created_at };
     },
-    async createExpense(request: ExpenseRequest, merchant?: Merchant | null, scanned?: ScannedReceiptData | null) {
+    async createExpense(request: ExpenseRequest, merchant?: Merchant | null) {
       if (!parseExpenseRequest(request, new Date())) throw new Error('Spesa non valida.');
       const { expense_id, ...data } = request;
       const created = checkNewMerchant(data, merchant);
-      const receipt = scanned ? scannedReceiptFields(scanned) : null;
-      if (receipt && !parseScannedReceiptData({ ...receipt })) throw new Error('Scontrino non valido.');
-      return commit(['expenses', 'merchants', 'receipts'], async (tx) => {
+      return commit(['expenses', 'merchants'], async (tx) => {
         // The same request again (double press) finds its expense and writes nothing; a different one is a conflict.
         const existing = await tx.get('expenses', expense_id);
         if (existing) {
@@ -316,7 +316,6 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         await putMerchant(tx, data.merchant_id ?? null, created);
         const created_at = now();
         tx.put('expenses', { ...data, id: expense_id, created_at, updated_at: created_at, revision: 1 });
-        if (receipt) tx.put('receipts', { ...receipt, items: [...receipt.items], id: expense_id, created_at });
         return { expense_id, created_at };
       });
     },

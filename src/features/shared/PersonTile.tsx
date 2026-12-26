@@ -14,11 +14,12 @@ export const personGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-f
 
 const initialOf = (name: string) => Array.from(name.trim())[0]?.toLocaleUpperCase('it') ?? '';
 
-function Circle({ name, background, label }: { name: string; background: string; label: string }) {
+// `small`: beside a name on one line (DebtCard).
+export function PersonCircle({ name, background, label, small = false }: { name: string; background: string; label: string; small?: boolean }) {
   const { colors } = useTheme();
   const initial = initialOf(name);
-  return <View aria-hidden style={[styles.circle, { backgroundColor: initial ? background : colors.surfaceVariant }]}>
-    {initial ? <Text style={[styles.initial, { color: label }]}>{initial}</Text> : <SvgIcon shape={iconShapes.user} size={26} color={colors.onSurfaceVariant} />}
+  return <View aria-hidden style={[styles.circle, small && styles.smallCircle, { backgroundColor: initial ? background : colors.surfaceVariant }]}>
+    {initial ? <Text style={[styles.initial, small && styles.smallInitial, { color: label }]}>{initial}</Text> : <SvgIcon shape={iconShapes.user} size={26} color={colors.onSurfaceVariant} />}
   </View>;
 }
 
@@ -27,7 +28,7 @@ export function OwnerTile() {
   const { t } = useI18n();
   const { colors } = useTheme();
   return <View role="listitem" style={[styles.tile, glassSurface(colors)]}>
-    <Circle name={t("Tu")} background={colors.primary} label={colors.onPrimary} />
+    <PersonCircle name={t("Tu")} background={colors.primary} label={colors.onPrimary} />
     <View style={styles.name}><Text variant="titleMedium" style={styles.owner}>{t("Tu")}</Text></View>
   </View>;
 }
@@ -43,7 +44,7 @@ export function PersonTile({ name, tint, number, error, disabled, autoFocus, onC
   const [focused, setFocused] = useState(false);
   const { background, label } = personTints[tint % personTints.length]!;
   return <View role="listitem" style={[styles.tile, glassSurface(colors), (focused || error !== undefined) && { borderColor: error !== undefined ? colors.error : colors.primary }]}>
-    <Circle name={name} background={background} label={label} />
+    <PersonCircle name={name} background={background} label={label} />
     <TextInput value={name} onChangeText={onChange} autoFocus={autoFocus} autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={error !== undefined}
       accessibilityLabel={t("Nome della persona {p0}", { p0: number })} placeholder={t("Nome")} placeholderTextColor={colors.onSurfaceVariant}
       onFocus={() => setFocused(true)} onBlur={() => setFocused(false)} submitBehavior="submit" onSubmitEditing={onSubmit}
@@ -74,7 +75,9 @@ const styles = StyleSheet.create({
   cell: { minWidth: 0 },
   tile: { minWidth: 0, minHeight: tileHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.group, paddingTop: spacing.lg, paddingBottom: spacing.sm },
   circle: { width: 60, height: 60, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  smallCircle: { width: 40, height: 40, flexShrink: 0 },
   initial: { fontSize: 25, lineHeight: 32, fontWeight: '700' },
+  smallInitial: { fontSize: 17, lineHeight: 24 },
   // The same height for the owner's name and the fields, as wide as the tile: all of it below the circle takes the press.
   name: { width: '100%', minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: spacing.md },
   owner: { textAlign: 'center' },

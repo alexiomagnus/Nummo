@@ -132,8 +132,8 @@ function Calendar({ desktop, selected, month, minDate, maxDate, onMonth, onPick 
         {(locale === 'it-IT' ? italianWeekdays : ['M', 'T', 'W', 'T', 'F', 'S', 'S']).map((day, index) => <View key={index} style={weekdayStyle}><Text variant={desktop ? "labelLarge" : "labelSmall"} style={{ color: colors.onSurfaceVariant }}>{day}</Text></View>)}
       </View>
       {/* One row per week: on desktop the weeks share the height of the panel and each day is a seventh of its width. */}
-      <View style={desktop && styles.fill}>
-      {weeks.map((week, row) => <View key={row} style={[styles.row, desktop && styles.fill]}>
+      <View style={desktop && [styles.fill, desktopWeeks(weeks.length)]}>
+      {weeks.map((week, row) => <View key={row} style={styles.row}>
         {week.map((date, column) => {
           const index = row * 7 + column;
           if (!date) return <View key={index} style={cellStyle} />;
@@ -151,11 +151,19 @@ function Calendar({ desktop, selected, month, minDate, maxDate, onMonth, onPick 
           );
         })}
       </View>)}
-      {desktop && <View style={styles.desktopRest} />}
       </View>
     </View>
   );
 }
+
+// Desktop: always room for six weeks (26 December, on request), so the days keep their place from one month to the next and a month of
+// five leaves an empty row, plus half a row free above "OK" (24 December, on request). In low windows only the empty rows shrink, down to
+// nothing: the month never scrolls because of them.
+const desktopWeek = 44;
+const desktopWeeks = (weeks: number) => ({
+  display: 'grid', flexBasis: weeks * desktopWeek, flexShrink: 0,
+  gridTemplateRows: `repeat(${weeks}, minmax(${desktopWeek}px, 1fr)) ${'minmax(0, 1fr) '.repeat(6 - weeks)}minmax(0, 0.5fr)`,
+} as object);
 
 const styles = StyleSheet.create({
   // Material 3 minimum width of a text button.
@@ -172,14 +180,11 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row' },
   cell: { flex: 1, minWidth: 0, height: 44, alignItems: 'center', justifyContent: 'center' },
   // Desktop (19 December, on request): the month fills the whole panel, width and height. Each day is a seventh of the width,
-  // the weeks share the height left under the month bar and the weekdays (rows of 48 dp had left the lower half empty), and
+  // the weeks share the height left under the month bar and the weekdays (rows of a fixed height had left the lower half empty), and
   // the circle of a day is as large as its cell allows, up to 64 dp.
   fill: { flexGrow: 1, minHeight: 0 },
-  // The strip above "OK" stays free (24 December, on request): about a row where there is room, nothing in low windows, so the
-  // month never scrolls because of it.
-  desktopRest: { flexGrow: 3, flexBasis: 0, minHeight: 0 },
   desktopWeekdays: { flexGrow: 0 },
-  desktopCell: { height: 'auto', minHeight: 48 },
+  desktopCell: { height: 'auto', minHeight: desktopWeek },
   desktopWeekday: { height: 40 },
   desktopDay: { width: 'auto', maxWidth: 64, height: '90%', maxHeight: 64, aspectRatio: 1 },
   day: { width: '100%', maxWidth: 40, height: 40, alignItems: 'center', justifyContent: 'center' },

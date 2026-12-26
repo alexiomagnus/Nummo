@@ -84,7 +84,7 @@ import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
 import type { SharedDebt, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
-import { ReceiptsPage } from '../receipts/ReceiptsPage';
+import { ReceiptsPage, type ReceiptsView } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
 type Section = 'expense' | 'list' | 'dashboard' | 'funds' | 'lists' | 'categories' | 'templates' | 'receipts' | 'backup' | 'merchants' | 'info' | 'settings' | 'notifications';
@@ -100,7 +100,7 @@ const destinations: readonly Destination<Section>[] = [
 type ListView = 'expenses' | 'subscriptions' | 'shared';
 // Short labels keep the segmented button on one line at every width; the accessible name of the second is the full one.
 const listViews = [{ value: 'expenses', label: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti' }, { value: 'shared', label: 'Condivise' }] as const;
-const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'AI & Lista scansioni', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
+const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'Scansioni & AI', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
 
 // The page the app opens on (Settings → Funzionalità); "Fondi" or "Liste" switched off opens "Nuova spesa". The startup placeholder uses it too,
 // so the title and the selected destination are the final ones from the first frame.
@@ -301,7 +301,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const { preferred, error: preferredError, change: changePreferred } = usePreferredDefaults(backend, uid);
   // With the funds hidden a new record has none: a preferred one would be set without being seen.
   const defaultFundId = fundsEnabled ? preferred.fund : '';
-  const openAiSettings = useCallback(() => onNavigate('receipts'), [onNavigate]);
+  // The page opens on the scans, and on its settings when asked from "Compila con AI".
+  const [receiptsView, setReceiptsView] = useState<ReceiptsView>('scans');
+  useEffect(() => { if (section !== 'receipts') setReceiptsView('scans'); }, [section]);
+  const openAiSettings = useCallback(() => { onNavigate('receipts'); setReceiptsView('settings'); }, [onNavigate]);
   const clearArchivedFund = useCallback((id: string) => {
     if (defaultFundId === id) changePreferred({ fund: '' });
   }, [defaultFundId, changePreferred]);
@@ -635,7 +638,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
       fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
       onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
-    {section === 'receipts' && !starting && <ReceiptsPage backend={backend} remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
+    {section === 'receipts' && !starting && <ReceiptsPage view={receiptsView} onView={setReceiptsView} backend={backend} remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
     {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}
     {section === 'categories' && !starting && <>

@@ -3,7 +3,10 @@ import { newDraft, parseAmountMinor, validateDraft, type ExpenseDraft, type Expe
 import { noFund } from './funds.ts';
 import { isValidDate } from './policy.ts';
 import { isRecurrence } from './recurrence.ts';
-import type { AiSettings } from './receiptAi.ts';
+import type { Merchant } from './merchant.ts';
+import { amountText, type ReceiptProposal } from './receipt.ts';
+import type { AiProvider, AiSettings } from './receiptAi.ts';
+import { receiptFromScan, type ScannedReceiptData } from './scannedReceipt.ts';
 import { equalShares, type SharedEntryData, type SharedGroup } from './sharedExpense.ts';
 
 export type QuickRow = ExpenseDraft & {
@@ -12,12 +15,15 @@ export type QuickRow = ExpenseDraft & {
   groupId: string;
   payerId: string;
   foreign: string;
+  // The receipt this entry was read from, saved with its expense (scannedReceipt.ts); absent when the entry comes from the text.
+  scan?: ScannedReceiptData;
 };
 type Named = { id: string; name: string };
 export type QuickContext = {
   categories: readonly Category[];
   funds: readonly Named[];
   groups: readonly SharedGroup[];
+  merchants?: readonly Merchant[];
   defaultFundId?: string;
   defaultCategoryId?: string;
   settings: AiSettings;
@@ -94,6 +100,19 @@ export function readQuickReply(raw: string, previous: string, ctx: QuickContext,
   return { rows, text: previous && 'text' in reply ? clean(reply.text).slice(0, 4000) : '' };
 }
 
+// The entry of a scanned purchase (26 December 2026, on request: the scan fills "Compila con AI" and no longer the form). What was not read
+// stays empty, to be filled in the tiles; a total in another currency is never converted.
+export function quickRowFromScan(proposal: ReceiptProposal, provider: AiProvider, ctx: QuickContext, decimal: ',' | '.'): QuickRow {
+  const { merchant, date } = proposal;
+  const amount = proposal.foreignTotal ? '' : amountText(proposal.amountMinor, decimal);
+  return {
+    ...newDraft(), id: crypto.randomUUID(), kind: 'expense', groupId: '', payerId: '', foreign: proposal.foreignTotal ?? '', amount, date, merchant,
+    description: proposal.description || merchant, categoryId: proposal.categoryId || ctx.defaultCategoryId || '',
+    fundId: ctx.funds.find(f => f.id === ctx.defaultFundId)?.id ?? noFund,
+    scan: receiptFromScan({ merchant, amount, date }, proposal, provider),
+  };
+}
+
 // What belongs together when an entry is read again: a value changed by hand stays unless the new text changes it too.
 const units: readonly (readonly (keyof QuickRow)[])[] = [['kind', 'repeat', 'recurrence', 'groupId', 'payerId'], ['amount', 'foreign'], ['description'], ['date'], ['categoryId'], ['fundId']];
 
@@ -123,7 +142,8 @@ export function mergeQuickRows(next: readonly QuickRow[], read: readonly QuickRo
   return { read: renamed, rows: merged.length ? merged : renamed };
 }
 
-export type QuickWrite = { id: string; shared: SharedEntryData } | { id: string; request: ExpenseRequest };
+// `merchant`: a merchant used for the first time; `receipt`: what the scan read, with shop, total and date as left in the entry.
+export type QuickWrite = { id: string; shared: SharedEntryData } | { id: string; request: ExpenseRequest; merchant?: Merchant; receipt?: ScannedReceiptData };
 export function prepareQuickWrite(row: QuickRow, ctx: QuickContext, now = new Date()): QuickWrite | string {
   const group = row.kind === 'shared' ? ctx.groups.find(g => g.id === row.groupId) : undefined;
   if (row.kind === 'shared' && !group) return 'Scegli un gruppo esistente per dividere la spesa.';
@@ -132,11 +152,13 @@ export function prepareQuickWrite(row: QuickRow, ctx: QuickContext, now = new Da
   if (!ctx.categories.length) return 'Crea prima una categoria nella sezione Categorie.';
   if (!row.categoryId) return 'Seleziona una categoria.';
   if (!row.date) return 'Controlla la data.';
-  const checked = validateDraft({ ...row, repeat: row.kind === 'subscription',
-    fundId: mine && row.fundId !== noFund ? row.fundId : '' }, ctx.categories, now, ctx.funds);
+  // A shared expense keeps neither merchant nor receipt, as from the form.
+  const checked = validateDraft({ ...row, repeat: row.kind === 'subscription', merchant: group ? '' : row.merchant,
+    fundId: mine && row.fundId !== noFund ? row.fundId : '' }, ctx.categories, now, ctx.funds, ctx.merchants);
   if (!checked.ok) return Object.values(checked.errors)[0]!;
   const { data } = checked;
-  if (!group) return { id: row.id, request: { ...data, expense_id: row.id } };
+  if (!group) return { id: row.id, request: { ...data, expense_id: row.id }, ...(checked.merchant ? { merchant: checked.merchant } : {}),
+    ...(row.scan ? { receipt: receiptFromScan({ merchant: row.merchant ?? '', amount: row.amount, date: row.date }, { items: row.scan.items, discountMinor: row.scan.discount_minor }, row.scan.provider) } : {}) };
   const people = [group.self_id, ...group.people.map(p => p.id)];
   if (!people.includes(row.payerId)) return 'Scegli chi ha pagato.';
   const shares = equalShares(data.amount_minor, people);

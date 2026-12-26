@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, revealDelta, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, missingScrollRoom, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, revealDelta, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
   const input = { tagName: 'INPUT' };
@@ -486,4 +486,12 @@ test('campo in vista: margine sopra la tastiera, e con poco spazio l’inizio de
   assert.equal(revealDelta({ top: 226, bottom: 274 }, 24, 411, 24 + 261, true), 148, 'la tastiera che deve ancora salire');
   assert.equal(revealDelta({ top: 100, bottom: 220 }, 24, 150, 24, false), 68, 'Descrizione: si ferma alla prima riga');
   assert.equal(revealDelta({ top: 116, bottom: 164 }, 104, 150, 24, true), 12, 'una riga: dal bordo superiore, senza superarlo');
+});
+
+test('spazio prestato allo scorrimento mentre la tastiera sale: solo quello che manca, mai oltre quello che resterà', () => {
+  assert.equal(missingScrollRoom(300, 0, 800, 1400, 330), 0, 'a metà modulo basta lo spazio che c’è');
+  assert.equal(missingScrollRoom(300, 100, 800, 1000, 330), 200, 'vicino alla fine');
+  assert.equal(missingScrollRoom(300, 200, 800, 1000, 330), 300, 'già in fondo');
+  assert.equal(missingScrollRoom(350, 200, 800, 1000, 330), 330, 'non più della tastiera');
+  assert.equal(missingScrollRoom(-48, 200, 800, 1000, 330), 0, 'verso l’alto');
 });

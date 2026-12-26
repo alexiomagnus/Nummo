@@ -56,7 +56,7 @@ function RowIcon({ icon, label, color, disabled, onPress }: { icon: string; labe
     disabled={disabled} onPress={onPress} style={styles.icon}><SvgIcon shape={icon} size={22} color={color} /></StateLayerPressable>;
 }
 
-// The settings of the AI, one switch, destination and model for the chat and the scan (26 December, on request, chosen among six drawings): what is on,
+// "Impostazioni AI" of Scansioni & AI: one switch, destination and model for the chat and the scan (26 December, on request, chosen among six drawings): what is on,
 // then rows as in Impostazioni in three groups, the connection, the names shared and what may be sent.
 // Keep existing selections even when a catalog changes.
 export function ReceiptAiCard({ backend }: { backend: DataStore }) {
@@ -68,9 +68,7 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
   const pdfAllowed = ai.settings.pdfConsent === pdfPermission(ai.settings);
   const textAllowed = ai.settings.textConsent === textPermission(ai.settings);
   const granted = ai.consented || pdfAllowed || textAllowed;
-  // The options can be hidden (user's request, 26 November); they start hidden once a service and a key are set.
-  const [shown, setShown] = useState(() => provider === 'none' || ai.apiKey === '');
-  const list = useAiModels(ai.settings, enabled ? ai.apiKey : '', shown);
+  const list = useAiModels(ai.settings, enabled ? ai.apiKey : '', true);
   // With no model chosen yet, a fresh list proposes a small one that reads pictures; a name already written is kept.
   const { change } = ai;
   useEffect(() => {
@@ -92,12 +90,10 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
   return <>
     <ListGroup icon={iconShapes.flash} label={t("Intelligenza artificiale")}>
       <ToggleRow icon={iconShapes.sparkles} title={t("AI")} subtitle={t("Scrivi o detta più spese, oppure leggi una foto, uno screenshot o un PDF.")}
-        value={enabled} onChange={(value) => { ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '', textConsent: '' }); if (value) setShown(true); }} />
-      <ActionRow icon={shown ? iconShapes.chevronUp : iconShapes.chevronDown} tone="secondary" title={shown ? t("Nascondi le impostazioni") : t("Mostra le impostazioni")}
-        onPress={() => setShown((value) => !value)} arrow={false} />
+        value={enabled} onChange={(value) => ai.change(value ? { enabled: true } : { enabled: false, consent: '', pdfConsent: '', textConsent: '' })} />
     </ListGroup>
     {/* With the AI off nothing can be set, only the key forgotten. */}
-    {shown && <ListGroup icon={iconShapes.sparkles} label={t("Collegamento")}>
+    <ListGroup icon={iconShapes.sparkles} label={t("Collegamento")}>
       <MenuSelect panel whole label={t("Servizio AI")} icon={iconShapes.sparkles} row={{ title: t("Servizio AI"), icon: iconShapes.sparkles, beside: true }}
         options={options} value={provider} disabled={!enabled}
         onChange={(next) => {
@@ -121,8 +117,8 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
       {list.status === 'error' && <RowBody>
         <HelperText type="error" accessibilityRole="alert" style={styles.flush}>{t(list.error)}</HelperText>
       </RowBody>}
-    </ListGroup>}
-    {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.tag} label={t("Nomi da condividere")}>
+    </ListGroup>
+    {provider !== 'none' && enabled && <ListGroup icon={iconShapes.tag} label={t("Nomi da condividere")}>
       <ToggleRow icon={iconShapes.tag} title={t("Categorie")} subtitle={t("Scansione e testo")} value={ai.settings.shareCategories}
         onChange={(shareCategories) => ai.change({ shareCategories, consent: '', pdfConsent: '', textConsent: '' })} />
       <ToggleRow icon={iconShapes.wallet} title={t("Fondi")} subtitle={t("Solo con il testo")} value={ai.settings.shareFunds}
@@ -130,7 +126,7 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
       <ToggleRow icon={iconShapes.users} title={t("Gruppi")} subtitle={t("Solo con il testo")} value={ai.settings.shareGroups}
         onChange={(shareGroups) => ai.change({ shareGroups, textConsent: '' })} />
     </ListGroup>}
-    {shown && provider !== 'none' && enabled && <ListGroup icon={iconShapes.shield} label={t("Invii autorizzati")}>
+    {provider !== 'none' && enabled && <ListGroup icon={iconShapes.shield} label={t("Invii autorizzati")}>
       <PlainRow icon={iconShapes.image} title={t("Immagini")} trailing={sending(ai.consented, t("Revoca immagini"), () => ai.change({ consent: '' }))} />
       {provider === 'groq' ? <PlainRow icon={iconShapes.file} title={t("PDF")} subtitle={t("Con Groq usa uno screenshot del PDF.")} />
         : <PlainRow icon={iconShapes.file} title={t("PDF")} trailing={sending(pdfAllowed, t("Revoca PDF"), () => ai.change({ pdfConsent: '' }))} />}
@@ -138,7 +134,7 @@ export function ReceiptAiCard({ backend }: { backend: DataStore }) {
       {granted && <ActionRow tone="error" icon={iconShapes.shieldOff} title={t("Revoca tutto")} subtitle={t("Toglie le autorizzazioni e i nomi condivisi.")} arrow={false}
         onPress={() => ai.change({ consent: '', pdfConsent: '', textConsent: '', shareCategories: false, shareFunds: false, shareGroups: false })} />}
     </ListGroup>}
-    {shown && <ChatSettings backend={backend} />}
+    <ChatSettings backend={backend} />
   </>;
 }
 

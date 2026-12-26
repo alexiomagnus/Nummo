@@ -12,7 +12,9 @@ import { useSnackbar } from '../../components/SnackbarHost';
 import { aiChatData, chatPolicy, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
 import { todayInRome } from '../../domain/policy';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, readQuickReply, settledText, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import type { RankedMerchant } from '../../domain/merchant';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import type { ReceiptField, ReceiptProposal } from '../../domain/receipt';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -28,6 +30,7 @@ import { ChatHistory, DeleteChat } from './ChatHistory';
 import { ChatIntro } from './ChatIntro';
 import { EntryCard, EntryOutline } from './EntryCard';
 import { RegisteredReceipt, type SavedEntries } from './RegisteredReceipt';
+import { ScanReceiptDialog } from './ScanReceiptDialog';
 import { useChats } from './useChats';
 
 // A text not sent yet, with the saved entries it was changing.
@@ -39,13 +42,11 @@ type Props = {
   defaultFundId?: string;
   defaultCategoryId: string;
   groups: readonly SharedGroup[];
+  // Ranked by use: the suggestions of "Esercente".
+  merchants: readonly RankedMerchant[];
   backend: DataStore;
   saved: SavedEntries;
   ready: boolean;
-  // The scan of a purchase, opened over this page.
-  onScan: () => void;
-  // Whether closing would lose something: a text being written or entries not saved yet.
-  onPending?: (pending: boolean) => void;
   // The AI is not set up: opens its settings. What was being written comes back as `written` when this page opens again.
   onSetup: (written: Written) => void;
   written?: Written | null;
@@ -65,17 +66,20 @@ function BoxAction({ icon, label, filled = false, small = false, disabled, onPre
 
 // "AI" of Nuova spesa, laid out as a tool that fills in expenses and not as a chat (26 December, on request, chosen among four drawings):
 // the text on top, which stays there, and under it the fields it fills, shown empty from the start. Changing the text and "Ricompila"
-// reads all of it again and keeps what was corrected by hand (mergeQuickRows). The camera in the box opens the scan as it was.
-export function QuickEntry({ categories, choices, groups, defaultFundId, defaultCategoryId, backend, saved, ready, onScan, onPending, onSetup, written, onClose }: Props) {
+// reads all of it again and keeps what was corrected by hand (mergeQuickRows). The scan in the box adds an entry of its own, which no text changes.
+export function QuickEntry({ categories, choices, groups, merchants, defaultFundId, defaultCategoryId, backend, saved, ready, onSetup, written, onClose }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const ai = useReceiptAi();
   const notify = useSnackbar();
-  const ctx = { categories, groups, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings };
+  const ctx = { categories, groups, merchants, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings };
   const [rows, setRows] = useState<QuickRow[]>([]);
   // The entries as the AI last read them: what differs in `rows` was changed by hand.
   const [read, setRead] = useState<QuickRow[]>([]);
-  // The text those entries come from, and the one in the box.
+  const [scanning, setScanning] = useState(false);
+  // What a scan read but asks to check, by entry, until it is corrected.
+  const [doubts, setDoubts] = useState<Readonly<Record<string, readonly ReceiptField[]>>>({});
+  // The text those entries come from, and the one in the box. Empty while every entry was scanned.
   const [filled, setFilled] = useState('');
   const [input, setInput] = useState(written?.text ?? '');
   // The consent is asked at the first text, under it.
@@ -106,7 +110,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     if (!dirty.current || !kept || savingRef.current) return;
     dirty.current = false;
     if (!rows.length) { if (exists) { savedId.current = ''; store.remove([chatId]); } return; }
-    try { backend.saveChat(chatId, aiChatData([filled], rows, false), exists); savedId.current = chatId; }
+    try { backend.saveChat(chatId, aiChatData(filled ? [filled] : [], rows, false), exists); savedId.current = chatId; }
     catch (reason) { setError(message(reason)); }
   };
   const flushRef = useRef(flush);
@@ -126,14 +130,14 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     if (save) flush();
     dirty.current = false;
     resumed.current = true;
-    setError(''); setAsking(false);
+    setError(''); setAsking(false); setDoubts({});
     setReading(chat?.registered ? chat : null);
     const draft = chat && !chat.registered ? chat : null;
     savedId.current = draft?.id ?? '';
     setChatId(draft?.id ?? crypto.randomUUID());
     const text = draft ? textOf(draft) : '';
     setRows(draft ? [...draft.rows] : []);
-    setRead(draft ? [...draft.rows] : []);
+    setRead(draft ? fromText(draft.rows) : []);
     setFilled(text);
     setInput(text);
   };
@@ -178,15 +182,18 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     setError('');
     const today = todayInRome();
     try {
-      const previous = rows.length ? filled : '';
+      const written = fromText(rows);
+      const previous = written.length ? filled : '';
       const raw = await analyzeReceipt(ai.settings, ai.apiKey, null, quickPrompt(text, previous, ctx, today, locale === 'it-IT' ? 'Italian' : 'English'), controller.signal);
       if (controller.signal.aborted) return;
       const reply = readQuickReply(raw, previous, ctx, today);
-      const merged = mergeQuickRows(reply.rows, read, rows);
+      const merged = mergeQuickRows(reply.rows, read, written);
+      const scanned = rows.filter((row) => row.scan);
+      if (merged.rows.length + scanned.length > chatPolicy.maxRows) throw new Error(tooMany);
       // One text, also when only what to change was written.
       const whole = settledText(text, previous, reply.text);
       setRead(merged.read);
-      setRows(merged.rows);
+      setRows([...merged.rows, ...scanned]);
       setFilled(whole);
       setInput(whole);
       dirty.current = true;
@@ -206,7 +213,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     setSaving(true);
     setError('');
     try {
-      await backend.createQuickBatch(batch, kept ? { id: chatId, data: aiChatData([filled], rows, true) } : undefined);
+      await backend.createQuickBatch(batch, kept ? { id: chatId, data: aiChatData(filled ? [filled] : [], rows, true) } : undefined);
       dirty.current = false;
       // Older registered chats over the limit go with this one's arrival.
       if (kept) store.remove(expiredAiChats(store.chats, chatId));
@@ -216,6 +223,14 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     finally { savingRef.current = false; setSaving(false); flushRef.current(); }
   };
   const removeRow = (id: string) => { setError(''); dirty.current = true; setRows(old => old.filter(r => r.id !== id)); if (rows.length === 1) { setRead([]); setFilled(''); } };
+  const addScan = (proposal: ReceiptProposal) => {
+    if (ai.settings.provider === 'none') return;
+    const row = quickRowFromScan(proposal, ai.settings.provider, ctx, locale === 'it-IT' ? ',' : '.');
+    setError(''); setAsking(false);
+    dirty.current = true;
+    setDoubts((old) => ({ ...old, [row.id]: (['amount', 'date', 'merchant'] as const).filter((field) => proposal.status[field] === 'uncertain' && !(field === 'amount' && row.foreign)) }));
+    setRows((old) => [...old, row]);
+  };
   const valid = rows.every(row => typeof prepareQuickWrite(row, ctx) !== 'string');
   const dictation = useDictation({ busy: saving || sending, listening, setListening, error: setError,
     append: text => {
@@ -224,8 +239,6 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
       else setInput(next);
     } });
   const unsaved = (rows.length ? changed || !kept : !!text) || sending;
-  const holding = unsaved || !!rows.length;
-  useEffect(() => { onPending?.(holding); }, [holding]);
   // The first time, what this AI is for.
   const intro = !ai.settings.introSeen;
   const start = () => ai.change({ introSeen: true });
@@ -240,7 +253,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
     <BoxAction icon={iconShapes.clock} label={t("Storico dell’AI")} disabled={busy} onPress={() => { flush(); setBrowsing(true); }} />
     {kept && !reading && <BoxAction icon={iconShapes.plus} label={t("Nuovo testo")} disabled={busy || (empty && !text)} onPress={() => show(null)} />}
   </> : undefined;
-  return <Portal><Dialog visible focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
+  return <Portal><Dialog visible fastScroll={false} focusTextEntry={pointerFine && !intro} headerActions={headerActions} unsaved={unsaved} dismissable={!saving} onDismiss={() => { if (!savingRef.current) onClose(); }}>
     {/* A registered text has its own "Nuovo testo" at the foot. Beside three buttons a phone has room for one word. */}
     <Dialog.Title>{reading ? t("Registrato") : wide ? t("Compila con AI") : t("Compila")}</Dialog.Title>
     <Dialog.Content style={[styles.content, intro && wide && styles.introWide]}>
@@ -265,12 +278,12 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
                 void fill();
               }} />
             <View style={styles.tools}>
-              <BoxAction small icon={iconShapes.scan} label={t("Scansiona acquisto")} disabled={busy} onPress={onScan} />
+              <BoxAction small icon={iconShapes.scan} label={t("Scansiona acquisto")} disabled={busy} onPress={() => { if (rows.length < chatPolicy.maxRows) setScanning(true); else setError(tooMany); }} />
               {dictation && <BoxAction small icon={listening ? iconShapes.close : iconShapes.mic} label={listening ? t("In ascolto… Annulla") : t("Detta")} filled={listening}
                 disabled={saving || sending} onPress={dictation.toggle} />}
               <View style={styles.grow} />
               <ConfirmButton style={styles.pill} loading={sending} disabled={busy || !!problem || consent || !text || (rows.length > 0 && !changed)} onPress={() => void fill()}>
-                {rows.length ? t("Ricompila") : t("Compila")}</ConfirmButton>
+                {filled ? t("Ricompila") : t("Compila")}</ConfirmButton>
             </View>
           </View>
           <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
@@ -298,7 +311,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
                 </View>
               </RowBody>
               <PlainRow icon={iconShapes.receipt} title={t("Il testo che hai scritto")} trailing={<Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Inviati")}</Text>} />
-              {/* One switch for the three kinds of names: each one apart is in AI & Lista scansioni. */}
+              {/* One switch for the three kinds of names: each one apart is in Scansioni & AI. */}
               <ToggleRow icon={iconShapes.tag} title={t("Includi i nomi")} value={!!names} disabled={busy}
                 subtitle={names ? t("{p0}: servono a compilare le voci.", { p0: names }) : t("Categorie, fondi e gruppi li scegli tu.")}
                 onChange={(on) => ai.change({ shareCategories: on, shareFunds: on, shareGroups: on, consent: '', textConsent: '', pdfConsent: '' })} />
@@ -308,19 +321,19 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
               <Button mode="contained-tonal" buttonColor={colors.surfaceVariant} textColor={colors.onSurfaceVariant} style={styles.pill} onPress={() => setAsking(false)}>{t("Annulla")}</Button>
               <ConfirmButton style={styles.grow} disabled={busy || !input.trim()} onPress={() => void fill(true)}>{t("Acconsento e invio")}</ConfirmButton>
             </View>
-            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Valgono le condizioni del servizio. Puoi revocare il consenso in AI & Lista scansioni.")}</Text>
+            <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Valgono le condizioni del servizio. Puoi revocare il consenso in Scansioni & AI.")}</Text>
           </View>
         ) : empty ? <View style={styles.entries}>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scrivi sopra: questi campi si compilano da soli.")}</Text>
+          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scrivi o scansiona: questi campi si compilano da soli.")}</Text>
           <EntryOutline fund={choices.length > 0} />
         </View> : <View style={styles.entries}>
           {changed && !sending ? <View style={styles.stale}>
-            <Text role="status" style={styles.grow}>{t("Il testo è cambiato: premi Ricompila per aggiornare le voci.")}</Text>
-            <Button mode="text" disabled={busy} onPress={() => setInput(filled)}>{t("Ripristina il testo")}</Button>
+            <Text role="status" style={styles.grow}>{filled ? t("Il testo è cambiato: premi Ricompila per aggiornare le voci.") : t("Premi Compila per aggiungere le voci del testo.")}</Text>
+            <Button mode="text" disabled={busy} onPress={() => setInput(filled)}>{filled ? t("Ripristina il testo") : t("Svuota")}</Button>
           </View> : <Text variant="bodyMedium" role="status" style={{ color: colors.onSurfaceVariant }}>
             {rows.length > 1 ? t("Controlla le voci ({p0})", { p0: rows.length }) : t("Controlla e tocca per correggere.")}</Text>}
-          {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
-            update={patch => { setError(''); dirty.current = true; setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
+          {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} merchants={merchants} doubts={doubts[row.id]} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
+            update={patch => { setError(''); dirty.current = true; setDoubts(old => old[row.id]?.some(field => field in patch) ? { ...old, [row.id]: old[row.id]!.filter(field => !(field in patch)) } : old); setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
           {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
           {!ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
         </View>}
@@ -333,12 +346,16 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
       </>}
     </Dialog.Content>
     <DeleteChat chat={removing} onRemove={removeChats} onDismiss={() => setRemoving(null)} />
+    {scanning && <ScanReceiptDialog categories={categories} onRead={addScan} onClose={() => setScanning(false)} />}
     {browsing && <ChatHistory remote={store} onOpen={(chat) => { setBrowsing(false); show(chat); }} onRemove={removeChats} onClose={() => setBrowsing(false)} />}
   </Dialog></Portal>;
 }
 
 // The text of a saved chat: one, or the messages of those saved when this page was a chat.
 const textOf = (chat: AiChat) => chat.messages.join('\n').slice(-chatPolicy.maxMessageLength).trim();
+// The entries read from the text: the scanned ones are left out when it is read again.
+const fromText = (rows: readonly QuickRow[]) => rows.filter((row) => !row.scan);
+const tooMany = 'Massimo 30 voci: registrale prima di aggiungerne altre.';
 // The page does not stretch across a desktop panel.
 const pageWidth = 760;
 // The pause after a change before the chat is saved: typing in an entry is one write.

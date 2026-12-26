@@ -11,10 +11,10 @@
 - Pubblicati, resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Pubblicati, da provare: neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- **Online**: "AI & Lista scansioni", Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
-- **Online**, [AI](docs/funzionalita.md#scontrini): chat, scansione, Detta. Restano telefono e API reali. Verificare i termini Gemini.
-- **Online**: "Compila con AI" al posto della chat, `EntryCard` a riquadri. Restano AI reale e telefono.
-- **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Check 798, emulatore 44, Chromium Standard. Restano Avanzata e telefono.
+- **Online**: Impostazioni, pillola di Fondi, scorciatoie di Nuova spesa.
+- **Online**, [AI](docs/funzionalita.md#scontrini): restano telefono e API reali. Verificare i termini Gemini.
+- **Online**: [storico delle chat](docs/funzionalita.md#inserimento-rapido). Restano Avanzata e telefono.
+- **Da pubblicare**: scansione in "Compila con AI", schede di Scansioni & AI, debiti dei gruppi (`DebtCard`), Tipo parziale, campo con la tastiera, calendario. Check, emulatori, Chromium. Resta il telefono.
 
 ## Funzioni da ricollaudare
 

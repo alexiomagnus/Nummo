@@ -2,7 +2,9 @@ import { isUuid, parseExpenseRequest, sameFieldValue } from '../domain/contract.
 import type { ExpenseData } from '../domain/expense.ts';
 import { parseSyncedExpense } from '../domain/firestore.ts';
 import type { QuickWrite } from '../domain/quickAi.ts';
+import { parseScannedReceiptData } from '../domain/scannedReceipt.ts';
 import { checkSharedEntry, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntryData } from '../domain/sharedExpense.ts';
+import { checkNewMerchant } from './dataStore.ts';
 
 // Both adapters check the complete transaction snapshot before inserting anything. Never
 // recreate a subset of a previous batch if someone has since edited or deleted a row.
@@ -22,7 +24,9 @@ export function checkBatch(rows: readonly QuickWrite[], existing: readonly unkno
       if (count && (!saved || !sameSharedEntryData(saved, data))) throw invalid;
     } else {
       const { expense_id, ...data } = row.request;
-      if (expense_id !== row.id || !parseExpenseRequest(row.request, now) || !data.category_id || data.merchant_id || data.list_id) throw invalid;
+      if (expense_id !== row.id || !parseExpenseRequest(row.request, now) || !data.category_id || data.list_id) throw invalid;
+      checkNewMerchant(data, row.merchant);
+      if (row.receipt && !parseScannedReceiptData({ ...row.receipt })) throw new Error('Scontrino non valido.');
       const saved = parseSyncedExpense(existing[i]);
       if (count && (!saved || Object.entries(data).some(([key, value]) => !sameFieldValue(saved[key as keyof ExpenseData], value)))) throw invalid;
     }

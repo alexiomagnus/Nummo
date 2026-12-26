@@ -29,12 +29,10 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { DataStore } from '../../services/dataStore';
 import type { SavedEntries } from '../receipts/RegisteredReceipt';
 import { QuickEntry, type Written } from '../receipts/QuickEntry';
-import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
-import type { ScannedReceiptData } from '../../domain/scannedReceipt';
 import { TemplatePicker } from '../templates/TemplatePicker';
 import { equalShares, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
@@ -62,7 +60,7 @@ type Props = {
   split?: SplitTarget;
   // The expenses registered from the chats ("Storico" of the AI).
   savedEntries: SavedEntries;
-  // Opens "AI & Lista scansioni", from the chat when the AI is not set up.
+  // Opens "Scansioni & AI", from the chat when the AI is not set up.
   onAiSettings: () => void;
 };
 // `ready`: the groups are loaded and a shared expense can be written now (it needs the server in Avanzata).
@@ -95,18 +93,13 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const [errors, setErrors] = useState<FieldErrors>({});
   // Remounts the fields after a saved expense, so the "Altra data" field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
-  const [scanning, setScanning] = useState(false);
-  // What the last applied scan read: saved with the expense as its receipt ("AI & Lista scansioni") when "Salva" is pressed, and
-  // forgotten once the form is cleared (saved expense, "Nessun template") or replaced by the next scan.
-  const [scanned, setScanned] = useState<ScannedReceiptData | null>(restored?.scanned ?? null);
   // The template the form was filled from (shown in its field until saved); the fields stay editable afterwards.
   const [templateId, setTemplateId] = useState(restored?.templateId ?? '');
   // Amount and merchant as the last template put them: the next template takes them back if still untouched.
   const [templateFill, setTemplateFill] = useState<TemplateFill>(restored?.templateFill ?? {});
-  // "AI" exists only once switched on in AI & Scan list (off by default, 21 November). It opens the chat, which holds the scan.
+  // "AI" exists only once switched on in Scans & AI (off by default, 21 November). It opens the chat, which holds the scan.
   const { enabled: aiShown } = useReceiptAi().settings;
   const [chat, setChat] = useState(false);
-  const chatPending = useRef(false);
   const [written, setWritten] = useState<Written | null>(null);
   // The page changes a frame later, with the chat gone: an open one holding a text would ask before closing.
   const setupAi = (left: Written) => { setWritten(left.text ? left : null); setChat(false); requestAnimationFrame(onAiSettings); };
@@ -133,7 +126,6 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     setFormKey((key) => key + 1);
     setTemplateId('');
     setTemplateFill({});
-    setScanned(null);
     setRecovered(false);
     setSplitId('');
     setSplitFailed(false);
@@ -149,8 +141,8 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   }, [submission.status]);
   // Kept while it can still be edited; from "Salva" on only a definitive refusal brings it back (services/expenseDraft.ts).
   const editable = !splitting && (submission.status === 'draft' || submission.status === 'rejected');
-  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, scanned, templateId, templateFill, ...(splitId ? { split: splitId } : {}) } : null); },
-    [scope, editable, draft, scanned, templateId, templateFill, splitId]);
+  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}) } : null); },
+    [scope, editable, draft, templateId, templateFill, splitId]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
@@ -230,7 +222,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     }
     writeExpenseDraft(scope, null);
     if (splitGroup) { void saveShared(splitGroup, result.data); return; }
-    store.submit(result.data, result.merchant, scanned);
+    store.submit(result.data, result.merchant);
   };
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
@@ -270,18 +262,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       </View>}
       {aiShown && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
         defaultCategoryId={existingCategory(defaultCategoryId, categories)}
-        backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)} onScan={() => setScanning(true)}
-        onPending={(pending) => { chatPending.current = pending; }} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
-      {aiShown && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
-        draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
-        onApply={(patch, read) => {
-          update(patch);
-          setScanned(read);
-          // Back to the form it filled, unless the chat still holds something unsaved.
-          if (chat && chatPending.current) notify("Dati della scansione inseriti in Nuova spesa.");
-          else setChat(false);
-        }} />}
-      {/* The amount first, large, with the shortcuts that fill the form under it. A scan only fills the fields after a review: saving stays on "Salva". */}
+        backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)}
+        merchants={merchants} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
+      {/* The amount first, large, with the shortcuts that fill the form under it. */}
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
         <AmountHero key={formKey} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />

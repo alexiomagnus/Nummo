@@ -49,7 +49,7 @@ type Props = {
   onBlur: (field: BaseField) => void;
 };
 
-// Shared by the editors, the templates and the receipt review (Nuova spesa has its own rows: NewExpenseFields). One column,
+// Shared by the editors and the templates (Nuova spesa has its own rows: NewExpenseFields). One column,
 // amount + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
 export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, hero = false, editor = false, onChange, onBlur }: Props) {

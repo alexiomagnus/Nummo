@@ -8,6 +8,7 @@ import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodeP
   settlements, sharedBalances, sharedCash, sharedSpending, tapPerson, type SharedEntry, type SharedGroup, type SplitChoice } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
+import { repaymentText } from '../src/features/shared/sharedText.ts';
 
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const [me, marco, sara, casa, fundId, food] = [1, 2, 3, 4, 5, 6].map(uuid) as [string, string, string, string, string, string];
@@ -199,4 +200,13 @@ test('spesa e rimborsi si eliminano insieme o per niente', async () => {
   assert.equal((await read()).length, 2);
   await store.removeSharedEntry(await find(expense), [await find(back)]);
   assert.equal((await read()).length, 0);
+});
+
+test("rimborso in elenco: l'altra persona e il verso dei soldi", () => {
+  const group = { self_id: 'me', people: [{ id: 'a', name: 'Emma' }, { id: 'b', name: 'Leo' }] } as unknown as Parameters<typeof repaymentText>[0];
+  const t = ((text: string, values: Record<string, string> = {}) => text.replace('{p0}', values.p0 ?? '')) as Parameters<typeof repaymentText>[2];
+  const way = (from: string, to: string) => repaymentText(group, { payer_id: from, shares: [{ person_id: to, amount_minor: 100 }] }, t);
+  assert.deepEqual(way('a', 'me'), { person: 'Emma', label: 'Ti ha rimborsato', way: 'received' });
+  assert.deepEqual(way('me', 'b'), { person: 'Leo', label: 'Rimborso dato', way: 'given' });
+  assert.deepEqual(way('a', 'b'), { person: 'Emma', label: 'Ha rimborsato Leo', way: 'others' });
 });

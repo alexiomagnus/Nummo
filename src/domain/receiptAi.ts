@@ -37,7 +37,7 @@ export function parseAiSettings(raw: string | null): AiSettings {
   try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
   const o = typeof data === 'object' && data !== null ? (data as Record<string, unknown>) : {};
   const provider = (aiProviders as readonly string[]).includes(o.provider as string) ? (o.provider as AiProvider) : 'none';
-  // Off unless switched on in AI & Scan list: settings saved before the switch existed (a service chosen, no `enabled`) read as
+  // Off unless switched on in Scans & AI: settings saved before the switch existed (a service chosen, no `enabled`) read as
   // off too (user's request of 21 November). The fields of the removed features (`endpoint`, `scan`) are ignored.
   // One switch for the chat and the scan (26 December, on request): `quick`, the chat's own until then, still counts when saved.
   const enabled = o.enabled === true || o.quick === true;
@@ -104,7 +104,7 @@ export function pdfPermission(s: AiSettings): string {
 
 // What is still missing before the AI scan can be offered.
 export function aiSetupProblem(settings: AiSettings): string | null {
-  if (settings.provider === 'none') return 'Scegli il servizio AI in AI & Lista scansioni.';
+  if (settings.provider === 'none') return 'Scegli il servizio AI in Scansioni & AI.';
   if (!settings.model) return 'Indica il modello da usare.';
   return null;
 }
