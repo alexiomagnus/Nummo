@@ -301,6 +301,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const { preferred, error: preferredError, change: changePreferred } = usePreferredDefaults(backend, uid);
   // With the funds hidden a new record has none: a preferred one would be set without being seen.
   const defaultFundId = fundsEnabled ? preferred.fund : '';
+  const openAiSettings = useCallback(() => onNavigate('receipts'), [onNavigate]);
   const clearArchivedFund = useCallback((id: string) => {
     if (defaultFundId === id) changePreferred({ fund: '' });
   }, [defaultFundId, changePreferred]);
@@ -589,7 +590,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} savedEntries={savedEntries}
+          split={split} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
           templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
       </div>

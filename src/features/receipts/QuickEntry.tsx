@@ -30,6 +30,9 @@ import { EntryCard, EntryOutline } from './EntryCard';
 import { RegisteredReceipt, type SavedEntries } from './RegisteredReceipt';
 import { useChats } from './useChats';
 
+// A text not sent yet, with the saved entries it was changing.
+export type Written = Readonly<{ text: string; draftId: string | null }>;
+
 type Props = {
   categories: readonly Category[];
   choices: readonly FundChoice[];
@@ -43,6 +46,9 @@ type Props = {
   onScan: () => void;
   // Whether closing would lose something: a text being written or entries not saved yet.
   onPending?: (pending: boolean) => void;
+  // The AI is not set up: opens its settings. What was being written comes back as `written` when this page opens again.
+  onSetup: (written: Written) => void;
+  written?: Written | null;
   onClose: () => void;
 };
 
@@ -60,7 +66,7 @@ function BoxAction({ icon, label, filled = false, small = false, disabled, onPre
 // "AI" of Nuova spesa, laid out as a tool that fills in expenses and not as a chat (26 December, on request, chosen among four drawings):
 // the text on top, which stays there, and under it the fields it fills, shown empty from the start. Changing the text and "Ricompila"
 // reads all of it again and keeps what was corrected by hand (mergeQuickRows). The camera in the box opens the scan as it was.
-export function QuickEntry({ categories, choices, groups, defaultFundId, defaultCategoryId, backend, saved, ready, onScan, onPending, onClose }: Props) {
+export function QuickEntry({ categories, choices, groups, defaultFundId, defaultCategoryId, backend, saved, ready, onScan, onPending, onSetup, written, onClose }: Props) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
   const ai = useReceiptAi();
@@ -71,7 +77,7 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const [read, setRead] = useState<QuickRow[]>([]);
   // The text those entries come from, and the one in the box.
   const [filled, setFilled] = useState('');
-  const [input, setInput] = useState('');
+  const [input, setInput] = useState(written?.text ?? '');
   // The consent is asked at the first text, under it.
   const [asking, setAsking] = useState(false);
   const [focused, setFocused] = useState(false);
@@ -135,9 +141,10 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const resumed = useRef(false);
   useEffect(() => {
     if (resumed.current || !store.ready || !keep) return;
-    if (input || rows.length || sendingRef.current) { resumed.current = true; return; }
-    const draft = store.chats.find((chat) => !chat.registered);
-    if (draft) show(draft);
+    const back = written?.text === input ? written : null;
+    if ((input && !back?.draftId) || rows.length || sendingRef.current) { resumed.current = true; return; }
+    const draft = store.chats.find((chat) => back ? chat.id === back.draftId && !chat.registered : !chat.registered);
+    if (draft) { show(draft); if (back) setInput(back.text); }
     else if (!store.fromCache) resumed.current = true;
   }, [store.ready, store.fromCache, store.chats, input]);
   const removeChats = (ids: string[]) => {
@@ -223,7 +230,6 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
   const intro = !ai.settings.introSeen;
   const start = () => ai.change({ introSeen: true });
   const consent = !intro && asking && ask && !problem;
-  const failure = problem || error;
   const empty = !reading && !rows.length;
   const saveButton = (label: string) => <ConfirmButton style={styles.fill} disabled={!ready || !valid || busy || changed} loading={saving}
     onPress={() => void save()}>{label}</ConfirmButton>;
@@ -270,7 +276,11 @@ export function QuickEntry({ categories, choices, groups, defaultFundId, default
           <Text variant="bodySmall" role="status" style={[styles.centred, { color: colors.onSurfaceVariant }]}>
             {listening ? t("In ascolto…") : sending && ai.settings.provider !== 'none' ? t("Analisi con {p0} in corso…", { p0: aiProviderLabels[ai.settings.provider] })
               : dictation ? t("L’AI può commettere errori.") : t("Dettatura non disponibile. Puoi usare il microfono della tastiera.")}</Text>
-          {!!failure && <Text role="alert" style={[styles.centred, { color: colors.error }]}>{t(failure)}</Text>}
+          {!!problem && <StateLayerPressable layerColor={colors.primary} radius={radius.pill} accessibilityRole="link" style={styles.setup}
+            onPress={() => onSetup({ text: input, draftId: rows.length ? chatId : null })}>
+            <Text style={[styles.centred, styles.link, { color: colors.primary }]}>{t(problem)}</Text>
+          </StateLayerPressable>}
+          {!problem && !!error && <Text role="alert" style={[styles.centred, { color: colors.error }]}>{t(error)}</Text>}
           {!!store.error && keep && <Text variant="bodySmall" role="alert" style={[styles.centred, { color: colors.error }]}>
             {store.ready ? t(store.error) : t("Storico non disponibile: testo e voci restano solo fino alla chiusura.")}</Text>}
         </View>
@@ -339,6 +349,8 @@ const styles = StyleSheet.create({
   introWide: { maxWidth: 960 },
   centred: { textAlign: 'center' },
   writing: { gap: spacing.sm },
+  setup: { alignSelf: 'center', minHeight: layout.minTouch, justifyContent: 'center', paddingHorizontal: spacing.lg },
+  link: { textDecorationLine: 'underline' },
   // The text over its actions, growing with it.
   box: { borderRadius: radius.group, padding: spacing.xs },
   boxLabel: { paddingTop: spacing.sm, paddingHorizontal: spacing.lg },

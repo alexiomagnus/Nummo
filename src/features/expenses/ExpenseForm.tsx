@@ -28,7 +28,7 @@ import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { DataStore } from '../../services/dataStore';
 import type { SavedEntries } from '../receipts/RegisteredReceipt';
-import { QuickEntry } from '../receipts/QuickEntry';
+import { QuickEntry, type Written } from '../receipts/QuickEntry';
 import { ScanReceiptDialog } from '../receipts/ScanReceiptDialog';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
@@ -62,6 +62,8 @@ type Props = {
   split?: SplitTarget;
   // The expenses registered from the chats ("Storico" of the AI).
   savedEntries: SavedEntries;
+  // Opens "AI & Lista scansioni", from the chat when the AI is not set up.
+  onAiSettings: () => void;
 };
 // `ready`: the groups are loaded and a shared expense can be written now (it needs the server in Avanzata).
 export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; error: string | null; save: (id: string, data: SharedEntryData) => Promise<boolean> }>;
@@ -71,7 +73,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, savedEntries }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, savedEntries, onAiSettings }: Props) {
   const { t } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -105,6 +107,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const { enabled: aiShown } = useReceiptAi().settings;
   const [chat, setChat] = useState(false);
   const chatPending = useRef(false);
+  const [written, setWritten] = useState<Written | null>(null);
+  // The page changes a frame later, with the chat gone: an open one holding a text would ask before closing.
+  const setupAi = (left: Written) => { setWritten(left.text ? left : null); setChat(false); requestAnimationFrame(onAiSettings); };
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
   const dataState = store.ready ? 'ready' : store.error ? 'error' : 'loading';
@@ -266,7 +271,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       {aiShown && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
         defaultCategoryId={existingCategory(defaultCategoryId, categories)}
         backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)} onScan={() => setScanning(true)}
-        onPending={(pending) => { chatPending.current = pending; }} onClose={() => setChat(false)} />}
+        onPending={(pending) => { chatPending.current = pending; }} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
       {aiShown && scanning && <ScanReceiptDialog categories={categories} merchants={merchants} onClose={() => setScanning(false)}
         draft={{ amount: draft.amount, date: draft.date, description: draft.description, merchant: draft.merchant ?? '', categoryId: draft.categoryId }}
         onApply={(patch, read) => {
