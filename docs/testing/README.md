@@ -302,8 +302,8 @@ Valori calcolati con il dominio al **26 novembre 2026**, su archivio contenente 
 
 1. **Unisci ai dati esistenti** in Standard; poi menu account → **AI & Lista scansioni**: i cinque scontrini nell'ordine della tabella,
    con i casi della tabella (anche con la scansione spenta: la pagina mostra comunque gli scontrini).
-2. Dettaglio di ogni scontrino: data, spesa collegata con la categoria, sconto, servizio AI, "Prodotti letti".
-3. **Elimina scontrino** su `V12 Carburante`: la spesa resta in Spese, lo scontrino sparisce; unire di nuovo il file lo riporta.
+2. Dettaglio di ogni scontrino: data, spesa collegata con la categoria, sconto, "Prodotti letti" (la riga apre l’elenco).
+3. **Elimina scansione e spesa** su `V12 Carburante`: spariscono entrambe; unire di nuovo il file le riporta.
 4. Eliminare la spesa `V12 Ferramenta` da Spese: sparisce anche il suo scontrino. "Elimina tutte le spese" (dopo la proposta del
    backup) svuota anche AI & Lista scansioni; categorie, fondo ed esercenti restano.
 5. Esportare il JSON: v14 con gli stessi 5 scontrini, identico al file a parte `version` ed `exported_at` (se nulla è stato cambiato); il CSV non

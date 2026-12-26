@@ -55,7 +55,7 @@ export type DataStore = {
   removeMerchant(merchant: Merchant): Promise<number>;
   watchTemplates: Watch<SyncedTemplate>;
   // Scanned receipts ("Scansioni & AI", scannedReceipt.ts): written only with their expense (`createQuickBatch`), deleted with
-  // it (`removeExpense`, `removeAllExpenses`) or on their own (`removeReceipt`, the expense stays). Never edited.
+  // it (`removeExpense`, `removeAllExpenses`) or on their own only when the expense is no longer there (`removeReceipt`). Never edited.
   watchReceipts: Watch<ScannedReceipt>;
   // Entries of "Compila con AI", all or nothing, each with its new merchant and its scanned receipt (same ID).
   // `chat`: the chat the entries come from, saved as registered in the same atomic write. One already registered only finds the same

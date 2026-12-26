@@ -638,7 +638,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
       fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
       onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
-    {section === 'receipts' && !starting && <ReceiptsPage view={receiptsView} onView={setReceiptsView} backend={backend} remote={receiptState} expenses={store.expenses} categories={categoryState.categories} />}
+    {section === 'receipts' && !starting && <ReceiptsPage view={receiptsView} onView={setReceiptsView} backend={backend} remote={receiptState} expenses={store} categories={categoryState.categories} />}
     {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}
     {section === 'categories' && !starting && <>

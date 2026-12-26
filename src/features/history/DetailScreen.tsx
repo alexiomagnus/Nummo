@@ -115,18 +115,20 @@ export function InfoGroup({ rows }: { rows: readonly ReactNode[] }) {
   );
 }
 
-export function InfoRow({ icon, label, value, action }: { icon: ReactNode; label: string; value: string; action?: ReactNode }) {
+// With `onPress` the whole row is a button with a chevron (the products of a scan).
+export function InfoRow({ icon, label, value, action, onPress, accessibilityLabel }: { icon: ReactNode; label: string; value: string; action?: ReactNode; onPress?: () => void; accessibilityLabel?: string }) {
   const { colors } = useTheme();
-  return (
-    <View style={styles.row}>
-      <View aria-hidden style={styles.rowIcon}>{icon}</View>
-      <View style={styles.rowText}>
-        <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
-        <Text variant="bodyLarge">{value}</Text>
-      </View>
-      {action}
+  const inner = <>
+    <View aria-hidden style={styles.rowIcon}>{icon}</View>
+    <View style={styles.rowText}>
+      <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
+      <Text variant="bodyLarge">{value}</Text>
     </View>
-  );
+    {onPress ? <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onSurfaceVariant} /> : action}
+  </>;
+  return onPress
+    ? <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={accessibilityLabel} onPress={onPress} style={styles.row}>{inner}</StateLayerPressable>
+    : <View style={styles.row}>{inner}</View>;
 }
 
 // The details in two columns (the subscription's detail, so that it fits one page on a phone): cells side by side in pairs,

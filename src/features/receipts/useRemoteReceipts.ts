@@ -5,7 +5,7 @@ import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, listenerRecovered, noDataErrors, visibleError } from '../workspace/dataErrors';
 
 // Scanned receipts ("Scansioni & AI", 26 November), from one listener, newest first. They are written only with their
-// expense; here they are only read, or removed one by one (a plain delete queued by the store, like a template).
+// expense; they are deleted with it too. `remove` is for one left without its expense (a plain delete queued by the store, like a template).
 export function useRemoteReceipts(backend: DataStore) {
   const [records, setRecords] = useState<ScannedReceipt[]>([]);
   const [ready, setReady] = useState(false);

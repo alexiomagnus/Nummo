@@ -13,7 +13,6 @@ import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
 import { searchKey } from '../../domain/history';
 import { clipToLength, searchPolicy } from '../../domain/policy';
-import { aiProviderLabels } from '../../domain/receiptAi';
 import type { ScannedReceipt } from '../../domain/scannedReceipt';
 import { useI18n } from '../../i18n/I18nProvider';
 import { radius, spacing } from '../../theme/tokens';
@@ -24,6 +23,7 @@ import { PaperReceipt } from './PaperReceipt';
 import { useReceiptAi } from './aiSettings';
 import { ReceiptAiCard } from './ReceiptAiCard';
 import type { DataStore } from '../../services/dataStore';
+import type { ExpenseStore } from '../expenses/expenseStore';
 import type { RemoteReceipts } from './useRemoteReceipts';
 
 export type ReceiptsView = 'scans' | 'settings';
@@ -33,16 +33,16 @@ type Props = {
   backend: DataStore;
   remote: RemoteReceipts;
   // Every expense of the archive and the categories: each receipt shows the expense it belongs to.
-  expenses: readonly ExpenseRecord[];
+  expenses: ExpenseStore;
   categories: readonly Category[];
 };
 
 // The expense a receipt belongs to (same ID), with its category; undefined when it is no longer there.
-type Linked = { description: string; category?: Category } | undefined;
+type Linked = { record: ExpenseRecord; description: string; category?: Category } | undefined;
 
 // "Scansioni & AI" (account menu, under Templates; 26 November, on request): every receipt read by a scan and saved with
 // its expense, newest first, and in a second tab the settings of the AI (26 December, on request, chosen among six drawings). A tap opens what was read; a receipt
-// can be removed on its own (the expense stays). No photo: it was never kept.
+// is deleted with its expense (27 December, on request; until then the expense stayed). No photo: it was never kept.
 export function ReceiptsPage({ view, onView, backend, remote, expenses, categories }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const compact = useSizeClass() === 'compact';
@@ -51,8 +51,8 @@ export function ReceiptsPage({ view, onView, backend, remote, expenses, categori
   const [query, setQuery] = useState('');
   const linked = useMemo(() => {
     const byCategory = new Map(categories.map((c) => [c.id, c]));
-    return new Map(expenses.map((e) => [e.id, { description: e.description, category: e.category_id ? byCategory.get(e.category_id) : undefined }]));
-  }, [expenses, categories]);
+    return new Map(expenses.expenses.map((e) => [e.id, { record: e, description: e.description, category: e.category_id ? byCategory.get(e.category_id) : undefined }]));
+  }, [expenses.expenses, categories]);
   const receipts = useMemo(() => {
     const key = searchKey(query);
     if (!key) return remote.receipts;
@@ -85,21 +85,28 @@ export function ReceiptsPage({ view, onView, backend, remote, expenses, categori
           })}
         </View>}
       </View>}
-      <ReceiptDetail receipt={open} linked={open ? linked.get(open.id) : undefined} onClose={() => setOpenId(null)} onRemove={remote.remove} />
+      <ReceiptDetail receipt={open} linked={open ? linked.get(open.id) : undefined} onClose={() => setOpenId(null)} remote={remote} expenses={expenses} />
     </ListGrid>
   );
 }
 
-function ReceiptDetail({ receipt, linked, onClose, onRemove }: { receipt: ScannedReceipt | null; linked: Linked; onClose: () => void;
-  onRemove: (receipt: ScannedReceipt) => boolean }) {
+function ReceiptDetail({ receipt, linked, onClose, remote, expenses }: { receipt: ScannedReceipt | null; linked: Linked; onClose: () => void;
+  remote: RemoteReceipts; expenses: ExpenseStore }) {
   const { t } = useI18n();
+  // One write deletes the expense and its receipt; only a receipt left without its expense goes alone.
+  const remove = async (shown: ScannedReceipt) => {
+    const done = linked ? await expenses.remove?.(linked.record) ?? false : remote.remove(shown);
+    if (done) onClose();
+    return done;
+  };
   return <DetailScreen value={receipt} cardId={(shown) => `receipt-${shown.id}`}
     label={(shown) => t("Dettagli della scansione di {p0}", { p0: shown.merchant ?? t("Esercente non letto") })} backLabel={t("Torna alle scansioni")} onClose={onClose}>
-    {(shown) => <ReceiptContent receipt={shown} linked={linked} onRemove={() => { if (onRemove(shown)) { onClose(); return true; } return false; }} />}
+    {(shown) => <ReceiptContent receipt={shown} linked={linked} ready={expenses.ready} error={linked ? expenses.error : remote.error} onRemove={() => remove(shown)} />}
   </DetailScreen>;
 }
 
-function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt; linked: Linked; onRemove: () => boolean }) {
+// `ready`: the expenses are loaded, so a missing one is really gone.
+function ReceiptContent({ receipt, linked, ready, error, onRemove }: { receipt: ScannedReceipt; linked: Linked; ready: boolean; error: string | null; onRemove: () => Promise<boolean> }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const [showProducts, setShowProducts] = useState(false);
@@ -119,22 +126,19 @@ function ReceiptContent({ receipt, linked, onRemove }: { receipt: ScannedReceipt
     label={t("Sconto")} value={formatAmount(receipt.discount_minor)} />);
   rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />} label={t("Prodotti letti")}
     value={products === 0 ? t("Nessun prodotto letto") : products === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: products })}
-    action={products > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
-      accessibilityLabel={t("Prodotti letti dalla scansione di {p0}, {p1}", { p0: title, p1: products })}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
-      {t("Prodotti")}</Button> : undefined} />);
-  rows.push(<InfoRow key="provider" icon={<SvgIcon shape={iconShapes.receipt} size={28} color={muted} />} label={t("Letto con")}
-    value={aiProviderLabels[receipt.provider]} />);
+    onPress={products > 0 ? () => setShowProducts(true) : undefined}
+    accessibilityLabel={t("Prodotti letti dalla scansione di {p0}, {p1}", { p0: title, p1: products })} />);
   return <>
     <DetailHero largeIconTile icon={linked?.category?.icon ?? null} title={title} amount={receipt.total_minor !== null ? formatAmount(receipt.total_minor) : t("Totale non letto")}
       muted={receipt.total_minor === null} />
     <InfoGroup rows={rows} />
-    {/* The box of Archiviazione e backup (27 December, on request): only the receipt goes, the expense stays. */}
-    <DeleteBox label={t("Elimina scansione")} onDelete={() => setConfirm(true)}>
-      <StatusRow icon={iconShapes.trash} title={t("Elimina la scansione")} subtitle={t("Si eliminano solo i dati letti.")} />
+    {/* The box of Archiviazione e backup (27 December, on request). */}
+    <DeleteBox label={linked ? t("Elimina scansione e spesa") : t("Elimina scansione")} disabled={!ready} onDelete={() => setConfirm(true)}>
+      <StatusRow icon={iconShapes.trash} title={t("Elimina la scansione")} subtitle={linked ? t("Si elimina anche la spesa collegata.") : t("Si eliminano solo i dati letti.")} />
     </DeleteBox>
-    <DeleteDialog visible={confirm} name={title} title={t("Eliminare questa scansione?")}
-      description={t("La spesa resta com’è: si eliminano solo i dati della scansione. L’operazione non può essere annullata.")}
+    <DeleteDialog visible={confirm} name={title} title={linked ? t("Eliminare scansione e spesa?") : t("Eliminare questa scansione?")}
+      description={[!linked ? '' : linked.record.recurrence ? t("Eliminando questa ricorrenza si elimina l’intera serie. ") : t("Si elimina anche la spesa “{p0}”, di {p1}.", { p0: linked.description, p1: formatAmount(linked.record.amount_minor) }) + ' ',
+        t("L’operazione non può essere annullata."), error && `\n\n${t(error)}`].filter(Boolean).join('')}
       onDismiss={() => setConfirm(false)} onConfirm={onRemove} />
     {showProducts && <ProductsDialog description={title} products={receipt.items} onClose={() => setShowProducts(false)} />}
   </>;
