@@ -164,7 +164,13 @@ service cloud.firestore {
           && (d.recurrence != null || d.price_changes.size() == 0);
       }
       allow read: if owner(uid);
-      allow create: if owner(uid) && uuid(id) && expense(request.resource.data) && request.resource.data.revision == 1;
+      // Main currency of the archive; absent = EUR. A device offline during "Cambia valuta" must not add an amount in the old one.
+      function archiveCurrency() {
+        return exists(/databases/$(database)/documents/users/$(uid)/settings/currency)
+          ? get(/databases/$(database)/documents/users/$(uid)/settings/currency).data.currency : 'EUR';
+      }
+      allow create: if owner(uid) && uuid(id) && request.resource.data.currency == archiveCurrency()
+        && expense(request.resource.data) && request.resource.data.revision == 1;
       allow update: if owner(uid) && expenseUpdate(request.resource.data, request.resource.data.diff(resource.data).affectedKeys())
         && request.resource.data.created_at == resource.data.created_at
         && trialUpdate(request.resource.data, resource.data)

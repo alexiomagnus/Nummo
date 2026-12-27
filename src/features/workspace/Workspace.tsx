@@ -51,8 +51,7 @@ import { SubscriptionList } from '../history/SubscriptionList';
 import { makeBackup } from '../../domain/backup';
 import { backendMode, firestoreEmulator } from '../../services/backendConfig';
 import type { LocalStore } from '../../services/localStore';
-import { DeviceReset } from '../backup/DeviceReset';
-import { BackupActions, download, downloadBackup, unsavedReason } from '../backup/BackupActions';
+import { BackupActions, download, downloadBackup, saveBackup, unsavedReason } from '../backup/BackupActions';
 import { ListGrid } from '../../components/ActionList';
 import { message } from '../expenses/useRemoteExpenses';
 import { NotificationsPage } from '../notifications/NotificationsPage';
@@ -312,11 +311,11 @@ export function StartupWorkspace({ start = 'expense', lists = true, funds = true
 }
 
 // Expenses the server never confirmed, as a backup to import later. A merchant that was lost with them (created in the same
-// write) is left out of the expense, so the file stays importable.
+// write) is left out of the expense, so the file stays importable. The currency is theirs: one refused after "Cambia valuta" is in the old one.
 function recoveryBackup(expenses: readonly ExpenseRecord[], currency: ArchiveCurrencyState['currency'], categories: readonly Category[], merchants: readonly RankedMerchant[]) {
   const known = new Set(merchants.map((m) => m.id));
   const records = expenses.map((e) => (e.merchant_id && !known.has(e.merchant_id) ? { ...e, merchant_id: null } : e));
-  return makeBackup({ currency, expenses: records, categories, merchants: merchants.filter((m) => records.some((e) => e.merchant_id === m.id)) });
+  return makeBackup({ currency: records[0]?.currency ?? currency, expenses: records, categories, merchants: merchants.filter((m) => records.some((e) => e.merchant_id === m.id)) });
 }
 
 type OpenTrip = Readonly<{ id: string; direct?: boolean }>;
@@ -635,11 +634,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const backupPage = useMemo(() => (
     <ListGrid>
       {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown, archive }) : storage}
-      <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} localStore={localArchive} />
+      <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} scope={uid} />
       {/* At the foot of the page, as in the others (26 December, on request). */}
       <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
     </ListGrid>
-  ), [t, storage, backend, localArchive, synchronized, archive, backupShown, backupDownloaded]);
+  ), [t, storage, backend, uid, synchronized, archive, backupShown, backupDownloaded]);
   // The open group closes with its page, or when it is deleted (here or on another device).
   const groupShown = section === 'list' && listView === 'shared' && !starting ? openGroup : null;
   useEffect(() => { if (groupId && !groupShown) setGroupId(null); }, [groupId, groupShown]);
@@ -708,7 +707,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         <TourSettings push={notifications.push} onOpenNotifications={() => onNavigate('notifications')} onReplay={() => setTour(true)} />
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
         <CurrencyCard locked={amounts} available={synchronized && currencyState.confirmed} onSave={currencyState.save}
-          restart={localArchive && <CurrencyRestart store={localArchive} download={downloadBackup} onBackupDownloaded={notifications.backupDownloaded} />} />
+          restart={<CurrencyRestart store={backend} scope={uid} save={saveBackup} onBackupDownloaded={notifications.backupDownloaded} />} />
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundsEnabled && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
           value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />}

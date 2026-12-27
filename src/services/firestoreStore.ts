@@ -2,7 +2,7 @@ import { decodeOriginal, encodeOriginal } from '../domain/exchange.ts';
 import { checkTrip, parseSyncedTrip, sameTrip, sameTripData, tripFields, type SyncedTrip, type Trip, type TripData } from '../domain/trip.ts';
 import { checkBatch } from './quickBatch.ts';
 import { aiChatData, chatAlreadyRegistered, decodeAiChatField, parseAiChat, storedAiChat, type AiChat } from '../domain/aiChat.ts';
-import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
+import { emptyPreferredDefaults, parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
 import { trialTimingError } from '../domain/trial.ts';
@@ -11,7 +11,7 @@ import {
   collection, deleteDoc, deleteField, doc, getDocFromServer, getDocsFromServer, onSnapshot, runTransaction, serverTimestamp, setDoc,
   Timestamp, updateDoc, writeBatch, limit, query, where, type Firestore, type DocumentData, type QuerySnapshot,
 } from 'firebase/firestore';
-import { currencyLocked, defaultCurrency, hasAmounts, parseCurrencySetting, type Currency } from '../domain/currency.ts';
+import { currencyLocked, defaultCurrency, hasAmounts, mainCurrencies, parseCurrencySetting, type Currency } from '../domain/currency.ts';
 import { makeBackup, planImport, sameCategory, sameExpense, sameFund, sameMovement, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../domain/contract.ts';
@@ -162,6 +162,35 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     return { currency, expenses: savedExpenses.records, categories: savedCategories.records, funds: savedFunds.records, movements: savedMovements.records,
       lists: listRecords(savedLists.records, savedItems.records), items: savedItems.records, budget: savedBudget.records[0]?.budgets ?? [], merchants: savedMerchants.records,
       templates: savedTemplates.records, receipts: savedReceipts.records, shared: { groups: savedGroups.records, entries: savedEntries.records }, trips: savedTrips.records };
+  }
+  // Rules older than a collection refuse it: there is nothing of it to delete.
+  const unknownToRules = (reason: unknown) => { if (errorCode(reason) !== 'permission-denied') throw reason; return null; };
+  // Everything but categories and settings, then `finish`. Raw documents: an archive that cannot be read is emptied too. Read again until
+  // nothing is left, for what another device sends meanwhile. What refers to something goes before it.
+  async function emptyArchive(finish: () => Promise<void>) {
+    let started = false;
+    try {
+      for (let round = 0; ; round++) {
+        const found = await Promise.all([receipts, expenses, movements, sharedEntries, sharedGroups, listItems, lists, templates, merchants, funds].map((target) => getDocsFromServer(target)));
+        const newer = await Promise.all([trips, chats].map((target) => getDocsFromServer(target).catch(unknownToRules)));
+        const budget = await getDocFromServer(budgetRef);
+        const saved = [...found, ...newer.filter((snapshot) => snapshot !== null)];
+        if (saved.some((snapshot) => snapshot.metadata.hasPendingWrites) || budget.metadata.hasPendingWrites) throw new Error('Attendi la fine della sincronizzazione e riprova.');
+        const refs = [...saved.flatMap((snapshot) => snapshot.docs.map((d) => d.ref)), ...(budget.exists() ? [budgetRef] : [])];
+        if (refs.length === 0) break;
+        if (round === 5) throw new Error('Un altro dispositivo sta ancora inviando dati.');
+        for (let i = 0; i < refs.length; i += 400) {
+          const batch = writeBatch(db);
+          for (const ref of refs.slice(i, i + 400)) batch.delete(ref);
+          await batch.commit();
+          started = true;
+        }
+      }
+      await finish();
+    } catch (reason) {
+      if (!started) throw reason;
+      throw new Error('Operazione interrotta: una parte dei dati è già eliminata. Riprova per completarla.');
+    }
   }
   // Checklist edits are plain writes queued by the SDK (they work with a weak signal in a shop): the listener shows them
   // at once and the sync chip until the server has them. A rejected write is reported, never retried by the app.
@@ -507,6 +536,40 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       const current = await readArchive();
       if (current.currency !== currency && hasAmounts(current)) throw new Error(currencyLocked);
       await runTransaction(db, async (tx) => { tx.set(currencyRef, { currency }); });
+    },
+    async startOver(currency) {
+      if (!mainCurrencies.includes(currency)) throw new Error('Valuta dell’archivio non riconosciuta: aggiorna Nummo.');
+      // Refused here, before any deletion, by Rules that do not know the document.
+      await getDocFromServer(currencyRef);
+      await emptyArchive(async () => {
+        await runTransaction(db, async (tx) => {
+          const preferred = await tx.get(preferredDefaultsRef);
+          if (preferred.exists()) tx.set(preferredDefaultsRef, { ...parsePreferredDefaults(preferred.data()), fund: '' });
+          tx.set(currencyRef, { currency });
+        });
+      });
+    },
+    async erase(clearDevice) {
+      await emptyArchive(async () => {
+        await deleteDoc(currencyRef).catch(unknownToRules);
+        await runTransaction(db, async (tx) => { if ((await tx.get(preferredDefaultsRef)).exists()) tx.set(preferredDefaultsRef, emptyPreferredDefaults); });
+        // Last: an archive without categories and expenses is given the default ones.
+        const [savedCategories, savedNames] = await Promise.all([getDocsFromServer(categories), getDocsFromServer(names)]);
+        // Each lock goes with its category (Rules: one existsAfter per category, at most 20 for a group).
+        for (let i = 0; i < savedCategories.docs.length; i += 8) {
+          const batch = writeBatch(db);
+          for (const d of savedCategories.docs.slice(i, i + 8)) { batch.delete(d.ref); batch.delete(doc(names, d.data().name_key)); }
+          await batch.commit();
+        }
+        const keys = new Set(savedCategories.docs.map((d) => d.data().name_key));
+        const orphans = savedNames.docs.filter((d) => !keys.has(d.id));
+        for (let i = 0; i < orphans.length; i += 8) {
+          const batch = writeBatch(db);
+          for (const d of orphans.slice(i, i + 8)) batch.delete(d.ref);
+          await batch.commit();
+        }
+      });
+      clearDevice();
     },
     // General monthly budget (issue #7): a single document, absent until the first budget is set.
     watchBudget(next: (value: BudgetSnapshot) => void, error: (reason: Error) => void) {

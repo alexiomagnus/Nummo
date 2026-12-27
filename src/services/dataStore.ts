@@ -95,6 +95,12 @@ export type DataStore = {
   // data of the server or of the device, and refused with `currencyLocked`.
   watchCurrency(next: (value: CurrencySnapshot) => void, error: (reason: Error) => void): Unsubscribe;
   saveCurrency(currency: Currency): Promise<void>;
+  // "Cambia valuta" with amounts saved: an archive empty but for the categories and the preferred ones, in `currency`. The page reloads
+  // afterwards. Local: one transaction, the other tabs are told. Firestore: groups on the server, the currency last and only once no amount
+  // is left; an interruption says so, and running it again finishes the job.
+  startOver(currency: Currency): Promise<void>;
+  // "Ripristina Nummo": empties the whole archive, then `clearDevice` removes what this browser keeps. The page reloads; same atomicity.
+  erase(clearDevice: () => void): Promise<void>;
   saveBudget(budgets: readonly BudgetChange[], previous: SyncedBudget | null): Promise<void>;
   saveFund(id: string, data: FundData, previous?: SyncedFund): Promise<void>;
   removeFund(previous: SyncedFund): Promise<void>;

@@ -1,74 +1,43 @@
-import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { DeleteBox, StatusRow } from '../../components/ActionList';
-import { Button } from '../../components/Button';
 import { DeleteDialog } from '../../components/DeleteAction';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { TextField } from '../../components/TextField';
+import { iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
+import type { DataStore } from '../../services/dataStore';
 import { clearDeviceKeys } from '../../services/deviceReset';
-import type { LocalStore } from '../../services/localStore';
 import { disablePush, pushSupport, takeSnoozes } from '../../services/pushNotifications';
-import { radius, spacing } from '../../theme/tokens';
-import { message } from '../expenses/useRemoteExpenses';
-import { archiveCounts, confirmWord, wordTyped } from './startOver';
+import { spacing } from '../../theme/tokens';
+import { BackupThenWord, useStartOver, type SaveBackup } from './useStartOver';
 
-// "Ripristina Nummo su questo dispositivo" (27 December, on request): Standard only, where the archive lives on the device alone. Advanced has
-// "Esci" and the change of project instead, and nothing in the cloud is ever deleted. Offered also when the archive cannot be read: that is
-// when starting again helps most.
-export function DeviceReset({ store, download, onBackupDownloaded, style }: { store: LocalStore; download: (store: LocalStore) => Promise<string>; style?: StyleProp<ViewStyle>; onBackupDownloaded?: (at: string) => void }) {
+// "Ripristina Nummo" (27 December, on request). Standard: the archive of this device, offered also when it cannot be read, which is when
+// starting again helps most. Advanced: the archive in the user's Firebase project, for every device, after a backup; the project, its owner and
+// the sign-in stay.
+export function DeviceReset({ store, scope, disabled, save, onBackupDownloaded, style }: { store: DataStore; scope: string; disabled: boolean; save: SaveBackup; style?: StyleProp<ViewStyle>; onBackupDownloaded?: (at: string) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const [open, setOpen] = useState(false);
-  const [counts, setCounts] = useState('');
-  const [typed, setTyped] = useState('');
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState('');
-
-  const start = () => {
-    setTyped(''); setSaved(false); setError(''); setCounts(''); setOpen(true);
-    store.exportSnapshot().then((data) => setCounts(archiveCounts(data, t)), () => { /* unreadable: no figures */ });
-  };
-  const backup = async () => {
-    if (saving) return;
-    setSaving(true); setError('');
-    try { const at = await download(store); setSaved(true); onBackupDownloaded?.(at); } catch (reason) { setError(message(reason)); } finally { setSaving(false); }
-  };
-  const reset = async () => {
-    setError('');
-    try {
-      await store.erase(() => clearDeviceKeys());
-    } catch (reason) { setError(message(reason)); return false; }
-    // Only once the archive is empty. Offline the push service cannot be told, but the browser drops the subscription anyway.
+  const cloud = store.kind === 'firestore';
+  const state = useStartOver({ store, save, required: cloud, onBackupDownloaded });
+  // Only once the archive is empty. Offline the push service cannot be told, but the browser drops the subscription anyway.
+  const stopPush = async () => {
     if (pushSupport() === 'supported') await Promise.race([Promise.allSettled([disablePush(), takeSnoozes()]), new Promise((done) => setTimeout(done, 3000))]);
-    window.location.replace('/');
-    // The dialog stays, busy, until the page goes.
-    return new Promise<boolean>(() => {});
   };
-
   return <>
-    <DeleteBox label={t("Ripristina Nummo")} style={style} onDelete={start}>
-      <StatusRow icon={iconShapes.rotateCcw} title={t("Ripristina Nummo su questo dispositivo")} subtitle={t("Cancella l’archivio e le impostazioni e ricomincia dalla scelta iniziale.")} />
+    <DeleteBox label={t("Ripristina Nummo")} style={style} disabled={disabled} onDelete={state.start}>
+      <StatusRow icon={iconShapes.rotateCcw} title={t(cloud ? "Ripristina Nummo su tutti i dispositivi" : "Ripristina Nummo su questo dispositivo")}
+        subtitle={t(cloud ? "Cancella l’archivio dal tuo Firebase e ricomincia da zero." : "Cancella l’archivio e le impostazioni e ricomincia dalla scelta iniziale.")} />
     </DeleteBox>
-    <DeleteDialog visible={open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}
-      description={t("Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.")}
-      confirmDisabled={saving || !wordTyped(typed)}
-      onDismiss={() => { if (!saving) setOpen(false); }} onConfirm={reset}>
+    <DeleteDialog visible={state.open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}
+      description={t(cloud ? "Si cancella tutto l’archivio dal tuo progetto Firebase, per tutti i dispositivi. Da questo si cancellano anche impostazioni, profilo, chiavi AI e blocco. Restano il progetto e il tuo accesso."
+        : "Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.")}
+      confirmDisabled={!state.ready} onDismiss={state.close} onConfirm={() => state.run(() => store.erase(() => clearDeviceKeys(scope)), stopPush)}>
       <View style={styles.content}>
-        {counts !== '' && <Text variant="titleSmall">{counts}</Text>}
-        <Button mode="contained-tonal" style={styles.pill} loading={saving} disabled={saving || saved} onPress={() => void backup()}
-          icon={({ size, color }) => <SvgIcon shape={saved ? iconShapes.check : iconShapes.download} size={size} color={color} />}>
-          {saved ? t("Backup scaricato") : t("Scarica backup (JSON)")}</Button>
-        <TextField label={t("Scrivi {p0} per confermare", { p0: confirmWord })} value={typed} onChangeText={setTyped} autoCapitalize="words" autoCorrect={false} autoComplete="off" />
-        {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t(error)}</Text>}
+        {state.counts !== '' && <Text variant="titleSmall">{state.counts}</Text>}
+        {cloud && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Prima sincronizza gli altri dispositivi: uno senza connessione potrebbe rimandare dati vecchi. Il backup è obbligatorio.")}</Text>}
+        <BackupThenWord state={state} />
       </View>
     </DeleteDialog>
   </>;
 }
 
-const styles = StyleSheet.create({
-  content: { gap: spacing.md },
-  pill: { borderRadius: radius.pill },
-});
+const styles = StyleSheet.create({ content: { gap: spacing.md } });

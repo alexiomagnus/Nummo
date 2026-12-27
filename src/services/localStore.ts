@@ -40,9 +40,7 @@ export type LocalStore = DataStore & {
   lastChange(): Promise<string | null>;
   // Told after every committed change, here or in another tab.
   onChange(listener: () => void): () => void;
-  // "Ripristina Nummo su questo dispositivo": empties every store in one transaction, then `clearDevice` removes the preferences.
-  // This page hears nothing (it reloads: an empty archive would be given the default categories); the others are told by `onErased`.
-  erase(clearDevice: () => void): Promise<void>;
+  // Told in the other tabs after `erase` and `startOver`: they reload.
   onErased(listener: () => void): () => void;
   // "Cambia valuta" with amounts saved: an archive empty but for the categories and the preferred ones, in `currency`. One transaction.
   // The other tabs are told by `onErased`; this page reloads.

@@ -15,7 +15,6 @@ import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, t
 import { sharedSpending } from '../../domain/sharedExpense';
 import { androidBridge, saveFileOnDevice, type SaveOutcome } from '../../services/androidApp';
 import type { DataStore, ReplacementBackup } from '../../services/dataStore';
-import type { LocalStore } from '../../services/localStore';
 import { DeviceReset } from './DeviceReset';
 import { message } from '../expenses/useRemoteExpenses';
 // Guard against a wrong file, not a limit on the archive: 50 000 expenses make a backup of about 29 MB (5 MB, the earlier
@@ -100,12 +99,14 @@ export function unsavedReason(outcome: SaveOutcome): string | null {
 }
 // The full JSON backup, as a download. Returns the time of the copy, or throws when the Android app does not confirm the file:
 // only a saved copy may count as the last backup.
-export async function downloadBackup(backend: DataStore): Promise<string> {
+export async function saveBackup(backend: DataStore): Promise<ReplacementBackup> {
   const at = new Date();
-  const unsaved = unsavedReason(await download('nummo-backup.json', makeBackup(await backend.exportSnapshot(), at), 'application/json'));
+  const json = makeBackup(await backend.exportSnapshot(), at);
+  const unsaved = unsavedReason(await download('nummo-backup.json', json, 'application/json'));
   if (unsaved) throw new Error(unsaved);
-  return at.toISOString();
+  return { at: at.toISOString(), json };
 }
+export const downloadBackup = async (backend: DataStore): Promise<string> => (await saveBackup(backend)).at;
 // `at`: the archive the plan was computed on; `reload`: the same file against the archive as it is now. `include`: also the CSV rows
 // that look already saved.
 type Preview = { file: string; data: ImportData; merge: ImportPlan; replace: ImportPlan; csv?: CsvOverlap; note: string; include: boolean;
@@ -115,7 +116,7 @@ export const planDelay = 300;
 
 // `onBackupDownloaded`: told when a full backup download has started (Standard mode: it resets the backup reminder).
 // `archive`: a new identity at every change of the archive's data; an open summary is then computed again (audit of 24 December).
-export function BackupActions({ backend, enabled, archive, onBackupDownloaded, localStore }: { backend: DataStore; enabled: boolean; archive: unknown; onBackupDownloaded?: (at: string) => void; localStore?: LocalStore }) {
+export function BackupActions({ backend, enabled, archive, onBackupDownloaded, scope }: { scope: string; backend: DataStore; enabled: boolean; archive: unknown; onBackupDownloaded?: (at: string) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -318,12 +319,12 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded, l
       </>}
     </ListGroup>
     {/* Only the expenses (user's request, 22 November): categories, funds, lists, templates and merchants stay. */}
-    {/* Side by side with the reset of Standard from medium, one under the other on phones (27 December, on request). */}
+    {/* Side by side with the reset from medium, one under the other on phones (27 December, on request). */}
     <View style={[styles.deletions, !compact && styles.deletionsRow]}>
       <DeleteBox style={beside} label={t("Elimina tutte le spese")} disabled={!enabled || busy} onDelete={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>
         <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste, esercenti e spese condivise.")} />
       </DeleteBox>
-      {localStore && <DeviceReset store={localStore} download={downloadBackup} onBackupDownloaded={onBackupDownloaded} style={beside} />}
+      <DeviceReset store={backend} scope={scope} disabled={requireRecovery && !enabled} save={saveBackup} onBackupDownloaded={onBackupDownloaded} style={beside} />
     </View>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}

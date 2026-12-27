@@ -50,7 +50,7 @@ const deadline = <T>(promise: Promise<T>): Promise<T> => {
   let timer: ReturnType<typeof setTimeout>;
   return Promise.race([promise, new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Timeout test')), 15000); })]).finally(() => clearTimeout(timer));
 };
-test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { timeout: 90000 }, async (t) => {
+test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { timeout: 120000 }, async (t) => {
   const owner = await client('owner', '100000000000000000001');
   const second = await client('second', '100000000000000000001');
   const intruder = await client('intruder', '100000000000000000002');
@@ -118,8 +118,13 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await setDoc(ref(randomUUID()), { ...valid, amount_minor: 99999999999 });
       // Another main currency, and the date of a device whose day began before ours (up to UTC+14); two days ahead is never a payment.
       const other = randomUUID();
+      const currencyRef = doc(owner.db, 'users', uid, 'settings', 'currency');
+      await denied(setDoc(ref(other), { ...valid, currency: 'CHF' }));
+      await setDoc(currencyRef, { currency: 'CHF' });
+      await denied(setDoc(ref(randomUUID()), valid));
       await setDoc(ref(other), { ...valid, currency: 'CHF' });
       await deleteDoc(ref(other));
+      await deleteDoc(currencyRef);
       const ahead = randomUUID();
       const easternmost = new Date(Date.now() + 14 * 3_600_000 - 60_000).toISOString().slice(0, 10);
       await setDoc(ref(ahead), { ...valid, expense_date: easternmost });
@@ -1565,6 +1570,61 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         await denied(getDocsFromServer(collection(intruder.db, 'users', uid, name)));
         await denied(getDocsFromServer(collection(anonymous.db, 'users', uid, name)));
       }
+    });
+    await t.test('da zero in Avanzata: nuova valuta, spesa vecchia in coda rifiutata, interruzione ripetibile, ripristino', async (phase) => {
+      const own = (name: string) => collection(owner.db, 'users', uid, name);
+      const amounts = ['expenses', 'funds', 'movements', 'lists', 'listItems', 'templates', 'merchants', 'receipts', 'sharedGroups', 'sharedEntries', 'trips', 'chats'];
+      let archiveMoney = 'EUR';
+      const seed = async () => {
+        for (let i = 0; i < 2; i++) {
+          const batch = writeBatch(owner.db);
+          for (let j = 0; j < 210; j++) { const { expense_id, status_changes: _s, fund_id: _f, list_id: _l, list_items: _i, ...data } = expense();
+            batch.set(ref(expense_id), { ...data, currency: archiveMoney, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 }); }
+          await batch.commit();
+        }
+        await owner.store.saveTrip(randomUUID(), { name: 'Londra', currency: 'GBP', start_date: '2026-12-24', end_date: null, rate: '1.2', archived: true });
+        await owner.store.saveSharedGroup(randomUUID(), { name: 'Casa', self_id: randomUUID(), people: [{ id: randomUUID(), name: 'Anna' }] });
+        owner.store.createList(randomUUID(), { name: 'Spesa', category_id: null, fund_id: null, unchecked: 'include', total_mode: 'simple' }, [{ name: 'Pane', position: 1 }]);
+        await waitForPendingWrites(owner.db);
+      };
+      await seed();
+      await owner.store.saveCategory(randomUUID(), 'Da tenere', null);
+      const categories = (await owner.store.exportSnapshot()).categories;
+      await assert.rejects(owner.store.startOver('KWD'));
+
+      // A second session offline while the archive starts again.
+      await disableNetwork(second.db);
+      const late = expense();
+      const lateOutcome = second.store.createExpense(late).then(() => null, (reason) => reason);
+      const commit = WriteBatch.prototype.commit;
+      let batches = 0;
+      const interruption = phase.mock.method(WriteBatch.prototype, 'commit', function (this: WriteBatch) {
+        return ++batches === 2 ? Promise.reject(new Error('Test: interruzione')) : commit.call(this);
+      });
+      try { await assert.rejects(owner.store.startOver('CHF'), /Operazione interrotta/); } finally { interruption.mock.restore(); }
+      assert.equal((await owner.store.exportSnapshot()).currency, 'EUR');
+      await owner.store.startOver('CHF');
+      const empty = await owner.store.exportSnapshot();
+      assert.equal(empty.currency, 'CHF');
+      assert.deepEqual(empty.categories, categories);
+      for (const name of amounts) assert.equal((await getDocsFromServer(own(name))).size, 0, name);
+      assert.equal(hasAmounts(empty), false);
+      await enableNetwork(second.db);
+      assert.equal((await deadline(lateOutcome) as { code?: string } | null)?.code, 'permission-denied');
+      assert.equal((await getDocFromServer(ref(late.expense_id))).exists(), false);
+
+      // The reset: categories, their names and the currency too; the owner stays.
+      archiveMoney = 'CHF';
+      await seed();
+      let cleared = false;
+      await assert.rejects(intruder.store.erase(() => { cleared = true; }));
+      assert.equal(cleared, false);
+      await owner.store.erase(() => { cleared = true; });
+      assert.equal(cleared, true);
+      for (const name of [...amounts, 'categories', 'categoryNames']) assert.equal((await getDocsFromServer(own(name))).size, 0, name);
+      assert.equal((await getDocFromServer(doc(owner.db, 'users', uid, 'settings', 'currency'))).exists(), false);
+      assert.equal(await checkOwnerAccess(owner.db, uid), 'owner');
+      await owner.store.createExpense(expense());
     });
     await t.test('audit Auth: refresh del proprietario e cambio account sullo stesso client', async () => {
       const observed = await getDocsFromServer(collection(second.db, 'users', uid, 'expenses'));
