@@ -11,6 +11,7 @@ import { activeFirebaseConfig, backendMode, customFirebaseConfig } from '../../s
 import { openExternal } from '../../services/browserLinks';
 import type { StorageMode } from '../../services/storageMode';
 import { radius, spacing } from '../../theme/tokens';
+import { PublicFooter } from '../session/PublicFooter';
 import { PublicPageView, usePublicPage } from '../session/SignIn';
 
 type Option = { mode: StorageMode; title: string; badge?: string; text: string; action: string };
@@ -72,10 +73,7 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
           end={iconShapes.download} onPress={() => openExternal(latestReleaseUrl)} />}
       </View>
       {/* The terms and the privacy notice, also reachable from Info once inside. */}
-      <View style={styles.legal}>
-        <Button mode="text" compact textColor={colors.onSurfaceVariant} onPress={() => openPage('terms')}>{t("Termini di utilizzo")}</Button>
-        <Button mode="text" compact textColor={colors.onSurfaceVariant} onPress={() => openPage('privacy')}>{t("Privacy")}</Button>
-      </View>
+      <PublicFooter onOpen={openPage} />
     </View>
   );
 }
@@ -90,5 +88,4 @@ const styles = StyleSheet.create({
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   text: { flexGrow: 1 },
   action: { alignSelf: 'flex-start', borderRadius: radius.pill },
-  legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });

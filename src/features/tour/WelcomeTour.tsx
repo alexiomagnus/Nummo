@@ -23,6 +23,8 @@ const welcome = -1;
 const panelWidth = { welcome: 440, step: 340 } as const;
 // Room between the target and its outline, and between the outline and the panel.
 const outline = 4;
+// More at the sides of the amount on phones: its figures reach the edges of their box, and the round ends of the pill would cut them.
+const amountSides = 24;
 
 // The element a step points at: marked with `data-tour` (components/tourMark.ts) and on screen. `aria-hidden` leaves out the startup
 // cover, which draws a second navigation, and a bar that is going away.
@@ -105,7 +107,9 @@ export function WelcomeTour({ visible, onClose, push, showTips, onShowTips }: { 
           if (next === null) latest.current(); else setIndex(next);
           return;
         }
-        target = { x: rect.left - origin.left - outline, y: rect.top - origin.top - outline, width: rect.width + outline * 2, height: rect.height + outline * 2 };
+        const sides = compact && node?.dataset.tour === 'amount' ? amountSides : outline;
+        const left = Math.max(0, rect.left - origin.left - sides), right = Math.min(origin.width, rect.right - origin.left + sides);
+        target = { x: left, y: rect.top - origin.top - outline, width: right - left, height: rect.height + outline * 2 };
       }
       const next = { screen: { width: origin.width, height: origin.height }, target, present };
       setView((old) => JSON.stringify(old) === JSON.stringify(next) ? old : next);
@@ -142,7 +146,7 @@ export function WelcomeTour({ visible, onClose, push, showTips, onShowTips }: { 
     <Portal>
       <View ref={layerRef as never} pointerEvents={visible ? 'auto' : 'none'} style={[StyleSheet.absoluteFill, styles.layer, fadeTransition, { opacity: ready ? 1 : 0 }]}>
         {/* The outline's own shadow darkens the rest, so the element stays as it is. */}
-        {target ? <View {...{ dataSet: { tourOutline: 'true' } }} pointerEvents="none" style={[styles.outline, { left: target.x, top: target.y, width: target.width, height: target.height,
+        {target ? <View {...{ dataSet: { tourOutline: 'true' } }} pointerEvents="none" style={[styles.outline, compact && styles.outlineCompact, { left: target.x, top: target.y, width: target.width, height: target.height,
           borderColor: colors.primary, boxShadow: `0 0 0 9999px ${colors.backdrop}` } as ViewStyle]} />
           : <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: colors.backdrop }]} />}
         <View ref={container} role="dialog" aria-modal aria-label={title} {...{ dataSet: { tourPanel: 'true' } }}
@@ -182,6 +186,8 @@ export function WelcomeTour({ visible, onClose, push, showTips, onShowTips }: { 
 const styles = StyleSheet.create({
   layer: { overflow: 'hidden' },
   outline: { position: 'absolute', borderWidth: 2, borderRadius: radius.control },
+  // Phones: a pill (a circle on the round buttons), like the navigation bar it mostly points at (27 December, on request).
+  outlineCompact: { borderRadius: radius.pill },
   panel: { position: 'absolute', borderWidth: 1, borderRadius: radius.dialog, overflow: 'hidden' },
   scroll: { flexGrow: 0, flexShrink: 1 },
   body: { gap: spacing.sm, padding: spacing.xl, paddingBottom: spacing.sm },

@@ -9,6 +9,7 @@ import { iconShapes } from '../../components/SvgIcon';
 import { isGuard } from '../../theme/backStack';
 import { radius, spacing } from '../../theme/tokens';
 import { Guide } from './Guide';
+import { PublicFooter } from './PublicFooter';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
 // `onUseStandard`: opens the archive of the device (24 December, on request: it used to stop at the choice of the mode).
@@ -72,8 +73,7 @@ export function PublicPageView({ page, onBack }: { page: PublicPage | null; onBa
 export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeedsUpdate }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // No links to the public pages here (they stay on the mode choice); a direct `#guida`, `#termini` or `#privacy` link still opens them.
-  const { page, closePage } = usePublicPage();
+  const { page, openPage, closePage } = usePublicPage();
   useScrollToTopOn(page);
   if (page) return <PublicPageView page={page} onBack={closePage} />;
   // The look of the mode choice (24 December, on request): the way in on the filled card, the other choices as tiles.
@@ -101,6 +101,7 @@ export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeeds
           end={iconShapes.chevronRight} onPress={onUseStandard} />}
       </View>
       {firebaseNeedsUpdate && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Aggiorna l’app Android per collegare il tuo progetto Firebase.")}</Text>}
+      <PublicFooter onOpen={openPage} />
     </View>
   );
 }

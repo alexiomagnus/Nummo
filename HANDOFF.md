@@ -3,8 +3,8 @@
 ## Stato al 27 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `4e27ee8` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
-- **Android**: Latest `android-v1.0.22` (61) del 27 dicembre. Firma verificata, M1 provato sul Pixel 8.
-- **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti in emulatore (non M4). M1 dalla 1.0.22. B5 accettato.
+- **Android**: Latest `android-v1.0.22` (61) del 27 dicembre. Firma verificata, installata sul Pixel.
+- **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Resta Avanzata, telefono. Fase 2 non approvata.
@@ -12,8 +12,8 @@
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
+- Da pubblicare: tour a pillola su telefono e firma (Chromium).
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
-- **Online**: Impostazioni, pillola di Fondi, scorciatoie, Snake, frequenze.
 - **Online**, [AI](docs/funzionalita.md#scontrini) e storico: restano Avanzata, telefono, API reali e termini Gemini.
 - **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Resta il telefono: voce, onda, permesso.
 
