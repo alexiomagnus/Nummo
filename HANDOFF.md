@@ -2,7 +2,7 @@
 
 ## Stato al 27 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `1494d1b` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `1b57a8d` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.22` (61) del 27 dicembre. Firma verificata, installata sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -32,7 +32,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Sicurezza](docs/SECURITY_AUDIT.md): privacy e push locali, audit npm a zero. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
+- [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 0. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
