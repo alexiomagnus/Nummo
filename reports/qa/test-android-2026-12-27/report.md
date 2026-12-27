@@ -21,7 +21,7 @@ I problemi confermati sono 10: **0 Critical, 0 High, 4 Medium, 6 Low**.
 | [B5](#b5) | Low | Un'impostazione cambiata subito prima di una chiusura brusca si perde | 2 su 2 entro 0,7 s |
 | [B6](#b6) | Low | Il pulsante "Annulla" di un abbonamento è ambiguo | sempre |
 
-**Aggiornamento, stesso giorno:** M1, M2, M3, B1, B2, B3, B4 e B6 corretti nel codice e provati su un emulatore Android, non ancora sul telefono. M4 e B5 restano aperti per scelta. Il resto del documento descrive lo stato prima delle correzioni.
+**Aggiornamento, stesso giorno:** M1, M2, M3, B1, B2, B3, B4 e B6 corretti nel codice e provati su un emulatore Android, non ancora sul telefono. M4 corretto accendendo la pausa di serie: vale per chi non ha ancora preferenze salvate. B5 accettato così: una seconda copia delle preferenze costerebbe più del difetto. Il resto del documento descrive lo stato prima delle correzioni.
 
 **Ordine consigliato:** M1, M2, M3 (risolve in parte anche B5), M4, poi B1 e i restanti.
 

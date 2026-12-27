@@ -56,11 +56,11 @@ export const preferencesKey = 'nummo.preferences.v1';
 // in the dark theme (off by default).
 // `uiScale`: the interface scale in percent, 75–125 in steps of 5 (100 by default; theme/uiScale.ts, touch devices and the Android app).
 // `background`: the animation behind the glass, particles by default, `none` = plain background (the glass stays); `orbs: false` of the first version reads as `none`.
-// `backgroundIdleStop`: the animation stops after 15 seconds without use, to save battery (off by default for everyone, 25 December, on
-// request: until then it always stopped).
+// `backgroundIdleStop`: the animation stops after 15 seconds without use, to save battery (on by default from 27 December, on request:
+// at rest it kept 85% of a core busy on a phone). A saved choice stays.
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, tripPreselected: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: true, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, tripPreselected: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
