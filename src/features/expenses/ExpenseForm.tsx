@@ -280,6 +280,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     store.submit({ ...result.data, ...paid, ...(trip ? { trip_id: trip.id } : {}) }, result.merchant, entryId.current);
   };
 
+  // The button and Enter in the amount (28 December, on request), under the same conditions.
+  const canSave = enabled && !splitWaiting;
+  const pressSave = () => { if (!canSave) return; haptic(); save(); };
+
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
@@ -329,7 +333,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       {/* The amount first, large, with the shortcuts that fill the form under it. */}
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
         <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
-          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} /></ArchiveCurrency>
+          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} onSubmit={pressSave} /></ArchiveCurrency>
         {/* Opens while Abbonamento closes, with the same curve, and the other way round (27 December, on request). The gap above moves with it. */}
         <Disclosure grow gentle appear={false} open={abroad} style={{ maxWidth: '100%', marginTop: -heroGap }}>
           <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
@@ -379,7 +383,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           </>
         ) : (
           <View style={[styles.actions, size === 'medium' && styles.mediumSubmitGap]}>
-            <Button mode="contained" onPress={() => { haptic(); save(); }} disabled={!enabled || splitWaiting} loading={submission.status === 'sending' || splitting}
+            <Button mode="contained" onPress={pressSave} disabled={!canSave} loading={submission.status === 'sending' || splitting}
               contentStyle={styles.button} labelStyle={styles.label} style={styles.submit}>
               {submission.status === 'sending' ? t("In attesa di conferma…") : t("Salva spesa")}
             </Button>

@@ -16,7 +16,8 @@ const largest = 64, smallest = 28;
 // is a text; the real field lies under it, the same size, with only its caret showing.
 // The sign of the currency follows the figures in both languages (27 December, on request).
 // `tight` (phones): no spare height around the label and the figures. `unit`: the sign to write, when it is not enough to tell two currencies apart.
-export function AmountHero({ value, error, disabled, room, tight = false, unit, onChange, onBlur }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; unit?: string; onChange: (value: string) => void; onBlur: () => void }) {
+// `onSubmit`: Enter, or the keyboard's own key on phones.
+export function AmountHero({ value, error, disabled, room, tight = false, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
   const { t, locale, currencyUnit, currencyDecimals, currencyName } = useI18n();
   const sign = unit ?? currencyUnit;
   const { colors, fonts } = useTheme();
@@ -36,6 +37,7 @@ export function AmountHero({ value, error, disabled, room, tight = false, unit, 
         <View ref={swap.figures}>
           <TextInput value={value} onChangeText={change} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={Boolean(error)}
             accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName })} onBlur={onBlur}
+            {...(onSubmit ? { onSubmitEditing: onSubmit, enterKeyHint: 'done' as const } : null)}
             style={[digit, styles.input, { caretColor: colors.primary } as object]} />
           <Text aria-hidden style={[digit, styles.shown, { color: ink }]}>{value || '0'}<Text style={[digit, { color: colors.onSurfaceVariant, opacity: 0.7 }]}>{rest}</Text></Text>
         </View>
