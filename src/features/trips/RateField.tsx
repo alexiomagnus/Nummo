@@ -7,7 +7,7 @@ import { TextField } from '../../components/TextField';
 import type { Currency } from '../../domain/currency';
 import { rateFromText, rateText, rateUnit } from '../../domain/exchange';
 import { useI18n } from '../../i18n/I18nProvider';
-import { currencyName, numberFormat } from '../../i18n/translate';
+import { currencyName } from '../../i18n/translate';
 import { latestRate } from '../../services/exchangeRate';
 import { radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
@@ -52,10 +52,10 @@ export type RateDraft = ReturnType<typeof useRateDraft>;
 
 // "1 £ in euro", by hand or with "Aggiorna" (services/exchangeRate.ts).
 export function RateField({ draft, currency, home, money, disabled, note }: { draft: RateDraft; currency: Currency; home: Currency; money: Money; disabled: boolean; note: string }) {
-  const { t, language, locale, formatDate } = useI18n();
+  const { t, language, formatDate } = useI18n();
   const { colors } = useTheme();
   // "in" reads the same in both languages.
-  const label = `${numberFormat(locale).format(draft.unit)} ${money.sign} in ${currencyName(home, language)}`;
+  const label = `${money.units(draft.unit)} in ${currencyName(home, language)}`;
   return <View style={styles.root}>
     <View style={styles.row}>
       <TextField keepLabel style={styles.field} label={label} accessibilityLabel={t("Cambio: {p0}", { p0: label })} value={draft.text} unit={money.homeSign} inputMode="decimal" autoComplete="off" disabled={disabled}

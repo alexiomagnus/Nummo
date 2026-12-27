@@ -667,7 +667,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} trips={activeTrips} tripRequest={tripRequest} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && section === 'expense'} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
+          split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && section === 'expense'} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}
           templatesPending={templatesShown && !templateState.ready && !templateState.error} />
       </div>
@@ -712,7 +712,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section === 'notifications' && !starting && <NotificationsPage fundsShown={fundsEnabled} notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
     {section === 'trips' && !starting && (shownTrip
-      ? <TripDetail key={shownTrip.id} trip={shownTrip} expenses={tripExpenses.get(shownTrip.id) ?? []} occurrences={occurrences} categories={categoryState.categories} today={today} showTrend={dashboardPreferences.dashboardTrend} canWrite={canWriteTrips}
+      ? <TripDetail key={shownTrip.id} trip={shownTrip} expenses={tripExpenses.get(shownTrip.id) ?? []} occurrences={occurrences} categories={categoryState.categories} funds={shownFunds} today={today} showTrend={dashboardPreferences.dashboardTrend} canWrite={canWriteTrips}
         error={tripEditor ? null : tripState.error} onBack={leaveTrip} onOpen={openDetail} onEdit={() => { tripState.clearError(); setTripEditor('open'); }}
         onArchive={async (archived, conclude) => {
           if (!await tripState.save(shownTrip.id, { ...tripFields(shownTrip), archived, ...(conclude ? { end_date: today } : {}) }, shownTrip)) return;

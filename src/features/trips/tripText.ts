@@ -4,22 +4,24 @@ import type { Currency } from '../../domain/currency';
 import { rateText, rateUnit } from '../../domain/exchange';
 import { daysBetween, tripPhase, type TripData } from '../../domain/trip';
 import { useI18n } from '../../i18n/I18nProvider';
-import { currencyUnit, formatCivilRange, formatCurrency, numberFormat, type Language, type Values } from '../../i18n/translate';
+import { currencyUnit, formatCivilRange, formatCurrency, formatRate, sameSign, type Language, type Values } from '../../i18n/translate';
 
 type Translate = (source: string, values?: Values) => string;
 
 // Amounts of two currencies side by side: their signs, or their codes when the sign is the same (Australian and US dollars).
 export function moneyOf(currency: Currency, home: Currency, language: Language) {
-  const alike = currency !== home && currencyUnit(currency, language) === currencyUnit(home, language);
+  const alike = sameSign(currency, home, language);
   const sign = (code: Currency) => alike ? code : currencyUnit(code, language);
   return {
     same: currency === home, sign: sign(currency), homeSign: sign(home),
     local: (amount: number) => formatCurrency(amount, language, currency, alike),
     home: (amount: number) => formatCurrency(amount, language, home, alike),
-    // "1 £ = 1,1955 €", "100 ¥ = 0,5829 €".
+    // "100 ¥", the units a rate is written for.
+    units: (unit: number) => formatRate(unit, language, currency, alike),
+    // "1 £ = 1,1955 €", "100 ¥ = 0,5829 €"; in English "£1 = €1.1955", as the amounts around it.
     rate: (rate: string) => {
-      const unit = rateUnit(rate), locale = language === 'it' ? 'it-IT' : 'en-GB';
-      return `${numberFormat(locale).format(unit)} ${sign(currency)} = ${numberFormat(locale, { maximumSignificantDigits: 5 }).format(Number(rateText(rate, unit, '.')))} ${sign(home)}`;
+      const unit = rateUnit(rate);
+      return `${formatRate(unit, language, currency, alike)} = ${formatRate(Number(rateText(rate, unit, '.')), language, home, alike)}`;
     },
   };
 }

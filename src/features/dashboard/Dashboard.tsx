@@ -2,7 +2,6 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
-import { Button } from '../../components/Button';
 import { chartTypes, type ChartType, type DashboardPreferences } from '../settings/preferences';
 import { useHaptics } from '../../components/Haptics';
 import { Card } from '../../components/Card';
@@ -29,7 +28,7 @@ import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, chartColorsOf, type ChartColors } from './charts';
-import { DonutFrame } from './DonutFrame';
+import { DonutColumn } from './DonutFrame';
 import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent } from './categoryPresentation';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
@@ -173,14 +172,10 @@ type CategoryChartProps = { chart: 'donut' | 'blocks'; data: Breakdown; others: 
 // Donut or blocks with their legend. The selected category lives here, not in the page: a tap re-renders only the chart and
 // the legend, not the filters, the summary and the daily trend (a whole-page render per tap made quick switching lag).
 const CategoryChart = memo(function CategoryChart({ chart, data, others, categories, blockCounts, colors, compact, wide, onOpen, totalLabel }: CategoryChartProps) {
-  const { t } = useI18n();
-  const theme = useTheme();
   const [activeKey, setActiveKey] = useState<string | null>(null);
   const activeIndex = data.series.findIndex((series) => series.key === activeKey);
   const active = activeIndex < 0 ? null : activeIndex;
   const setActive = useCallback((index: number | null) => setActiveKey(index === null ? null : data.series[index]?.key ?? null), [data]);
-  const muted = { color: theme.colors.onSurfaceVariant };
-  const donutHint = t('Tocca una sezione per vedere i dettagli della categoria.');
   const alignWithLegend = wide && data.series.some((series) => series.key === uncategorizedKey);
   const chartContent = chart === 'blocks' ? (
     <View style={wide && [styles.chartColWide, styles.blocksColWide]}>
@@ -192,16 +187,9 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
         maxHeight={wide ? wideChartHeight : undefined} data={data} colors={colors} active={active} onActive={setActive} percent={percent} onOpen={onOpen} />
     </View>
   ) : (
-    <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
-      <DonutFrame>
-        <DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={totalLabel} />
-      </DonutFrame>
-      {/* The hint and "Mostra transazioni" take the same box, so the space before the legend is the same in both states. */}
-      <View style={[styles.donutAction, wide && styles.donutActionWide]}>
-        {active !== null ? <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>
-          : <Text variant="bodyMedium" style={[muted, styles.donutHintBelow]}>{donutHint}</Text>}
-      </View>
-    </View>
+    <DonutColumn onOpen={active === null ? null : () => onOpen(data.series[active]!.key)}>
+      <DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={totalLabel} />
+    </DonutColumn>
   );
   return <CategoryLegend key={chart} series={data.series} others={others} categories={categories} total={data.total}
     colors={colors} active={active} onActive={setActive} onOpen={onOpen} chart={chartContent} wide={wide} />;
@@ -217,13 +205,6 @@ const styles = StyleSheet.create({
   // Most of the row goes to the chart (19 December, on request): the legend keeps only the width its rows need (CategoryLegend).
   chartColWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
   blocksColWide: { alignSelf: 'stretch' },
-  // As tall as the legend: the donut in the middle of the free space, its caption on the line of the last row (23 December, on request).
-  donutColWide: { alignSelf: 'stretch' },
-  // Clear space from the donut (plus the column gap), so the hint reads as a caption rather than part of the chart.
-  donutHintBelow: { textAlign: 'center' },
-  donutAction: { minHeight: layout.minTouch, alignItems: 'center', justifyContent: 'center', marginTop: spacing.lg },
-  donutActionWide: { marginBottom: (categoryLegendRowHeight - groupGap - layout.minTouch) / 2 },
-  chartCol: { minWidth: 0, gap: spacing.sm },
   head: { gap: spacing.sm },
   controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   // Equal sides, so the period stays in the middle of the page.

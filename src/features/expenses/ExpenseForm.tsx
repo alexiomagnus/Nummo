@@ -63,9 +63,9 @@ type Props = {
   prefill?: PrefillLink | null;
   // "Dividi", given while the shared expenses are switched on (it shows with at least one group).
   split?: SplitTarget;
-  // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`.
+  // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`, unless `tripPreselected` is off.
   // `shown`: the page is the one on screen and there are trips; without any it never changes, so moving between pages does not draw the form again.
-  trips: readonly Trip[]; tripRequest: { id: string } | null; shown: boolean; today: string;
+  trips: readonly Trip[]; tripRequest: { id: string } | null; tripPreselected: boolean; shown: boolean; today: string;
   // Off in Impostazioni: every expense is a one-off.
   subscriptions: boolean;
   // The expenses registered from the chats ("Storico" of the AI).
@@ -81,7 +81,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, language, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -134,7 +134,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // In the archive's currency although a trip is chosen: only an amount put by a template or a link. Choosing the trip again undoes it.
   const [paidAtHome, setPaidAtHome] = useState(restored?.trip?.home ?? false);
   const [ownRate, setOwnRate] = useState(restored?.trip?.rate ?? '');
-  const underway = currentTrip(trips, today)?.id ?? '';
+  const underway = (tripPreselected && currentTrip(trips, today)?.id) || '';
   const trip = trips.find((item) => item.id === (tripChoice ?? underway));
   const foreign = trip !== undefined && trip.currency !== currency;
   const abroad = foreign && !paidAtHome;

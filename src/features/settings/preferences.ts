@@ -27,6 +27,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `tourSeen`: the welcome tour was skipped or finished; it opens by itself only until then (`tourAlreadySeen` for who came before it).
 // `templatesShown`: the templates (on by default, 27 December, on request). Off, Nuova spesa does not offer them and their page is grey; the saved ones stay. Not `templatesEnabled`: an older switch, off by default, still saved in many browsers.
 // `tripCard`: the trip under way on top of Uscite (on by default, 27 December, on request); off, the trip opens from the menu.
+// `tripPreselected`: Nuova spesa starts from the trip under way until it ends (on by default, 27 December, on request); off, it is chosen by hand each time.
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
 // browser cannot vibrate).
 // `sharedEnabled`: the shared expenses (on by default, 26 December, on request): off, their view and "Dividi" are hidden; the groups stay in the
@@ -44,7 +45,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
-export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesShown: boolean; tripCard: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; sharedEnabled: boolean; subscriptionsEnabled: boolean; fundsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
+export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesShown: boolean; tripCard: boolean; tripPreselected: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; sharedEnabled: boolean; subscriptionsEnabled: boolean; fundsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle; userName: string };
 
 // `userName`: the name shown in the account menu, the same in both modes and kept on this device (25 December, on request); empty = "Utente".
@@ -59,7 +60,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // request: until then it always stopped).
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, tripPreselected: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -96,6 +97,7 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     fastScrollbar: typeof o.fastScrollbar === 'boolean' ? o.fastScrollbar : defaultPreferences.fastScrollbar,
     templatesShown: typeof o.templatesShown === 'boolean' ? o.templatesShown : defaultPreferences.templatesShown,
     tripCard: typeof o.tripCard === 'boolean' ? o.tripCard : defaultPreferences.tripCard,
+    tripPreselected: typeof o.tripPreselected === 'boolean' ? o.tripPreselected : defaultPreferences.tripPreselected,
     drawerToggle: typeof o.drawerToggle === 'boolean' ? o.drawerToggle : defaultPreferences.drawerToggle,
     listsEnabled: typeof o.listsEnabled === 'boolean' ? o.listsEnabled : defaultPreferences.listsEnabled,
     fundsEnabled: typeof o.fundsEnabled === 'boolean' ? o.fundsEnabled : defaultPreferences.fundsEnabled,

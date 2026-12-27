@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { BackHeader } from '../../components/BackHeader';
@@ -12,7 +12,8 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
-import { breakdownOver, otherCategoriesKey, type Occurrence } from '../../domain/history';
+import type { Fund } from '../../domain/funds';
+import { breakdownOver, otherCategoriesKey, uncategorizedKey, type Occurrence } from '../../domain/history';
 import { isUnderway, localAmount, tripDays, tripPhase, tripTotals, type SyncedTrip } from '../../domain/trip';
 import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
 import { currencyName } from '../../i18n/translate';
@@ -21,7 +22,9 @@ import { layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { CategoryLegend } from '../dashboard/CategoryLegend';
 import { DonutChart, chartColorsOf } from '../dashboard/charts';
-import { DonutFrame } from '../dashboard/DonutFrame';
+import { DonutColumn } from '../dashboard/DonutFrame';
+import { TransactionDetails } from '../dashboard/TransactionDetails';
+import { seriesLabel } from '../dashboard/seriesLabel';
 import { TimeChart } from '../dashboard/TimeChart';
 import { categoryPresentation } from '../dashboard/categoryPresentation';
 import { expenseCardId } from '../history/ExpenseDetail';
@@ -33,8 +36,8 @@ const byDay = (a: ExpenseRecord, b: ExpenseRecord) => b.expense_date.localeCompa
 
 // One trip, in the page of the menu (the navigation stays, so "Nuova spesa" is always there): its expenses in its currency, each with
 // what it is worth in the archive's, and in a second tab where the money went.
-export function TripDetail({ trip, expenses, occurrences, categories, today, showTrend, canWrite, error, onBack, onOpen, onEdit, onArchive }: {
-  trip: SyncedTrip; expenses: readonly ExpenseRecord[]; occurrences: readonly Occurrence[]; categories: readonly Category[]; today: string; canWrite: boolean;
+export function TripDetail({ trip, expenses, occurrences, categories, funds, today, showTrend, canWrite, error, onBack, onOpen, onEdit, onArchive }: {
+  trip: SyncedTrip; expenses: readonly ExpenseRecord[]; occurrences: readonly Occurrence[]; categories: readonly Category[]; funds: readonly Fund[]; today: string; canWrite: boolean;
   // "Mostra andamento del tempo", the same switch as Analisi.
   showTrend: boolean; error: string | null;
   onBack: () => void; onOpen: (expenseId: string) => void; onEdit: () => void;
@@ -46,7 +49,7 @@ export function TripDetail({ trip, expenses, occurrences, categories, today, sho
   const [view, setView] = useState<'expenses' | 'chart'>('expenses');
   const [busy, setBusy] = useState(false);
   const money = useMoney(trip.currency, home);
-  const dates = useTripDates(today);
+  const dates = useTripDates(today), shortDates = useTripDates(today, true);
   const totals = useMemo(() => tripTotals(expenses, trip, home), [expenses, trip, home]);
   const muted = { color: colors.onSurfaceVariant };
   const underway = isUnderway(trip, today);
@@ -60,21 +63,31 @@ export function TripDetail({ trip, expenses, occurrences, categories, today, sho
   return <View style={styles.root}>
     <BackHeader title={trip.name} onBack={onBack} action={<MoreMenu title={trip.name} actions={actions} />} />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-    <View style={styles.head}>
-      <Text variant="bodyMedium" style={[muted, styles.center]}>{[tripPlace(trip, language), dates(trip), tripStatus(trip, today, t)].filter(Boolean).join(' · ')}</Text>
-      <Text variant="displaySmall" style={styles.total}>{money.local(totals.local)}</Text>
-      {!money.same && <Text variant="titleMedium" style={[muted, styles.number]}>{`→ ${money.home(totals.home)}`}</Text>}
-      {totals.atHome > 0 && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Di cui {p0} pagati in {p1}", { p0: money.home(totals.atHome), p1: currencyName(home, language) })}</Text>}
-    </View>
+    <SegmentedButtons label={t("Vista del viaggio")} value={view} onChange={setView}
+      options={[{ value: 'expenses', label: t("Spese"), icon: iconShapes.list }, { value: 'chart', label: t("Analisi"), icon: iconShapes.chart }]} />
+    {/* The total in a card (27 December, chosen among six drawings); in Analisi it is in the hole of the donut. */}
+    {view === 'expenses' ? <View style={[styles.summary, glassSurface(colors)]}>
+      <View aria-hidden style={[styles.tile, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.compass} size={24} color={colors.onPrimaryContainer} /></View>
+      {/* A long amount goes under the texts instead of squeezing them. */}
+      <View style={styles.summaryBody}>
+        <View style={styles.words}>
+          <Text variant="titleMedium" style={styles.strong}>{t("Totale")}</Text>
+          <Text variant="bodySmall" style={muted}>{[tripPlace(trip, language), shortDates(trip), tripStatus(trip, today, t)].filter(Boolean).join(' · ')}</Text>
+          {totals.atHome > 0 && <Text variant="bodySmall" style={muted}>{t("Di cui {p0} pagati in {p1}", { p0: money.home(totals.atHome), p1: currencyName(home, language) })}</Text>}
+        </View>
+        <View style={styles.totals}>
+          <Text variant="headlineSmall" style={[styles.total, { color: colors.primary }]}>{money.local(expenses.length ? totals.local : 0)}</Text>
+          {!money.same && expenses.length > 0 && <Text variant="bodyMedium" style={[muted, styles.number]}>{`→ ${money.home(totals.home)}`}</Text>}
+        </View>
+      </View>
+    </View> : <Text variant="bodyMedium" style={[muted, styles.center]}>{[tripPlace(trip, language), dates(trip), tripStatus(trip, today, t)].filter(Boolean).join(' · ')}</Text>}
     {ended && <View style={[styles.banner, glassSurface(colors)]}>
       <Text variant="bodyMedium" style={styles.bannerText}>{t("Viaggio finito.")}</Text>
       <Button mode="contained-tonal" disabled={disabled} loading={busy} onPress={() => void archive(true)}>{t("Archivialo")}</Button>
     </View>}
-    <SegmentedButtons label={t("Vista del viaggio")} value={view} onChange={setView}
-      options={[{ value: 'expenses', label: t("Spese"), icon: iconShapes.list }, { value: 'chart', label: t("Analisi"), icon: iconShapes.chart }]} />
     {expenses.length === 0 ? <EmptyNote icon={iconShapes.compass} title={t("Nessuna spesa")} text={trip.archived ? undefined : t("Le spese che registri in Nuova spesa con questo viaggio compaiono qui.")} />
       : view === 'expenses' ? <TripExpenses trip={trip} expenses={expenses} categories={categories} today={today} money={money} home={home} onOpen={onOpen} />
-        : <ArchiveCurrency currency={trip.currency}><TripChart trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} money={money} home={home} today={today} showTrend={showTrend} /></ArchiveCurrency>}
+        : <ArchiveCurrency currency={trip.currency}><TripChart trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} funds={funds} money={money} home={home} today={today} showTrend={showTrend} /></ArchiveCurrency>}
   </View>;
 }
 
@@ -113,15 +126,15 @@ function TripExpenses({ trip, expenses, categories, today, money, home, onOpen }
   </View>;
 }
 
-const noOpen = () => {};
 // `occurrences`: every expense of the archive, so a category has the colour it has in Analisi.
-function TripChart({ trip, expenses, occurrences, categories, money, home, today, showTrend }: Part & { occurrences: readonly Occurrence[]; today: string; showTrend: boolean }) {
+function TripChart({ trip, expenses, occurrences, categories, funds, money, home, today, showTrend }: Part & { occurrences: readonly Occurrence[]; funds: readonly Fund[]; today: string; showTrend: boolean }) {
   const { t } = useI18n();
   const theme = useTheme();
   const wide = useSizeClass() === 'expanded';
   const [active, setActive] = useState<number | null>(null);
+  const [opened, setOpened] = useState<string | null>(null);
   const colors = useMemo(() => chartColorsOf(theme), [theme]);
-  const { data, others, worth, trend } = useMemo(() => {
+  const { data, others, worth, trend, local, atHome } = useMemo(() => {
     const ids = new Map(expenses.map((item) => [item.id, item]));
     const own = occurrences.filter((item) => ids.has(item.expenseId));
     const days = own.map((item) => item.date).sort();
@@ -132,23 +145,38 @@ function TripChart({ trip, expenses, occurrences, categories, money, home, today
     const amounts = new Map<string | null, number>(inHome.series.map((series) => [series.key, series.total]));
     amounts.set(otherCategoriesKey, shown.others.reduce((sum, series) => sum + (amounts.get(series.key) ?? 0), 0));
     amounts.set(null, inHome.total);
-    return { ...shown, worth: amounts, trend: tripDays(local, trip, today) };
+    return { ...shown, worth: amounts, trend: tripDays(local, trip, today), local, atHome: new Map(own.map((item) => [item.key, item.amount_minor])) };
   }, [expenses, occurrences, categories, trip, home, today]);
   const equivalent = money.same ? undefined : (key: string | null) => `→ ${money.home(worth.get(key) ?? 0)}`;
-  const chart = <View style={[styles.chart, wide && styles.chartWide]}>
-    <DonutFrame><DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={t("Totale")} equivalent={equivalent} /></DonutFrame>
-  </View>;
+  // "Mostra transazioni", as in Analisi: those of a category, or of every one inside "Altre categorie".
+  const detail = useMemo(() => {
+    const series = opened === null ? undefined : data.series.find((item) => item.key === opened) ?? others.find((item) => item.key === opened);
+    if (!series) return null;
+    const known = new Set(categories.map((category) => category.id));
+    const keys = new Set(series.key === otherCategoriesKey ? others.map((item) => item.key) : [series.key]);
+    return { title: seriesLabel(series, t), items: local.filter((item) => keys.has(item.category_id && known.has(item.category_id) ? item.category_id : uncategorizedKey)) };
+  }, [opened, data, others, local, categories, t]);
+  const worthOf = useCallback((items: readonly Occurrence[]) => `→ ${money.home(items.reduce((sum, item) => sum + (atHome.get(item.key) ?? 0), 0))}`, [money, atHome]);
+  const chart = <DonutColumn onOpen={active === null || !data.series[active] ? null : () => setOpened(data.series[active]!.key)}>
+    <DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={t("Totale")} equivalent={equivalent} />
+  </DonutColumn>;
   return <>
-    <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={noOpen} chart={chart} wide={wide} equivalent={equivalent} />
+    <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={setOpened} chart={chart} wide={wide} equivalent={equivalent} />
     {showTrend && <Card glass><TimeChart days={trend} /></Card>}
+    {detail && <TransactionDetails {...detail} categories={categories} funds={funds} equivalent={money.same ? undefined : worthOf} onClose={() => setOpened(null)} />}
   </>;
 }
 
 const styles = StyleSheet.create({
   root: { gap: layout.sectionGap },
-  head: { alignItems: 'center', gap: spacing.xs },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.group },
+  tile: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  summaryBody: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0, gap: 2 },
+  strong: { fontWeight: '600' },
+  totals: { alignItems: 'flex-end', marginLeft: 'auto' },
   center: { textAlign: 'center' },
-  total: { fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },
+  total: { fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
   number: { fontVariant: ['tabular-nums'] },
   banner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm },
   bannerText: { flex: 1, minWidth: 0 },
@@ -156,6 +184,4 @@ const styles = StyleSheet.create({
   day: { gap: spacing.sm },
   dayName: { paddingHorizontal: spacing.md },
   amounts: { alignItems: 'flex-end' },
-  chart: { alignItems: 'center' },
-  chartWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
 });

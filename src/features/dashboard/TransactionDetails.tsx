@@ -15,8 +15,9 @@ import { groupGap, spacing } from '../../theme/tokens';
 import { FundAvatar } from '../funds/FundAvatar';
 import { ActivityRow, ActivitySummary } from '../history/ActivityDetail';
 
-export function TransactionDetails({ title, items, categories, funds = [], onClose }: {
-  title: string; items: readonly Occurrence[]; categories: readonly Category[]; funds?: readonly Fund[]; onClose: () => void;
+// `equivalent`: what some of them are worth in another currency (a trip).
+export function TransactionDetails({ title, items, categories, funds = [], equivalent, onClose }: {
+  title: string; items: readonly Occurrence[]; categories: readonly Category[]; funds?: readonly Fund[]; equivalent?: (items: readonly Occurrence[]) => string; onClose: () => void;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
@@ -35,7 +36,7 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
       : <SvgIcon shape={iconShapes.tag} size={24} color={ink.color} /> : undefined;
     return <ActivityRow title={item.description} amount={formatAmount(item.amount_minor)} icon={icon}>
       <View style={styles.metadata}>
-        <Text variant="bodyMedium" style={ink}>{formatDate(item.date)}</Text>
+        <Text variant="bodyMedium" style={ink}>{[formatDate(item.date), equivalent?.([item])].filter(Boolean).join(' · ')}</Text>
         {fund && <View style={styles.fund}>
           <FundAvatar fund={fund} size={16} />
           <Text variant="bodyMedium" numberOfLines={1} style={[styles.shrink, ink]}>{fund.name}</Text>
@@ -43,9 +44,9 @@ export function TransactionDetails({ title, items, categories, funds = [], onClo
       </View>
       {mixed && <Text variant="bodyMedium" numberOfLines={1} style={{ color: colors.primary }}>{category?.label ?? t('Senza categoria')}</Text>}
     </ActivityRow>;
-  }, [categoryById, fundById, mixed, colors, formatAmount, formatDate, t]);
+  }, [categoryById, fundById, mixed, colors, equivalent, formatAmount, formatDate, t]);
   return <Portal><ScreenLayer label={title} backLabel={t('Indietro')} onBack={onClose} onEscape={onClose}>
-    <ActivitySummary icon={iconShapes.receipt} title={title} amount={formatAmount(total)}>{count}</ActivitySummary>
+    <ActivitySummary icon={iconShapes.receipt} title={title} amount={formatAmount(total)}>{[equivalent?.(items), count].filter(Boolean).join(' · ')}</ActivitySummary>
     {items.length > 0 ? <View style={styles.group}>
       <SectionLabel label={label} icon={iconShapes.receipt} />
       <View {...{ dataSet: { glassGroup: 'true' } }}>

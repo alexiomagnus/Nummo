@@ -8,7 +8,7 @@ import { newDraft, validateDraft } from '../src/domain/expense.ts';
 import { normalizeAmount } from '../src/domain/prefillLink.ts';
 import { amountText, parseAiReceipt } from '../src/domain/receipt.ts';
 import { equalShares, isEqualSplit } from '../src/domain/sharedExpense.ts';
-import { currencyName, currencyUnit, formatCurrency } from '../src/i18n/translate.ts';
+import { currencyName, currencyUnit, formatCurrency, formatRate, sameSign } from '../src/i18n/translate.ts';
 
 const plain = (text: string) => text.replace(/[\u00a0\u202f]/g, ' ');
 const none = { expenses: [], categories: [], funds: [], movements: [], lists: [] };
@@ -34,6 +34,22 @@ test('valute: ogni codice ha nome, simbolo e formato in entrambe le lingue, con 
   }
   assert.equal(plain(formatCurrency(123456, 'it')), plain(formatCurrency(123456, 'it', 'EUR')));
   assert.equal(plain(formatCurrency(50000, 'en', 'JPY')), '¥500');
+});
+
+test('valute: simboli leggibili accanto alle cifre e cambi scritti come gli importi intorno', () => {
+  for (const code of currencies) for (const language of ['it', 'en'] as const) {
+    assert.doesNotMatch(currencyUnit(code, language), /[\u0590-\u08ff\u20c0-\u20cf]/, `${code} ${language}`);
+    assert.ok(plain(formatCurrency(100, language, code)).includes(plain(currencyUnit(code, language))), `${code} ${language}`);
+  }
+  // The Arabic sign turned "10 ؋ = 0,13916 €" round.
+  assert.equal(plain(formatCurrency(1250, 'it', 'AFN')), '12,50 AFN');
+  assert.equal(plain(`${formatRate(10, 'it', 'AFN')} = ${formatRate(0.13916, 'it', 'EUR')}`), '10 AFN = 0,13916 €');
+  assert.equal(plain(formatRate(1.1955, 'en', 'EUR')), '€1.1955');
+  assert.equal(plain(formatRate(100, 'it', 'JPY')), '100 ¥');
+  assert.equal(plain(formatRate(0.65, 'it', 'USD', true)), '0,65 USD');
+  assert.equal(plain(formatRate(1234567.8, 'it', 'IRR')), '1.234.568 IRR');
+  assert.equal(sameSign('AUD', 'USD', 'it'), true);
+  assert.equal(sameSign('AFN', 'EUR', 'it'), false);
 });
 
 test('valuta senza decimali: importo intero, testo del campo e parti uguali in unità intere', () => {

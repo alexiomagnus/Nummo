@@ -251,6 +251,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <ToggleRow icon={iconShapes.compass} title={t("Viaggi in Uscite")} subtitle={t("I viaggi in corso, sotto il totale del mese. Spenti, li apri dal menu.")}
           value={preferences.tripCard} onChange={(tripCard) => onChange({ tripCard })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.compass} title={t("Viaggio in Nuova spesa")} subtitle={t("Quello in corso è già scelto finché non finisce. Se sono più di uno, l’ultimo iniziato tra quelli con una fine.")}
+          value={preferences.tripPreselected} onChange={(tripPreselected) => onChange({ tripPreselected })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}

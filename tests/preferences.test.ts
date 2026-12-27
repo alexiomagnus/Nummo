@@ -279,6 +279,9 @@ test('nome nel menu: vuoto di base, testo valido conservato e limitato', () => {
 });
 
 test('templates: accesi di base, scelta conservata; il vecchio `templatesEnabled` non li spegne', () => {
+  assert.equal(defaultPreferences.tripPreselected, true);
+  assert.equal(parsePreferences('{"tripPreselected":false}').tripPreselected, false);
+  assert.equal(parsePreferences('{"tripPreselected":1}').tripPreselected, true);
   assert.equal(defaultPreferences.templatesShown, true);
   assert.equal(parsePreferences('{"templatesShown":false}').templatesShown, false);
   for (const raw of ['{"templatesEnabled":false}', '{"templatesShown":"no"}']) assert.equal(parsePreferences(raw).templatesShown, true);
