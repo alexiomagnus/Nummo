@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useTheme } from 'react-native-paper';
-import { Button } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -60,10 +59,8 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     label={t("Ripetizione")} value={t(recurrenceLabels[item.recurrence])} />);
   if (products) rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />}
     label={t("Prodotti acquistati")} value={products.length === 0 ? t("Nessun prodotto spuntato") : products.length === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: products.length })}
-    action={products.length > 0 ? <Button mode="contained-tonal" aria-haspopup="dialog" onPress={() => setShowProducts(true)}
-      accessibilityLabel={t("Prodotti acquistati di {p0}, {p1}", { p0: item.description, p1: products.length })}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.checklist} size={size} color={color} />}>
-      {t("Prodotti")}</Button> : undefined} />);
+    onPress={products.length > 0 ? () => setShowProducts(true) : undefined}
+    accessibilityLabel={t("Prodotti acquistati di {p0}, {p1}", { p0: item.description, p1: products.length })} />);
   return <>
     <DetailHero largeIconTile icon={category?.icon ?? null} title={item.description} amount={formatAmount(item.amount_minor)}>
       {merchant && <DetailMerchant name={merchant} label={t("Esercente")} />}

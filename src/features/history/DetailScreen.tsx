@@ -115,7 +115,7 @@ export function InfoGroup({ rows }: { rows: readonly ReactNode[] }) {
   );
 }
 
-// With `onPress` the whole row is a button with a chevron (the products of a scan).
+// With `onPress` the whole row is a button with a chevron (the products of an expense or a scan).
 export function InfoRow({ icon, label, value, action, onPress, accessibilityLabel }: { icon: ReactNode; label: string; value: string; action?: ReactNode; onPress?: () => void; accessibilityLabel?: string }) {
   const { colors } = useTheme();
   const inner = <>

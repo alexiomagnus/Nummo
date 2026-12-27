@@ -179,6 +179,23 @@ test('ricompila: restano le modifiche a mano che il nuovo testo non cambia, gli 
   assert.deepEqual([typed.kind, typed.repeat, typed.recurrence], ['subscription', true, 'monthly']);
 });
 
+test('esercente: letto dal testo, separato dalla descrizione, facoltativo e mai inviato dall’archivio', () => {
+  const read = (entry: object, known = ctx) => readQuickReply(JSON.stringify({ entries: [{ ...base, ...entry }] }), '', known, today).rows[0]!;
+  const steam = read({ description: 'Disco Elysium', merchant: '  Steam ' });
+  assert.deepEqual([steam.description, steam.merchant], ['Disco Elysium', 'Steam']);
+  const write = prepareQuickWrite(steam, ctx);
+  assert.ok(typeof write !== 'string' && 'request' in write && write.merchant?.name === 'Steam' && write.request.merchant_id === write.merchant.id);
+  assert.equal(read({}).merchant, '');
+  assert.equal(read({ merchant: 5 }).merchant, '');
+  assert.equal(read({ description: '', merchant: 'Lidl' }).description, 'Lidl');
+  assert.equal(typeof prepareQuickWrite(read({ merchant: 'x'.repeat(200) }), ctx), 'object');
+  // Written by hand, it stays when the text is read again without one.
+  assert.equal(mergeQuickRows([read({})], [read({})], [{ ...read({}), merchant: 'Bar' }]).rows.length, 1);
+  const before = read({});
+  assert.equal(mergeQuickRows([read({ amount: '20' })], [before], [{ ...before, merchant: 'Bar' }]).rows[0]!.merchant, 'Bar');
+  assert.doesNotMatch(quickPrompt('Pasta', '', { ...ctx, merchants: [write.merchant!] }, today, 'Italian'), /Steam/);
+});
+
 test('scansione: diventa una voce da controllare, registrata con esercente e scontrino', () => {
   const scan = (value: object) => quickRowFromScan(parseAiReceipt(JSON.stringify(value), ctx.categories, today), 'gemini', { ...ctx, defaultFundId: 'fund-id' }, ',');
   const read = scan({ merchant: 'SPAZIO CONAD', description: 'Spesa', date: today, total: '24.75', currency: 'EUR', items: ['Latte', 'Pane'], discount_total: '1.20', category: 'Alimentari' });

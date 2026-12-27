@@ -133,7 +133,7 @@ const quickSchema = {
     text: { type: 'STRING', nullable: true },
     entries: { type: 'ARRAY', items: { type: 'OBJECT', properties: {
       kind: { type: 'STRING', enum: ['expense', 'subscription', 'shared'] },
-      ...Object.fromEntries(['amount', 'currency', 'date', 'description', 'category', 'fund', 'group', 'frequency', 'payer']
+      ...Object.fromEntries(['amount', 'currency', 'date', 'description', 'merchant', 'category', 'fund', 'group', 'frequency', 'payer']
         .map(key => [key, { type: 'STRING', nullable: true }])),
     } } },
   },

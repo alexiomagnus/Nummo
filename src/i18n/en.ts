@@ -838,7 +838,6 @@ export const english: Readonly<Record<string, string>> = {
   "Lista spesa": "Shopping list",
   "Prodotti acquistati": "Products bought",
   "Nessun prodotto spuntato": "No products ticked",
-  "Prodotti": "Products",
   "Prodotti acquistati di {p0}, {p1}": "Products bought for {p0}, {p1}",
   "1 prodotto": "1 product",
   "{p0} prodotti": "{p0} products",

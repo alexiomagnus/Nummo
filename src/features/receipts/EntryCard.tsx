@@ -38,7 +38,7 @@ type Detail = {
 // An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail, each opening
 // its own choice; what is missing is dashed. Amount and type, and the description, are written under the tiles. `single`: the only entry
 // of the chat, with its tiles in the page; among several each one is a row that opens a screen of its own with the tiles and "Rimuovi" (27 December, on request).
-// A scanned entry also shows its merchant. `doubts`: what the scan asks to check.
+// The merchant is there for every entry but the shared ones (27 December, on request). `doubts`: what the scan asks to check.
 export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, update, remove }: {
   row: QuickRow; ctx: QuickContext; choices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; doubts?: readonly ReceiptField[]; single: boolean;
   disabled: boolean; update: (patch: Partial<QuickRow>) => void; remove: () => void;
@@ -105,7 +105,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   </RowBody> : null;
   const toggle = (part: Written) => setWriting(writing === part ? null : part);
   // Optional, and not kept by a shared expense.
-  const shop = row.kind !== 'shared' && !!(row.scan || row.merchant);
+  const shop = row.kind !== 'shared';
   const tiles = details.length + (shop ? 2 : 1);
   const tile = (key: string, leading: ReactNode, label: string, text: string, missing: boolean, last: boolean, onPress: () => void, expanded?: boolean, accent = colors.error) =>
     <StateLayerPressable key={key} layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-expanded={expanded} accessibilityLabel={`${label}: ${text}`}
@@ -190,9 +190,9 @@ export function EntryOutline({ fund }: { fund: boolean }) {
   const wide = useSizeClass() !== 'compact';
   const frame = [styles.missing, styles.outline, { borderColor: colors.outlineVariant }];
   const quiet = { color: colors.onSurfaceVariant };
-  const items = [[iconShapes.pencil, t("Descrizione")], [iconShapes.calendar, t("Data")], [iconShapes.tag, t("Categoria")], ...(fund ? [[iconShapes.wallet, t("Fondo")]] : [])] as [string, string][];
+  const items = [[iconShapes.pencil, t("Descrizione")], [iconShapes.store, t("Esercente")], [iconShapes.calendar, t("Data")], [iconShapes.tag, t("Categoria")], ...(fund ? [[iconShapes.wallet, t("Fondo")]] : [])] as [string, string][];
   return <View aria-hidden style={[styles.grid, wide && styles.gridWide]}>
-    <View style={[styles.total, frame, wide ? { gridRow: 'span 2' } as object : styles.pair]}>
+    <View style={[styles.total, frame, wide ? { gridRow: `span ${Math.ceil(items.length / 2)}` } as object : styles.pair]}>
       <Text variant="titleMedium" style={quiet}>{t("Importo")}</Text>
       <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[styles.amount, { color: colors.outlineVariant }]}>{formatAmount(0)}</Text>
     </View>
