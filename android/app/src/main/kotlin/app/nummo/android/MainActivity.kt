@@ -53,7 +53,7 @@ class MainActivity : Activity() {
     private val bridgeCalls = Executors.newSingleThreadExecutor()
     private val home: Uri = Uri.parse(BuildConfig.NUMMO_URL)
     private var fileCallback: ValueCallback<Array<Uri>>? = null
-    private var cameraRequest: PermissionRequest? = null
+    private var captureRequest: PermissionRequest? = null
     private var pendingFile: ByteArray? = null
     private var pendingSave: String? = null
     // A picker, a permission dialog, a save sheet or the Google account sheet of the app itself is in front: the page stays
@@ -461,7 +461,7 @@ class MainActivity : Activity() {
             allowContentAccess = false
             setSupportMultipleWindows(false)
             javaScriptCanOpenWindowsAutomatically = false
-            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1 NummoSpeech/1 NummoSpeech/2"
+            userAgentString += " NummoBridge/1 NummoFile/1 NummoSave/1 NummoSpeech/1 NummoSpeech/2 NummoAudio/1"
             // The viewport tag is honoured (0.3.14): the page sets it for "Scala dell'interfaccia" (theme/uiScale.ts).
             useWideViewPort = true
             loadWithOverviewMode = false
@@ -532,23 +532,29 @@ class MainActivity : Activity() {
 
             // Only the camera, only for the site: the receipt photo of the scan dialog.
             override fun onPermissionRequest(request: PermissionRequest) {
-                val video = PermissionRequest.RESOURCE_VIDEO_CAPTURE
-                if (!isOurs(request.origin) || request.resources.any { it != video }) {
+                // The camera of the scans or the microphone of the frequency visualiser (NummoAudio/1), one at a time.
+                val resource = request.resources.singleOrNull()
+                val (permission, code) = when (resource) {
+                    PermissionRequest.RESOURCE_VIDEO_CAPTURE -> Manifest.permission.CAMERA to requestCamera
+                    PermissionRequest.RESOURCE_AUDIO_CAPTURE -> Manifest.permission.RECORD_AUDIO to requestPageMicrophone
+                    else -> null to 0
+                }
+                if (!isOurs(request.origin) || permission == null) {
                     request.deny()
                     return
                 }
-                if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
-                    request.grant(arrayOf(video))
+                if (checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(arrayOf(resource))
                     return
                 }
-                cameraRequest?.deny()
-                cameraRequest = request
+                captureRequest?.deny()
+                captureRequest = request
                 awayForResult = true
-                requestPermissions(arrayOf(Manifest.permission.CAMERA), requestCamera)
+                requestPermissions(arrayOf(permission), code)
             }
 
             override fun onPermissionRequestCanceled(request: PermissionRequest) {
-                if (cameraRequest == request) cameraRequest = null
+                if (captureRequest == request) captureRequest = null
             }
         }
     }
@@ -808,11 +814,11 @@ class MainActivity : Activity() {
             if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) dictation.start(id, language) else deliver(id, "error", "permission")
             return
         }
-        if (requestCode != requestCamera) return super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != requestCamera && requestCode != requestPageMicrophone) return super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         awayForResult = false
-        val request = cameraRequest ?: return
-        cameraRequest = null
-        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) request.grant(arrayOf(PermissionRequest.RESOURCE_VIDEO_CAPTURE))
+        val request = captureRequest ?: return
+        captureRequest = null
+        if (grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) request.grant(request.resources)
         else request.deny()
     }
 
@@ -894,6 +900,7 @@ class MainActivity : Activity() {
         const val requestInstall = 6
         const val requestSpeech = 7
         const val requestMicrophone = 8
+        const val requestPageMicrophone = 9
         const val barsPreferences = "systemBars"
         const val earlyGrowthLimitMs = 1000L
         const val returnSettleMs = 150L

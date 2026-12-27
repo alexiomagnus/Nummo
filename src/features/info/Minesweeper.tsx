@@ -1,5 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
 import { ConfirmButton } from '../../components/Button';
@@ -14,8 +14,9 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { bezier, transitions } from '../../theme/motion';
-import { radius, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
+import { Figure, gameStyles, useGameRoom } from './gameParts';
 
 const holdToFlag = 400;
 const moveSlop = 10;
@@ -27,7 +28,7 @@ const boardWidth = (cols: number, cell: number) => cols * (cell + cellGap) - cel
 // Chart colours of the numbers 1–8, distinct between neighbours in both themes (darkened on the light one, to read as text).
 const numberSlots = [0, 2, 1, 6, 4, 8, 3, 7];
 
-// The game of the easter egg. Nothing is saved: leaving the page ends it.
+// The first game of the easter egg. Nothing is saved: leaving the page ends it.
 export function Minesweeper({ onBack }: { onBack: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -42,25 +43,8 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const [field, setField] = useState<Minefield>(() => newMinefield('easy', wide));
   const [seconds, setSeconds] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
-  // The cells shrink so that the whole game fits the page without scrolling (24 December, on request). `room` is the
-  // height left for the field: the page's scroller less everything else.
-  const [room, setRoom] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const node = frame.current;
-    const page = node?.closest<HTMLElement>('[data-game-page]');
-    const scroller = node?.closest<HTMLElement>('[data-page-scroll]');
-    const content = scroller?.firstElementChild;
-    if (!node || !page || !scroller || !content) { setRoom(null); return undefined; }
-    const update = () => {
-      const { paddingTop, paddingBottom } = getComputedStyle(content);
-      setRoom(scroller.clientHeight - parseFloat(paddingTop) - parseFloat(paddingBottom) - (page.offsetHeight - node.offsetHeight));
-    };
-    update();
-    const observer = new ResizeObserver(update);
-    // The page and its padding too: the navigation leaves after the first measure, and the system bar of a phone can change.
-    [scroller, content, page].forEach((part) => observer.observe(part));
-    return () => observer.disconnect();
-  }, []);
+  // The cells shrink so that the whole game fits the page without scrolling (24 December, on request).
+  const room = useGameRoom(frame);
   const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
   const outgoing = useRef<number | null>(null);
   const start = (next: MinefieldLevel) => {
@@ -80,26 +64,26 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
     : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
   // Beside the difficulty on wide windows and beside the touch choice on phones: height is what the field needs. On the narrowest it wraps.
-  const again = <ConfirmButton style={styles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
+  const again = <ConfirmButton style={gameStyles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
   return (
-    <View role="article" aria-label={t("Campo minato")} style={styles.root} {...{ dataSet: { gamePage: 'true' } }}>
+    <View role="article" aria-label={t("Campo minato")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <PageHeader small={narrow} title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
-      <View style={[styles.card, !wide && styles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
-        <View style={styles.levels}>
-          <View style={styles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
+      <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
+        <View style={gameStyles.levels}>
+          <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
             { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} /></View>
           {wide && again}
         </View>
-        <View style={styles.status}>
+        <View style={gameStyles.status}>
           <Figure icon={iconShapes.flag} value={String(minesLeft(field))} label={t("Mine rimaste: {p0}", { p0: minesLeft(field) })} />
-          <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[styles.message, ended && styles.number,
+          <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[gameStyles.message, ended && gameStyles.number,
             { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
           <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
         </View>
         <Board cell={cell} level={level} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
         {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
-        {(touch || !wide) && <View style={styles.levels}>
-          {touch && <View style={styles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
+        {(touch || !wide) && <View style={gameStyles.levels}>
+          {touch && <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
             { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} /></View>}
           {!wide && again}
         </View>}
@@ -112,16 +96,6 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
 const resizeMs = 320;
 const resizeEasing = [0.4, 0, 0.1, 1] as const;
 const cardTransition = transitions([['max-width', resizeMs, resizeEasing]]);
-
-function Figure({ icon, value, label }: { icon: string; value: string; label: string }) {
-  const { colors } = useTheme();
-  return (
-    <View role="group" aria-label={label} style={[styles.figure, { backgroundColor: colors.secondaryContainer }]}>
-      <SvgIcon shape={icon} size={18} color={colors.onSecondaryContainer} />
-      <Text variant="titleSmall" style={[styles.number, { color: colors.onSecondaryContainer }]}>{value}</Text>
-    </View>
-  );
-}
 
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
 // `outgoing`: the height of the field before a change of difficulty.
@@ -234,19 +208,4 @@ const Cell = memo(function Cell({ index, small, kind, count, tabbable, label, fi
       {shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}
     </button>
   );
-});
-
-const styles = StyleSheet.create({
-  root: { gap: spacing.lg },
-  card: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.lg, width: '100%', alignSelf: 'center' },
-  // Two lines of the hint fit: the field never moves when the message changes.
-  status: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm, minHeight: 48 },
-  figure: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs + 2, height: 36, minWidth: 68, paddingHorizontal: spacing.md, borderRadius: radius.pill },
-  number: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  message: { textAlign: 'center', flex: 1, minWidth: 0 },
-  again: { alignSelf: 'center' },
-  // Phones: tighter, and clear of the system bar below (24 December, on request).
-  cardCompact: { gap: spacing.md, marginBottom: spacing.sm },
-  levels: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: spacing.md },
-  levelChoice: { flexGrow: 1, flexShrink: 1, flexBasis: 190, minWidth: 0 },
 });

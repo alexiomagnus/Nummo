@@ -3,8 +3,8 @@ import type { GestureResponderEvent } from 'react-native';
 import { useHaptics } from '../../components/Haptics';
 import { useReducedMotion } from '../../theme/useSizeClass';
 
-// The easter egg of the Info page (24 December, on request): the Nummo card held for three seconds opens Campo
-// minato. The first time in this browser it also says "Easter egg sbloccato!".
+// The easter egg of the Info page (24 December, on request): the Nummo card held for three seconds opens the
+// choice of EasterEggs. The first time in this browser it also says "Easter egg sbloccato!".
 export const holdDuration = 3000;
 const moveSlop = 12;
 const unlockedKey = 'nummo.easterEgg.v1';

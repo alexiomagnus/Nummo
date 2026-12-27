@@ -5,8 +5,10 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Receipt photo taken inside the scan dialog (getUserMedia), asked only when the page opens the camera. -->
     <uses-permission android:name="android.permission.CAMERA" />
-    <!-- "Detta" in Compila con AI (Dictation.kt), asked at the first use. The voice goes to the device's speech service: Nummo gets text only. -->
+    <!-- "Detta" in Compila con AI (Dictation.kt), asked at the first use. The voice goes to the device's speech service: Nummo gets text only.
+         Also the frequency visualiser of the page (getUserMedia), for which the WebView needs MODIFY_AUDIO_SETTINGS too: a normal permission. -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <!-- The soft tick of the dragged scrollbar (NummoBridge.softTick, 1.0.12): a normal permission, granted at install without asking. -->
     <uses-permission android:name="android.permission.VIBRATE" />

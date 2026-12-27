@@ -520,6 +520,12 @@ export function deviceDictation(scope: unknown = globalThis) {
   };
 }
 
+// Whether the page can ask for the microphone itself (getUserMedia). Always in a browser; in the app from NummoAudio/1, before which
+// it is refused without a question.
+export function pageMicrophone(scope: unknown = globalThis): boolean {
+  return !androidBridge(scope) || /(?:^| )NummoAudio\/1(?: |$)/.test((scope as Scope).navigator?.userAgent ?? '');
+}
+
 // Dictation drawn by the page (NummoSpeech/2, from 1.0.19): the words so far and the volume of the voice (0-1) through
 // `window.nummoAndroidSpeech`, the end through `nummoAndroidResult`. `stop` keeps what was heard, `cancel` gives no answer.
 export type Listening = { text: (words: string) => void; level: (value: number) => void; done: (status: AndroidOutcome, value: string) => void };

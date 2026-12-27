@@ -22,8 +22,11 @@ import { UpdateDialog } from '../update/UpdateDialog';
 import { useAppUpdate, type UpdateCheck } from '../update/useAppUpdate';
 import type { AppRelease } from '../../domain/appUpdate';
 import { Spinner } from '../../components/Spinner';
+import { EasterEggs, type Egg } from './EasterEggs';
 import { EggTiles } from './EggTiles';
 import { Minesweeper } from './Minesweeper';
+import { SnakeGame } from './SnakeGame';
+import { Spectrum } from './Spectrum';
 import { useEasterEgg, type EggPhase } from './useEasterEgg';
 
 // The creator's profile and the repository of the app (user's request, 26 November).
@@ -47,25 +50,29 @@ export type InfoView = 'page' | 'document' | 'game';
 export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => void } = {}) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  // The guide, the terms, the privacy notice or the game of the easter egg, shown in place of the page.
-  const [doc, setDoc] = useState<'guide' | 'game' | LegalKind | null>(null);
+  // The guide, the terms, the privacy notice, the choice of the easter egg or what it opens, shown in place of the page.
+  const [doc, setDoc] = useState<'guide' | 'eggs' | Egg | LegalKind | null>(null);
   const open = doc !== null;
   const version = useMemo(() => androidAppVersion(), []);
   useScrollToTopOn(doc);
-  useBackLayer(open, backLevels.detail, () => setDoc(null));
+  const egg = doc === 'minesweeper' || doc === 'snake' || doc === 'spectrum';
+  // What the easter egg opens goes back to its choice.
+  const back = () => setDoc(egg ? 'eggs' : null);
+  useBackLayer(open, backLevels.detail, back, doc);
   // The page header drops "Fatto" while a document is open (27 November, on request): "Torna indietro" is the only way back.
-  // The game replaces the whole header with its own title and "Fatto" (24 December, on request). Before the paint: no header flashes.
-  const view: InfoView = doc === 'game' ? 'game' : doc ? 'document' : 'page';
+  // The easter egg replaces the whole header with its own title and "Fatto" (24 December, on request). Before the paint: no header flashes.
+  const view: InfoView = egg || doc === 'eggs' ? 'game' : doc ? 'document' : 'page';
   useLayoutEffect(() => { onViewChange?.(view); return () => onViewChange?.('page'); }, [view, onViewChange]);
   if (doc) return (
     <View key={doc} {...({ dataSet: { infoDocument: 'true' } } as object)}>
-      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'game' ? <Minesweeper onBack={() => setDoc(null)} />
+      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'eggs' ? <EasterEggs onOpen={setDoc} onBack={back} />
+        : doc === 'minesweeper' ? <Minesweeper onBack={back} /> : doc === 'snake' ? <SnakeGame onBack={back} /> : doc === 'spectrum' ? <Spectrum onBack={back} />
         : <LegalDocument kind={doc} onBack={() => setDoc(null)} fill />}
     </View>
   );
   return (
     <View style={styles.root}>
-      <Hero version={version} onEgg={() => setDoc('game')} />
+      <Hero version={version} onEgg={() => setDoc('eggs')} />
       {version && <Updates />}
       <Disclosure open>
         <Group icon={iconShapes.info} label={t("Progetto")}>

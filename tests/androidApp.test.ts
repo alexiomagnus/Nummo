@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { deviceDictation, deviceListening, androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, saveFileOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
+import { pageMicrophone, deviceDictation, deviceListening, androidAppVersion, androidBridge, androidGoogleClientId, androidGoogleSignIn, androidNotifications, authenticateOnDevice, googleSignInOnDevice, inAndroidApp, requestNotificationsOnDevice, saveFileOnDevice, systemBarsColor, type AndroidBridge, setAndroidLockEnabled, setAndroidThemeMode } from '../src/services/androidApp.ts';
 import { pushSupport } from '../src/services/pushNotifications.ts';
 import { signInError } from '../src/features/session/signInError.ts';
 import { createHaptics, hapticGap, hasHaptics } from '../src/theme/haptics.ts';
@@ -372,4 +372,13 @@ test('Android dictation: optional bridge, locale, one result and cancellation', 
   cancel();
   page.nummoAndroidResult!(request[1]!, 'ok', 'late');
   assert.deepEqual(results, ['ok', 'cena']);
+});
+
+test('microfono della pagina: sempre nel browser, nell’app da NummoAudio/1', () => {
+  assert.equal(pageMicrophone({ navigator: { userAgent: 'Mozilla/5.0' } }), true);
+  const page = { top: {} as unknown, navigator: { userAgent: 'x NummoBridge/1 NummoSpeech/2' }, prompt: () => '{"value":null}' };
+  page.top = page;
+  assert.equal(pageMicrophone(page), false);
+  page.navigator.userAgent += ' NummoAudio/1';
+  assert.equal(pageMicrophone(page), true);
 });
