@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AmountField, TextField } from '../../components/TextField';
 import { ListGroup } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';

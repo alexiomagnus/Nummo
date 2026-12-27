@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text } from 'react-native-paper';
+import { HelperText, Text } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';

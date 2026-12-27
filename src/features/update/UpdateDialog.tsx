@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View, type ViewStyle } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog } from '../../components/AppDialog';
 import { Button, ConfirmButton } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { Portal, Text } from 'react-native-paper';
+import { Text } from 'react-native-paper';
+import { Portal } from './Portal';
 import { spacing } from '../theme/tokens';
 import { useSizeClass } from '../theme/useSizeClass';
 import { AppDialog as Dialog } from './AppDialog';

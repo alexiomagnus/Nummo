@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog } from '../../components/AppDialog';
 import { ListScrollView } from '../../components/ListScrollView';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';

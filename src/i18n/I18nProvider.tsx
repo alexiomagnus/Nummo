@@ -14,7 +14,8 @@ function messages(language: Language, currency: Currency = defaultCurrency) {
     formatDate: (date: string, options?: Intl.DateTimeFormatOptions) => formatCivilDate(date, language, options),
   };
 }
-const I18nContext = createContext(messages('it'));
+// Exported for Portal only: everything else reads it with useI18n.
+export const I18nContext = createContext(messages('it'));
 
 export function I18nProvider({ language, children }: { language: Language; children: ReactNode }) {
   const value = useMemo(() => messages(language), [language]);

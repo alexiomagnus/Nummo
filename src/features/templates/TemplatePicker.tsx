@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { TemplateRecord } from '../../domain/template';
-import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
+import { useI18n } from '../../i18n/I18nProvider';
 import { dashedOutline, layout, radius, spacing, stateOpacity } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { TemplateCard } from './TemplateCard';
@@ -59,12 +60,11 @@ export function TemplatePicker({ templates, categories, fundNames, value, onChan
 // The cards of the page Templates (27 December, on request, chosen among six drawings; before, the rows of every other choice), then
 // "Nessun template". A panel on phones, a screen over the content panel from medium.
 function TemplateChoice({ templates, categories, fundNames, chosen, onChoose, onClose }: Pick<Props, 'templates' | 'categories' | 'fundNames'> & { chosen: string; onChoose: (id: string) => void; onClose: () => void }) {
-  const { t, currency } = useI18n();
+  const { t } = useI18n();
   const { colors } = useTheme();
   const small = useSizeClass() !== 'compact';
   const detailsOf = useTemplateDetails(categories, fundNames);
-  // The portal draws outside the archive: without its currency the amounts would be in euro.
-  return <Portal><ArchiveCurrency currency={currency}><ScreenLayer label={t("Template")} title={t("Template")} backLabel={t("Indietro")} onBack={onClose} onEscape={onClose} detents="panel">
+  return <Portal><ScreenLayer label={t("Template")} title={t("Template")} backLabel={t("Indietro")} onBack={onClose} onEscape={onClose} detents="panel">
     <View role="list" aria-label={t("Templates")} style={[templateGrid.grid, small && templateGrid.wide]}>
       {templates.map((item) => <TemplateCard key={item.id} template={item} details={detailsOf(item)} compact={small} chosen={item.id === chosen} onPress={() => onChoose(item.id)} />)}
     </View>
@@ -72,7 +72,7 @@ function TemplateChoice({ templates, categories, fundNames, chosen, onChoose, on
       <SvgIcon shape={iconShapes.close} size={20} color={colors.onSurfaceVariant} />
       <Text variant="titleMedium" style={{ color: colors.onSurfaceVariant }}>{t("Nessun template")}</Text>
     </StateLayerPressable>
-  </ScreenLayer></ArchiveCurrency></Portal>;
+  </ScreenLayer></Portal>;
 }
 
 const styles = StyleSheet.create({

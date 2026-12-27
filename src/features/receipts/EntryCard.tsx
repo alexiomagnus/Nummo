@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { ActionRow, ListGroup, RowBody } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';

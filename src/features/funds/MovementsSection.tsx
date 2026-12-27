@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { ActionRow, ListGroup } from '../../components/ActionList';
 import { AppDialog } from '../../components/AppDialog';
 import { ListScrollView } from '../../components/ListScrollView';

@@ -1,5 +1,6 @@
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { Button } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';

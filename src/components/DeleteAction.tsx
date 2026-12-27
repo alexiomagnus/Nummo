@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { useRef, useState, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { IconButton, Portal, Text, useTheme } from 'react-native-paper';
+import { IconButton, Text, useTheme } from 'react-native-paper';
+import { Portal } from './Portal';
 import { AppDialog as Dialog } from './AppDialog';
 import { screenActionStyles, useScreenActions } from './screenActions';
 import { CancelButton, ConfirmButton, DangerButton, useDangerColors } from './Button';

@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
-import { Portal, Surface, Text, useTheme } from 'react-native-paper';
+import { Surface, Text, useTheme } from 'react-native-paper';
+import { Portal } from './Portal';
 import { bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { glassOf } from '../theme/theme';

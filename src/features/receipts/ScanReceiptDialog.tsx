@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Portal, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, ProgressBar, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';

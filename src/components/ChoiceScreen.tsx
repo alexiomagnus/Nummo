@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from './Portal';
 import { searchKey } from '../domain/history';
 import { groupGap, spacing } from '../theme/tokens';
 import { ScreenLayer } from './ScreenLayer';

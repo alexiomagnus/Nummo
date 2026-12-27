@@ -1,7 +1,8 @@
 import { useI18n } from '../i18n/I18nProvider';
 import { Children, cloneElement, isValidElement, useEffect, useMemo, useRef, useState, type ComponentProps, type ComponentRef, type ReactElement, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type DimensionValue, type LayoutChangeEvent, type ScrollViewInstance, type StyleProp, type ViewStyle } from 'react-native';
-import { Dialog, Portal, Surface, Text, ThemeProvider, useTheme } from 'react-native-paper';
+import { Dialog, Surface, Text, ThemeProvider, useTheme } from 'react-native-paper';
+import { Portal } from './Portal';
 import { bottomInsetCss, bottomInsetSpace, useInsets } from '../theme/insets';
 import { transitions } from '../theme/motion';
 import { dialogColor } from '../theme/theme';

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ScrollView, StyleSheet, View } from 'react-native';
-import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { useBackLayer } from '../../components/BackNavigation';

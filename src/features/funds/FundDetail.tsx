@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { IconButton, Portal, Text, useTheme } from 'react-native-paper';
+import { IconButton, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { Button } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { ScreenLayer } from '../../components/ScreenLayer';

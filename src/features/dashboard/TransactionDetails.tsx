@@ -1,6 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { SectionLabel } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ScreenLayer } from '../../components/ScreenLayer';

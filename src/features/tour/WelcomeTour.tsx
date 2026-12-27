@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import { IconButton, Portal, Text, useTheme } from 'react-native-paper';
+import { IconButton, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { ToggleRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { Logo } from '../../components/Logo';

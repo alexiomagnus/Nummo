@@ -1,7 +1,8 @@
 import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Button } from '../../components/Button';
-import { Portal, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { StateLayerPressable } from '../../components/StateLayerPressable';

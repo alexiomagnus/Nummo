@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Portal } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog } from '../../components/AppDialog';
 import { ConfirmButton } from '../../components/Button';
 import { HelperText, Text, useTheme } from 'react-native-paper';

@@ -1,7 +1,8 @@
 import { useDictation } from './useDictation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Portal, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, Text, useTheme } from 'react-native-paper';
+import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, ConfirmButton } from '../../components/Button';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
