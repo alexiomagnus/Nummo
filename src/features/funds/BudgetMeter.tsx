@@ -4,18 +4,19 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { BudgetState } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
+import { warningColor } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
 
 const fillTransition = transition(['transform', 'background-color'], 400);
 
 // Budget usage: spent against the month's limit. The state is always written (never colour alone); over the limit the
-// bar turns to the error colour but nothing is blocked. The fill scales with transform (no layout animation).
+// bar turns to the error colour, amber close to it, but nothing is blocked. The fill scales with transform (no layout animation).
 export function BudgetMeter({ spent, budget, state, forecast, label }: { spent: number; budget: number; state: BudgetState; forecast?: boolean; label: string }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const share = budget > 0 ? Math.min(spent / budget, 1) : 1;
   const remaining = budget - spent;
-  const color = state === 'over' ? colors.error : state === 'near' || state === 'reached' ? colors.tertiary : colors.primary;
+  const color = state === 'over' ? colors.error : state === 'near' || state === 'reached' ? warningColor(colors) : colors.primary;
   const status = state === 'over' ? t("Budget superato di {p0}", { p0: formatAmount(-remaining) })
     : state === 'reached' ? t("Budget raggiunto")
     : state === 'near' ? t("Vicino al limite: restano {p0}", { p0: formatAmount(remaining) })
@@ -31,7 +32,7 @@ export function BudgetMeter({ spent, budget, state, forecast, label }: { spent: 
       <View style={styles.text} aria-hidden>
         <Text variant="bodyMedium" style={[styles.number, { color: colors.onSurfaceVariant }]}>{summary}</Text>
         <View style={styles.status}>
-          {state !== 'ok' && <SvgIcon shape={state === 'over' ? iconShapes.alert : iconShapes.checkCircle} size={16} color={state === 'over' ? colors.error : colors.onSurfaceVariant} />}
+          {state !== 'ok' && <SvgIcon shape={iconShapes.alert} size={16} color={color} />}
           <Text variant="labelLarge" style={[styles.number, { color: state === 'over' ? colors.error : colors.onSurface }]}>{status}</Text>
         </View>
       </View>

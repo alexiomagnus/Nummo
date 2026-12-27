@@ -62,6 +62,8 @@ class MainActivity : Activity() {
     private var backCallback: OnBackInvokedCallback? = null
     private var notificationRequest: String? = null
     private var installPermissionRequest: String? = null
+    // A tapped notification the page has not received yet (sendOpenedNotification).
+    private var openedNotification: String? = null
     // The page has drawn its first frame (onPageCommitVisible): until then the system splash stays (see holdSplash).
     private var pageVisible = false
 
@@ -491,6 +493,10 @@ class MainActivity : Activity() {
                 sendTopInset()
             }
 
+            override fun onPageFinished(view: WebView, url: String?) {
+                sendOpenedNotification()
+            }
+
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                 root.removeView(view)
                 view.destroy()
@@ -577,7 +583,18 @@ class MainActivity : Activity() {
         val kind = intent.getStringExtra("notifica") ?: return
         val args = listOf(kind, intent.getStringExtra("dal"), intent.getStringExtra("al"))
             .joinToString(", ") { if (it == null) "null" else JSONObject.quote(it) }
-        webView.evaluateJavascript("window.nummoNotificationOpened && window.nummoNotificationOpened($args)", null)
+        openedNotification = args
+        sendOpenedNotification()
+    }
+
+    // After Android has ended the app in the background, the tap restores the page and arrives before it is ready: the destination waits
+    // here until the page has taken it (onPageFinished asks again).
+    private fun sendOpenedNotification() {
+        val args = openedNotification ?: return
+        if (isDestroyed || !hasTrustedPage()) return
+        webView.evaluateJavascript("!!window.nummoNotificationOpened&&(window.nummoNotificationOpened($args),true)") {
+            if (it == "true" && openedNotification == args) openedNotification = null
+        }
     }
 
     fun notificationStatus(): String {

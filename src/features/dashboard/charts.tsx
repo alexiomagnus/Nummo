@@ -6,6 +6,7 @@ import { Text, type MD3Theme } from 'react-native-paper';
 import type { Breakdown, Series } from '../../domain/history';
 import { chartPalette } from '../../theme/chartPalette';
 import { spacing } from '../../theme/tokens';
+import { useTextScale } from '../../theme/useTextScale';
 import { donutMetrics, donutTotalMetrics } from './donutLayout';
 import { useHaptics } from '../../components/Haptics';
 import { entranceEasing, useChartEntrance } from './chartEntrance';
@@ -65,9 +66,10 @@ export function DonutChart({ data, colors, active, onActive, totalLabel, equival
   const share = focus && data.total > 0 ? (focus.total / data.total) * 100 : 0;
   const caption = focus ? seriesLabel(focus, t) : '';
   const percent = `${share > 0 && share < 1 ? '<1' : Math.round(share)}%`;
-  const { size, outer, inner, centerSide, amountFontSize } = donutMetrics(width, amount);
+  const textScale = useTextScale();
+  const { size, outer, inner, centerSide, amountFontSize } = donutMetrics(width, amount, textScale);
   const totalAmount = formatAmount(data.total);
-  const total = donutTotalMetrics(inner, totalAmount);
+  const total = donutTotalMetrics(inner, totalAmount, textScale);
   const { entered, settled } = useChartEntrance(size > 0, donutSweep);
   // An id usable in `url(#…)` (React's ids contain colons).
   const maskId = `donut-sweep-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;

@@ -132,7 +132,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
       {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
 
       {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
-        <View style={styles.grow}>
+        <View style={styles.noticeText}>
           <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(orphansSpent) })}</Text>
         </View>
@@ -295,6 +295,8 @@ const styles = StyleSheet.create({
   actionsDivider: { width: 1, height: 28 },
   action: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
+  // Under this width the button goes below the text (large system text).
+  noticeText: { flexGrow: 1, flexShrink: 1, flexBasis: 144, minWidth: 0 },
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
   // Heading above the fund cards, as written; the root's gap is wider than the title needs to its cards.

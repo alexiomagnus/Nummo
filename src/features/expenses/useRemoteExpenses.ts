@@ -75,10 +75,9 @@ export function useRemoteExpenses(backend: DataStore, storageNote: string): Expe
     });
     return () => { active.current = false; clearTimeout(queueTimer.current); queueTimer.current = undefined; stop(); };
   }, [backend]);
-  const submit = (data: ExpenseData, merchant?: Merchant | null) => {
+  const submit = (data: ExpenseData, merchant: Merchant | null, id: string) => {
     if (inFlight.current || !ready || !['draft', 'rejected'].includes(latest.current.status)) return;
-    const request: ExpenseRequest = { ...data, expense_id: crypto.randomUUID() };
-    const id = request.expense_id;
+    const request: ExpenseRequest = { ...data, expense_id: id };
     inFlight.current = id;
     clearTimeout(queueTimer.current); queueTimer.current = undefined;
     latest.current = { status: 'sending', request };

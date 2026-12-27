@@ -97,8 +97,8 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
       {/* One status action: "Annulla abbonamento" while active, "Riattiva" (it asks the day) once cancelled. */}
       <View style={[styles.statusRow, !compact && detailActions.part]}>
         {status === 'active' ? <Button mode="outlined" textColor={dark ? cancelInk : colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange}
-          accessibilityLabel={t("Annulla abbonamento")} icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}
-          onPress={() => change('cancelled')}>{compact ? t("Annulla") : t("Annulla abbonamento")}</Button>
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}
+          onPress={() => change('cancelled')}>{t("Annulla abbonamento")}</Button>
           : <Button mode="contained-tonal" style={styles.half} contentStyle={secondaryActionContent} disabled={!canChange}
             icon={({ size, color }) => <SvgIcon shape={iconShapes.play} size={size} color={color} />}
             onPress={() => change('active')}>{t("Riattiva")}</Button>}

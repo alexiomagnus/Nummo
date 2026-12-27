@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, templateTints, withAlpha } from '../src/theme/palette.ts';
+import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, templateTints, warningColors, withAlpha } from '../src/theme/palette.ts';
 import { sizeClassOf, type Scheme } from '../src/theme/tokens.ts';
 
 // WCAG 2.x relative luminance and contrast ratio.
@@ -73,6 +73,14 @@ test('verde delle entrate: contrasto almeno 4,5:1 su ogni superficie, per ogni a
     for (const surface of ['background', 'surface', 'surfaceContainerLowest', 'surfaceContainerLow', 'surfaceContainer', 'surfaceContainerHigh'] as const) {
       assert.ok(contrast(green, scheme[surface]) >= 4.5, `${accent}/${mode}/${dark ? 'scuro' : 'chiaro'} su ${surface}: ${contrast(green, scheme[surface]).toFixed(2)}`);
     }
+  }
+});
+
+test('ambra del budget: contrasto almeno 4,5:1 su ogni superficie, per ogni accento e tema', () => {
+  for (const accent of accents) for (const mode of ['mono', 'palette'] as const) for (const dark of [false, true]) {
+    const scheme = buildScheme(accent, mode, dark);
+    const amber = dark ? warningColors.dark : warningColors.light;
+    for (const surface of [scheme.background, scheme.surface, scheme.surfaceContainerHigh, cardColor(scheme, dark) ?? scheme.surface]) assert.ok(contrast(amber, surface) >= 4.5, `${accent}/${mode}/${dark} su ${surface}`);
   }
 });
 

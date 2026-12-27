@@ -41,6 +41,8 @@ test('ciambella: il totale del periodo sta su una riga dentro il foro', () => {
     const { inner } = donutMetrics(width, '');
     for (const amount of ['4,00 €', '1529,94 €', '999.999.999,99 €']) {
       const total = donutTotalMetrics(inner, amount);
+      const large = donutTotalMetrics(inner, amount, 1.5);
+      assert.ok(large.fontSize * 1.5 * Array.from(amount).length * 0.62 <= large.width + 0.01, 'testo di sistema al 150%');
       assert.ok(total.width >= 0 && total.width <= 2 * inner);
       assert.ok(total.fontSize <= donutMaxAmountFont);
       assert.ok(total.fontSize * Array.from(amount).length * 0.62 <= total.width + 1e-9);

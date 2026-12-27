@@ -40,6 +40,14 @@ test('bozza di Nuova spesa: archiviazione negata, nessun errore', () => {
   assert.doesNotThrow(() => writeExpenseDraft('local', saved, denied));
 });
 
+test('bozza di Nuova spesa: conserva l’ID della spesa futura, ignorato se non è un UUID', () => {
+  const storage = memory();
+  const expenseId = '7d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f';
+  writeExpenseDraft('local', { ...saved, expenseId }, storage);
+  assert.equal(readExpenseDraft('local', storage)?.expenseId, expenseId);
+  for (const bad of ['', 'x', 3, null]) assert.deepEqual(parseExpenseDraft(JSON.stringify({ ...saved, expenseId: bad })), saved);
+});
+
 test('modifica spesa: cambiata solo se un campo è diverso da come si è aperta', () => {
   const { merchant: _none, ...older } = newDraft();
   assert.equal(sameDraft(older, newDraft()), true);

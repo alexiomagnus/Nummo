@@ -1,5 +1,5 @@
 import { MD3DarkTheme, MD3LightTheme, configureFonts, type MD3Theme } from 'react-native-paper';
-import { accentSwatches, buildScheme, cardColor, dialogColors, glassColors, mixColors, positiveColors, type GlassColors } from './palette';
+import { accentSwatches, buildScheme, cardColor, dialogColors, glassColors, mixColors, positiveColors, warningColors, type GlassColors } from './palette';
 import { paperRoundness, typefaces } from './tokens';
 import type { Preferences } from '../features/settings/preferences';
 
@@ -12,6 +12,7 @@ export function createTheme(dark: boolean, reduceMotion = false, preferences?: P
     ...base.colors,
     // Keep the opaque light panel distinct from the shell with a soft tint from its background.
     panel: dark ? s.surfaceContainerLow : mixColors(s.background, s.surfaceContainerLowest, 0.65),
+    warning: dark ? warningColors.dark : warningColors.light,
     positive: dark ? positiveColors.dark : positiveColors.light,
     card: cardColor(s, dark),
     // The accent as shown, not read (avatar ring "Colore dell'app"): see accentSwatches.
@@ -55,5 +56,6 @@ export const glassSurface = (colors: object) => {
   const glass = glassOf(colors);
   return { backgroundColor: glass.glass, borderColor: glass.glassBorder, borderWidth: 1 } as const;
 };
-// Reads the custom `positive` colour (money coming in), see palette.ts.
+// Read the custom `warning` (a budget close to its limit) and `positive` (money coming in) colours, see palette.ts.
+export const warningColor = (colors: object): string => (colors as { warning: string }).warning;
 export const positiveColor = (colors: object): string => (colors as { positive: string }).positive;

@@ -1,7 +1,8 @@
 // The unsaved "Nuova spesa" form, kept on this device per archive (`local` or the UID) so that it survives Android closing the app
 // in the background (audit of 24 December). localStorage, not sessionStorage: a WebView started again has a new session.
-// Never data: not in the archive, in backups or on the server. It goes away with "Salva" (before sending: a form brought back after
-// an interrupted save could register the expense twice), once emptied, and when the account signs out.
+// Never data: not in the archive, in backups or on the server. It goes away with "Salva" (before sending), once emptied, and when the
+// account signs out. The browser writes localStorage to disk with a delay, after the expense itself: closed abruptly right after a save, the
+// app finds the draft again. So the draft carries the ID its expense will have, and the form drops it when that expense exists (27 December).
 import { isUuid } from '../domain/contract.ts';
 import { isRate } from '../domain/exchange.ts';
 import { newDraft, type ExpenseDraft } from '../domain/expense.ts';
@@ -11,7 +12,7 @@ import type { TemplateFill } from '../domain/template.ts';
 
 // `templateId` and `templateFill`: the template it came from; `split`: the group of
 // "Dividi", so that a form brought back is never saved whole by mistake; `trip`: the trip, or none, with the currency and the rate of the amount written.
-export type SavedDraft = Readonly<{ draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string; trip?: DraftTrip }>;
+export type SavedDraft = Readonly<{ expenseId?: string; draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string; trip?: DraftTrip }>;
 // `home`: the amount is in the archive's currency. `rate`: changed for this expense alone.
 export type DraftTrip = Readonly<{ id: string; home?: boolean; rate?: string }>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -39,7 +40,7 @@ export function parseExpenseDraft(raw: string | null): SavedDraft | null {
   if ((draft.recurrence !== '' && !isRecurrence(draft.recurrence)) || [draft.date, draft.firstPaymentDate].some((date) => date !== '' && !isValidDate(date)) || isEmptyDraft(draft)) return null;
   const fill = object(saved.templateFill) ?? {};
   const trip = object(saved.trip);
-  return { draft,
+  return { ...(isUuid(saved.expenseId) ? { expenseId: saved.expenseId } : {}), draft,
     templateId: typeof saved.templateId === 'string' && saved.templateId.length <= maxText ? saved.templateId : '',
     templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])),
     ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}),

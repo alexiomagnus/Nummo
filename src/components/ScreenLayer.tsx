@@ -342,6 +342,8 @@ export function ScreenLayer({ label, title, headerActions, backLabel, onBack, ba
     moving.getAnimations().forEach((animation) => animation.cancel());
     scrim?.getAnimations().forEach((animation) => animation.cancel());
     const fade = (at: number) => String(detentScrim(at, height, peek));
+    const room = insetPart(moving);
+    room?.getAnimations().forEach((animation) => animation.cancel());
     pose(moving, null, y, height, latest.current.backdrop, sizing, peek);
     if (scrim) scrim.style.opacity = y ? fade(y) : '';
     if (latest.current.animate && start !== y) {
@@ -351,6 +353,7 @@ export function ScreenLayer({ label, title, headerActions, backLabel, onBack, ba
       const look = (at: number) => ({ ...(sizing ? { top: `${at}px` } : { transform: `translateY(${at}px)` }), borderTopLeftRadius: `${at > 0 ? slideTimings.corner : 0}px`,
         borderTopRightRadius: `${at > 0 ? slideTimings.corner : 0}px`, boxShadow: at > 0 ? liftShadow(latest.current.backdrop) : flatShadow(latest.current.backdrop) });
       moving.animate([look(start), look(y)], { duration: spring.duration, easing });
+      room?.animate({ height: [`${insetAt(room, start)}px`, `${insetAt(room, y)}px`] }, { duration: spring.duration, easing });
       scrim?.animate({ opacity: [fade(start), y ? fade(y) : '0'] }, { duration: spring.duration, easing: 'linear' });
     }
     // In peek the page's top bar and navigation show again above the screen (dimmed); whole, they go away again.
@@ -499,10 +502,13 @@ export function ScreenLayer({ label, title, headerActions, backLabel, onBack, ba
             {/* The drag handle (user's request, 23 November: "per buttare giù la scheda"); a wide hit area around the small bar. */}
             <View ref={handle} {...part('handle')} aria-hidden style={styles.handleArea}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.sheetTitle, tone && { color: tone.content }]}>{title}</Text>}
-          </View> : <View ref={topBar} style={[styles.topBar, { paddingTop: (compact ? insets.top : 0) + (stops ? handleClearance : spacing.lg), paddingLeft: padding + side, paddingRight: padding + side }]}>
+          </View> : <>
+          {/* The status bar's room, only where the screen reaches it: in peek there is none (27 December). */}
+          {compact && <View {...{ dataSet: { screenPart: 'inset', inset: String(insets.top) } }} aria-hidden style={{ height: stops && detent === 'peek' ? 0 : insets.top, flexShrink: 0 }} />}
+          <View ref={topBar} style={[styles.topBar, { paddingTop: (stops ? handleClearance : spacing.lg), paddingLeft: padding + side, paddingRight: padding + side }]}>
             {/* The handle of a detail on phones: shows that it can be pulled down, and shrinks or expands it at a tap (closes it when it has no half). */}
             {stops && <Pressable accessibilityRole="button" accessibilityLabel={!halfway ? backLabel : detent === 'peek' ? t("Espandi i dettagli") : t("Riduci i dettagli")} disabled={!halfway && backDisabled}
-              onPress={() => { if (halfway) settle(detent === 'peek' ? 'full' : 'peek'); else onBack(); }} style={[styles.detentHandle, { top: insets.top + spacing.xs }]}>
+              onPress={() => { if (halfway) settle(detent === 'peek' ? 'full' : 'peek'); else onBack(); }} style={styles.detentHandle}>
               <View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} />
             </Pressable>}
             {/* Tonal round button, larger than a bare icon (user's request, 23 November), a little below the edge. */}
@@ -512,7 +518,7 @@ export function ScreenLayer({ label, title, headerActions, backLabel, onBack, ba
             </StateLayerPressable>}
             {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
             {headerActions !== undefined && <View style={styles.headerActions}>{headerActions}</View>}
-          </View>}
+          </View></>}
           {scroll ? <>
           <ScrollView ref={scroller} style={styles.grow} keyboardShouldPersistTaps="handled" {...{ dataSet: { screenScroll: 'true', panelScroll: size === 'expanded' ? 'true' : undefined } }}
             contentContainerStyle={[styles.scroll, { paddingHorizontal: padding + side, paddingBottom: footer ? spacing.md : bottomInsetSpace(insets.bottom, padding) }]}>
@@ -641,9 +647,14 @@ const flatShadow = (_backdrop: string) => noShadow;
 function detentScrim(y: number, height: number, peek = peekOffset(height)): number {
   return y <= peek ? scrimOpacity * Math.min(1, y / Math.max(1, peek)) : scrimOpacity * Math.max(0, 1 - (y - peek) / Math.max(1, height - peek));
 }
+// The room of the status bar at the top of a screen lowered by `y`: only what the bar still covers.
+const insetPart = (surface: HTMLElement) => surface.querySelector<HTMLElement>('[data-screen-part="inset"]');
+const insetAt = (room: HTMLElement, y: number) => Math.max(0, (Number(room.dataset.inset) || 0) - y);
 // `sizing` (a panel): the top edge moves and the screen gets shorter, instead of a transform of the whole screen.
 function pose(surface: HTMLElement, scrim: HTMLElement | null, y: number, height: number, backdrop: string, sizing = false, peek = peekOffset(height)): void {
   const lifted = y > 0;
+  const room = insetPart(surface);
+  if (room) room.style.height = `${insetAt(room, y)}px`;
   if (sizing) surface.style.top = lifted ? `${y}px` : '';
   else surface.style.transform = lifted ? `translateY(${y}px)` : '';
   surface.style.borderTopLeftRadius = lifted ? `${slideTimings.corner}px` : '';
@@ -675,7 +686,8 @@ function contentNeed(surface: HTMLElement | null): number {
   const scroller = surface ? findScroller(surface) : null;
   const inner = scroller?.firstElementChild;
   if (!surface || !scroller || !(inner instanceof HTMLElement)) return 0;
-  return surface.getBoundingClientRect().height - scroller.clientHeight + naturalHeight(inner);
+  // Without the status bar's room, which is not there in peek.
+  return surface.getBoundingClientRect().height - (insetPart(surface)?.offsetHeight ?? 0) - scroller.clientHeight + naturalHeight(inner);
 }
 function naturalHeight(inner: HTMLElement): number {
   const children = [...inner.children].filter((child) => child.getClientRects().length > 0);
@@ -889,7 +901,7 @@ const styles = StyleSheet.create({
   sheetScrim: { cursor: 'auto' } as object,
   catcher: { position: 'absolute', top: 0, left: 0, right: 0, cursor: 'auto' } as object,
   // Centred on the top edge of a detail, a wide target around the small bar.
-  detentHandle: { position: 'absolute', left: '50%', marginLeft: -48, width: 96, height: 24, alignItems: 'center', justifyContent: 'center', cursor: 'grab' } as object,
+  detentHandle: { position: 'absolute', top: spacing.xs, left: '50%', marginLeft: -48, width: 96, height: 24, alignItems: 'center', justifyContent: 'center', cursor: 'grab' } as object,
   // Bottom of the frame, centred, at most 640 wide (Material 3 bottom sheet on large screens).
   sheet: { position: 'absolute', left: 0, right: 0, bottom: 0, maxWidth: 640, marginHorizontal: 'auto',
     borderTopLeftRadius: radius.dialog, borderTopRightRadius: radius.dialog },

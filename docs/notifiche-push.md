@@ -60,6 +60,8 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   e cambia pagina da sola, senza ricaricare (bozze e stato restano); solo se il messaggio non si può consegnare la finestra
   va all'indirizzo `data.url` della notifica (`/?notifica=…&dal=…&al=…`, sempre dell'origine di Nummo), senza finestre
   se ne apre una nuova lì. Uguale su telefono e computer (24 novembre).
+  Nell'app Android, se il sistema aveva chiuso Nummo in secondo piano, la pagina ripristinata non è ancora pronta al tocco:
+  `MainActivity` conserva la destinazione e la riconsegna a caricamento finito (`sendOpenedNotification`).
 - **Forma della notifica** (24 novembre, su richiesta): il titolo non ripete mai "Nummo", che il sistema mostra già
   nell'intestazione (il ripiego per un messaggio illeggibile è "Nuovo avviso"); `badge` = `/icons/badge-96.png`
   (silhouette bianca su trasparente, per la barra di stato di Android); `icon` resta di proposito un PNG trasparente

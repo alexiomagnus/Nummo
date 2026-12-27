@@ -420,8 +420,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const newGroup = useCallback(() => setSharedEditor({ kind: 'group' }), []);
   // "Dividi" of Nuova spesa. The mutation depends only on the store, which lasts as long as the workspace.
   const splitReady = synchronized && sharedState.ready;
-  const split = useMemo(() => dashboardPreferences.sharedEnabled ? { groups: sharedState.groups, ready: splitReady, error: sharedState.error, save: sharedState.saveEntry } : undefined,
-    [backend, dashboardPreferences.sharedEnabled, sharedState.groups, splitReady, sharedState.error]);
+  const split = useMemo(() => dashboardPreferences.sharedEnabled ? { groups: sharedState.groups, ready: splitReady, error: sharedState.error, entries: sharedEntries, save: sharedState.saveEntry } : undefined,
+    [backend, dashboardPreferences.sharedEnabled, sharedState.groups, splitReady, sharedState.error, sharedEntries]);
   const edit = useCallback((id: string) => {
     const entry = sharedEntries.get(id);
     if (entry) setSharedEditor({ kind: 'entry', groupId: entry.group_id, record: entry });

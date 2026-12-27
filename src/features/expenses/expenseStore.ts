@@ -9,8 +9,8 @@ export type ExpenseStore = Readonly<{
   ready: boolean;
   error: string | null;
   submission: Submission;
-  // `merchant`: a merchant used for the first time, saved with the expense.
-  submit: (data: ExpenseData, merchant?: Merchant | null) => void;
+  // `merchant`: a merchant used for the first time, saved with the expense. `id`: the UUID of the new expense, a new one after a refusal.
+  submit: (data: ExpenseData, merchant: Merchant | null, id: string) => void;
   // Read-only server verification of the uncertain attempt; SDK owns retries.
   retry: () => void;
   // After a confirmation or a definitive rejection.

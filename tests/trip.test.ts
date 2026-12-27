@@ -127,8 +127,9 @@ test('servizio dei cambi: solo i due codici, risposte inattese rifiutate', async
   const seen: string[] = [];
   const answer = (body: unknown, ok = true) => (async (url: string, init: RequestInit) => { seen.push(url); assert.equal(init.credentials, 'omit'); return { ok, json: async () => body }; }) as unknown as typeof fetch;
   const row = { date: '2026-12-28', base: 'GBP', quote: 'EUR', rate: 1.1955 };
-  assert.deepEqual(await fetchRate('GBP', 'EUR', answer([row])), { rate: '1.1955', date: '2026-12-28' });
-  assert.deepEqual(seen, ['https://api.frankfurter.dev/v2/rates?base=GBP&quotes=EUR']);
+  assert.deepEqual(await fetchRate('GBP', 'EUR', answer([row]), '2026-12-28'), { rate: '1.1955', date: '2026-12-28' });
+  assert.equal((await fetchRate('GBP', 'EUR', answer([row]), '2026-12-27')).date, '2026-12-27', 'mai una data futura');
+  assert.deepEqual([...new Set(seen)], ['https://api.frankfurter.dev/v2/rates?base=GBP&quotes=EUR']);
   for (const bad of [[], {}, null, [{ ...row, rate: 0 }], [{ ...row, rate: '1' }], [{ ...row, quote: 'USD' }], [{ ...row, date: 'x' }]]) await assert.rejects(fetchRate('GBP', 'EUR', answer(bad)), /scrivilo a mano/);
   await assert.rejects(fetchRate('GBP', 'EUR', answer([row], false)), /scrivilo a mano/);
   await assert.rejects(fetchRate('GBP', 'EUR', (async () => { throw new TypeError('offline'); }) as unknown as typeof fetch), /scrivilo a mano/);

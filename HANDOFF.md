@@ -4,11 +4,12 @@
 
 - **Produzione** (`nummo-6b6e2`): Hosting `84da3ab` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.21` (versionCode 60) del 27 dicembre. Firma verificata. Resta il telefono.
+- **Non pubblicati**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M3, B1-B4 e B6 corretti, provati in emulatore. M1 chiede un APK. Aperti M4 e B5.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Resta Avanzata, telefono. Fase 2 non approvata.
 - **Online** (27): AI, ricerca, scansioni, Frequenza. Restano Avanzata e telefono.
-- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
@@ -19,7 +20,7 @@
 ## Funzioni da ricollaudare
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
-- Preferenze: Chromium IT/EN a 390 e 1280 px, con e senza categorie e fondi. Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
+- Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
 - Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.

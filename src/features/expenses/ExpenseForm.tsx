@@ -14,6 +14,7 @@ import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { glassSurface } from '../../theme/theme';
 import { layout, motion, radius, spacing } from '../../theme/tokens';
+import { useTextScale } from '../../theme/useTextScale';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, parseAmountMinor, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
@@ -75,7 +76,7 @@ type Props = {
   onAiSettings: () => void;
 };
 // `ready`: the groups are loaded and a shared expense can be written now (it needs the server in Avanzata).
-export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; error: string | null; save: (id: string, data: SharedEntryData) => Promise<boolean> }>;
+export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; error: string | null; entries: ReadonlyMap<string, unknown>; save: (id: string, data: SharedEntryData) => Promise<boolean> }>;
 
 
 export const ExpenseForm = memo(ExpenseFormView);
@@ -120,8 +121,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const [splitId, setSplitId] = useState(restored?.split ?? '');
   const [splitting, setSplitting] = useState(false);
   const [splitFailed, setSplitFailed] = useState(false);
-  // One ID per form: pressing "Salva" again after an uncertain outcome finds the same expense.
-  const splitEntryId = useRef(crypto.randomUUID());
+  // One ID per form, shared expense or not, kept with the draft: pressing "Salva" again after an uncertain outcome finds the same expense.
+  const entryId = useRef('');
+  entryId.current ||= restored?.expenseId ?? crypto.randomUUID();
   const [choosingGroup, setChoosingGroup] = useState(false);
   const splitGroup = split?.groups.find((group) => group.id === splitId);
   // Groups not loaded or no connection: the save waits, or the whole amount would be recorded as the owner's.
@@ -168,7 +170,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     setTripChoice(null);
     setPaidAtHome(false);
     setOwnRate('');
-    splitEntryId.current = crypto.randomUUID();
+    entryId.current = crypto.randomUUID();
   };
   // The draft is cleared only after a verified confirmation (no sending happens here), or once the expense waits on this
   // device for the server (Advanced mode, offline): the next expense can be written meanwhile, and the message says so.
@@ -178,10 +180,16 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     clear();
     store.startNew();
   }, [submission.status]);
+  // A definitive refusal wrote nothing: the corrected expense is another one.
+  useEffect(() => { if (submission.status === 'rejected') entryId.current = crypto.randomUUID(); }, [submission.status]);
+  // The draft of an expense already saved: the app was closed before the browser had removed it (services/expenseDraft.ts).
+  const alreadySaved = recovered && submission.status === 'draft' && !splitting
+    && (store.expenses.some((expense) => expense.id === entryId.current) || Boolean(split?.entries.has(entryId.current)));
+  useEffect(() => { if (alreadySaved) clear(); }, [alreadySaved]);
   // Kept while it can still be edited; from "Salva" on only a definitive refusal brings it back (services/expenseDraft.ts).
-  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}),
+  useEffect(() => { writeExpenseDraft(scope, editable ? { expenseId: entryId.current, draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}),
     ...(tripChoice ? { trip: { id: tripChoice, ...(paidAtHome ? { home: true } : {}), ...(ownRate ? { rate: ownRate } : {}) } } : {}) } : null); },
-    [scope, editable, draft, templateId, templateFill, splitId, tripChoice, paidAtHome, ownRate]);
+    [scope, editable, submission.status, draft, templateId, templateFill, splitId, tripChoice, paidAtHome, ownRate]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
@@ -246,7 +254,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     setSplitting(true);
     setSplitFailed(false);
     try {
-      const saved = await split.save(splitEntryId.current, { group_id: group.id, kind: 'expense', amount_minor: data.amount_minor, date: data.expense_date, description: data.description,
+      const saved = await split.save(entryId.current, { group_id: group.id, kind: 'expense', amount_minor: data.amount_minor, date: data.expense_date, description: data.description,
         payer_id: group.self_id, shares, category_id: data.category_id, fund_id: data.fund_id ?? null });
       if (saved) { clear(); notify("Spesa condivisa salvata."); }
       else setSplitFailed(true);
@@ -269,7 +277,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     if (!paid) { setErrors({ amount: 'L’importo convertito è troppo grande.' }); return; }
     writeExpenseDraft(scope, null);
     if (splitGroup) { void saveShared(splitGroup, result.data); return; }
-    store.submit({ ...result.data, ...paid, ...(trip ? { trip_id: trip.id } : {}) }, result.merchant);
+    store.submit({ ...result.data, ...paid, ...(trip ? { trip_id: trip.id } : {}) }, result.merchant, entryId.current);
   };
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
@@ -278,7 +286,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // Four on a phone stand two by two. Three: less padding, and no template icon where a third of the row cannot hold it.
   const paired = size === 'compact' && shortcuts === 4;
   const crowded = size === 'compact' && shortcuts === 3;
-  const shortcut = [styles.shortcut, paired && styles.paired];
+  // Large system text: each as wide as its label, on more rows, instead of cut.
+  const enlarged = useTextScale() > 1.15 && size === 'compact';
+  const shortcut = [styles.shortcut, paired && styles.paired, enlarged && styles.natural];
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
@@ -304,7 +314,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     <View style={styles.page}>
     <View style={[styles.form, roomy && styles.formDesktop]}>
       {/* A card like the fields, noticed for its icon (25 December, on request: the full tonal colour was too much). */}
-      {recovered && !isEmptyDraft(draft) && <View role="status" style={[styles.recovered, glassSurface(colors)]}>
+      {recovered && !alreadySaved && !isEmptyDraft(draft) && <View role="status" style={[styles.recovered, glassSurface(colors)]}>
         <View aria-hidden style={[styles.recoveredIcon, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.pencil} size={18} color={colors.onPrimaryContainer} /></View>
         <View style={styles.recoveredText}>
           <Text variant="titleSmall">{t("Bozza recuperata")}</Text>
@@ -325,7 +335,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
         </Disclosure>
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, paired && styles.pairs, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+          style={[styles.shortcuts, (paired || enlarged) && styles.pairs, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
             onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>}
@@ -403,6 +413,7 @@ const styles = StyleSheet.create({
   pairs: { flexWrap: 'wrap' },
   // More than a third of the row, less than half with the gap.
   paired: { flexBasis: '40%', maxWidth: undefined },
+  natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
   recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.xs, borderRadius: radius.input },

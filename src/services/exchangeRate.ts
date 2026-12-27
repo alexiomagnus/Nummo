@@ -1,20 +1,20 @@
 import { isRate, rateOfNumber } from '../domain/exchange.ts';
 import type { Currency } from '../domain/currency.ts';
-import { isValidDate } from '../domain/policy.ts';
+import { civilToday, isValidDate } from '../domain/policy.ts';
 
 // Reference rate of the day from Frankfurter (frankfurter.dev): public, without a key or an account. Asked from the page of a trip and
 // by Nuova spesa while a trip in another currency is chosen. The request carries the two currency codes and nothing else: no amount, no cookie,
-// no address of the page.
+// no address of the page. The service may date the latest rate a day ahead: it is said to be of today at most.
 const endpoint = 'https://api.frankfurter.dev/v2/rates';
 const timeoutMs = 8000;
 export const rateUnavailable = 'Cambio non disponibile: controlla la connessione o scrivilo a mano.';
 
-export async function fetchRate(currency: Currency, home: Currency, get: typeof fetch = fetch): Promise<{ rate: string; date: string }> {
+export async function fetchRate(currency: Currency, home: Currency, get: typeof fetch = fetch, today = civilToday()): Promise<{ rate: string; date: string }> {
   try {
     const response = await get(`${endpoint}?base=${currency}&quotes=${home}`, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: AbortSignal.timeout(timeoutMs) });
     const found = response.ok ? (await response.json() as { base?: unknown; quote?: unknown; rate?: unknown; date?: unknown }[]).find((row) => row.base === currency && row.quote === home) : undefined;
     const rate = typeof found?.rate === 'number' ? rateOfNumber(found.rate) : null;
-    if (rate && typeof found?.date === 'string' && isValidDate(found.date)) return { rate, date: found.date };
+    if (rate && typeof found?.date === 'string' && isValidDate(found.date)) return { rate, date: found.date > today ? today : found.date };
   } catch { /* offline, too slow, or an answer in another shape */ }
   throw new Error(rateUnavailable);
 }

@@ -7,6 +7,7 @@ import { amountInputFits, amountRest } from '../../domain/expense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { bezier } from '../../theme/motion';
 import { motion } from '../../theme/tokens';
+import { useTextScale } from '../../theme/useTextScale';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { gentle } from '../../components/Disclosure';
 
@@ -19,11 +20,12 @@ export function AmountHero({ value, error, disabled, room, tight = false, unit, 
   const { t, locale, currencyUnit, currencyDecimals, currencyName } = useI18n();
   const sign = unit ?? currencyUnit;
   const { colors, fonts } = useTheme();
+  const textScale = useTextScale();
   const change = useAmountText(value, (next) => { if (amountInputFits(next)) onChange(next); });
   const rest = amountRest(value, locale === 'it-IT' ? ',' : '.', currencyDecimals);
   // Tabular digits are about 0.62 em wide, the separator 0.3, the sign of the currency 0.62 a letter and its space 0.33.
   const shown = (value || '0') + rest, digits = shown.replace(/\D/g, '').length;
-  const fontSize = Math.max(smallest, Math.min(largest, Math.floor(room / (0.33 + sign.length * 0.62 + digits * 0.62 + (shown.length - digits) * 0.3))));
+  const fontSize = Math.max(smallest, Math.min(largest, Math.floor(room / textScale / (0.33 + sign.length * 0.62 + digits * 0.62 + (shown.length - digits) * 0.3))));
   const digit = [styles.type, { fontFamily: fonts.bodyLarge.fontFamily, fontSize, lineHeight: largest * (tight ? 1 : 1.15) }];
   const swap = useSignChange(sign);
   const ink = error ? colors.error : colors.onSurface;

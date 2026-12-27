@@ -96,6 +96,18 @@ export function amountInputFits(input: string): boolean {
   return whole.replace(/\D/g, '').length <= amountWholeDigits && rest.join('').replace(/\D/g, '').length <= 2;
 }
 
+// Thousands separators are taken out of an amount, "1.234" → "1234" and "1.234,56" → "1234,56": the field ignored the last digit and 1,23 € was
+// saved for 1.234 € (27 December, tested on a phone). `decimal` is the separator of the language: a single group after it stays a decimal
+// part too long. A digit counts only at the end, so correcting "12.50" from the middle never makes thousands of it; a paste always does.
+export function ungroupAmount(previous: string, next: string, decimal: ',' | '.'): string {
+  if (next.length === previous.length + 1 && !next.startsWith(previous)) return next;
+  const typed = /^([1-9]\d*)([,.])(\d{3})$/.exec(next);
+  if (typed) return typed[2] === decimal ? next : `${typed[1]}${typed[3]}`;
+  const text = next.trim();
+  const grouped = /^[1-9]\d{0,2}([,.])\d{3}(?:\1\d{3})*(?:(?!\1)[,.]\d{0,2})?$/.exec(text);
+  return grouped ? text.replaceAll(grouped[1]!, '') : next;
+}
+
 // Typing the decimal separator after the whole digits adds the two decimals, "12," → "12,00" (29 November, on request); the field selects them
 // so the next digits replace them. Only when the separator is the last character just typed and the text had none before; `inserted` tells the caller.
 export function padDecimals(previous: string, next: string): { text: string; inserted: boolean } {

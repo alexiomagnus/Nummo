@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { amountInputFits, newDraft, amountRest, padDecimals, parseAmountMinor, validateDraft } from '../src/domain/expense.ts';
+import { ungroupAmount, amountInputFits, newDraft, amountRest, padDecimals, parseAmountMinor, validateDraft } from '../src/domain/expense.ts';
 import { expensePolicy, civilToday } from '../src/domain/policy.ts';
 
 const now = new Date('2026-11-02T12:00:00Z');
@@ -99,6 +99,26 @@ test('importo: la virgola appena digitata aggiunge i due decimali, una sola volt
   assert.deepEqual(padDecimals('7', '7.'), { text: '7.00', inserted: true });
   for (const [before, after] of [['', ','], ['12,00', '12,0'], ['12', '12'], ['12,5', '12,'], ['12,00', '12,00,'], ['1', '12,'], ['12,', '12,'], ['', '12,']] as const)
     assert.deepEqual(padDecimals(before, after), { text: after, inserted: false }, `${before} → ${after}`);
+});
+
+test('importo: i separatori delle migliaia si tolgono, mai una cifra', () => {
+  const type = (text: string, decimal: ',' | '.') => [...text].reduce((value, key) => {
+    // As the field does: the zeros put by the separator are replaced by the next digits.
+    const next = ungroupAmount(value, value + key, decimal);
+    return amountInputFits(next) ? next : value;
+  }, '');
+  assert.equal(parseAmountMinor(type('1.234', ',')), 123400);
+  assert.equal(parseAmountMinor(type('1.234,56', ',')), 123456);
+  assert.equal(parseAmountMinor(type('1.234.567,89', ',')), 123456789);
+  assert.equal(parseAmountMinor(type('1,234.56', '.')), 123456);
+  assert.equal(type('12.50', ','), '12.50');
+  // The separator of the language stays a decimal one, and so does the one after a zero.
+  assert.equal(type('1,234', ','), '1,23');
+  assert.equal(type('0.505', ','), '0.50');
+  for (const [pasted, decimal, expected] of [['1.234', ',', '1234'], ['1.234,56', '.', '1234,56'], ['1,234.56', ',', '1234.56'], ['1.234.567', '.', '1234567'],
+    ['1.234', '.', '1.234'], ['1.23', ',', '1.23'], ['1.2345', ',', '1.2345'], ['abc', ',', 'abc']] as const) assert.equal(ungroupAmount('', pasted, decimal), expected, pasted);
+  // A digit written in the middle of "12.50".
+  assert.equal(ungroupAmount('12.50', '12.350', ','), '12.350');
 });
 
 test('importo grande: la parte non ancora scritta completa i centesimi', () => {
