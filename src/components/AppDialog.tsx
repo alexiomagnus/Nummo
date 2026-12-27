@@ -11,7 +11,7 @@ import { Scrim, useEscape, useFocusHandoff, useOverlayMotion, usePresence } from
 import { FastScrollbar } from './FastScrollbar';
 import { ScreenLayer, type ScreenTone } from './ScreenLayer';
 import { useSizeClass, useWindowWidth } from '../theme/useSizeClass';
-import { CancelButton, ConfirmButton, dialogActionPair, useDangerColors } from './Button';
+import { CancelButton, ConfirmButton, dialogActionPair } from './Button';
 import { ScreenActionsContext } from './screenActions';
 import { flushSync } from 'react-dom';
 import { androidImeTransitionsOn, currentImeTarget, subscribeAndroidIme } from '../services/androidApp';
@@ -128,7 +128,6 @@ function ScreenDialog({ onDismiss, dismissable = true, testID, focusTextEntry = 
 function DiscardDialog({ visible, onKeep, onDiscard }: { visible: boolean; onKeep: () => void; onDiscard: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const danger = useDangerColors();
   const title = t("Scartare le modifiche?");
   return <Portal><AlertDialog visible={visible} onDismiss={onKeep} label={title} style={{ maxWidth: 400 }}>
     <View style={discardStyles.body}>
@@ -136,7 +135,7 @@ function DiscardDialog({ visible, onKeep, onDiscard }: { visible: boolean; onKee
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche non salvate andranno perse.")}</Text>
       <View style={discardStyles.actions}>
         <CancelButton onPress={onKeep} style={discardStyles.pill}>{t("Continua a modificare")}</CancelButton>
-        <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} onPress={onDiscard} style={discardStyles.pill}>{t("Scarta")}</ConfirmButton>
+        <ConfirmButton danger onPress={onDiscard} style={discardStyles.pill}>{t("Scarta")}</ConfirmButton>
       </View>
     </View>
   </AlertDialog></Portal>;

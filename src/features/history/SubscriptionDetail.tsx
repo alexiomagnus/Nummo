@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { Button, useDangerColors } from '../../components/Button';
+import { Button } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -49,10 +49,7 @@ export function SubscriptionDetail({ value, onClose, ...actions }: { value: Subs
 
 function SubscriptionContent({ summary, category, fund, merchant, canChange, today, onEdit, onSetStatus, onRemovePayment }: SubscriptionDetailValue & Actions) {
   const { t, formatAmount, formatDate } = useI18n();
-  const { colors, dark } = useTheme();
-  // Label and icon of "Annulla" in the ink of the "Elimina" buttons in the dark theme (user's request, 26 November); in the light one
-  // that ink is white, so the error colour stays.
-  const cancelInk = useDangerColors().ink;
+  const { colors } = useTheme();
   const muted = colors.onSurfaceVariant;
   // Phones: short visible labels so the two status actions never cut theirs; the accessible name stays the full action.
   const compact = useSizeClass() === 'compact';
@@ -96,7 +93,7 @@ function SubscriptionContent({ summary, category, fund, merchant, canChange, tod
         style={!compact && detailActions.part} />
       {/* One status action: "Annulla abbonamento" while active, "Riattiva" (it asks the day) once cancelled. */}
       <View style={[styles.statusRow, !compact && detailActions.part]}>
-        {status === 'active' ? <Button mode="outlined" textColor={dark ? cancelInk : colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange}
+        {status === 'active' ? <Button mode="outlined" textColor={colors.error} style={styles.half} contentStyle={outlinedActionContent} disabled={!canChange}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.close} size={size} color={color} />}
           onPress={() => change('cancelled')}>{t("Annulla abbonamento")}</Button>
           : <Button mode="contained-tonal" style={styles.half} contentStyle={secondaryActionContent} disabled={!canChange}

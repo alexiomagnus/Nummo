@@ -5,7 +5,7 @@ import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Portal } from './Portal';
 import { AppDialog as Dialog } from './AppDialog';
 import { screenActionStyles, useScreenActions } from './screenActions';
-import { CancelButton, ConfirmButton, DangerButton, useDangerColors } from './Button';
+import { CancelButton, ConfirmButton, DangerButton } from './Button';
 import { layout, radius, spacing } from '../theme/tokens';
 import { useSizeClass } from '../theme/useSizeClass';
 import { SvgIcon, iconShapes } from './SvgIcon';
@@ -36,7 +36,6 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
-  const danger = useDangerColors();
   const [busy, setBusy] = useState(false);
   const run = async (action: DialogProps['onConfirm']) => { setBusy(true); try { if (await action()) onDismiss(); } finally { setBusy(false); } };
   // With extra content (the backup offered before deleting, full width), "Annulla" and the confirmation share the whole row in
@@ -60,10 +59,10 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
           <View style={[styles.actions, (compact || wider) && styles.actionsCompact]}>
             {blocked ? <CancelButton onPress={onDismiss} style={dangerPill} contentStyle={outlinedContent}>{t("Chiudi")}</CancelButton> : <>
             <CancelButton disabled={busy} onPress={onDismiss} style={[halves, dangerPill]} contentStyle={outlinedContent}>{t("Annulla")}</CancelButton>
-            <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy || confirmDisabled} loading={busy} style={[halves, dangerPill]}
+            <ConfirmButton danger disabled={busy || confirmDisabled} loading={busy} style={[halves, dangerPill]}
               accessibilityLabel={confirmLabel ?? t("Conferma eliminazione di {p0}", { p0: name })}
               onPress={() => void run(onConfirm)}>{confirmLabel ?? t("Elimina")}</ConfirmButton>
-            {wider && <ConfirmButton buttonColor={danger.fill} textColor={danger.ink} disabled={busy} style={dangerPill} onPress={() => void run(wider.onConfirm)}>{wider.label}</ConfirmButton>}
+            {wider && <ConfirmButton danger disabled={busy} style={dangerPill} onPress={() => void run(wider.onConfirm)}>{wider.label}</ConfirmButton>}
             </>}
           </View>
         </View>
@@ -75,7 +74,7 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
 // The bin of a dense tile: a small drawing in a target still comfortable to touch.
 const smallIcon = { glyph: 18, width: 32, height: 40 } as const;
 
-// The confirmation "Elimina" is a red pill like every other "Elimina" (DangerButton); "Annulla" and "Chiudi" beside it are pills too
+// The confirmation "Elimina" looks like every other "Elimina" (DangerButton); "Annulla" and "Chiudi" beside it are pills too
 // (user's request, 24 November), with their outline.
 const dangerPill = { borderRadius: radius.pill };
 // The outlined "Annulla" draws its 1 dp border around the content: 2 shorter inside, as tall as "Elimina" outside (user's request,
@@ -115,8 +114,6 @@ export function DeleteAction({ name, title, description, confirmLabel, wider, bl
   const icon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />;
   return <>
     {labeled
-      // In the edit dialogs from medium "Elimina" is outlined too, its outline in error red like the label (user's request, 22
-      // November): it reads as a button beside "Annulla", not as loose text; same height as the other actions.
       ? <DangerButton disabled={disabled} icon={icon} style={onScreen && screenActionStyles.button}
         contentStyle={onScreen ? screenActionStyles.content : undefined} labelStyle={onScreen ? screenActionStyles.label : undefined}
         accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request}>{t("Elimina")}</DangerButton>

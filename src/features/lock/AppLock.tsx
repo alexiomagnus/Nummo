@@ -171,7 +171,7 @@ function LockView() {
                 <CancelButton onPress={stopLeaving}>{t("Annulla")}</CancelButton>
                 {recovery
                   ? <ConfirmButton onPress={recovery}>{t("Esci")}</ConfirmButton>
-                  : <ConfirmButton buttonColor={colors.error} textColor={colors.onError} loading={checking} disabled={checking || (savedPin !== null && pin.length === 0)}
+                  : <ConfirmButton danger loading={checking} disabled={checking || (savedPin !== null && pin.length === 0)}
                     onPress={() => { if (savedPin) void disableWithPin(); else disableAppLock(); }}>{t("Disattiva il blocco")}</ConfirmButton>}
               </View>
             </View>

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accents, buildScheme, cardColor, contrastRatio, dangerColors, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, templateTints, warningColors, withAlpha } from '../src/theme/palette.ts';
+import { accents, buildScheme, cardColor, contrastRatio, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, templateTints, warningColors, withAlpha } from '../src/theme/palette.ts';
 import { sizeClassOf, type Scheme } from '../src/theme/tokens.ts';
 
 // WCAG 2.x relative luminance and contrast ratio.
@@ -88,12 +88,10 @@ test('classi di finestra: compact < 600 ≤ medium < 1024 ≤ expanded', () => {
   assert.deepEqual([320, 599, 600, 1023, 1024, 1600].map(sizeClassOf), ['compact', 'compact', 'medium', 'medium', 'expanded', 'expanded']);
 });
 
-test('"Elimina" rosso più tenue: testo leggibile (≥ 4,5:1) e diverso dal ruolo puro, in entrambi i temi', () => {
-  for (const dark of [false, true]) {
-    const scheme = buildScheme('mint', 'palette', dark);
-    const { fill, ink } = dangerColors(scheme, dark);
-    assert.ok(contrastRatio(fill, ink) >= 4.5, `${dark ? 'scuro' : 'chiaro'}: ${fill} / ${ink}`);
-    assert.notEqual(fill, dark ? scheme.errorContainer : scheme.error);
+test('"Elimina": testo in rosso leggibile (≥ 4,5:1) sullo sfondo delle schede, in ogni tema', () => {
+  for (const accent of accents) for (const mode of ['mono', 'palette'] as const) for (const dark of [false, true]) {
+    const scheme = buildScheme(accent, mode, dark);
+    assert.ok(contrastRatio(glassColors(scheme, dark).glassSolid, scheme.error) >= 4.5, `${accent}/${mode}/${dark}`);
   }
 });
 

@@ -4,12 +4,12 @@ import { screenActionStyles, useScreenActions } from './screenActions';
 import { StyleSheet } from 'react-native';
 import { Button as PaperButton, useTheme } from 'react-native-paper';
 import { layout, radius, spacing } from '../theme/tokens';
-import { dangerColors } from '../theme/palette';
+import { glassOf } from '../theme/theme';
 import { useSizeClass } from '../theme/useSizeClass';
 
 // The one button of the app: Paper's button with a 48 dp touch height. Corner radius comes from the
 // token `radius.button` (16 dp, as fields and cards). Callers still choose the role: contained (primary),
-// contained-tonal / outlined (secondary), text (tertiary), error colours (destructive).
+// contained-tonal / outlined (secondary), text (tertiary), DangerButton (destructive).
 // Outlined buttons are filled with the background of the surface they sit on (28 November, on request): the background
 // animation never shows through them, as through fields and cards.
 // Paper puts every extra prop on the box around the button, where `aria-expanded` means nothing: it is set on the button itself.
@@ -35,8 +35,8 @@ export const compactIconPadding = {
 } as const;
 
 // Actions of dialogs, confirmations and inline choices, the same everywhere (user's request, 21 November, after the receipt
-// scan dialog): the way back ("Annulla", "Indietro") is outlined, the confirmation contained (destructive ones pass the error
-// colours), each at least 112 wide and 48 tall, 12 apart. Paper's Dialog.Actions clones its direct children adding `compact`
+// scan dialog): the way back ("Annulla", "Indietro") is outlined, the confirmation contained (destructive ones pass
+// `danger`), each at least 112 wide and 48 tall, 12 apart. Paper's Dialog.Actions clones its direct children adding `compact`
 // and 8 dp after every button but the last: these buttons drop that margin (their style is applied last), so the space between
 // them is only the `gap` of `dialogActionsRow`, also where they sit in a plain View. The `compact` it adds is overridden too:
 // it shrinks the label's side margins from 24 to 8, so a label longer than the minimum width ("Usa questi dati") looked
@@ -68,11 +68,13 @@ export function CancelButton({ style, narrowOnPhone, small, contentStyle, labelS
     contentStyle={[small && dialogActionStyles.smallContent, contentStyle]}
     labelStyle={[small && dialogActionStyles.smallLabel, labelStyle]} />;
 }
-export function ConfirmButton({ style, narrowOnPhone, small, contentStyle, labelStyle, ...rest }: ActionProps) {
+// `danger`: a confirmation that deletes or discards, in the look of DangerButton.
+export function ConfirmButton({ style, narrowOnPhone, small, contentStyle, labelStyle, danger, ...rest }: ActionProps & { danger?: boolean }) {
+  const dangerLook = useDanger();
   // In a screen's actions: a full-width pill like "Salva" of Nuova spesa (screenActions.ts).
   const onScreen = useScreenActions();
-  return <Button {...rest} compact={false} mode="contained" style={[style, useActionStyle(narrowOnPhone, small), onScreen && screenActionStyles.button]}
-    contentStyle={[small && dialogActionStyles.smallContent, contentStyle, onScreen && screenActionStyles.content]}
+  return <Button {...rest} {...(danger ? dangerLook.colors : null)} compact={false} mode="contained" style={[style, useActionStyle(narrowOnPhone, small), onScreen && screenActionStyles.button, danger && dangerLook.style]}
+    contentStyle={[small && dialogActionStyles.smallContent, contentStyle, onScreen && screenActionStyles.content, danger && dangerStyles.content]}
     labelStyle={[small && dialogActionStyles.smallLabel, labelStyle, onScreen && screenActionStyles.label]} />;
 }
 
@@ -84,15 +86,16 @@ export function ResetButton({ style, disabled, children, onPress }: Pick<Compone
     icon={({ size, color }) => <SvgIcon shape={iconShapes.rotateCcw} size={size} color={color} />}>{children}</Button>;
 }
 
-// Every "Elimina" (user's request, 23 November: "completamente in rosso, stessa forma e stessa colorazione"): filled in the error
-// colour with its label in onError, pill-shaped. Layout (width, alignment) stays with the caller.
-export function DangerButton({ style, ...rest }: Omit<ComponentProps<typeof PaperButton>, 'mode' | 'buttonColor' | 'textColor'>) {
-  const danger = useDangerColors();
-  return <Button {...rest} mode="contained" buttonColor={danger.fill} textColor={danger.ink} style={[style, dangerStyle]} />;
+// Every "Elimina" with a label: the card surface with its hairline outline and the label in the error colour, as in DeleteBox (27 December,
+// on request: the red fill was too bright), pill-shaped. Layout (width, alignment) stays with the caller.
+export function DangerButton({ style, contentStyle, ...rest }: Omit<ComponentProps<typeof PaperButton>, 'mode' | 'buttonColor' | 'textColor'>) {
+  const danger = useDanger();
+  return <Button {...rest} mode="contained" {...danger.colors} style={[style, danger.style]} contentStyle={[contentStyle, dangerStyles.content]} />;
 }
-// A real red in both themes, a little softer than the pure roles (`dangerColors` in palette.ts).
-export function useDangerColors(): { fill: string; ink: string } {
-  const { colors, dark } = useTheme();
-  return dangerColors(colors, dark);
+function useDanger() {
+  const { colors } = useTheme();
+  const glass = glassOf(colors);
+  return { colors: { buttonColor: glass.glassSolid, textColor: colors.error }, style: [dangerStyles.pill, { borderColor: glass.glassBorder }] };
 }
-const dangerStyle = StyleSheet.create({ pill: { borderRadius: radius.pill, borderWidth: 0 } }).pill;
+// The margin takes back the height of the outline: as tall as the filled button beside it.
+const dangerStyles = StyleSheet.create({ pill: { borderRadius: radius.pill, borderWidth: 1 }, content: { marginVertical: -1 } });
