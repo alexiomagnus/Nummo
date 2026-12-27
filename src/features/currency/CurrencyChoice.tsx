@@ -69,8 +69,8 @@ export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean
 
 // Row of Impostazioni (27 December, on request, chosen among six drawings): the sign in a tile, the name, and a lock in place of the arrow once
 // it can no longer change. `locked`: the archive holds amounts; `available` false: offline, or a project with older Rules.
-// `correction`: the row that corrects a locked one (Standard).
-export function CurrencyCard({ locked, available, onSave, correction }: { correction?: ReactNode; locked: boolean; available: boolean; onSave: (currency: Currency) => Promise<void> }) {
+// `restart`: the row that starts again in another one (Standard).
+export function CurrencyCard({ locked, available, onSave, restart }: { restart?: ReactNode; locked: boolean; available: boolean; onSave: (currency: Currency) => Promise<void> }) {
   const { t, currency, language, locale } = useI18n();
   const { colors } = useTheme();
   const options = useCurrencyOptions();
@@ -99,7 +99,7 @@ export function CurrencyCard({ locked, available, onSave, correction }: { correc
     </View> : available && <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} />}
   </>;
   return <ListGroup icon={iconShapes.wallet} label={t("Valuta")} footer={<View style={styles.note}>
-    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{locked ? t(correction ? "L’archivio contiene già importi: puoi solo correggere una valuta scelta per sbaglio." : "Non si può più cambiare: l’archivio contiene già importi.")
+    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{locked ? t(restart ? "L’archivio contiene già importi: per cambiarla si riparte da zero." : "Non si può più cambiare: l’archivio contiene già importi.")
       : available ? t("Si può cambiare finché non registri un importo.") : t("Per cambiarla servono la connessione e le regole Firestore aggiornate.")}</Text>
     {error && <HelperText type="error" accessibilityRole="alert" padding="none">{t(error)}</HelperText>}
   </View>}>
@@ -107,7 +107,7 @@ export function CurrencyCard({ locked, available, onSave, correction }: { correc
     {fixed ? <View style={styles.row}>{row}</View>
       : <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${t("Valuta")}: ${name} (${currency})`}
         disabled={busy} onPress={() => setOpen(true)} style={styles.row}>{row}</StateLayerPressable>}
-    {locked && correction}
+    {locked && restart}
     {open && !fixed && <ChoiceScreen whole label={t("Valuta")} options={options} value={currency} selectedSuffix={t(", selezionata")} search={t("Cerca valuta")}
       onChoose={(next) => void change(next)} onClose={() => setOpen(false)} />}
   </ListGroup>;

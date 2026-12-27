@@ -6,7 +6,6 @@ import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // the revision seen by the editor, and listeners are told after it committed (also in the other tabs of this browser).
 // Records are kept in the domain shape (arrays, not the compact strings the Firestore Rules need) and are validated
 // again at every read: a corrupted archive blocks edits and exports instead of hiding rows.
-import { correctedRow, correctionError } from '../domain/currencyCorrection.ts';
 import { currencyLocked, defaultCurrency, hasAmounts, mainCurrencies, parseCurrencySetting, type Currency } from '../domain/currency.ts';
 import { planImport, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
 import { categoryNameError, normalizeCategoryName, type Category, type CategoryIcon } from '../domain/category.ts';
@@ -45,9 +44,9 @@ export type LocalStore = DataStore & {
   // This page hears nothing (it reloads: an empty archive would be given the default categories); the others are told by `onErased`.
   erase(clearDevice: () => void): Promise<void>;
   onErased(listener: () => void): () => void;
-  // "Correggi la valuta" (currencyCorrection.ts): every amount keeps its number and takes another currency, in one transaction.
-  // `from`: the currency seen when it was asked; another one meanwhile is a conflict.
-  correctCurrency(from: Currency, to: Currency): Promise<void>;
+  // "Cambia valuta" with amounts saved: an archive empty but for the categories and the preferred ones, in `currency`. One transaction.
+  // The other tabs are told by `onErased`; this page reloads.
+  startOver(currency: Currency): Promise<void>;
   close(): void;
 };
 
@@ -716,22 +715,16 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       return typeof row?.changed_at === 'string' ? row.changed_at : null;
     },
     onChange(listener) { changeListeners.add(listener); return () => { changeListeners.delete(listener); }; },
-    async correctCurrency(from, to) {
-      if (!mainCurrencies.includes(to)) throw new Error('Valuta dell’archivio non riconosciuta: aggiorna Nummo.');
+    async startOver(currency) {
+      if (!mainCurrencies.includes(currency)) throw new Error('Valuta dell’archivio non riconosciuta: aggiorna Nummo.');
       await queue;
-      await commit(['expenses', 'settings', 'chats'], async (tx) => {
-        const current = await readArchive(tx);
-        if (current.currency !== from) throw conflict();
-        const refused = correctionError(current, to);
-        if (refused) throw new Error(refused);
-        const time = now();
-        // The one record that names the currency. The new revision stops an editor left open in another tab.
-        for (const row of await tx.getAll('expenses')) tx.put('expenses', { ...row, currency: to, revision: (row.revision as number) + 1, updated_at: time });
-        for (const chat of parseAll(await tx.getAll('chats'), parseAiChat)) {
-          if (!chat.registered && chat.rows.some((row) => row.trip)) tx.put('chats', { ...chat, rows: chat.rows.map((row) => correctedRow(row, from)) });
-        }
-        tx.put('settings', { id: currencyId, currency: to });
+      await db.write(async (tx) => {
+        const preferred = await tx.get('settings', 'preferredDefaults');
+        for (const store of localStoreNames) if (store !== 'categories') tx.clear(store);
+        tx.put('settings', { id: currencyId, currency });
+        if (preferred) tx.put('settings', { id: 'preferredDefaults', ...parsePreferredDefaults(preferred), fund: '' });
       });
+      try { channel?.postMessage(erasedMessage); } catch { /* the other tabs see it when they reload */ }
     },
     async erase(clearDevice) {
       await queue;

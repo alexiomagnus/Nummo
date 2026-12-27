@@ -6,7 +6,7 @@ import { aiChatData } from '../src/domain/aiChat.ts';
 import { newDraft } from '../src/domain/expense.ts';
 import { newMerchant, type Merchant } from '../src/domain/merchant.ts';
 import { currencyLocked } from '../src/domain/currency.ts';
-import { correctionWithCents, correctionWithTrips } from '../src/domain/currencyCorrection.ts';
+import { wordTyped } from '../src/features/backup/startOver.ts';
 import { emptyFund } from '../src/domain/funds.ts';
 import { civilToday } from '../src/domain/policy.ts';
 import type { DataStore, SnapshotState } from '../src/services/dataStore.ts';
@@ -1016,56 +1016,36 @@ test('valuta in locale: scelta solo senza importi, nei backup, unione con un’a
   watched.stop();
 });
 
-test('valuta corretta in locale: stessi numeri, tutto o niente, rifiutata con cambi o centesimi', async () => {
+test('nuova valuta in locale: si riparte da zero in una transazione, restano le categorie', async () => {
   const { db, store } = open();
-  const other = createLocalStore(db, null);
-  await store.createExpense(expense());
-  await store.createExpense(expense({ amount_minor: 300, recurrence: 'monthly' }));
-  await store.saveFund(randomUUID(), { ...emptyFund('Casa', today, 0), initial_minor: 5000 });
+  const channel: ChangeChannel & { sent: unknown[] } = { sent: [], postMessage(value) { this.sent.push(value); }, onmessage: null, close() {} };
+  const here = createLocalStore(db, channel);
+  const [categoryId, fundId] = [randomUUID(), randomUUID()];
+  await store.saveCategory(categoryId, 'Casa', null);
+  await store.saveFund(fundId, emptyFund('Vacanze', today, 0));
+  await store.savePreferredDefaults({ expense: categoryId, fund: fundId }, { expense: '', list: '', fund: '' });
+  await store.createExpense(expense({ category_id: categoryId }));
+  await store.saveTrip(randomUUID(), { name: 'Londra', currency: 'GBP', start_date: today, end_date: null, rate: '1.2', archived: true });
   const before = await store.exportSnapshot();
-  const watched = latest(store.watchExpenses);
-  await tick();
 
-  await assert.rejects(store.correctCurrency('EUR', 'JPY'), { message: correctionWithCents });
-  await assert.rejects(store.correctCurrency('USD', 'CHF'), /altra scheda/);
-  await assert.rejects(store.correctCurrency('EUR', 'KWD'));
+  await assert.rejects(here.startOver('KWD'));
   assert.deepEqual(await store.exportSnapshot(), before);
-
-  await store.correctCurrency('EUR', 'USD');
+  await here.startOver('JPY');
+  assert.deepEqual(channel.sent, ['erased']);
   const after = await store.exportSnapshot();
-  assert.equal(after.currency, 'USD');
-  assert.deepEqual(after.expenses.map(({ currency, revision, amount_minor }) => [currency, revision, amount_minor]), before.expenses.map((e) => ['USD', 2, e.amount_minor]));
-  assert.deepEqual(after.funds, before.funds);
-  assert.ok(watched.state.value!.records.every((e) => e.currency === 'USD'));
-  assert.equal(parseBackup(JSON.parse(makeBackup(after))).currency, 'USD');
-  // An editor opened before the correction does not write the old currency back.
-  const { id, created_at: _c, updated_at: _u, revision: _r, ...data } = before.expenses[0]!;
-  await assert.rejects(other.updateExpense(before.expenses[0]!, data), /altra scheda/, id);
-  watched.stop();
+  assert.deepEqual([after.currency, after.categories], ['JPY', before.categories]);
+  assert.deepEqual([after.expenses, after.funds, after.trips, after.merchants], [[], [], [], []]);
+  const preferred = latest(store.watchPreferredDefaults);
+  await tick();
+  assert.deepEqual([preferred.state.value?.expense, preferred.state.value?.fund], [categoryId, '']);
+  preferred.stop();
 
-  // Without cents a currency without decimals is fine.
-  const round = open().store;
-  await round.createExpense(expense({ amount_minor: 50000 }));
-  await round.correctCurrency('EUR', 'JPY');
-  assert.deepEqual((await round.exportSnapshot()).expenses.map((e) => [e.currency, e.amount_minor]), [['JPY', 50000]]);
-
-  // Trips, or what was paid abroad once their trip is gone.
-  const trip = open().store;
-  await trip.saveTrip(randomUUID(), { name: 'Londra', currency: 'GBP', start_date: today, end_date: null, rate: '1.2', archived: true });
-  await assert.rejects(trip.correctCurrency('EUR', 'USD'), { message: correctionWithTrips });
-  await trip.removeTrip((await trip.exportSnapshot()).trips[0]!);
-  await trip.createExpense(expense({ amount_minor: 1200, original: { currency: 'GBP', amount_minor: 1000, rate: '1.2' } }));
-  await assert.rejects(trip.correctCurrency('EUR', 'USD'), { message: correctionWithTrips });
+  // The backup asked for first brings everything back, in the old currency.
+  await restore(store, makeBackup(before), 'replace');
+  const back = await store.exportSnapshot();
+  assert.deepEqual([back.currency, back.expenses.length, back.funds.length, back.trips.length], ['EUR', 1, 1, 1]);
 });
 
-test('valuta corretta: le bozze AI di un viaggio eliminato non tengono il vecchio cambio', async () => {
-  const { store } = open();
-  const row = (amount: string, currency: 'EUR' | 'GBP', rate: string) => ({ ...newDraft(), merchant: '', id: randomUUID(), kind: 'expense' as const, groupId: '', payerId: '', foreign: '', amount, trip: { id: randomUUID(), currency, rate } });
-  store.saveChat(randomUUID(), aiChatData(['x'], [row('5', 'EUR', '1'), row('10', 'GBP', '1.2')], false), false);
-  await tick();
-  await store.correctCurrency('EUR', 'USD');
-  const chats = latest(store.watchChats);
-  await tick();
-  assert.deepEqual(chats.state.value!.records[0]!.rows.map((r) => [r.amount, r.foreign, r.trip]), [['5', '', undefined], ['', '10 GBP', undefined]]);
-  chats.stop();
+test('conferma: solo "Nummo", scritto così', () => {
+  assert.deepEqual(['Nummo', ' Nummo ', 'NUMMO', 'nummo', ''].map(wordTyped), [true, true, false, false, false]);
 });

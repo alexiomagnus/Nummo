@@ -12,9 +12,7 @@ import type { LocalStore } from '../../services/localStore';
 import { disablePush, pushSupport, takeSnoozes } from '../../services/pushNotifications';
 import { radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
-
-// Typed to confirm in any case, the same in both languages (27 December, on request).
-const confirmWord = 'Nummo';
+import { archiveCounts, confirmWord, wordTyped } from './startOver';
 
 // "Ripristina Nummo su questo dispositivo" (27 December, on request): Standard only, where the archive lives on the device alone. Advanced has
 // "Esci" and the change of project instead, and nothing in the cloud is ever deleted. Offered also when the archive cannot be read: that is
@@ -31,9 +29,7 @@ export function DeviceReset({ store, download, onBackupDownloaded, style }: { st
 
   const start = () => {
     setTyped(''); setSaved(false); setError(''); setCounts(''); setOpen(true);
-    store.exportSnapshot().then((data) => setCounts(([["Spese", data.expenses.length], ["Spese condivise", data.shared.entries.length], ["Fondi", data.funds.length],
-      ["Viaggi", data.trips.length], ["Liste", data.lists.length], ["Templates", data.templates.length]] as const)
-      .filter(([, count]) => count > 0).map(([label, count]) => `${t(label)}: ${count}`).join(' · ')), () => { /* unreadable: no figures */ });
+    store.exportSnapshot().then((data) => setCounts(archiveCounts(data, t)), () => { /* unreadable: no figures */ });
   };
   const backup = async () => {
     if (saving) return;
@@ -58,7 +54,7 @@ export function DeviceReset({ store, download, onBackupDownloaded, style }: { st
     </DeleteBox>
     <DeleteDialog visible={open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}
       description={t("Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.")}
-      confirmDisabled={saving || typed.trim().toLowerCase() !== confirmWord.toLowerCase()}
+      confirmDisabled={saving || !wordTyped(typed)}
       onDismiss={() => { if (!saving) setOpen(false); }} onConfirm={reset}>
       <View style={styles.content}>
         {counts !== '' && <Text variant="titleSmall">{counts}</Text>}
