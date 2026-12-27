@@ -14,7 +14,7 @@ import { autoTimeZone, timeZoneCity } from '../../domain/timeZones';
 import { deviceTimeZone } from '../../domain/pushSchedule';
 import { androidNotifications } from '../../services/androidApp';
 import type { OpenedNotification } from '../../services/pushNotifications';
-import { layout, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import type { Notifications } from './useNotifications';
 import { pushBlocked, pushFailed } from './pushMessage';
 import type { PushState } from './usePushNotifications';
@@ -172,6 +172,8 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
   // accessible name stays the full one. Decided on the page's measured width, not the window class.
   const [pageWidth, setPageWidth] = useState(0);
   const compact = pageWidth > 0 && pageWidth < 640;
+  // Small phones: the two backup buttons fit one row only without the icon and with a slightly smaller label.
+  const tight = pageWidth > 0 && pageWidth < 370;
   const shortLabels: Record<NotificationFrequency, string> = { weekly: 'Settimana', biweekly: '14 giorni', monthly: 'Mese' };
   const frequencyOptions = notificationFrequencies.map((value) => ({ value, label: t(compact ? shortLabels[value] : notificationFrequencyLabels[value]),
     accessibilityLabel: t(notificationFrequencyLabels[value]) }));
@@ -204,8 +206,8 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
           {showBackupDue && <View style={styles.block}>
             <Text variant="bodyMedium">{t("I dati sono cambiati dall’ultimo backup: è il momento di esportarne una copia.")}</Text>
             <View style={styles.actions}>
-              <Button mode="contained-tonal" icon={icon(iconShapes.download)} loading={exporting} disabled={exporting} onPress={onExport}>{t("Esporta backup")}</Button>
-              <Button mode="text" disabled={exporting} onPress={notifications.snoozeBackup}>{t("Ricordamelo tra 3 giorni")}</Button>
+              <Button mode="contained-tonal" style={[styles.pill, compact && styles.pillWide]} compact={compact} labelStyle={tight && styles.tightLabel} icon={tight ? undefined : icon(iconShapes.download)} loading={exporting} disabled={exporting} onPress={onExport}>{t("Esporta backup")}</Button>
+              <Button mode="outlined" style={[styles.pill, compact && styles.pillWide]} compact={compact} labelStyle={tight && styles.tightLabel} disabled={exporting} onPress={notifications.snoozeBackup}>{t("Ricordamelo tra 3 giorni")}</Button>
             </View>
           </View>}
         </RowBody>
@@ -240,4 +242,8 @@ const styles = StyleSheet.create({
   frequencyChoicesNarrow: { width: '100%' },
   block: { gap: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  pill: { borderRadius: radius.pill },
+  // Both across the row on narrow pages; they wrap only with a very large system text.
+  pillWide: { flexGrow: 1 },
+  tightLabel: { fontSize: 13 },
 });

@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { HelperText, Portal, Text } from 'react-native-paper';
 import { ListGroup, RowBody } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { SelectField } from '../../components/SelectField';
 import { iconShapes } from '../../components/SvgIcon';
 import { currencies, currencyLocked, mainCurrencies, suggestedCurrency, type Currency } from '../../domain/currency';
@@ -47,9 +47,9 @@ export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean
           {error && <HelperText type="error" accessibilityRole="alert" padding="none">{t(error)}</HelperText>}
         </View>
       </Dialog.Content>
-      <Dialog.Actions>
-        {error && <Button mode="text" disabled={busy} onPress={onClose}>{t("Più tardi")}</Button>}
-        <Button mode="contained" loading={busy} disabled={busy} onPress={() => void save()}>{t(error ? "Riprova" : "Continua")}</Button>
+      <Dialog.Actions style={dialogActionsRow}>
+        {error && <CancelButton disabled={busy} onPress={onClose}>{t("Più tardi")}</CancelButton>}
+        <ConfirmButton loading={busy} disabled={busy} onPress={() => void save()}>{t(error ? "Riprova" : "Continua")}</ConfirmButton>
       </Dialog.Actions>
     </Dialog>
   </Portal>;

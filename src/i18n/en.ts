@@ -92,6 +92,7 @@ export const english: Readonly<Record<string, string>> = {
   "Nessuna voce riconosciuta. Riprova.": "No speech detected. Try again.",
   "Dettatura non disponibile. Puoi usare il microfono della tastiera.": "Dictation unavailable. You can use your keyboard microphone.",
   "Microfono non disponibile. Controlla i permessi del browser.": "Microphone unavailable. Check your browser permissions.",
+  "Brave non ha un modello vocale per questa lingua. Se disponibile, scaricalo da brave://settings/privacy, oppure usa un altro browser.": "Brave has no speech model for this language. If available, download it from brave://settings/privacy, or use another browser.",
   "Dettatura interrotta. Controlla la connessione o usa la tastiera.": "Dictation interrupted. Check your connection or use the keyboard.",
   "Testo troppo lungo: l’ultima parte è stata tagliata.": "Text too long: the last part was cut.",
   "In ascolto: premi Fine quando hai finito.": "Listening: press Done when you have finished.",

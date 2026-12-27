@@ -1,6 +1,6 @@
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState } from 'react';
-import { StyleSheet, View, type DimensionValue } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { chartTypes, type ChartType, type DashboardPreferences } from '../settings/preferences';
@@ -29,8 +29,8 @@ import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, chartColorsOf, type ChartColors } from './charts';
-import { donutMaxSize } from './donutLayout';
-import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
+import { DonutFrame } from './DonutFrame';
+import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent } from './categoryPresentation';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
 const chartLabels: Record<ChartType, string> = { donut: 'Ciambella', blocks: 'Blocchi', bars: 'Barre' };
@@ -193,9 +193,9 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
     </View>
   ) : (
     <View style={[styles.chartCol, wide && styles.chartColWide, wide && styles.donutColWide]}>
-      <View style={{ width: compact ? compactChartWidth : '100%', maxWidth: compact ? compactChartMaxSize : wide ? wideDonutMaxSize : 400, alignSelf: 'center', marginVertical: wide ? 'auto' : 0 }}>
+      <DonutFrame>
         <DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={totalLabel} />
-      </View>
+      </DonutFrame>
       {/* The hint and "Mostra transazioni" take the same box, so the space before the legend is the same in both states. */}
       <View style={[styles.donutAction, wide && styles.donutActionWide]}>
         {active !== null ? <Button mode="text" onPress={() => onOpen(data.series[active]!.key)}>{t('Mostra transazioni')}</Button>
@@ -211,12 +211,6 @@ const CategoryChart = memo(function CategoryChart({ chart, data, others, categor
 const oneRowFrom = 740;
 // Height of the blocks beside the legend on a desktop window.
 const wideChartHeight = 410;
-// Height left out of the donut's size for the hint or "Mostra transazioni" under it.
-const wideDonutAction = spacing.sm + spacing.xs + layout.minTouch;
-// On desktop the donut takes 85% of the height of a full legend, less its caption (23 December, on request: at full height it was too
-// large), whatever the number of categories (24 December, on request: with few of them it shrank).
-const wideDonutMaxSize =
-  `calc(0.85 * max(clamp(280px, calc(100dvh - 480px), 520px), ${Math.min(donutMaxSize, categoryChartEntryLimit * categoryLegendRowHeight - wideDonutAction)}px))` as DimensionValue;
 
 const styles = StyleSheet.create({
   layout: { gap: layout.sectionGap },

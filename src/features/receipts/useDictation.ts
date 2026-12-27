@@ -140,6 +140,7 @@ export function useDictation({ busy, listening, setListening, append, error }: P
         if (event.error === 'no-speech') return;
         leave();
         if (all()) finish(all());
+        else if (braveDesktop() && ['network', 'language-not-supported'].includes(event.error)) finish('', noBraveModel);
         else finish('', ['not-allowed', 'service-not-allowed', 'audio-capture'].includes(event.error) ? 'Microfono non disponibile. Controlla i permessi del browser.' : interrupted);
       };
       document.addEventListener('visibilitychange', hide);
@@ -160,4 +161,8 @@ export function useDictation({ busy, listening, setListening, append, error }: P
   };
 }
 
+// Brave offers the API without Google's service: on desktop it answers only with a speech model of its own, downloaded by the user
+// (English since 1.100, the other languages planned for 1.102: github.com/brave/brave-browser/issues/3725). Without it: `network`.
+const braveDesktop = () => 'brave' in navigator && !/Android|iPhone|iPad/.test(navigator.userAgent);
+const noBraveModel = 'Brave non ha un modello vocale per questa lingua. Se disponibile, scaricalo da brave://settings/privacy, oppure usa un altro browser.';
 const interrupted = 'Dettatura interrotta. Controlla la connessione o usa la tastiera.';

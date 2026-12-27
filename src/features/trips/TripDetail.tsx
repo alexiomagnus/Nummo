@@ -19,6 +19,7 @@ import { layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { CategoryLegend } from '../dashboard/CategoryLegend';
 import { DonutChart, chartColorsOf } from '../dashboard/charts';
+import { DonutFrame } from '../dashboard/DonutFrame';
 import { categoryPresentation } from '../dashboard/categoryPresentation';
 import { expenseCardId } from '../history/ExpenseDetail';
 import { useDayName } from '../history/useDayName';
@@ -135,7 +136,7 @@ function TripChart({ trip, expenses, occurrences, categories, money, home }: Par
   }, [expenses, occurrences, categories, trip, home]);
   const equivalent = money.same ? undefined : (key: string | null) => `→ ${money.home(worth.get(key) ?? 0)}`;
   const chart = <View style={[styles.chart, wide && styles.chartWide]}>
-    <View style={styles.donut}><DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={t("Totale")} equivalent={equivalent} /></View>
+    <DonutFrame><DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={t("Totale")} equivalent={equivalent} /></DonutFrame>
   </View>;
   return <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={noOpen} chart={chart} wide={wide} equivalent={equivalent} />;
 }
@@ -156,6 +157,5 @@ const styles = StyleSheet.create({
   dayName: { paddingHorizontal: spacing.md },
   amounts: { alignItems: 'flex-end' },
   chart: { alignItems: 'center' },
-  chartWide: { flex: 1.6, minWidth: 0 },
-  donut: { width: '100%', maxWidth: 360 },
+  chartWide: { flex: 1.6, minWidth: 0, maxWidth: 1040 },
 });

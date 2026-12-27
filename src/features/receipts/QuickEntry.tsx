@@ -340,7 +340,7 @@ export function QuickEntry({ categories, choices, groups, trip, trips, subscript
             onPress={() => onSetup({ text: input, draftId: rows.length ? chatId : null })}>
             <Text style={[styles.centred, styles.link, { color: colors.primary }]}>{t(problem)}</Text>
           </StateLayerPressable>}
-          {!problem && !!error && <Text role="alert" style={[styles.centred, { color: colors.error }]}>{t(error)}</Text>}
+          {!!error && <Text role="alert" style={[styles.centred, { color: colors.error }]}>{t(error)}</Text>}
           {!!store.error && keep && <Text variant="bodySmall" role="alert" style={[styles.centred, { color: colors.error }]}>
             {store.ready ? t(store.error) : t("Storico non disponibile: testo e voci restano solo fino alla chiusura.")}</Text>}
         </View>

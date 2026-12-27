@@ -94,7 +94,8 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   const noGroups = row.kind === 'shared' && !ctx.groups.length;
   // The group and who paid are choices left to the user (27 December, on request).
   const choosing = row.kind === 'shared' && (!group || (!payer && row.payerId !== group.self_id));
-  const summary = [kind, ...details.filter(d => d.key !== 'payer').map(d => d.missing ? '' : d.value)];
+  // The date is read in the entry itself (27 December, on request).
+  const summary = [kind, ...details.filter(d => d.key !== 'payer' && d.key !== 'date').map(d => d.missing ? '' : d.value)];
   const value = amount === null ? '—' : formatAmount(amount);
   // What it becomes in the archive, and the trip it goes to.
   const worth = rowAmount(row, home);
