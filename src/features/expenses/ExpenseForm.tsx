@@ -55,9 +55,9 @@ type Props = {
   merchants?: readonly RankedMerchant[];
   // Descriptions already used, ranked the same way (suggestions of "Descrizione").
   descriptions?: readonly RankedDescription[];
-  // Saved templates, given only when they are turned on (Templates page): the button beside the scan fills the form from one.
+  // Saved templates, given only when there is one: the button beside the scan fills the form from one.
   templates?: readonly TemplateRecord[];
-  // Templates are on but not loaded yet: the row of scan and Template waits, invisible and in its place, so the scan never shows alone first.
+  // Templates not loaded yet: the row of scan and Template waits, invisible and in its place, so the scan never shows alone first.
   templatesPending?: boolean;
   // The last prefill link opened (`#nuova?…`): its fields are filled once, when the form's data is ready.
   prefill?: PrefillLink | null;
@@ -94,7 +94,6 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // Narrow phones: short labels in the row of shortcuts.
   const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
-  // Templates are supplied when the feature is enabled, including an empty list.
   const templateShown = templates !== undefined;
   // The form left unsaved when the app was closed, said above the fields until it is saved or cleared.
   const [restored] = useState(() => readExpenseDraft(scope));

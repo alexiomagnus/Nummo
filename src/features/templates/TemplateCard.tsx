@@ -5,18 +5,17 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { templateTint, type TemplateRecord } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
 import { templateTints } from '../../theme/palette';
-import { glassOf } from '../../theme/theme';
 import { dashedOutline, radius, spacing } from '../../theme/tokens';
 
 // One template of the grid: a single button that opens its editor, with the pencil as its sign (25 December, on request: at first the
-// card filled "Nuova spesa"). `compact`: the smaller card of wide windows. `active` false, the Template button of Nuova spesa being off: grey instead of its tint, still editable.
-export function TemplateCard({ template, details, active, compact, onEdit }: { template: TemplateRecord; details: string; active: boolean; compact: boolean; onEdit: () => void }) {
+// card filled "Nuova spesa"). `compact`: the smaller card of wide windows.
+export function TemplateCard({ template, details, compact, onEdit }: { template: TemplateRecord; details: string; compact: boolean; onEdit: () => void }) {
   const { t, formatAmount } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
-  const tint = active ? templateTints[theme.dark ? 'dark' : 'light'][templateTint(template.id)] : { background: glassOf(colors).glassSolid, label: colors.onSurfaceVariant };
+  const tint = templateTints[theme.dark ? 'dark' : 'light'][templateTint(template.id)];
   const amount = template.amount_minor === null ? null : formatAmount(template.amount_minor);
-  const ink = { color: active ? colors.onSurface : colors.onSurfaceVariant };
+  const ink = { color: colors.onSurface };
   return (
     <View role="listitem" style={[styles.card, { backgroundColor: tint.background }]}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.large} accessibilityRole="button" style={[styles.press, compact && styles.compact]} onPress={onEdit}
@@ -32,16 +31,16 @@ export function TemplateCard({ template, details, active, compact, onEdit }: { t
   );
 }
 
-// The last cell of the grid, grey like the others when `active` is false (still pressable).
-export function NewTemplateCard({ active, compact, disabled, onPress }: { active: boolean; compact: boolean; disabled: boolean; onPress: () => void }) {
+// The last cell of the grid.
+export function NewTemplateCard({ compact, disabled, onPress }: { compact: boolean; disabled: boolean; onPress: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   return (
     <View role="listitem" style={styles.cell}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.large} accessibilityRole="button" accessibilityLabel={t("Nuovo template")} disabled={disabled}
         onPress={onPress} style={[styles.create, compact && styles.compact, { borderColor: colors.outline }]}>
-        <SvgIcon shape={iconShapes.plus} size={28} color={active ? colors.primary : colors.onSurfaceVariant} />
-        <Text variant="titleMedium" style={[styles.createLabel, { color: active ? colors.onSurface : colors.onSurfaceVariant }]}>{t("Nuovo template")}</Text>
+        <SvgIcon shape={iconShapes.plus} size={28} color={colors.primary} />
+        <Text variant="titleMedium" style={[styles.createLabel, { color: colors.onSurface }]}>{t("Nuovo template")}</Text>
       </StateLayerPressable>
     </View>
   );

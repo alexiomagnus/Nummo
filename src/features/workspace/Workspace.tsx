@@ -87,6 +87,7 @@ import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
 import { useRemoteTrips, type RemoteTrips } from '../trips/useRemoteTrips';
+import { FeaturePage } from '../../components/FeaturePage';
 import { TripRows, TripsPage } from '../trips/TripsPage';
 import { TripDetail } from '../trips/TripDetail';
 import { TripEditor } from '../trips/TripEditor';
@@ -335,7 +336,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const notify = useSnackbar();
   const [editing, setEditing] = useState<ExpenseRecord | null>(null);
   const [chosenView, setListView] = useState<ListView>('expenses');
-  const { sharedEnabled, subscriptionsEnabled, fundsEnabled } = dashboardPreferences;
+  const { sharedEnabled, subscriptionsEnabled, fundsEnabled, templatesShown } = dashboardPreferences;
   const listView: ListView = (chosenView === 'shared' && !sharedEnabled) || (chosenView === 'subscriptions' && !subscriptionsEnabled) ? 'expenses' : chosenView;
   // Trips: the expenses of each, the one under way and those a new expense can choose. Errors do not hold back the form, nor older Rules.
   const { trips } = tripState;
@@ -667,8 +668,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
           split={split} trips={activeTrips} tripRequest={tripRequest} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && section === 'expense'} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
-          templates={dashboardPreferences.templatesShown ? templateState.templates : undefined}
-          templatesPending={dashboardPreferences.templatesShown && !templateState.ready && !templateState.error} />
+          templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}
+          templatesPending={templatesShown && !templateState.ready && !templateState.error} />
       </div>
     </View>
     <VisitedSection active={section === 'list' && !starting} prepared={prepared > 0}>{outgoings}</VisitedSection>
@@ -728,9 +729,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section === 'categories' && !starting && <>
       <SegmentedButtons label={t("Categorie & templates")} value={categoryView} onChange={setCategoryView}
         options={[{ value: 'categories', label: t("Categorie"), icon: iconShapes.tag }, { value: 'templates', label: t("Templates"), icon: iconShapes.template }]} />
-      {categoryView === 'templates' && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
-      fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesShown}
-      onToggle={(templatesShown) => onChangeDashboardPreferences({ templatesShown })} />}
+      {categoryView === 'templates' && <FeaturePage on={templatesShown} note={t("I templates sono disattivati: Nuova spesa non li propone.")} onEnable={() => onChangeDashboardPreferences({ templatesShown: true })}><TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
+      fundNames={fundNames} merchants={merchants} /></FeaturePage>}
       {categoryView === 'categories' && <CategorySettings categories={categoryState.categories} error={categoryState.error} ready={categoryState.ready && online}
         usage={usedCategories} onCreate={categoryState.createCategory} onDelete={removeCategory} onUpdate={categoryState.updateCategory}
         notify={notify}

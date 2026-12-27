@@ -1,24 +1,35 @@
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
-import { HelperText, Portal, Text } from 'react-native-paper';
-import { ListGroup, RowBody } from '../../components/ActionList';
+import { StyleSheet, View } from 'react-native';
+import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
+import { ListGroup } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { ChoiceScreen } from '../../components/ChoiceScreen';
 import { SelectField } from '../../components/SelectField';
-import { iconShapes } from '../../components/SvgIcon';
+import { Spinner } from '../../components/Spinner';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { currencies, currencyLocked, mainCurrencies, suggestedCurrency, type Currency } from '../../domain/currency';
 import { useI18n } from '../../i18n/I18nProvider';
-import { currencyName } from '../../i18n/translate';
-import { spacing } from '../../theme/tokens';
+import type { Language } from '../../i18n/translate';
+import { currencyName, currencyUnit } from '../../i18n/translate';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
 
 // `trip`: every currency; without it, those an archive can be kept in.
+function useCurrencyOptions(trip = false) {
+  const { language, locale } = useI18n();
+  return useMemo(() => (trip ? currencies : mainCurrencies).map((code) => ({ value: code, label: `${properName(code, language, locale)} (${code})` }))
+    .sort((a, b) => a.label.localeCompare(b.label, locale)), [language, locale, trip]);
+}
+const properName = (code: Currency, language: Language, locale: string) => {
+  const name = currencyName(code, language);
+  return `${name.charAt(0).toLocaleUpperCase(locale)}${name.slice(1)}`;
+};
+
 export function CurrencyField({ value, disabled, error, trip = false, onChange }: { trip?: boolean; value: Currency | ''; disabled: boolean; error?: string; onChange: (currency: Currency) => void }) {
-  const { t, language, locale } = useI18n();
-  const options = useMemo(() => (trip ? currencies : mainCurrencies).map((code) => {
-    const name = currencyName(code, language);
-    return { value: code, label: `${name.charAt(0).toLocaleUpperCase(locale)}${name.slice(1)} (${code})` };
-  }).sort((a, b) => a.label.localeCompare(b.label, locale)), [language, locale, trip]);
+  const { t } = useI18n();
+  const options = useCurrencyOptions(trip);
   return <SelectField panel whole label={t("Valuta")} options={options} value={value} disabled={disabled} error={error} onChange={onChange} search={t("Cerca valuta")} />;
 }
 
@@ -55,9 +66,13 @@ export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean
   </Portal>;
 }
 
-// Row of Impostazioni. `locked`: the archive holds amounts; `available` false: offline, or a project with older Rules.
+// Row of Impostazioni (27 December, on request, chosen among six drawings): the sign in a tile, the name, and a lock in place of the arrow once
+// it can no longer change. `locked`: the archive holds amounts; `available` false: offline, or a project with older Rules.
 export function CurrencyCard({ locked, available, onSave }: { locked: boolean; available: boolean; onSave: (currency: Currency) => Promise<void> }) {
-  const { t, currency } = useI18n();
+  const { t, currency, language, locale } = useI18n();
+  const { colors } = useTheme();
+  const options = useCurrencyOptions();
+  const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const change = async (next: Currency) => {
@@ -65,12 +80,41 @@ export function CurrencyCard({ locked, available, onSave }: { locked: boolean; a
     setBusy(true); setError(null);
     try { await onSave(next); } catch (reason) { setError(message(reason)); } finally { setBusy(false); }
   };
-  return <ListGroup icon={iconShapes.wallet} label={t("Valuta")}>
-    <RowBody>
-      <CurrencyField value={currency} disabled={locked || !available || busy} onChange={(next) => void change(next)} />
-      <Text variant="bodySmall">{locked ? t("Non si può più cambiare: l’archivio contiene già importi.")
-        : available ? t("Si può cambiare finché non registri un importo.") : t("Per cambiarla servono la connessione e le regole Firestore aggiornate.")}</Text>
-      {error && <HelperText type="error" accessibilityRole="alert" padding="none">{t(error)}</HelperText>}
-    </RowBody>
+  const name = properName(currency, language, locale);
+  const sign = currencyUnit(currency, language);
+  const fixed = locked || !available;
+  const row = <>
+    <View style={[styles.sign, { backgroundColor: colors.primaryContainer }]}>
+      <Text aria-hidden variant={sign.length > 2 ? 'titleMedium' : 'headlineSmall'} style={[styles.strong, { color: colors.onPrimaryContainer }]}>{sign}</Text>
+    </View>
+    <View style={styles.name}>
+      <Text variant="titleMedium" style={styles.strong}>{name}</Text>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{currency}</Text>
+    </View>
+    {busy ? <Spinner size={20} label={t("Valuta")} /> : locked ? <View style={[styles.lock, { backgroundColor: colors.primaryContainer }]}>
+      <SvgIcon shape={iconShapes.lock} size={16} color={colors.onPrimaryContainer} />
+      <Text variant="labelLarge" style={[styles.strong, { color: colors.onPrimaryContainer }]}>{t("Bloccata")}</Text>
+    </View> : available && <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} />}
+  </>;
+  return <ListGroup icon={iconShapes.wallet} label={t("Valuta")} footer={<View style={styles.note}>
+    <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{locked ? t("Non si può più cambiare: l’archivio contiene già importi.")
+      : available ? t("Si può cambiare finché non registri un importo.") : t("Per cambiarla servono la connessione e le regole Firestore aggiornate.")}</Text>
+    {error && <HelperText type="error" accessibilityRole="alert" padding="none">{t(error)}</HelperText>}
+  </View>}>
+    {/* Nothing to press once fixed: plain content, not a disabled button. */}
+    {fixed ? <View style={styles.row}>{row}</View>
+      : <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={`${t("Valuta")}: ${name} (${currency})`}
+        disabled={busy} onPress={() => setOpen(true)} style={styles.row}>{row}</StateLayerPressable>}
+    {open && !fixed && <ChoiceScreen whole label={t("Valuta")} options={options} value={currency} selectedSuffix={t(", selezionata")} search={t("Cerca valuta")}
+      onChoose={(next) => void change(next)} onClose={() => setOpen(false)} />}
   </ListGroup>;
 }
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.md + 2, paddingHorizontal: spacing.lg + 2 },
+  sign: { minWidth: layout.fieldBoxHeight, height: layout.fieldBoxHeight, paddingHorizontal: spacing.xs, borderRadius: radius.tile, alignItems: 'center', justifyContent: 'center' },
+  name: { flex: 1, minWidth: 0, gap: 2 },
+  strong: { fontWeight: '600' },
+  lock: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs + 2, borderRadius: radius.pill, paddingVertical: spacing.xs + 2, paddingLeft: spacing.sm + 2, paddingRight: spacing.md },
+  note: { paddingHorizontal: spacing.lg + 2 },
+});

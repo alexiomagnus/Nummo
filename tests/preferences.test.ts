@@ -277,3 +277,9 @@ test('nome nel menu: vuoto di base, testo valido conservato e limitato', () => {
   assert.equal(parsePreferences('{"userName":7}').userName, '');
   assert.equal(parsePreferences(JSON.stringify({ userName: 'a'.repeat(90) })).userName.length, 40);
 });
+
+test('templates: accesi di base, scelta conservata; il vecchio `templatesEnabled` non li spegne', () => {
+  assert.equal(defaultPreferences.templatesShown, true);
+  assert.equal(parsePreferences('{"templatesShown":false}').templatesShown, false);
+  for (const raw of ['{"templatesEnabled":false}', '{"templatesShown":"no"}']) assert.equal(parsePreferences(raw).templatesShown, true);
+});

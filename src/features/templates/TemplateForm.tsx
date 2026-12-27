@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import type { Category } from '../../domain/category';
 import { noFund } from '../../domain/funds';
 import { civilToday } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, newTemplateDraft, sameTemplateDraft, validateTemplateDraft, type TemplateData, type TemplateDraft, type TemplateErrors, type TemplateRecord } from '../../domain/template';
-import { useSizeClass } from '../../theme/useSizeClass';
-import { ExpenseFields } from '../expenses/ExpenseFields';
+import { spacing } from '../../theme/tokens';
+import { useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
+import { AmountHero } from '../expenses/AmountHero';
+import { NewExpenseFields } from '../expenses/NewExpenseFields';
 import { useFundsShown } from '../funds/fundsShown';
 import { FundField, type FundChoice } from '../funds/FundField';
 
@@ -53,17 +56,19 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
 }
 export type TemplateFormState = ReturnType<typeof useTemplateForm>;
 
-// The fields of a template: the very same ones as "Nuova spesa" (amount on the first row, description, merchant, category
-// with the fund beside it or below it on phones), minus the date (22 November, on request) and the repeat: a recurring expense already repeats by
-// itself. Only the merchant may stay empty (the amount is required since 21 November, on request).
+// The fields of a template: the very same ones as "Nuova spesa", also in their look (27 December, on request): the amount large and centred, then
+// the rows, minus the date (22 November, on request) and the repeat: a recurring expense already repeats by itself. Only the merchant
+// may stay empty (the amount is required since 21 November, on request).
 export function TemplateFields({ form }: { form: TemplateFormState }) {
   const { draft, errors, update, categories, fundChoices, fundsShown, merchants } = form;
   const size = useSizeClass();
-  return (
-    <ExpenseFields dense editor values={draft} errors={errors} categories={categories}
-      fund={fundsShown && fundChoices.length > 0 ? <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId}
-        onChange={(fundId) => update({ fundId })} /> : undefined} fundBelow={size === 'compact'} withoutDate
-      merchant={{ value: draft.merchant, merchants, error: errors.merchant, onChange: (merchant) => update({ merchant }) }}
+  const windowWidth = useWindowWidth();
+  return <View style={{ gap: size === 'compact' ? spacing.md : spacing.xl }}>
+    <AmountHero tight={size === 'compact'} value={draft.amount} error={errors.amount} room={Math.min(windowWidth - spacing.xl * 2, 480)}
+      onChange={(amount) => update({ amount })} onBlur={() => {}} />
+    <NewExpenseFields values={draft} errors={errors} categories={categories} dataState="ready" disabled={false} columns={size !== 'compact'} withoutDate
+      fund={fundsShown && fundChoices.length > 0 ? <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} onChange={(fundId) => update({ fundId })} /> : undefined}
+      merchant={draft.merchant} merchants={merchants} merchantError={errors.merchant} onMerchant={(merchant) => update({ merchant })}
       onChange={(field, value) => update({ [field]: value })} onBlur={() => {}} />
-  );
+  </View>;
 }

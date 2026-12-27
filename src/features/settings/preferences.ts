@@ -25,8 +25,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour ("auto" = the device's, or an IANA name).
 // `showTips`: the informational tips (on by default); `dismissedTips` those closed with their cross, kept while the switch is off.
 // `tourSeen`: the welcome tour was skipped or finished; it opens by itself only until then (`tourAlreadySeen` for who came before it).
-// `templatesShown`: the Template button of "Nuova spesa" (on by default, 27 December, on request; the saved templates are archive data). It
-// replaces `templatesEnabled`, off by default and saved with every other preference: the old value is ignored, so the button goes on for everyone once.
+// `templatesShown`: the templates (on by default, 27 December, on request). Off, Nuova spesa does not offer them and their page is grey; the saved ones stay. Not `templatesEnabled`: an older switch, off by default, still saved in many browsers.
 // `tripCard`: the trip under way on top of Uscite (on by default, 27 December, on request); off, the trip opens from the menu.
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
 // browser cannot vibrate).

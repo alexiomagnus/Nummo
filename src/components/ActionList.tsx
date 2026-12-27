@@ -152,13 +152,13 @@ export const RowBody = ({ children, tight = false }: { children: ReactNode; tigh
 
 // A box that ends with the deletion of everything of its kind (Templates; Archiviazione e backup from 25 December, on request): the row it
 // belongs to and, under a line, the action in the error colour across the whole width. Without `onDelete` only the row is there.
-export function DeleteBox({ children, label, disabled, onDelete, style }: { children: ReactNode; label: string; disabled?: boolean; onDelete?: () => void; style?: StyleProp<ViewStyle> }) {
+export function DeleteBox({ children, label, disabled, onDelete, style }: { children?: ReactNode; label: string; disabled?: boolean; onDelete?: () => void; style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.deleteBox, glassSurface(colors), style]}>
       {children}
       {onDelete && <StateLayerPressable layerColor={colors.error} accessibilityRole="button" accessibilityLabel={label} disabled={disabled} onPress={onDelete}
-        style={[styles.deleteAll, { borderTopColor: glassOf(colors).glassBorder }]}>
+        style={[styles.deleteAll, children ? { borderTopWidth: 1, borderTopColor: glassOf(colors).glassBorder } : null]}>
         <Text variant="titleMedium" style={{ color: colors.error }}>{label}</Text>
       </StateLayerPressable>}
     </View>
@@ -196,7 +196,7 @@ const styles = StyleSheet.create({
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
   fieldCard: { overflow: 'hidden' },
   deleteBox: { borderRadius: radius.group, overflow: 'hidden' },
-  deleteAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderTopWidth: 1 },
+  deleteAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },
   group: { minWidth: 0, gap: spacing.sm },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: rowSide + 3, minHeight: 24 },

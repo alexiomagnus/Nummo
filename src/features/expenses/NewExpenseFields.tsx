@@ -19,10 +19,11 @@ import { SuggestField } from './SuggestField';
 const noDescriptions: readonly RankedDescription[] = [];
 
 // The rows under the amount of Nuova spesa (25 December, on request, after a drawing): in two
-// columns where there is room. The editors keep their own form (ExpenseFields). `fund`: the fund row, when there are funds.
-export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
+// columns where there is room; also of a template (27 December, on request), `withoutDate`. The other editors keep their own form (ExpenseFields).
+// `fund`: the fund row, when there are funds.
+export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, withoutDate = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
   values: Record<BaseField, string>; errors: Partial<Record<BaseField, string>>; categories: readonly Category[]; dataState: 'loading' | 'ready' | 'error'; disabled: boolean;
-  columns: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
+  columns: boolean; withoutDate?: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
   onChange: (field: BaseField, value: string) => void; onMerchant: (value: string) => void; onBlur: (field: BaseField) => void;
 }) {
   const { t } = useI18n();
@@ -38,11 +39,12 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
           max={expensePolicy.maxDescriptionLength} suggestions={descriptionMatches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
           onChange={(text) => onChange('description', clipToLength(text, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       </View>
-      <View style={cell}>
+      {!withoutDate && <View style={cell}>
         <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
         {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
-      </View>
-      <View style={cell}>
+      </View>}
+      {/* Without the date, across the row: category and fund stay side by side. */}
+      <View style={columns && withoutDate && fund ? styles.whole : cell}>
         <MerchantField value={merchant} merchants={merchants} error={merchantError} disabled={disabled} onChange={onMerchant} />
       </View>
       <View style={cell}>

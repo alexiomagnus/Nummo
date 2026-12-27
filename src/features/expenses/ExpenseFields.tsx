@@ -28,23 +28,19 @@ type Props = {
   categories: readonly Category[];
   dataState?: 'loading' | 'ready' | 'error';
   disabled?: boolean;
-  // A shorter, denser form: the receipt review and the editors (expense, series, template, list).
+  // A shorter, denser form: the receipt review and the editors (expense, series, list).
   dense?: boolean;
   // Rendered below the category picker (the repeat switch and its options).
   extra?: ReactNode;
   // Rendered to the right of the category picker, in halves (from medium up: the fund field).
-  // Fondo: beside Categoria, in halves, or (`fundBelow`, phones) on its own row below it.
   fund?: ReactNode;
-  fundBelow?: boolean;
   // "Esercente", after the description: only the expense editor shows it.
   merchant?: { value: string; merchants: readonly RankedMerchant[]; error?: string; onChange: (value: string) => void };
   // Descriptions already used, best first (rankDescriptions), proposed while typing: the same two places as "Esercente".
   descriptions?: readonly RankedDescription[];
-  // Templates: no date field (22 November, on request); the amount takes the whole first row.
-  withoutDate?: boolean;
   // Shared expenses: the amount large and centred, as in Nuova spesa, and the date beside the category (below it on phones). The fund goes below.
   hero?: boolean;
-  // The editors (expense, series, template): 'tall' gives the description one more line, only "Modifica spesa" of a one-off expense,
+  // The editors (expense, series): 'tall' gives the description one more line, only "Modifica spesa" of a one-off expense,
   // which has room to spare (user's request, 25 November).
   editor?: boolean | 'tall';
   // The currency of the amount, when it is not the archive's (paid on a trip).
@@ -53,10 +49,10 @@ type Props = {
   onBlur: (field: BaseField) => void;
 };
 
-// Shared by the editors and the templates (Nuova spesa has its own rows: NewExpenseFields). One column,
+// Shared by the editors (Nuova spesa and the templates have their own rows: NewExpenseFields). One column,
 // amount + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, hero = false, editor = false, amountCurrency, onChange, onBlur }: Props) {
+export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, merchant, descriptions, hero = false, editor = false, amountCurrency, onChange, onBlur }: Props) {
   const { t, language, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -68,7 +64,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
   })), [categories]);
   const merchantField = merchant ? <MerchantField value={merchant.value} merchants={merchant.merchants} error={merchant.error} disabled={disabled} onChange={merchant.onChange} /> : null;
   return (
-    <View style={[styles.layout, (dense || fundBelow) && styles.denseLayout]} aria-busy={dataState === 'loading'}>
+    <View style={[styles.layout, dense && styles.denseLayout]} aria-busy={dataState === 'loading'}>
       {hero ? <AmountHero tight value={values.amount} error={errors.amount} disabled={disabled} room={Math.min(windowWidth - spacing.xl * 2, 480)}
         onChange={(value) => onChange('amount', value)} onBlur={() => onBlur('amount')} /> : <View>
         <View style={[styles.firstRow, compact && styles.firstRowCompact]}>
@@ -76,19 +72,19 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
             <ArchiveCurrency currency={amountCurrency ?? currency}><AmountField label={t("Importo")} accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName(amountCurrency ?? currency, language) })} value={values.amount} error={Boolean(errors.amount)} disabled={disabled}
               onChangeText={(value) => { if (amountInputFits(value)) onChange('amount', value); }} onBlur={() => onBlur('amount')} /></ArchiveCurrency>
           </View>
-          {!withoutDate && <View style={[styles.date, compact && styles.dateCompact]}>
+          <View style={[styles.date, compact && styles.dateCompact]}>
             <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
-          </View>}
+          </View>
         </View>
         {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
-        {!withoutDate && errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
+        {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
       </View>}
       <SuggestField label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled}
         lines={!dense || editor === 'tall' ? 3 : 2} max={expensePolicy.maxDescriptionLength} suggestions={matches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
         onChange={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       {merchantField}
-      <View style={hero ? (compact ? styles.heroColumn : styles.categoryRow) : fund ? (fundBelow ? styles.categoryColumn : styles.categoryRow) : undefined}>
-        <View style={(hero && !compact) || (!hero && fund && !fundBelow) ? styles.half : undefined}>
+      <View style={hero ? (compact ? styles.heroColumn : styles.categoryRow) : fund ? styles.categoryRow : undefined}>
+        <View style={(hero && !compact) || (!hero && fund) ? styles.half : undefined}>
         {dataState !== 'ready' ? (
           // Keep the category field's footprint while reading: [] is not an empty archive yet.
           <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
@@ -110,7 +106,7 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
         {hero ? <View style={compact ? undefined : styles.half}>
           <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
           {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
-        </View> : fund ? <View style={fundBelow ? undefined : styles.half}>{fund}</View> : null}
+        </View> : fund ? <View style={styles.half}>{fund}</View> : null}
       </View>
       {hero && fund}
       {extra ? <View style={[styles.extra, dense && styles.denseExtra]}>{extra}</View> : null}
@@ -126,7 +122,6 @@ const styles = StyleSheet.create({
   extra: { marginTop: spacing.sm },
   firstRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   categoryRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
-  categoryColumn: { gap: spacing.lg },
   // Half a phone does not hold "Categoria" with its value.
   heroColumn: { gap: spacing.md },
   half: { flex: 1, minWidth: 0 },
