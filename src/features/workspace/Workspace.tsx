@@ -49,13 +49,15 @@ import { SubscriptionDetail, type SubscriptionDetailValue } from '../history/Sub
 import { SubscriptionList } from '../history/SubscriptionList';
 import { makeBackup } from '../../domain/backup';
 import { backendMode, firestoreEmulator } from '../../services/backendConfig';
+import type { LocalStore } from '../../services/localStore';
+import { DeviceReset } from '../backup/DeviceReset';
 import { BackupActions, download, downloadBackup, unsavedReason } from '../backup/BackupActions';
 import { ListGrid } from '../../components/ActionList';
 import { message } from '../expenses/useRemoteExpenses';
 import { NotificationsPage } from '../notifications/NotificationsPage';
 import { TourSettings } from '../tour/TourSettings';
 import { WelcomeTour } from '../tour/WelcomeTour';
-import { useNotifications, type LocalArchive } from '../notifications/useNotifications';
+import { useNotifications } from '../notifications/useNotifications';
 import { onNotificationOpened, type OpenedNotification } from '../../services/pushNotifications';
 import { onPrefillLink } from '../../services/prefillLink';
 import type { PrefillLink } from '../../domain/prefillLink';
@@ -137,7 +139,7 @@ type AccountPageProps = { categoriesRequest?: number; tripsRequest?: number; rec
 export type StorageSlot = ReactNode | ((archive: { backend: DataStore; enabled: boolean; shown: boolean; archive: unknown }) => ReactNode);
 
 // `localArchive`: the device archive's change clock, given only in the Standard mode (backup reminder).
-type WorkspaceProps = { storageNote: string; topActions?: ReactNode; onReleased?: () => void; localArchive?: LocalArchive } & AccountPageProps & DashboardSettingsProps;
+type WorkspaceProps = { storageNote: string; topActions?: ReactNode; onReleased?: () => void; localArchive?: LocalStore } & AccountPageProps & DashboardSettingsProps;
 
 // The workspace on any store (Firestore or this device). `scope` names the archive for the few browser-side
 // identifiers kept per archive (default fund, one-time default categories): the UID, or `local`.
@@ -327,7 +329,7 @@ type SectionsProps = DashboardSettingsProps & {
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
   subscriptions: ReturnType<typeof subscriptionSummaries>; merchants: readonly RankedMerchant[];
   online: boolean; synchronized: boolean; error: string | null; starting: boolean;
-  fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalArchive;
+  fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalStore;
 };
 
 function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
@@ -436,7 +438,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const closeDetail = useCallback(() => setDetailId(null), []);
   const detailItem = useMemo(() => detailId ? oneOff.find((item) => item.expenseId === detailId) ?? null : null, [detailId, oneOff]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
-  // A text opened inside "Info" has its own "Torna indietro": "Fatto" goes away while it is shown. The game draws its whole header.
+  // What is opened inside "Info" draws its whole header.
   const [infoView, setInfoView] = useState<InfoView>('page');
   const openSeries = useCallback((id: string) => setSeriesId(id), []);
   const closeSeries = useCallback(() => setSeriesId(null), []);
@@ -633,10 +635,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <ListGrid>
       {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown, archive }) : storage}
       <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} />
+      {localArchive && <DeviceReset store={localArchive} onBackupDownloaded={backupDownloaded} />}
       {/* At the foot of the page, as in the others (26 December, on request). */}
       <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
     </ListGrid>
-  ), [t, storage, backend, synchronized, archive, backupShown, backupDownloaded]);
+  ), [t, storage, backend, localArchive, synchronized, archive, backupShown, backupDownloaded]);
   // The open group closes with its page, or when it is deleted (here or on another device).
   const groupShown = section === 'list' && listView === 'shared' && !starting ? openGroup : null;
   useEffect(() => { if (groupId && !groupShown) setGroupId(null); }, [groupId, groupShown]);
@@ -644,7 +647,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <FundsShownContext.Provider value={fundsEnabled}>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
-    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !shownTrip && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
+    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !shownTrip && !(section === 'info' && infoView === 'inside') && <PageHeader title={heading}
       action={section === 'categories' || section === 'trips' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}

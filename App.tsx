@@ -271,6 +271,8 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
   const { t } = useI18n();
   // Asks the browser to keep the device archive (automatic, no setting); the state is shown in Settings.
   const protection = useStorageProtection(store);
+  // Reset from another tab: this one starts again too, before it writes its old preferences back.
+  useEffect(() => store.onErased(() => window.location.reload()), [store]);
   const [settingsRequest, setSettingsRequest] = useState(0);
   const [notificationsRequest, setNotificationsRequest] = useState(0);
   const [categoriesRequest, setCategoriesRequest] = useState(0);

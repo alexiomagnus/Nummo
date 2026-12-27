@@ -1,6 +1,6 @@
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { BackButton } from '../../components/BackButton';
+import { BackHeader } from '../../components/BackHeader';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { Section } from '../session/Guide';
@@ -29,7 +29,7 @@ const terms: readonly Block[] = [
 
 const privacy: readonly Block[] = [
   { title: 'Gestione del progetto e contatti', text: "Nummo è un progetto indipendente. Lo sviluppatore, gestore del sito e titolare dei dati qui descritti, non ha accesso ai tuoi dati finanziari. Per qualsiasi questione relativa alla privacy, è possibile contattarlo su GitHub." },
-  { title: 'Modalità Standard', text: "L’archivio Standard risiede nel browser. Per cancellarlo elimina i dati del sito dal browser o disinstalla l’app. Le funzioni facoltative possono inviare i dati descritti nelle sezioni seguenti. In entrambe le modalità la bozza di una nuova spesa resta su questo dispositivo finché la salvi o la svuoti; in Avanzata si cancella anche quando esci dall’account. Anche il nome che scegli in Impostazioni resta solo su questo dispositivo." },
+  { title: 'Modalità Standard', text: "L’archivio Standard risiede nel browser. Per cancellarlo usa Ripristina Nummo in Archiviazione e backup, elimina i dati del sito dal browser o disinstalla l’app. Le funzioni facoltative possono inviare i dati descritti nelle sezioni seguenti. In entrambe le modalità la bozza di una nuova spesa resta su questo dispositivo finché la salvi o la svuoti; in Avanzata si cancella anche quando esci dall’account. Anche il nome che scegli in Impostazioni resta solo su questo dispositivo." },
   { title: 'Modalità Avanzata', text: "I dati sono salvati nel progetto Firebase (Google) che colleghi: lo controlli tu e Google lo tratta secondo i propri termini. L'accesso usa il tuo account Google. Nell’app Android il client OAuth di Nummo autorizzato nel progetto personale ottiene il token Google sul dispositivo, che viene usato per accedere al Firebase scelto. Le categorie e i fondi preferiti vengono salvati nello stesso progetto per sincronizzarli tra dispositivi. Il sito non ha un proprio progetto Firebase per i dati. In passato lo aveva: se vi hai effettuato l'accesso, il tuo account (email, nome e identificativo) può essere ancora registrato nel progetto del gestore e puoi chiederne la cancellazione." },
   { title: 'Liste della spesa', text: "I prezzi che inserisci nelle liste sono salvati insieme ai prodotti nell’archivio scelto e inclusi nei backup JSON." },
   { title: 'Spese condivise', text: "I gruppi e i nomi delle persone con cui dividi le spese sono salvati nell’archivio scelto e inclusi nei backup JSON. Se lo autorizzi, il testo inviato all’AI è accompagnato dai nomi dei gruppi. Nummo non allega l’elenco dei partecipanti. Puoi usare soprannomi." },
@@ -55,10 +55,9 @@ export function LegalDocument({ kind, onBack, fill = false }: { kind: LegalKind;
   const doc = documents[kind];
   return (
     <View role="article" aria-label={t(doc.title)} style={[styles.wrap, fill && styles.fill]}>
-      <BackButton onPress={onBack} />
+      <BackHeader title={t(doc.title)} onBack={onBack} />
       <View style={styles.content}>
         <View style={styles.intro}>
-          <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t(doc.title)}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>
             {t("Ultimo aggiornamento: {p0}", { p0: formatDate(legalUpdated, { day: 'numeric', month: 'long', year: 'numeric' }) })}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, { color: colors.onSurfaceVariant }]}>{t(doc.intro)}</Text>
@@ -78,7 +77,6 @@ const styles = StyleSheet.create({
   fill: { maxWidth: '100%' },
   content: { gap: spacing.lg },
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
-  title: { fontWeight: '700', letterSpacing: -0.3 },
   paragraph: { lineHeight: 24 },
   strong: { lineHeight: 24, fontWeight: '700' },
 });

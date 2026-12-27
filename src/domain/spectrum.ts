@@ -1,6 +1,7 @@
 // The bars of the frequency visualiser (Info's easter egg, 27 December, on request), from the bytes (0-255) of an AnalyserNode.
-export const lowestHz = 40;
-export const highestHz = 16_000;
+// The range of human hearing (27 December, on request).
+export const lowestHz = 20;
+export const highestHz = 20_000;
 
 // Where a frequency falls along the axis (0-1): equal steps for equal musical intervals.
 export const axisPosition = (hz: number): number => Math.log(hz / lowestHz) / Math.log(highestHz / lowestHz);

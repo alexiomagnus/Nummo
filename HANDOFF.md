@@ -2,7 +2,7 @@
 
 ## Stato al 27 dicembre 2026
 
-- **Da pubblicare**: simboli e cambio, "Viaggio in Nuova spesa", dettaglio viaggio.
+- **Da pubblicare**: simboli e cambio, "Viaggio in Nuova spesa", viaggio, Info, ripristino.
 - **Produzione** (`nummo-6b6e2`): Hosting `168ac1c` verificato online il 27, Rules `a93b97d` pubblicate il 27. Da provare.
 - **Android**: Latest `android-v1.0.21` (versionCode 60) del 27 dicembre. Firma verificata. Resta il telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.

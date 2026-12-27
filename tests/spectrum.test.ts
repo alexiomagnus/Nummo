@@ -10,8 +10,9 @@ const tone = (hz: number) => {
 };
 
 test('frequenze: ogni suono cade nella barra della sua posizione, anche tra i bassi', () => {
+  assert.deepEqual([lowestHz, highestHz], [20, 20_000]);
   assert.deepEqual([axisPosition(lowestHz), axisPosition(highestHz)], [0, 1]);
-  for (const count of [32, 56]) for (const hz of [60, 440, 1000, 9000]) {
+  for (const count of [32, 56]) for (const hz of [30, 60, 440, 1000, 9000, 18_000]) {
     const levels = barLevels(tone(hz), binHz, count);
     assert.equal(levels.length, count);
     assert.ok(levels.every((level) => level >= 0 && level <= 1));

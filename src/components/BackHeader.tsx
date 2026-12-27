@@ -6,7 +6,7 @@ import { layout, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
-// The header of a page inside another one (a trip, a game of the easter egg): the arrow back, then the title.
+// The header of a page inside another one (a trip, the guide and the legal texts, a game of the easter egg): the arrow back, then the title.
 export function BackHeader({ title, onBack, action }: { title: string; onBack: () => void; action?: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();

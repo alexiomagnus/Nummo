@@ -2,7 +2,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
-import { BackButton } from '../../components/BackButton';
+import { BackHeader } from '../../components/BackHeader';
 import { glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
 
@@ -34,10 +34,9 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
   );
   return (
     <View role="article" aria-label={t("Cos'è Nummo e come funziona")} style={[styles.wrap, fill && styles.fill]}>
-      <BackButton onPress={onBack} />
+      <BackHeader title={t("Cos'è Nummo")} onBack={onBack} />
       <View style={styles.content}>
         <View style={styles.intro}>
-          <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Cos'è Nummo")}</Text>
           <Text variant="bodyLarge" style={[styles.paragraph, muted]}>
             {t("Nummo è un'app per registrare le spese di ogni giorno e capire dove vanno i tuoi soldi. Funziona nel browser, da computer e da telefono, anche senza account.")}</Text>
         </View>
@@ -62,7 +61,7 @@ export function Guide({ onBack, fill = false }: { onBack: () => void; fill?: boo
         </Section>
 
         <Section title={t("Dove sono i tuoi dati (Privacy e Backup)")}>
-          {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Dopo la prima apertura Nummo si avvia anche senza connessione. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON per ripristinare l’intero archivio se cambi telefono o cancelli i dati di navigazione. Usa il CSV per consultare le transazioni in un foglio di calcolo o per importare spese singole.")}
+          {item("Standard: subito, senza account", "L’archivio risiede nel browser di questo dispositivo. Dopo la prima apertura Nummo si avvia anche senza connessione. Le funzioni facoltative indicano quali dati inviano. Scarica spesso un backup JSON per ripristinare l’intero archivio se cambi telefono o cancelli i dati di navigazione. Per ricominciare da zero, in Archiviazione e backup trovi Ripristina Nummo. Usa il CSV per consultare le transazioni in un foglio di calcolo o per importare spese singole.")}
           {item("Avanzata: su più dispositivi", "Colleghi un tuo progetto Firebase (Google) dal browser o dall’app Android aggiornata seguendo i passaggi di Nummo. Entra solo il tuo account e i dati si sincronizzano, sotto il tuo controllo.")}
           <Text variant="bodyMedium" style={muted}>{t("In Avanzata, per sostituire tutti i dati scarica una copia di recupero JSON e seleziona il file salvato per verificarlo.")}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Le due modalità hanno archivi separati: cambiare modalità non sposta né cancella nulla. In Avanzata, da Archiviazione e backup copi i dati da una modalità all’altra, senza perdere quelli già presenti.")}</Text>
@@ -81,7 +80,6 @@ const styles = StyleSheet.create({
   fill: { maxWidth: '100%' },
   content: { gap: spacing.lg },
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm },
-  title: { fontWeight: '700', letterSpacing: -0.3 },
   // The glass card of the app's groups: one for each part of the guide.
   section: { gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
   item: { gap: 2 },

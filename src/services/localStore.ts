@@ -25,12 +25,13 @@ import { parseScannedReceipt, scannedReceiptFields, type ScannedReceipt } from '
 import { checkSharedEntry, checkSharedGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntryData, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData } from '../domain/sharedExpense.ts';
 import { checkTrip, parseSyncedTrip, sameTripData, tripFields, type SyncedTrip, type Trip, type TripData } from '../domain/trip.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
-import type { LocalDatabase, LocalRow, LocalStoreName, LocalTx } from './localDatabase.ts';
+import { localStoreNames, type LocalDatabase, type LocalRow, type LocalStoreName, type LocalTx } from './localDatabase.ts';
 
 const budgetId = 'budget';
 const currencyId = 'currency';
 const stateId = 'state';
 const channelName = 'nummo-local';
+const erasedMessage = 'erased';
 
 // What other tabs need to hear; structurally a BroadcastChannel (injectable for tests).
 export type ChangeChannel = { postMessage(message: unknown): void; onmessage: ((event: { data: unknown }) => void) | null; close(): void };
@@ -39,6 +40,10 @@ export type LocalStore = DataStore & {
   lastChange(): Promise<string | null>;
   // Told after every committed change, here or in another tab.
   onChange(listener: () => void): () => void;
+  // "Ripristina Nummo su questo dispositivo": empties every store in one transaction, then `clearDevice` removes the preferences.
+  // This page hears nothing (it reloads: an empty archive would be given the default categories); the others are told by `onErased`.
+  erase(clearDevice: () => void): Promise<void>;
+  onErased(listener: () => void): () => void;
   close(): void;
 };
 
@@ -142,7 +147,9 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
   }
   const watch = <T extends { id: string }>(store: LocalStoreName, parse: (value: unknown) => T | null) => (next: (value: { records: T[]; fromCache: boolean; pending: boolean; pendingIds: string[] }) => void, error: (reason: Error) => void) =>
     subscribe(store, parse, (records) => next({ records, fromCache: false, pending: false, pendingIds: [] }), error);
+  const eraseListeners = new Set<() => void>();
   if (channel) channel.onmessage = (event) => {
+    if (event.data === erasedMessage) { for (const listener of eraseListeners) listener(); return; }
     const names = Array.isArray(event.data) ? event.data as LocalStoreName[] : [];
     void refresh(watching(names));
     for (const listener of changeListeners) listener();
@@ -705,6 +712,13 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       return typeof row?.changed_at === 'string' ? row.changed_at : null;
     },
     onChange(listener) { changeListeners.add(listener); return () => { changeListeners.delete(listener); }; },
-    close() { watchers.clear(); changeListeners.clear(); try { channel?.close(); } catch { /* already closed */ } db.close(); },
+    async erase(clearDevice) {
+      await queue;
+      await db.write(async (tx) => { for (const store of localStoreNames) tx.clear(store); });
+      clearDevice();
+      try { channel?.postMessage(erasedMessage); } catch { /* the other tabs find it empty when they reload */ }
+    },
+    onErased(listener) { eraseListeners.add(listener); return () => { eraseListeners.delete(listener); }; },
+    close() { watchers.clear(); changeListeners.clear(); eraseListeners.clear(); try { channel?.close(); } catch { /* already closed */ } db.close(); },
   };
 }

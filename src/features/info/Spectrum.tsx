@@ -17,7 +17,7 @@ type Reading = Readonly<{ hz: number | null; db: number | null }>;
 const maxHeight = 380;
 const minHeight = 140;
 const axisHeight = 24;
-const ticks = [100, 300, 1000, 3000, 10_000];
+const ticks = [20, 100, 300, 1000, 3000, 10_000, 20_000];
 const problems: Partial<Record<MicrophoneState, string>> = {
   refused: "Microfono non consentito. Controlla i permessi del browser o dell’app.",
   missing: "Microfono non disponibile su questo dispositivo.",

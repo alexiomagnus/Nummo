@@ -319,7 +319,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.lg, paddingTop: spacing.xl },
-  // With "Torna indietro" on top, as in the guide: the button takes the place of the top padding.
+  // With "Torna indietro" on top: the button takes the place of the top padding.
   withBack: { paddingTop: 0 },
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },

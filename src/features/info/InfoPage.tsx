@@ -47,7 +47,7 @@ const linkProps = (href: string) => ({ href, hrefAttrs: { target: '_blank', rel:
 // version (only in the Android app, which knows it: the browser and the installed web app show the mark instead), the
 // public guide "Cos'è Nummo" (in place of the page; Back returns), the creator with their initial, and links to
 // contribute or report a problem. No data.
-export type InfoView = 'page' | 'document' | 'game';
+export type InfoView = 'page' | 'inside';
 export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => void } = {}) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -63,9 +63,9 @@ export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => 
   // What the easter egg opens goes back to its choice.
   const back = () => { setTravelled(false); setDoc(egg ? 'eggs' : null); };
   useBackLayer(open, backLevels.detail, back, doc);
-  // The page header drops "Fatto" while a document is open (27 November, on request): "Torna indietro" is the only way back.
-  // The easter egg replaces the whole header with its own title and "Fatto" (24 December, on request). Before the paint: no header flashes.
-  const view: InfoView = egg || doc === 'eggs' ? 'game' : doc ? 'document' : 'page';
+  // What opens inside draws the whole header, with the arrow back and its own title (the easter egg from 24 December, the guide and the
+  // legal texts from the 27th, on request). Before the paint: no header flashes.
+  const view: InfoView = open ? 'inside' : 'page';
   useLayoutEffect(() => { onViewChange?.(view); return () => onViewChange?.('page'); }, [view, onViewChange]);
   if (doc) return (
     <View key={doc} {...({ dataSet: { infoDocument: travelled ? undefined : 'true' } } as object)}>
