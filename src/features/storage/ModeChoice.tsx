@@ -39,7 +39,8 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
   const { page, openPage, closePage } = usePublicPage();
   useScrollToTopOn(page);
   const androidApp = appWithoutAdvanced();
-  // Phones: tighter, so that the whole page with the credit at its foot fits the Android app on a Pixel 8 (27 December, on report).
+  // Phones: the whole page with the credit at its foot fits the Android app on a Pixel 8 (27 December, on report). The sections share the
+  // height that is left, down to a smaller gap (28 December, on report: always the smaller one looked cramped).
   const compact = useSizeClass() === 'compact';
   if (page) return <PublicPageView page={page} onBack={closePage} />;
   return (
@@ -48,7 +49,7 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
         <Text variant="displaySmall" accessibilityRole="header" aria-level={1}>{t("Semplifica le tue spese.")}</Text>
         <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Scegli dove salvare i tuoi dati.")}</Text>
       </View>
-      <View style={styles.options}>
+      <View style={[styles.options, compact && styles.optionsCompact]}>
         {options.map((option) => {
           const primary = option.mode === 'standard';
           return (
@@ -83,8 +84,10 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
-  wrapCompact: { gap: spacing.lg, paddingTop: spacing.sm },
-  cardCompact: { padding: spacing.lg },
+  wrapCompact: { flexGrow: 1, justifyContent: 'space-between', gap: spacing.lg, paddingTop: spacing.sm },
+  optionsCompact: { gap: spacing.lg + spacing.xs },
+  // At the sides `lg` keeps the text of Standard on three lines.
+  cardCompact: { paddingHorizontal: spacing.lg, paddingVertical: spacing.lg + spacing.xs },
   intro: { gap: spacing.xs },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   option: { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderRadius: radius.dialog },

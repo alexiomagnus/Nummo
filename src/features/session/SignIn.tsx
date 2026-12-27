@@ -8,7 +8,6 @@ import { LinkTile } from '../../components/LinkTile';
 import { iconShapes } from '../../components/SvgIcon';
 import { isGuard } from '../../theme/backStack';
 import { radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
 import { Guide } from './Guide';
 import { PublicFooter } from './PublicFooter';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
@@ -76,17 +75,15 @@ export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeeds
   const { colors } = useTheme();
   const { page, openPage, closePage } = usePublicPage();
   useScrollToTopOn(page);
-  // Phones: tighter, as in ModeChoice, so that the whole page with the credit at its foot fits the Android app on a Pixel 8 (27 December, on report).
-  const compact = useSizeClass() === 'compact';
   if (page) return <PublicPageView page={page} onBack={closePage} />;
   // The look of the mode choice (24 December, on request): the way in on the filled card, the other choices as tiles.
   return (
-    <View style={[styles.wrap, compact && styles.wrapCompact]}>
+    <View style={styles.wrap}>
       <View style={styles.intro}>
         <Text variant="displaySmall" accessibilityRole="header" aria-level={1}>{t("Semplifica le tue spese.")}</Text>
         <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Accedi per aprire i tuoi dati.")}</Text>
       </View>
-      <View role="group" aria-label={t("Avanzata")} style={[styles.card, compact && styles.cardCompact, { backgroundColor: colors.primaryContainer }]}>
+      <View role="group" aria-label={t("Avanzata")} style={[styles.card, { backgroundColor: colors.primaryContainer }]}>
         <View style={styles.heading}>
           <Text variant="titleLarge" accessibilityRole="header" aria-level={2} style={[styles.title, { color: colors.onPrimaryContainer }]}>{t("Avanzata")}</Text>
           <View style={[styles.badge, { backgroundColor: colors.primary }]}><Text variant="labelMedium" style={{ color: colors.onPrimary }}>Firebase</Text></View>
@@ -111,8 +108,6 @@ export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeeds
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
-  wrapCompact: { gap: spacing.lg, paddingTop: spacing.sm },
-  cardCompact: { padding: spacing.lg },
   intro: { gap: spacing.xs },
   card: { gap: spacing.md, padding: spacing.xl, borderRadius: radius.dialog },
   heading: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
