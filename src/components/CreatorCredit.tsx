@@ -8,7 +8,8 @@ import { layout, motion, radius, spacing } from '../theme/tokens';
 // Claude's own colour, the same in every theme.
 const claudeColor = '#D97757';
 const keyframes = '@keyframes nummo-claude-turn { to { transform: rotate(360deg); } }';
-const move = (property: string, open: boolean) => `${property} ${open ? motion.long * 1.5 : motion.medium}ms ${bezier(open ? motion.enter : motion.easing)}`;
+// It opens slowly and closes at once: the text fades before the width has gone, so a second press answers immediately (27 December, on report).
+const move = (property: string, open: boolean, exit: number = motion.short) => `${property} ${open ? motion.long * 1.5 : exit}ms ${bezier(open ? motion.enter : motion.easing)}`;
 
 // Pressed: open on every page that shows it, until it is pressed again or the app is loaded again.
 let kept = false;
@@ -29,7 +30,7 @@ export function CreatorCredit() {
       <style>{keyframes}</style>
       <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant }}>Built by one human</Text>
       {/* A grid column from 0fr to 1fr: the width of the text without measuring it. */}
-      <div aria-hidden style={{ display: 'grid', gridTemplateColumns: open ? '1fr' : '0fr', opacity: open ? 1 : 0, transition: `${move('grid-template-columns', open)}, ${move('opacity', open)}` }}>
+      <div aria-hidden style={{ display: 'grid', gridTemplateColumns: open ? '1fr' : '0fr', opacity: open ? 1 : 0, transition: `${move('grid-template-columns', open)}, ${move('opacity', open, motion.fade)}` }}>
         <div style={{ overflow: 'hidden', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: spacing.xs, width: 'max-content', paddingLeft: spacing.xs, transform: open ? 'none' : `translateX(-${spacing.md}px)`, transition: move('transform', open) }}>
             <Text variant="labelLarge" style={styles.claude}>...and</Text>

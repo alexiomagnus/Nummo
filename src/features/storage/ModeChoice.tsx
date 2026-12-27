@@ -11,6 +11,7 @@ import { activeFirebaseConfig, backendMode, customFirebaseConfig } from '../../s
 import { openExternal } from '../../services/browserLinks';
 import type { StorageMode } from '../../services/storageMode';
 import { radius, spacing } from '../../theme/tokens';
+import { useSizeClass } from '../../theme/useSizeClass';
 import { PublicFooter } from '../session/PublicFooter';
 import { PublicPageView, usePublicPage } from '../session/SignIn';
 
@@ -38,9 +39,11 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
   const { page, openPage, closePage } = usePublicPage();
   useScrollToTopOn(page);
   const androidApp = appWithoutAdvanced();
+  // Phones: tighter, so that the whole page with the credit at its foot fits the Android app on a Pixel 8 (27 December, on report).
+  const compact = useSizeClass() === 'compact';
   if (page) return <PublicPageView page={page} onBack={closePage} />;
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, compact && styles.wrapCompact]}>
       <View style={styles.intro}>
         <Text variant="displaySmall" accessibilityRole="header" aria-level={1}>{t("Semplifica le tue spese.")}</Text>
         <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Scegli dove salvare i tuoi dati.")}</Text>
@@ -50,7 +53,7 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
           const primary = option.mode === 'standard';
           return (
             <View key={option.mode} role="group" aria-label={t(option.title)}
-              style={[styles.option, primary ? { backgroundColor: colors.primaryContainer, borderColor: colors.primaryContainer } : { borderColor: colors.outlineVariant }]}>
+              style={[styles.option, compact && styles.cardCompact, primary ? { backgroundColor: colors.primaryContainer, borderColor: colors.primaryContainer } : { borderColor: colors.outlineVariant }]}>
               <View style={styles.heading}>
                 <Text variant="titleLarge" accessibilityRole="header" aria-level={2} style={[styles.title, primary && { color: colors.onPrimaryContainer }]}>{t(option.title)}</Text>
                 {option.badge && <View style={[styles.badge, { backgroundColor: primary ? colors.primary : colors.primaryContainer }]}>
@@ -80,6 +83,8 @@ export function ModeChoice({ onChoose }: { onChoose: (mode: StorageMode) => void
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
+  wrapCompact: { gap: spacing.lg, paddingTop: spacing.sm },
+  cardCompact: { padding: spacing.lg },
   intro: { gap: spacing.xs },
   options: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
   option: { flexGrow: 1, flexShrink: 1, flexBasis: 300, minWidth: 0, gap: spacing.md, padding: spacing.xl, borderWidth: 1, borderRadius: radius.dialog },
