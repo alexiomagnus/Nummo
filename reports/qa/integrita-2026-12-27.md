@@ -1,6 +1,6 @@
 # Integrità e affidabilità dei dati
 
-27 dicembre 2026, checkout `a4dada2` con le correzioni descritte sotto, non pubblicate. Solo dati sintetici, database temporanei ed emulatori.
+27 dicembre 2026, checkout `a4dada2` con le correzioni descritte sotto, online dal commit `1494d1b`. Solo dati sintetici, database temporanei ed emulatori.
 
 ## Esito
 
@@ -77,7 +77,7 @@ Non applicabile: sincronizzazione automatica fra le modalità, che il progetto n
 
 ## Raccomandazioni
 
-1. Prima di pubblicare: provare su Pixel esportazione, importazione e chiusura forzata durante un salvataggio.
+1. Ancora da fare: provare su Pixel esportazione, importazione e chiusura forzata durante un salvataggio.
 2. Eseguire `test:integrity` e `test:emulator` quando cambia l'accesso ai dati, `test:stress` prima di un rilascio.
 3. Per ogni nuovo vincolo del lettore dei backup, aggiungere lo stesso vincolo in scrittura.
 
