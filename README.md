@@ -30,7 +30,7 @@ You can switch mode at any time. The two archives stay separate, and you can cop
 
 ## Run it locally
 
-You need Node.js (`^22.18`, `^24.3` or `^26`) and, for the emulators, Java 21.
+You need Node.js (`^22.18`, `^24.3` or `^26`) and, for the emulators, Java 25 or later. The emulator scripts use `~/.local/share/nummo/java-25/bin/java` if present, otherwise the Java on your PATH.
 
 ```sh
 git clone https://github.com/alexiomagnus/Nummo.git && cd Nummo

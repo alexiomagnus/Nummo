@@ -59,7 +59,9 @@ Il collegamento vale **solo per quel browser o quella app**: su un’altra insta
 
 ### Prova senza servizi cloud
 
-Node conforme a `package.json`, npm e Java 21 consigliati per la CLI corrente:
+Servono Node conforme a `package.json`, npm e Java 25 o successivo per gli emulatori della CLI Firebase 16.
+Gli script npm degli emulatori e di hybrid usano `~/.local/share/nummo/java-25/bin/java` se presente, altrimenti il Java del PATH.
+La scelta vale solo per questi processi e non cambia la versione usata per la build Android.
 
 ```sh
 npm ci

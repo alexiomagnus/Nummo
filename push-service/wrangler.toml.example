@@ -12,8 +12,8 @@ binding = "DB"
 database_name = "nummo-push"
 database_id = "REPLACE_WITH_THE_ID_PRINTED_BY_wrangler_d1_create"
 
-# Optional, recommended: at most 20 writes per minute from one IP address (registration, test, snooze). The app sends
-# a few per day; a script that forges the Origin header is slowed down. Remove the block to disable it.
+# Public Worker: at most 20 writes per minute from one IP address (registration, test, snooze). The app sends
+# a few per day; a script that forges the Origin header is slowed down. Keep this binding for the release preflight.
 [[ratelimits]]
 name = "RATE_LIMITER"
 namespace_id = "1001"

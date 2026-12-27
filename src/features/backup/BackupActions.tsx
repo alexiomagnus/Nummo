@@ -296,7 +296,7 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded, s
   // "Elimina tutte le spese" is a box of its own like the one of Templates (25 December, on request).
   return <>
     <ListGroup icon={iconShapes.download} label={t("Backup")}>
-      <ActionRow icon={iconShapes.download} title={t("Scarica backup (JSON)")} subtitle={t("Una copia completa dei tuoi dati.")}
+      <ActionRow icon={iconShapes.download} title={t("Scarica backup (JSON)")} subtitle={t("Il file contiene anche i dettagli degli scontrini. Conservalo al sicuro.")}
         disabled={!enabled || busy} onPress={() => void exportBackup()} />
       <RowDivider />
       <ActionRow icon={iconShapes.upload} tone="secondary" title={t("Importa backup (JSON)")} subtitle={t("Aggiungi o sostituisci i dati da un file.")}

@@ -32,7 +32,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
+- [Sicurezza](docs/SECURITY_AUDIT.md): privacy e push locali, audit npm a zero. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 

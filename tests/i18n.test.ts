@@ -178,3 +178,13 @@ test('formattatori Intl riusati per lingua e opzioni, risultato invariato', () =
   assert.equal(formatCivilDate('2026-11-21', 'it'), new Intl.DateTimeFormat('it-IT', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date('2026-11-21T00:00:00Z')));
   assert.equal(formatCivilDate('2026-11-21', 'en', { month: 'long' }), 'November');
 });
+
+test('privacy: scontrini nei backup e tempi di revoca push in entrambe le lingue', () => {
+  const page = readFileSync('src/features/legal/LegalDocument.tsx', 'utf8');
+  const blocks = [...page.matchAll(/text: "([^"]+)"/g)].map((match) => match[1]!);
+  const receipts = blocks.find((text) => text.includes('includono gli scontrini collegati alle spese'));
+  const push = blocks.find((text) => text.includes('Se la richiesta non arriva'));
+  assert.ok(receipts && push);
+  assert.match(english[receipts]!, /recovery copies include receipts linked to expenses/);
+  assert.match(english[push]!, /after 120 days without contact/);
+});

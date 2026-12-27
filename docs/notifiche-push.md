@@ -103,8 +103,7 @@ modalità Standard a Firebase.
 **Abusi.** Il servizio non ha account (anche Standard registra i dispositivi) e l'indirizzo è nel bundle pubblico. Il
 controllo dell'`Origin` ferma solo i browser: uno script può falsificarlo e consumare la quota gratuita. Per questo
 `wrangler.toml.example` attiva il limite di Cloudflare (`[[ratelimits]]`, binding `RATE_LIMITER`): al massimo 20
-scritture al minuto per indirizzo IP, poi risposta 429. La lettura del corpo si ferma oltre 8 KB. Il contatore resta in Cloudflare e non finisce in D1. Togliere il
-blocco disattiva il limite; il servizio locale non lo usa. Un tetto al numero di dispositivi è stato scartato: chi lo
+scritture al minuto per indirizzo IP, poi risposta 429. La lettura del corpo si ferma oltre 8 KB. Il contatore resta in Cloudflare e non finisce in D1. Mantieni il blocco nel Worker pubblico. Il servizio locale non lo usa. Un tetto al numero di dispositivi è stato scartato: chi lo
 riempie bloccherebbe le notifiche del proprietario fino alla pulizia dopo 120 giorni.
 
 ## Configurazione (manuale, richiede il tuo account)
@@ -120,7 +119,7 @@ prima richiesta.
    cp wrangler.toml.example wrangler.toml          # ignorato da Git
    npx wrangler@4 login
    npx wrangler@4 d1 create nummo-push             # copia database_id in wrangler.toml
-   node keys.ts                                    # chiavi VAPID: la privata non va salvata nel repository
+   node keys.ts                                    # solo in un terminale privato senza registrazione o log CI
    cd ..
    npx wrangler@4 secret put VAPID_PRIVATE_KEY --config push-service/wrangler.toml   # incolla la chiave privata
    ```
@@ -129,7 +128,14 @@ prima richiesta.
    `dist/` come Worker separato (successo il 14 novembre: Worker `nummo` creato per errore).
    In `wrangler.toml` imposta `VAPID_PUBLIC_KEY`, `VAPID_SUBJECT` (l'indirizzo del sito) e `ALLOWED_ORIGINS` (gli
    indirizzi esatti da cui apri Nummo, per esempio `https://PROGETTO.web.app,https://PROGETTO.firebaseapp.com`).
-2. Dalla radice: `npx wrangler@4 deploy --config push-service/wrangler.toml` → annota l'indirizzo `https://nummo-push.<account>.workers.dev`. Le tabelle si creano da
+2. Prima di ogni pubblicazione verifica limite e cron dalla radice con Python 3.11 o successivo (sola libreria standard).
+   Il controllo legge il file locale, senza interrogare Cloudflare. Verifica separatamente le origini e il database di destinazione.
+
+   ```sh
+   python3 scripts/check-push-config.py && npx wrangler@4 deploy --config push-service/wrangler.toml
+   ```
+
+   Annota l'indirizzo `https://nummo-push.<account>.workers.dev`. Le tabelle si creano da
    sole alla prima richiesta.
 3. In `.env.production.local` aggiungi:
    ```sh
