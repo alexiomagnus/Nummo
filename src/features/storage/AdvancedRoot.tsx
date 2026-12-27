@@ -19,7 +19,7 @@ import { checkOwnerAccess, type OwnerAccess } from '../../services/ownerAccess';
 import { readSessionHint, writeSessionHint } from '../../services/sessionHint';
 import { backLevels } from '../../theme/backStack';
 import { accentSwatchColor } from '../../theme/theme';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { useLockRecovery } from '../lock/AppLock';
 import { disableAppLock } from '../lock/appLockStore';
 import { AccessDenied } from '../session/AccessDenied';
@@ -58,7 +58,7 @@ function ConnectFirst({ target, onLeave }: { target: ComponentProps<typeof Fireb
   return (
     <Card title={t("Collega il tuo Firebase")}>
       <Text variant="bodyMedium">{t("Aggiorna l’app Android per collegare il tuo progetto Firebase.")}</Text>
-      <View style={styles.start}><Button mode="outlined" onPress={onLeave}>{t("Scegli un’altra modalità")}</Button></View>
+      <View style={styles.start}><Button mode="outlined" style={styles.pill} onPress={onLeave}>{t("Scegli un’altra modalità")}</Button></View>
     </Card>
   );
 }
@@ -187,7 +187,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
             <Card title={t("Configurazione Firebase mancante")}>
               <Text variant="bodyMedium">
                 {t("Mancano: ")}{missingFirebaseConfig.join(', ')}{t(". Copia `.env.example` in `.env.local`, compila i valori e riavvia Expo.")}</Text>
-              <View style={styles.start}><Button mode="outlined" onPress={() => onChangeMode(null)}>{t("Scegli un’altra modalità")}</Button></View>
+              <View style={styles.start}><Button mode="outlined" style={styles.pill} onPress={() => onChangeMode(null)}>{t("Scegli un’altra modalità")}</Button></View>
             </Card>
           )}
           {settingsOpen && renderSettings(() => setSettingsOpen(false))}
@@ -208,4 +208,5 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', padding: spacing.xxl },
   alert: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   start: { alignSelf: 'flex-start' },
+  pill: { borderRadius: radius.pill },
 });

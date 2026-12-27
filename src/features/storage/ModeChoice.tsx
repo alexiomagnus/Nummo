@@ -89,6 +89,6 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700' },
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   text: { flexGrow: 1 },
-  action: { alignSelf: 'flex-start' },
+  action: { alignSelf: 'flex-start', borderRadius: radius.pill },
   legal: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
 });

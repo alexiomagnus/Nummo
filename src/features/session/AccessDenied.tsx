@@ -3,7 +3,7 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { useI18n } from '../../i18n/I18nProvider';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 
 type Props = { email: string | null; busy: boolean; error: string | null; onUseStandard: () => void; onSignOut: () => void; onConnect?: () => void };
 
@@ -26,14 +26,14 @@ export function AccessDenied({ email, busy, error, onUseStandard, onSignOut, onC
         <Text variant="bodyMedium">{t("Puoi usare Nummo in modalità Standard: i dati restano su questo dispositivo, senza account.")}</Text>
         {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
         <View style={styles.actions}>
-          <Button mode="contained" disabled={busy} onPress={onUseStandard} contentStyle={styles.button}>{t("Usa la modalità Standard")}</Button>
-          <Button mode="outlined" disabled={busy} onPress={onSignOut} contentStyle={styles.button}>{t("Esci")}</Button>
+          <Button mode="contained" disabled={busy} onPress={onUseStandard} style={styles.pill} contentStyle={styles.button}>{t("Usa la modalità Standard")}</Button>
+          <Button mode="outlined" disabled={busy} onPress={onSignOut} style={styles.pill} contentStyle={styles.button}>{t("Esci")}</Button>
         </View>
       </Card>
       {onConnect && <Card>
         <Text variant="bodyMedium">{t("Hai un progetto Firebase tuo? Collegalo per usare la modalità Avanzata con i tuoi dati, sincronizzati tra i tuoi dispositivi.")}</Text>
         <View style={styles.actions}>
-          <Button mode="outlined" disabled={busy} onPress={onConnect} contentStyle={styles.button}>{t("Collega il tuo Firebase")}</Button>
+          <Button mode="outlined" disabled={busy} onPress={onConnect} style={styles.pill} contentStyle={styles.button}>{t("Collega il tuo Firebase")}</Button>
         </View>
       </Card>}
     </View>
@@ -41,6 +41,7 @@ export function AccessDenied({ email, busy, error, onUseStandard, onSignOut, onC
 }
 
 const styles = StyleSheet.create({
+  pill: { borderRadius: radius.pill },
   wrap: { width: '100%', maxWidth: 480, alignSelf: 'center', gap: spacing.xl, paddingTop: spacing.xl },
   intro: { gap: spacing.xs },
   helper: { paddingHorizontal: 0 },

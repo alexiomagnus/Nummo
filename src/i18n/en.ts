@@ -1568,7 +1568,6 @@ export const english: Readonly<Record<string, string>> = {
   "Cancella l’archivio e le impostazioni e ricomincia dalla scelta iniziale.": "Deletes the archive and the settings and starts again from the first choice.",
   "Ripristinare Nummo?": "Reset Nummo?",
   "Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.": "The whole archive, the settings, the profile, the AI keys and the app lock are deleted from this device. Without a backup they cannot be recovered.",
-  "RIPRISTINA": "RESET",
   "Scrivi {p0} per confermare": "Type {p0} to confirm",
   "tutte le spese": "all expenses",
   "Eliminare tutte le spese?": "Delete all expenses?",

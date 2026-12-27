@@ -183,7 +183,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
         <Section title={t("Progetto collegato")} style={styles.connected}>
           <Text variant="bodyMedium">{t(nativeClient ? "Questa app usa il tuo progetto {p0}." : "Questo browser usa il tuo progetto {p0}.", { p0: connected.projectId })}</Text>
           {site && <View style={styles.start}>
-            <Button mode="outlined" disabled={busy} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
+            <Button mode="outlined" disabled={busy} style={styles.pill} onPress={() => run(null)}>{t("Torna al progetto di questo sito")}</Button>
           </View>}
         </Section>
       )}
@@ -198,7 +198,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
           </View>
           <Line color={onFilled}>{t(nativeClient ? "Se è la prima volta che usi il progetto da questa app, controlla anche il passaggio 3." : "Se è la prima volta che usi il progetto da questo indirizzo, controlla anche il passaggio 3.")}</Line>
           <View style={styles.bottom}>
-            <Button mode="contained" disabled={busy} onPress={() => document.getElementById(configFieldId)?.focus()}>{t("Incolla la configurazione")}</Button>
+            <Button mode="contained" disabled={busy} style={styles.pill} onPress={() => document.getElementById(configFieldId)?.focus()}>{t("Incolla la configurazione")}</Button>
           </View>
         </View>
         <Section title={t("È la prima volta?")} style={[styles.roomy, styles.choice]}>
@@ -209,7 +209,7 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
             <Bullet>{t(nativeClient ? "Apri la Console Firebase nel browser e torna a Nummo per incollare la configurazione." : "Tieni aperte due schede: questa e la Console Firebase.")}</Bullet>
           </View>
           <View style={styles.bottom}>
-            <Button mode="outlined" onPress={() => openExternal(firebaseConsoleUrl)}>{t("Apri la Console Firebase")}</Button>
+            <Button mode="outlined" style={styles.pill} onPress={() => openExternal(firebaseConsoleUrl)}>{t("Apri la Console Firebase")}</Button>
           </View>
         </Section>
       </View>
@@ -354,7 +354,8 @@ const styles = StyleSheet.create({
   helper: { paddingHorizontal: 0 },
   // Side by side when they fit.
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  action: { flexGrow: 1, flexBasis: 220 },
+  action: { flexGrow: 1, flexBasis: 220, borderRadius: radius.pill },
+  pill: { borderRadius: radius.pill },
   button: { minHeight: 48 },
   start: { alignSelf: 'flex-start' },
 });

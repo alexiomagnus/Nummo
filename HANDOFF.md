@@ -15,6 +15,7 @@
 - **Online**: Impostazioni, pillola di Fondi, scorciatoie, Snake, frequenze.
 - **Online**, [AI](docs/funzionalita.md#scontrini) e storico: restano Avanzata, telefono, API reali e termini Gemini.
 - **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Resta il telefono: voce, onda, permesso.
+- **Da pubblicare**: conferma NUMMO, pillole prima dell’accesso, Abbonamento animato.
 
 ## Funzioni da ricollaudare
 

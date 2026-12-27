@@ -113,6 +113,6 @@ const styles = StyleSheet.create({
   title: { fontWeight: '700' },
   badge: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   error: { paddingHorizontal: spacing.lg, paddingVertical: spacing.md, borderRadius: radius.control },
-  action: { alignSelf: 'flex-start' },
+  action: { alignSelf: 'flex-start', borderRadius: radius.pill },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg },
 });

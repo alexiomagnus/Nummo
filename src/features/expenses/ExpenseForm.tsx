@@ -41,6 +41,7 @@ import { TemplatePicker } from '../templates/TemplatePicker';
 import { currencyStep } from '../../domain/currency';
 import { equalShares, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
+import { Disclosure } from '../../components/Disclosure';
 import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 
 // `fundChoices`: funds that can pay a new expense (active ones); none = the fund field is not shown.
@@ -183,8 +184,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
   const pickedFund = resolveFund(draft.fundId, fundChoices, defaultFundId);
   const fundValue = pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
-  // A trip holds no subscriptions.
-  const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue, repeat: draft.repeat && !trip && subscriptions };
+  // Neither a trip nor a shared expense is a subscription: the field is hidden and what was chosen in it comes back afterwards.
+  const repeatShown = !trip && !splitOn;
+  const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue, repeat: draft.repeat && repeatShown && subscriptions };
   const funds = fundChoices.map((choice) => choice.fund);
   const fundMissing = fundChoices.length > 0 && fundValue === '' ? { fundId: "Scegli il fondo che paga la spesa, oppure Nessun fondo." } : {};
 
@@ -284,7 +286,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     onChange={(fundId) => update({ fundId })} /> : null;
   const repeat = (
     <RepeatField repeat={draft.repeat} recurrence={draft.recurrence}
-      error={errors.recurrence} disabled={!enabled || splitOn} onRepeatChange={(value) => update({ repeat: value })}
+      error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
       onRecurrenceChange={(recurrence) => update({ recurrence })}>
       <FieldCard><TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
         error={errors.firstPaymentDate} disabled={!enabled} onChange={update} /></FieldCard>
@@ -339,7 +341,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         {/* On the first row. On desktop it lies on the panel alone. */}
         <SnowPile radius={radius.input} />
       </View>
-      {!trip && subscriptions && repeat}
+      {/* Opens and closes with "Dividi" and the trip (27 December, on request). The gap above closes with it. */}
+      {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown} style={{ marginTop: roomy ? -spacing.xl : -spacing.sm }}>
+        <View style={{ paddingTop: roomy ? spacing.xl : spacing.sm }}>{repeat}</View>
+      </Disclosure>}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
