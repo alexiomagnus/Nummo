@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { DeleteBox, StatusRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
@@ -12,12 +12,11 @@ import type { LocalStore } from '../../services/localStore';
 import { disablePush, pushSupport, takeSnoozes } from '../../services/pushNotifications';
 import { radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
-import { downloadBackup } from './BackupActions';
 
 // "Ripristina Nummo su questo dispositivo" (27 December, on request): Standard only, where the archive lives on the device alone. Advanced has
 // "Esci" and the change of project instead, and nothing in the cloud is ever deleted. Offered also when the archive cannot be read: that is
 // when starting again helps most.
-export function DeviceReset({ store, onBackupDownloaded }: { store: LocalStore; onBackupDownloaded?: (at: string) => void }) {
+export function DeviceReset({ store, download, onBackupDownloaded, style }: { store: LocalStore; download: (store: LocalStore) => Promise<string>; style?: StyleProp<ViewStyle>; onBackupDownloaded?: (at: string) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -37,7 +36,7 @@ export function DeviceReset({ store, onBackupDownloaded }: { store: LocalStore; 
   const backup = async () => {
     if (saving) return;
     setSaving(true); setError('');
-    try { const at = await downloadBackup(store); setSaved(true); onBackupDownloaded?.(at); } catch (reason) { setError(message(reason)); } finally { setSaving(false); }
+    try { const at = await download(store); setSaved(true); onBackupDownloaded?.(at); } catch (reason) { setError(message(reason)); } finally { setSaving(false); }
   };
   const reset = async () => {
     setError('');
@@ -52,7 +51,7 @@ export function DeviceReset({ store, onBackupDownloaded }: { store: LocalStore; 
   };
 
   return <>
-    <DeleteBox label={t("Ripristina Nummo")} onDelete={start}>
+    <DeleteBox label={t("Ripristina Nummo")} style={style} onDelete={start}>
       <StatusRow icon={iconShapes.rotateCcw} title={t("Ripristina Nummo su questo dispositivo")} subtitle={t("Cancella l’archivio e le impostazioni e ricomincia dalla scelta iniziale.")} />
     </DeleteBox>
     <DeleteDialog visible={open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}

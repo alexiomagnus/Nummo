@@ -634,8 +634,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const backupPage = useMemo(() => (
     <ListGrid>
       {typeof storage === 'function' ? storage({ backend, enabled: synchronized, shown: backupShown, archive }) : storage}
-      <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} />
-      {localArchive && <DeviceReset store={localArchive} onBackupDownloaded={backupDownloaded} />}
+      <BackupActions backend={backend} enabled={synchronized} archive={archive} onBackupDownloaded={backupDownloaded} localStore={localArchive} />
       {/* At the foot of the page, as in the others (26 December, on request). */}
       <TipNote id="backup.regular" icon={iconShapes.shieldCheck} text={t("Effettuare periodicamente un backup protegge lo storico delle proprie transazioni.")} />
     </ListGrid>

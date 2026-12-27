@@ -195,7 +195,8 @@ const styles = StyleSheet.create({
   quiet: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, minHeight: 60, paddingHorizontal: rowSide, borderRadius: radius.group },
   quietTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
   fieldCard: { overflow: 'hidden' },
-  deleteBox: { borderRadius: radius.group, overflow: 'hidden' },
+  // The action stays at the foot of a box stretched to the height of the one beside it.
+  deleteBox: { borderRadius: radius.group, overflow: 'hidden', justifyContent: 'space-between' },
   deleteAll: { minHeight: layout.controlHeight, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   grid: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.xl },
   group: { minWidth: 0, gap: spacing.sm },

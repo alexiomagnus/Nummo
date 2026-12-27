@@ -1945,10 +1945,10 @@ export const english: Readonly<Record<string, string>> = {
   "Si aggiorna da solo a ogni nuova spesa. Quelle già salvate non cambiano.": "Updates by itself with each new expense. Those already saved do not change.",
   "Scritto a mano: resta fisso per le nuove spese. Aggiorna torna a quello del giorno.": "Typed in: it stays fixed for new expenses. Update goes back to the rate of the day.",
   "Cerca Paese": "Search country",
-  "Viaggi in Uscite": "Trips in Outgoings",
+  "Mostra viaggi in corso": "Show trips under way",
   "Viaggio in Nuova spesa": "Trip in New expense",
   "Quello in corso è già scelto finché non finisce. Se sono più di uno, l’ultimo iniziato tra quelli con una fine.": "The one under way is already chosen until it ends. With more than one, the latest to begin among those with an end.",
   "{p0} viaggi in corso": "{p0} trips under way",
-  "I viaggi in corso, sotto il totale del mese. Spenti, li apri dal menu.": "The trips under way, below the total of the month. Off, you open them from the menu.",
+  "In Uscite, sotto il totale del mese. Nascosti, li apri dal menu.": "In Outgoings, below the total of the month. Hidden, you open them from the menu.",
   "Spese che si ripetono. Spenti, quelli salvati contano ancora nei totali.": "Expenses that repeat. Off, those saved still count in the totals.",
 };

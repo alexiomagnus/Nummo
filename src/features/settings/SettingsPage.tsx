@@ -249,9 +249,6 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.template} title={t("Templates")} subtitle={t("Spese già pronte in Nuova spesa. Spenti, quelli salvati restano.")}
           value={preferences.templatesShown} onChange={(templatesShown) => onChange({ templatesShown })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.compass} title={t("Viaggi in Uscite")} subtitle={t("I viaggi in corso, sotto il totale del mese. Spenti, li apri dal menu.")}
-          value={preferences.tripCard} onChange={(tripCard) => onChange({ tripCard })} />
-        <RowDivider />
         <ToggleRow icon={iconShapes.compass} title={t("Viaggio in Nuova spesa")} subtitle={t("Quello in corso è già scelto finché non finisce. Se sono più di uno, l’ultimo iniziato tra quelli con una fine.")}
           value={preferences.tripPreselected} onChange={(tripPreselected) => onChange({ tripPreselected })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
@@ -295,6 +292,9 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
         <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento del tempo")} subtitle={t("In Analisi e nei viaggi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.compass} title={t("Mostra viaggi in corso")} subtitle={t("In Uscite, sotto il totale del mese. Nascosti, li apri dal menu.")}
+          value={preferences.tripCard} onChange={(tripCard) => onChange({ tripCard })} />
         <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}
           value={preferences.showCancelledSubscriptions} onChange={(showCancelledSubscriptions) => onChange({ showCancelledSubscriptions })} />

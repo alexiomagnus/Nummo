@@ -15,6 +15,8 @@ import { conflictPreview, exportCsv, makeBackup, parseBackup, type ImportData, t
 import { sharedSpending } from '../../domain/sharedExpense';
 import { androidBridge, saveFileOnDevice, type SaveOutcome } from '../../services/androidApp';
 import type { DataStore, ReplacementBackup } from '../../services/dataStore';
+import type { LocalStore } from '../../services/localStore';
+import { DeviceReset } from './DeviceReset';
 import { message } from '../expenses/useRemoteExpenses';
 // Guard against a wrong file, not a limit on the archive: 50 000 expenses make a backup of about 29 MB (5 MB, the earlier
 // limit, refused archives above ~8 000 expenses that Nummo itself had exported; docs/avvio-prestazioni.md).
@@ -113,10 +115,12 @@ export const planDelay = 300;
 
 // `onBackupDownloaded`: told when a full backup download has started (Standard mode: it resets the backup reminder).
 // `archive`: a new identity at every change of the archive's data; an open summary is then computed again (audit of 24 December).
-export function BackupActions({ backend, enabled, archive, onBackupDownloaded }: { backend: DataStore; enabled: boolean; archive: unknown; onBackupDownloaded?: (at: string) => void }) {
+export function BackupActions({ backend, enabled, archive, onBackupDownloaded, localStore }: { backend: DataStore; enabled: boolean; archive: unknown; onBackupDownloaded?: (at: string) => void; localStore?: LocalStore }) {
   const { t } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
+  const compact = useSizeClass() === 'compact';
+  const beside = compact ? undefined : styles.beside;
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('');
   const [preview, setPreview] = useState<Preview | null>(null);
@@ -314,9 +318,13 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
       </>}
     </ListGroup>
     {/* Only the expenses (user's request, 22 November): categories, funds, lists, templates and merchants stay. */}
-    <DeleteBox label={t("Elimina tutte le spese")} disabled={!enabled || busy} onDelete={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>
-      <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste, esercenti e spese condivise.")} />
-    </DeleteBox>
+    {/* Side by side with the reset of Standard from medium, one under the other on phones (27 December, on request). */}
+    <View style={[styles.deletions, !compact && styles.deletionsRow]}>
+      <DeleteBox style={beside} label={t("Elimina tutte le spese")} disabled={!enabled || busy} onDelete={() => { setSavedBefore(false); setOfferError(''); setConfirmWipe(true); }}>
+        <StatusRow icon={iconShapes.trash} title={t("Elimina le spese")} subtitle={t("Restano categorie, fondi, liste, esercenti e spese condivise.")} />
+      </DeleteBox>
+      {localStore && <DeviceReset store={localStore} download={downloadBackup} onBackupDownloaded={onBackupDownloaded} style={beside} />}
+    </View>
     <DeleteDialog visible={confirmReplace} name={t("i dati esistenti")} title={t("Sostituire tutti i dati?")} confirmLabel={t("Sostituisci")}
       description={replace && t("Elementi da eliminare: {p0}. Da scrivere: {p1}.", { p0: removed, p1: written })}
       confirmDisabled={saving || stale || (requireRecovery && !recoveryVerified)}
@@ -355,6 +363,9 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded }:
 const styles = StyleSheet.create({
   // Note under the buttons, a little further from them than the buttons are from each other (user's request, 21 November).
   offer: { gap: spacing.md },
+  deletions: { gap: spacing.xl },
+  deletionsRow: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.lg },
+  beside: { flex: 1, minWidth: 0 },
   lines: { gap: 2 },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   buttonsCompact: { flexDirection: 'column', flexWrap: 'nowrap', alignItems: 'stretch' },
