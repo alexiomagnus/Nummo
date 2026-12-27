@@ -13,8 +13,8 @@ import { disablePush, pushSupport, takeSnoozes } from '../../services/pushNotifi
 import { radius, spacing } from '../../theme/tokens';
 import { message } from '../expenses/useRemoteExpenses';
 
-// Typed to confirm, the same in both languages (27 December, on request).
-const confirmWord = 'NUMMO';
+// Typed to confirm in any case, the same in both languages (27 December, on request).
+const confirmWord = 'Nummo';
 
 // "Ripristina Nummo su questo dispositivo" (27 December, on request): Standard only, where the archive lives on the device alone. Advanced has
 // "Esci" and the change of project instead, and nothing in the cloud is ever deleted. Offered also when the archive cannot be read: that is
@@ -58,14 +58,14 @@ export function DeviceReset({ store, download, onBackupDownloaded, style }: { st
     </DeleteBox>
     <DeleteDialog visible={open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}
       description={t("Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.")}
-      confirmDisabled={saving || typed.trim().toUpperCase() !== confirmWord}
+      confirmDisabled={saving || typed.trim().toLowerCase() !== confirmWord.toLowerCase()}
       onDismiss={() => { if (!saving) setOpen(false); }} onConfirm={reset}>
       <View style={styles.content}>
         {counts !== '' && <Text variant="titleSmall">{counts}</Text>}
         <Button mode="contained-tonal" style={styles.pill} loading={saving} disabled={saving || saved} onPress={() => void backup()}
           icon={({ size, color }) => <SvgIcon shape={saved ? iconShapes.check : iconShapes.download} size={size} color={color} />}>
           {saved ? t("Backup scaricato") : t("Scarica backup (JSON)")}</Button>
-        <TextField label={t("Scrivi {p0} per confermare", { p0: confirmWord })} value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} autoComplete="off" />
+        <TextField label={t("Scrivi {p0} per confermare", { p0: confirmWord })} value={typed} onChangeText={setTyped} autoCapitalize="words" autoCorrect={false} autoComplete="off" />
         {error !== '' && <Text accessibilityRole="alert" style={{ color: colors.error }}>{t(error)}</Text>}
       </View>
     </DeleteDialog>
