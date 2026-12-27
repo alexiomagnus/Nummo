@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { SvgIcon } from '../../components/SvgIcon';
+import { paletteColor } from '../../theme/chartPalette';
 import { radius, spacing } from '../../theme/tokens';
 
 // The height left for `frame` in a page that must not scroll (24 December, on request): the page's scroller less everything
@@ -26,6 +27,10 @@ export function useGameRoom(frame: RefObject<HTMLDivElement | null>): number | n
   }, [frame]);
   return room;
 }
+
+// Chart colours of the numbers 1–8 of Campo minato, distinct between neighbours in both themes (darkened on the light one, to read as text).
+const numberSlots = [0, 2, 1, 6, 4, 8, 3, 7];
+export const numberColors = (dark: boolean) => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`);
 
 export function Figure({ icon, value, label }: { icon: string; value: string; label: string }) {
   const { colors } = useTheme();

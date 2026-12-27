@@ -1,22 +1,20 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
+import { BackHeader } from '../../components/BackHeader';
 import { ConfirmButton } from '../../components/Button';
-import { DoneButton } from '../../components/DoneButton';
 import { useHaptics } from '../../components/Haptics';
 import { useOverlayMotion } from '../../components/Overlay';
-import { PageHeader } from '../../components/PageHeader';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefield, type MinefieldLevel } from '../../domain/minesweeper';
 import { useI18n } from '../../i18n/I18nProvider';
-import { paletteColor } from '../../theme/chartPalette';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { bezier, transitions } from '../../theme/motion';
 import { spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { Figure, gameStyles, useGameRoom } from './gameParts';
+import { Figure, gameStyles, numberColors, useGameRoom } from './gameParts';
 
 const holdToFlag = 400;
 const moveSlop = 10;
@@ -25,8 +23,6 @@ const cellGap = 3;
 const minCard = 480;
 const minCell = 22;
 const boardWidth = (cols: number, cell: number) => cols * (cell + cellGap) - cellGap;
-// Chart colours of the numbers 1–8, distinct between neighbours in both themes (darkened on the light one, to read as text).
-const numberSlots = [0, 2, 1, 6, 4, 8, 3, 7];
 
 // The first game of the easter egg. Nothing is saved: leaving the page ends it.
 export function Minesweeper({ onBack }: { onBack: () => void }) {
@@ -35,8 +31,6 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const haptic = useHaptics();
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
-  // One line for the title beside "Fatto" on the narrowest phones.
-  const narrow = useWindowDimensions().width < 400;
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const [level, setLevel] = useState<MinefieldLevel>('easy');
   const [mode, setMode] = useState<'open' | 'flag'>('open');
@@ -67,7 +61,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const again = <ConfirmButton style={gameStyles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
   return (
     <View role="article" aria-label={t("Campo minato")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
-      <PageHeader small={narrow} title={t("Campo minato")} action={<DoneButton onPress={onBack} />} />
+      <BackHeader title={t("Campo minato")} onBack={onBack} />
       <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
         <View style={gameStyles.levels}>
           <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
@@ -154,7 +148,7 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
     setCursor(next);
     grid.current?.querySelector<HTMLElement>(`[data-cell="${next}"]`)?.focus();
   };
-  const numbers = useMemo(() => numberSlots.map((slot) => dark ? paletteColor(slot, dark) : `color-mix(in srgb, ${paletteColor(slot, dark)} 62%, black)`), [dark]);
+  const numbers = useMemo(() => numberColors(dark), [dark]);
   const ended = status === 'won' || status === 'lost';
   return (
     <div ref={frame} style={{ display: 'flex', flexDirection: 'column', position: 'relative' }}>

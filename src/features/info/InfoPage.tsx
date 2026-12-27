@@ -23,7 +23,7 @@ import { useAppUpdate, type UpdateCheck } from '../update/useAppUpdate';
 import type { AppRelease } from '../../domain/appUpdate';
 import { Spinner } from '../../components/Spinner';
 import { EasterEggs, type Egg } from './EasterEggs';
-import { EggTiles } from './EggTiles';
+import { EggInk } from './EggInk';
 import { Minesweeper } from './Minesweeper';
 import { SnakeGame } from './SnakeGame';
 import { Spectrum } from './Spectrum';
@@ -155,7 +155,7 @@ function checkText(t: ReturnType<typeof useI18n>['t'], check: UpdateCheck, insta
 }
 
 // The big card at the top: the version in large figures, its first number in the main colour (Android app), or the mark.
-// Held for three seconds it opens the easter egg (useEasterEgg): cells cover the card meanwhile, then a wave clears them (EggTiles).
+// Held for two seconds it opens the easter egg (useEasterEgg): ink covers the card meanwhile, then it opens (EggInk).
 function Hero({ version, onEgg }: { version: { name: string; code: number } | null; onEgg: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -186,7 +186,30 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
       { translateY: enter.interpolate({ inputRange: [0, 0.5], outputRange: [24, 0], extrapolate: 'clamp' }) },
     ],
   };
-  return (
+  // Drawn twice: on the card, and in the colours it has on the ink of the easter egg.
+  const content = (tint: string, accent: string) => <>
+    <Animated.View style={figures}>
+      <View style={[styles.mark, !reduceMotion && markStyle(phase)]}>
+      {version
+        ? <Text style={[styles.version, { color: tint }]} aria-hidden numberOfLines={1} adjustsFontSizeToFit>
+            <Text style={{ color: accent }}>{first}</Text>{rest.length > 0 ? `.${rest.join('.')}` : ''}
+          </Text>
+        : <Logo size={88} color={tint} />}
+      </View>
+    </Animated.View>
+    <Animated.View style={step(0.3, 0.65)}>
+      <Text variant="headlineSmall" style={[styles.name, { color: tint }]}>Nummo</Text>
+    </Animated.View>
+    <Animated.View style={step(0.45, 0.8)}>
+      <Text variant="bodyLarge" style={[styles.center, { color: tint, opacity: phase === 'unlocked' ? 1 : 0.8 }, phase === 'unlocked' && styles.strong]} {...({ 'aria-live': 'polite' } as object)}>
+        {phase === 'unlocked' ? t("Easter egg sbloccato!") : t("Semplifica le tue spese.")}</Text>
+    </Animated.View>
+    {version && <Animated.View style={step(0.6, 0.95)}>
+      <Text variant="bodyMedium" style={[styles.build, { color: tint, opacity: 0.8 }]}>
+        {t("Versione {p0} • Build {p1}", { p0: version.name, p1: version.code })}</Text>
+    </Animated.View>}
+  </>;
+  const card = (
     <View style={[styles.hero, styles.held, { backgroundColor: colors.primaryContainer }]} {...handlers}
       {...({ role: 'region', 'aria-label': version ? t("Nummo, versione {p0}", { p0: version.name }) : 'Nummo' } as object)}>
       {/* Two soft discs behind the content, in the main colour (decoration only), slowly drifting. */}
@@ -196,36 +219,17 @@ function Hero({ version, onEgg }: { version: { name: string; code: number } | nu
         <View pointerEvents="none" {...({ dataSet: { orb: '2' } } as object)} style={[styles.disc, styles.discSmall, { backgroundColor: colors.primary, opacity: 0.12 * intensity / 100 }]} />
       </>}
       <MotionBackdrop ink={ink} />
-      {!reduceMotion && <EggTiles phase={phase} point={point} />}
-      <Animated.View style={figures}>
-        <View style={[styles.mark, !reduceMotion && markStyle(phase)]}>
-        {version
-          ? <Text style={[styles.version, { color: ink }]} aria-hidden numberOfLines={1} adjustsFontSizeToFit>
-              <Text style={{ color: colors.primary }}>{first}</Text>{rest.length > 0 ? `.${rest.join('.')}` : ''}
-            </Text>
-          : <Logo size={88} color={ink} />}
-        </View>
-      </Animated.View>
-      <Animated.View style={step(0.3, 0.65)}>
-        <Text variant="headlineSmall" style={[styles.name, { color: ink }]}>Nummo</Text>
-      </Animated.View>
-      <Animated.View style={step(0.45, 0.8)}>
-        <Text variant="bodyLarge" style={[styles.center, { color: ink, opacity: phase === 'unlocked' ? 1 : 0.8 }, phase === 'unlocked' && styles.strong]} {...({ 'aria-live': 'polite' } as object)}>
-          {phase === 'unlocked' ? t("Easter egg sbloccato!") : t("Semplifica le tue spese.")}</Text>
-      </Animated.View>
-      {version && <Animated.View style={step(0.6, 0.95)}>
-        <Text variant="bodyMedium" style={[styles.build, { color: ink, opacity: 0.8 }]}>
-          {t("Versione {p0} • Build {p1}", { p0: version.name, p1: version.code })}</Text>
-      </Animated.View>}
+      {content(ink, colors.primary)}
     </View>
   );
+  return reduceMotion ? card : <EggInk phase={phase} point={point} inkStyle={styles.hero} ink={content(colors.onPrimary, colors.onPrimary)}>{card}</EggInk>;
 }
 
-// The mark sinks a little under the finger, like a pressed key, and turns once on itself when the hold is complete.
+// The mark sinks a little under the finger, like a pressed key.
 const markStyle = (phase: EggPhase) => ({
-  transform: [{ perspective: 600 }, { scale: phase === 'holding' ? 0.9 : 1 }, { rotateY: phase === 'burst' || phase === 'unlocked' ? '360deg' : '0deg' }],
+  transform: [{ scale: phase === 'idle' ? 1 : 0.9 }],
   transitionProperty: 'transform',
-  transitionDuration: phase === 'holding' ? '300ms' : phase === 'idle' ? '200ms' : '900ms',
+  transitionDuration: phase === 'idle' ? '200ms' : '300ms',
   transitionTimingFunction: 'cubic-bezier(0.2, 0, 0, 1)',
 }) as ViewStyle;
 

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
+import { BackHeader } from '../../components/BackHeader';
 import { Button } from '../../components/Button';
 import { EmptyNote } from '../../components/EmptyNote';
 import { ListRow, listRowStyles } from '../../components/ListRow';
@@ -53,13 +54,7 @@ export function TripDetail({ trip, expenses, occurrences, categories, today, can
       : underway ? { icon: iconShapes.flag, label: t("Concludi viaggio"), disabled, onPress: () => void archive(true, true) }
         : { icon: iconShapes.archive, label: t("Archivia"), disabled, onPress: () => void archive(true) }];
   return <View style={styles.root}>
-    <View style={styles.header}>
-      <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Indietro")} onPress={onBack} style={styles.back}>
-        <SvgIcon shape={iconShapes.arrowLeft} size={24} color={colors.onSurface} />
-      </StateLayerPressable>
-      <Text variant="headlineMedium" accessibilityRole="header" aria-level={1} style={styles.title}>{trip.name}</Text>
-      <MoreMenu title={trip.name} actions={actions} />
-    </View>
+    <BackHeader title={trip.name} onBack={onBack} action={<MoreMenu title={trip.name} actions={actions} />} />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
     <View style={styles.head}>
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[tripPlace(trip, language), dates(trip), tripStatus(trip, today, t)].filter(Boolean).join(' · ')}</Text>
@@ -143,9 +138,6 @@ function TripChart({ trip, expenses, occurrences, categories, money, home }: Par
 
 const styles = StyleSheet.create({
   root: { gap: layout.sectionGap },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 48 },
-  back: { width: layout.minTouch, height: layout.minTouch, marginLeft: -spacing.md, alignItems: 'center', justifyContent: 'center' },
-  title: { flex: 1, minWidth: 0, fontWeight: '700' },
   head: { alignItems: 'center', gap: spacing.xs },
   center: { textAlign: 'center' },
   total: { fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'center' },

@@ -20,11 +20,15 @@ export function TripPicker({ trips, value, onChange, disabled, compact, style }:
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const chosen = trips.find((trip) => trip.id === value);
+  // A single trip is a switch, like "Dividi" with a single group (27 December, on request): its name stays, a tap takes it on and off.
+  const only = trips.length === 1 ? trips[0] : undefined;
   return <>
-    <Button mode={chosen ? 'contained' : 'contained-tonal'} disabled={disabled} compact={compact} style={style} aria-haspopup="dialog" onPress={() => setOpen(true)}
-      accessibilityLabel={chosen ? t("Viaggio: {p0}. Cambia viaggio", { p0: chosen.name }) : t("Scegli un viaggio")}
-      icon={({ size, color }) => <SvgIcon shape={iconShapes.compass} size={size} color={color} />}>{chosen?.name ?? t("Viaggio")}</Button>
-    {open && <ChoiceScreen whole label={t("Viaggio")} value={chosen?.id ?? ''} selectedSuffix={t(", selezionato")} onChoose={onChange} onClose={() => setOpen(false)}
+    <Button mode={chosen ? 'contained' : 'contained-tonal'} disabled={disabled} compact={compact} style={style} aria-haspopup={only ? undefined : 'dialog'}
+      onPress={() => { if (only) onChange(chosen ? '' : only.id); else setOpen(true); }}
+      accessibilityLabel={only ? (chosen ? t("Viaggio: {p0}. Togli viaggio", { p0: only.name }) : t("Aggiungi al viaggio {p0}", { p0: only.name }))
+        : chosen ? t("Viaggio: {p0}. Cambia viaggio", { p0: chosen.name }) : t("Scegli un viaggio")}
+      icon={({ size, color }) => <SvgIcon shape={only && chosen ? iconShapes.check : iconShapes.compass} size={size} color={color} />}>{(only ?? chosen)?.name ?? t("Viaggio")}</Button>
+    {open && !only && <ChoiceScreen whole label={t("Viaggio")} value={chosen?.id ?? ''} selectedSuffix={t(", selezionato")} onChoose={onChange} onClose={() => setOpen(false)}
       options={[{ value: '', label: t("Nessun viaggio") }, ...trips.map((trip) => ({ value: trip.id, label: trip.name, icon: <SvgIcon shape={iconShapes.compass} size={20} color={colors.onSurfaceVariant} />, trailing: <Text variant="bodyMedium">{trip.currency}</Text> }))]} />}
   </>;
 }

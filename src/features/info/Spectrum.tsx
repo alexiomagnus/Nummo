@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
-import { StyleSheet, View, useWindowDimensions } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
+import { BackHeader } from '../../components/BackHeader';
 import { ConfirmButton } from '../../components/Button';
-import { DoneButton } from '../../components/DoneButton';
-import { PageHeader } from '../../components/PageHeader';
-import { axisPosition, barLevels, strongestHz } from '../../domain/spectrum';
+import { axisPosition, barLevels, levelDb, strongestHz } from '../../domain/spectrum';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface } from '../../theme/theme';
 import { spacing } from '../../theme/tokens';
@@ -13,6 +12,7 @@ import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { gameStyles, useGameRoom } from './gameParts';
 import { useMicrophone, type MicrophoneState } from './useMicrophone';
 
+type Reading = Readonly<{ hz: number | null; db: number | null }>;
 const maxHeight = 380;
 const minHeight = 140;
 const axisHeight = 24;
@@ -29,25 +29,27 @@ export function Spectrum({ onBack }: { onBack: () => void }) {
   const { colors } = useTheme();
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
-  const narrow = useWindowDimensions().width < 400;
   const { state, analyser, start, stop } = useMicrophone();
-  const [strongest, setStrongest] = useState<number | null>(null);
+  const [reading, setReading] = useState<Reading>({ hz: null, db: null });
   const frame = useRef<HTMLDivElement>(null);
   const room = useGameRoom(frame);
   const height = Math.max(minHeight, Math.min(maxHeight, room ?? maxHeight)) - axisHeight;
   const on = state === 'on';
   const problem = problems[state];
-  const hertz = (value: number) => `${Math.round(value).toLocaleString(locale)} Hz`;
+  const figure = (value: number | null, unit: string) => (on && value !== null ? `${(Math.round(value) || 0).toLocaleString(locale).replace('-', '−')} ${unit}` : '–');
   return (
     <View role="article" aria-label={t("Visualizzatore di frequenze")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
-      <PageHeader small={narrow || !wide} title={t("Visualizzatore di frequenze")} action={<DoneButton onPress={onBack} />} />
+      <BackHeader title={t("Visualizzatore di frequenze")} onBack={onBack} />
       <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), styles.card]}>
-        <View style={styles.reading}>
-          <Text variant="headlineMedium" style={gameStyles.number}>{on && strongest !== null ? hertz(strongest) : '–'}</Text>
-          <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Frequenza più forte")}</Text>
+        <View style={styles.readings}>
+          {([[figure(reading.hz, 'Hz'), t("Frequenza più forte")], [figure(reading.db, 'dB'), t("Livello (massimo 0 dB)")]] as const).map(([value, label]) =>
+            <View key={label} role="group" aria-label={`${label}: ${value}`} style={styles.reading}>
+              <Text variant="headlineMedium" style={gameStyles.number}>{value}</Text>
+              <Text variant="bodyMedium" style={[styles.note, { color: colors.onSurfaceVariant }]}>{label}</Text>
+            </View>)}
         </View>
         <div ref={frame}>
-          <Bars analyser={analyser} on={on} height={height} count={wide ? 56 : 32} onStrongest={setStrongest} />
+          <Bars analyser={analyser} on={on} height={height} count={wide ? 56 : 32} onRead={setReading} />
           <div aria-hidden style={{ position: 'relative', height: axisHeight }}>
             {ticks.map((tick) => <div key={tick} style={{ position: 'absolute', bottom: 0, left: `${axisPosition(tick) * 100}%`, transform: 'translateX(-50%)' }}>
               <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{tick < 1000 ? tick : `${tick / 1000}k`}</Text>
@@ -64,7 +66,7 @@ export function Spectrum({ onBack }: { onBack: () => void }) {
 }
 
 // Drawn on a canvas at each frame, without renders. With reduced motion a few times a second and without the falling marks.
-function Bars({ analyser, on, height, count, onStrongest }: { analyser: RefObject<AnalyserNode | null>; on: boolean; height: number; count: number; onStrongest: (hz: number | null) => void }) {
+function Bars({ analyser, on, height, count, onRead }: { analyser: RefObject<AnalyserNode | null>; on: boolean; height: number; count: number; onRead: (reading: Reading) => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -104,6 +106,7 @@ function Bars({ analyser, on, height, count, onStrongest }: { analyser: RefObjec
     paint(marks);
     if (!on) return undefined;
     const bins = new Uint8Array(analyser.current?.frequencyBinCount ?? 0);
+    const samples = new Float32Array(analyser.current?.fftSize ?? 0);
     let request = 0, drawn = 0, read = 0;
     const next = (time: number) => {
       request = requestAnimationFrame(next);
@@ -114,16 +117,21 @@ function Bars({ analyser, on, height, count, onStrongest }: { analyser: RefObjec
       const binHz = source.context.sampleRate / source.fftSize;
       paint(barLevels(bins, binHz, count));
       // Slow enough to be read.
-      if (time - read > 250) { read = time; onStrongest(strongestHz(bins, binHz)); }
+      if (time - read > 250) {
+        read = time;
+        source.getFloatTimeDomainData(samples);
+        onRead({ hz: strongestHz(bins, binHz), db: levelDb(samples) });
+      }
     };
     request = requestAnimationFrame(next);
     return () => cancelAnimationFrame(request);
-  }, [analyser, on, width, height, count, colors, reduced, onStrongest]);
+  }, [analyser, on, width, height, count, colors, reduced, onRead]);
   return <canvas ref={canvas} role="img" aria-label={t("Livello dei suoni dalle frequenze basse alle alte")} style={{ display: 'block', width: '100%', height }} />;
 }
 
 const styles = StyleSheet.create({
   card: { maxWidth: 720 },
-  reading: { alignItems: 'center' },
+  readings: { flexDirection: 'row', gap: spacing.md },
+  reading: { flex: 1, minWidth: 0, alignItems: 'center' },
   note: { textAlign: 'center' },
 });

@@ -1,0 +1,73 @@
+import { useLayoutEffect, useRef, type ComponentRef, type ReactNode, type RefObject } from 'react';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useTheme } from 'react-native-paper';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { spacing } from '../../theme/tokens';
+import { holdDuration, openDuration, unlockedPause, type EggPhase } from './useEasterEgg';
+
+const dryDuration = 320;
+const smooth = (k: number) => k * k * (3 - 2 * k);
+
+// A blot around (x, y) with an uneven edge, as an SVG path. `wave`: how far the edge strays from `size`, less on a small one.
+function blot(x: number, y: number, size: number, wave: number, time: number): string {
+  const stray = Math.min(wave, size * 0.2);
+  const points = Array.from({ length: 180 }, (_, index) => {
+    const angle = index / 180 * Math.PI * 2;
+    const reach = Math.max(0, size + stray * (Math.sin(angle * 5 + time / 240) * 0.6 + Math.sin(angle * 3 - time / 330) * 0.4));
+    return `${(x + Math.cos(angle) * reach).toFixed(1)} ${(y + Math.sin(angle) * reach).toFixed(1)}`;
+  });
+  return `M${points.join('L')}Z`;
+}
+
+// The easter egg of the Nummo card (27 December, chosen among six animations; before, the cells of a minefield): while it is held, ink
+// spreads from the finger and turns the colours of the card over; at the end the card opens from the same point on the three easter eggs.
+// Let go earlier and the ink draws back. `children`: the card. Decoration only: the caller leaves it out with reduced motion.
+export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPhase; point: RefObject<{ x: number; y: number }>;
+  // The content of the card once more, in the colours it has on the ink.
+  ink: ReactNode; inkStyle: StyleProp<ViewStyle>; children: ReactNode }) {
+  const { colors } = useTheme();
+  const card = useRef<ComponentRef<typeof View>>(null);
+  const layer = useRef<ComponentRef<typeof View>>(null);
+  // How much of the hold is done (0-1).
+  const spread = useRef(0);
+  const done = phase === 'burst' || phase === 'unlocked';
+  useLayoutEffect(() => {
+    const cardNode = card.current as unknown as HTMLElement | null, inkNode = layer.current as unknown as HTMLElement | null;
+    if (!cardNode || !inkNode || (phase === 'idle' && spread.current === 0)) return undefined;
+    const { left, top, width, height } = cardNode.getBoundingClientRect();
+    const x = point.current.x - left, y = point.current.y - top;
+    const far = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+    const started = performance.now(), from = phase === 'holding' ? 0 : spread.current;
+    let request = 0;
+    const draw = (time: number) => {
+      const elapsed = Math.max(0, time - started);
+      const now = done ? 1 : phase === 'holding' ? Math.min(1, elapsed / holdDuration) : Math.max(0, from - elapsed / dryDuration);
+      spread.current = now;
+      inkNode.style.clipPath = now === 0 ? 'circle(0)' : now === 1 ? 'none'
+        : `path("${blot(x, y, now ** 1.35 * (far + 16), 16 * Math.sin(now * Math.PI) + 3 * now, time)}")`;
+      const open = done ? Math.min(1, Math.max(0, elapsed - (phase === 'unlocked' ? unlockedPause : 0)) / openDuration) : 0;
+      if (open > 0) cardNode.style.clipPath = `path(evenodd, "M0 0H${width}V${height}H0Z${blot(x, y, smooth(open) * (far + 20), 14, time)}")`;
+      if (done ? open < 1 : phase === 'holding' ? now < 1 : now > 0) request = requestAnimationFrame(draw);
+    };
+    draw(started);
+    return () => cancelAnimationFrame(request);
+  }, [phase, done, point]);
+  return (
+    <View>
+      {done && <View aria-hidden style={[StyleSheet.absoluteFill, styles.eggs]}>
+        <SvgIcon shape={iconShapes.mine} size={56} color={colors.primary} />
+        <SvgIcon shape={iconShapes.snake} size={56} color={colors.primary} />
+        <SvgIcon shape={iconShapes.spectrum} size={56} color={colors.primary} />
+      </View>}
+      <View ref={card}>
+        {children}
+        <View ref={layer} aria-hidden pointerEvents="none" style={[StyleSheet.absoluteFill, inkStyle, { backgroundColor: colors.primary }, hidden]}>{ink}</View>
+      </View>
+    </View>
+  );
+}
+
+const hidden = { clipPath: 'circle(0)' } as ViewStyle;
+const styles = StyleSheet.create({
+  eggs: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xxxl },
+});

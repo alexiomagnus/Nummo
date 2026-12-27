@@ -21,6 +21,14 @@ export function barLevels(bins: ArrayLike<number>, binHz: number, count: number)
   });
 }
 
+// How loud a stretch of sound is, in dB under the loudest the microphone can tell (0 dB): what a page can know. The dB of a sound
+// level meter would need each microphone calibrated. null for no signal at all.
+export function levelDb(samples: ArrayLike<number>): number | null {
+  let sum = 0;
+  for (let index = 0; index < samples.length; index++) sum += samples[index]! ** 2;
+  return sum > 0 ? Math.max(-100, Math.min(0, 10 * Math.log10(sum / samples.length))) : null;
+}
+
 // The strongest frequency, refined between the bins around it; null when nothing stands out of the silence.
 export function strongestHz(bins: ArrayLike<number>, binHz: number, threshold = 90): number | null {
   let best = -1;

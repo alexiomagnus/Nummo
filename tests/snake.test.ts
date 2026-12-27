@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { newSnake, step, togglePause, turn, type Snake } from '../src/domain/snake.ts';
+import { newSnake, snakePace, step, togglePause, turn, type Snake } from '../src/domain/snake.ts';
 
 // 4×4, head on cell 6 going right, coin in the last cell.
-const small = (extra: Partial<Snake> = {}): Snake => ({ cols: 4, rows: 4, status: 'playing', body: [6, 5, 4], heading: 'right', turns: [], coin: 15, coins: 0, ...extra });
+const small = (extra: Partial<Snake> = {}): Snake => ({ cols: 4, rows: 4, status: 'playing', body: [6, 5, 4], left: null, heading: 'right', turns: [], coin: 15, coins: 0, ...extra });
 
 test('snake: parte alla prima mossa, con la moneta fuori dal serpente', () => {
   for (let n = 0; n < 20; n++) {
@@ -17,9 +17,9 @@ test('snake: parte alla prima mossa, con la moneta fuori dal serpente', () => {
 });
 
 test('snake: avanza, cresce con la moneta e la rimette in una casella libera', () => {
-  assert.deepEqual(step(small()).body, [7, 6, 5]);
+  assert.deepEqual([step(small()).body, step(small()).left], [[7, 6, 5], 4]);
   const fed = step(small({ coin: 7 }), () => 0.999);
-  assert.deepEqual([fed.body, fed.coins, fed.coin], [[7, 6, 5, 4], 1, 15]);
+  assert.deepEqual([fed.body, fed.left, fed.coins, fed.coin], [[7, 6, 5, 4], null, 1, 15]);
 });
 
 test('snake: due svolte rapide valgono entrambe, quella opposta no', () => {
@@ -46,4 +46,12 @@ test('snake: pausa e campo pieno', () => {
   assert.equal(turn(paused, 'up').status, 'playing');
   const full = step(small({ cols: 2, rows: 2, body: [0, 2, 3], coin: 1 }));
   assert.deepEqual([full.status, full.coin], ['won', null]);
+});
+
+test('snake: ogni moneta accelera, sempre meno e con un limite', () => {
+  const paces = Array.from({ length: 300 }, (_, coins) => snakePace(coins));
+  assert.equal(paces[0], 180);
+  assert.ok(paces.slice(1, 100).every((pace, index) => pace < paces[index]!));
+  assert.ok(paces.every((pace) => pace >= 75));
+  assert.ok(paces[0]! - paces[1]! > paces[20]! - paces[21]!);
 });

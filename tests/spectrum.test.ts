@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { axisPosition, barLevels, highestHz, lowestHz, strongestHz } from '../src/domain/spectrum.ts';
+import { axisPosition, barLevels, highestHz, levelDb, lowestHz, strongestHz } from '../src/domain/spectrum.ts';
 
 const binHz = 48_000 / 8192;
 const tone = (hz: number) => {
@@ -28,4 +28,13 @@ test('frequenze: la più forte, tra due intervalli, e nessuna nel silenzio', () 
   assert.equal(strongestHz(new Uint8Array(4096).fill(40), binHz), null);
   assert.equal(strongestHz(new Uint8Array(0), binHz), null);
   assert.deepEqual(barLevels(new Uint8Array(0), binHz, 2), [0, 0]);
+});
+
+test('livello: dB sotto il massimo del microfono', () => {
+  assert.equal(levelDb(new Float32Array(1024).fill(1)), 0);
+  assert.ok(Math.abs(levelDb(new Float32Array(1024).fill(0.1))! + 20) < 1e-3);
+  assert.ok(Math.abs(levelDb(Array.from({ length: 1000 }, (_, i) => Math.sin(i * Math.PI / 50)))! + 3.01) < 0.01);
+  assert.equal(levelDb(new Float32Array(1024).fill(1e-7)), -100);
+  assert.equal(levelDb(new Float32Array(1024)), null);
+  assert.equal(levelDb([]), null);
 });

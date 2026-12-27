@@ -5,6 +5,8 @@ export type Snake = Readonly<{
   status: 'ready' | 'playing' | 'paused' | 'won' | 'lost';
   // Cell indexes, head first.
   body: readonly number[];
+  // The cell the tail left at the last step, for the movement between two steps; null when the snake grew.
+  left: number | null;
   heading: Heading;
   // Turns not yet made, one per step: two quick ones are both kept.
   turns: readonly Heading[];
@@ -13,9 +15,10 @@ export type Snake = Readonly<{
   coins: number;
 }>;
 
-// Milliseconds between two steps.
-export const snakeSpeeds = { slow: 190, normal: 130, fast: 85 } as const;
-export type SnakeSpeed = keyof typeof snakeSpeeds;
+// Milliseconds between two steps: every coin makes the snake a little faster, less and less, never under `fastest` (27 December, on
+// request, in place of three speeds to choose from).
+const slowest = 180, fastest = 75;
+export const snakePace = (coins: number): number => fastest + (slowest - fastest) * 0.95 ** coins;
 
 const maxTurns = 2;
 const startLength = 3;
@@ -31,7 +34,7 @@ function placeCoin(cells: number, body: readonly number[], random: () => number)
 export function newSnake(cols: number, rows: number, random: () => number = Math.random): Snake {
   const head = Math.floor(rows / 2) * cols + Math.floor(cols / 2);
   const body = Array.from({ length: startLength }, (_, i) => head - i);
-  return { cols, rows, status: 'ready', body, heading: 'right', turns: [], coin: placeCoin(cols * rows, body, random), coins: 0 };
+  return { cols, rows, status: 'ready', body, left: null, heading: 'right', turns: [], coin: placeCoin(cols * rows, body, random), coins: 0 };
 }
 
 // The first turn starts the game, or resumes it. Going back on itself is ignored.
@@ -60,7 +63,7 @@ export function step(snake: Snake, random: () => number = Math.random): Snake {
   const kept = eats ? body : body.slice(0, -1);
   if (x < 0 || y < 0 || x >= cols || y >= rows || kept.includes(head)) return { ...snake, heading, turns, status: 'lost' };
   const next = [head, ...kept];
-  if (!eats) return { ...snake, heading, turns, body: next };
+  if (!eats) return { ...snake, heading, turns, body: next, left: body.at(-1)! };
   const coin = placeCoin(cols * rows, next, random);
-  return { ...snake, heading, turns, body: next, coin, coins: snake.coins + 1, status: coin === null ? 'won' : 'playing' };
+  return { ...snake, heading, turns, body: next, left: null, coin, coins: snake.coins + 1, status: coin === null ? 'won' : 'playing' };
 }
