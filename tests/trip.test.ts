@@ -7,7 +7,7 @@ import { hasAmounts } from '../src/domain/currency.ts';
 import { decodeOriginal, encodeOriginal, fromHome, impliedRate, isRate, normalizeRate, parseOriginal, rateFromText, rateOfNumber, rateText, rateUnit, toHome } from '../src/domain/exchange.ts';
 import { dataOf } from '../src/domain/expense.ts';
 import { civilToday } from '../src/domain/policy.ts';
-import { currentTrip, paidAbroad, parseTrip, sortTrips, tripPhase, tripTotals, type Trip, type TripData } from '../src/domain/trip.ts';
+import { currentTrip, paidAbroad, parseTrip, sortTrips, tripPhase, tripsUnderway, tripTotals, type Trip, type TripData } from '../src/domain/trip.ts';
 import { fetchRate, isFresh, knownRate, rateFreshMs, ratesKey, rememberRate } from '../src/services/exchangeRate.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
@@ -76,6 +76,9 @@ test('viaggio: fasi, ordine e scelta automatica', () => {
   const all = [later, old, ended, future, open, dated];
   assert.equal(currentTrip(all, '2026-12-27'), dated);
   assert.equal(currentTrip([old, ended, future], '2026-12-27'), null);
+  const underway = tripsUnderway(all, '2026-12-27');
+  assert.equal(underway[0], dated);
+  assert.ok(underway.length > 1 && !underway.includes(ended) && !underway.includes(future));
   assert.deepEqual(sortTrips(all, '2026-12-27'), { active: [open, dated, future, later, ended], archived: [old] });
   assert.equal(parseTrip({ ...dated, end_date: '2026-12-01' }), null);
   assert.equal(parseTrip({ ...dated, name: ' Londra' }), null);

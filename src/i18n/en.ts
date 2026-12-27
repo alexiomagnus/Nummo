@@ -1895,8 +1895,9 @@ export const english: Readonly<Record<string, string>> = {
   "Si aggiorna da solo a ogni nuova spesa. Quelle già salvate non cambiano.": "Updates by itself with each new expense. Those already saved do not change.",
   "Scritto a mano: resta fisso per le nuove spese. Aggiorna torna a quello del giorno.": "Typed in: it stays fixed for new expenses. Update goes back to the rate of the day.",
   "Cerca Paese": "Search country",
-  "Viaggio in Uscite": "Trip in Outgoings",
-  "Il viaggio in corso, sotto il totale del mese. Spento, lo apri dal menu.": "The trip under way, below the total of the month. Off, you open it from the menu.",
+  "Viaggi in Uscite": "Trips in Outgoings",
+  "{p0} viaggi in corso": "{p0} trips under way",
+  "I viaggi in corso, sotto il totale del mese. Spenti, li apri dal menu.": "The trips under way, below the total of the month. Off, you open them from the menu.",
   "Nome (facoltativo)": "Name (optional)",
   "Spese che si ripetono. Spenti, quelli salvati contano ancora nei totali.": "Expenses that repeat. Off, those saved still count in the totals.",
 };

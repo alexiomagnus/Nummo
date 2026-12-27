@@ -87,11 +87,11 @@ import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
 import { useRemoteTrips, type RemoteTrips } from '../trips/useRemoteTrips';
-import { TripRow, TripsPage } from '../trips/TripsPage';
+import { TripRows, TripsPage } from '../trips/TripsPage';
 import { TripDetail } from '../trips/TripDetail';
 import { TripEditor } from '../trips/TripEditor';
 import { moneyOf } from '../trips/tripText';
-import { currentTrip, sortTrips, tripFields } from '../../domain/trip';
+import { sortTrips, tripFields, tripsUnderway } from '../../domain/trip';
 import type { SharedDebt, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
 import { ReceiptsPage, type ReceiptsView } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
@@ -218,7 +218,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
 
 // Navigation is presentation state: switching pages does not rerun the remote hooks or recreate their store objects.
 function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
-  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'tripRequest'> & AccountPageProps & {
+  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'onTrips' | 'tripRequest'> & AccountPageProps & {
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
@@ -235,6 +235,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   // The open trip lasts while "Nuova spesa" is visited, so Back returns to it. `direct`: opened from Uscite, where its Back returns.
   const [trip, setTrip] = useState<OpenTrip | null>(null);
   const openTrip = useCallback((next: OpenTrip | null) => { setTrip(next); if (next?.direct) navigate('trips'); }, [navigate]);
+  const openTrips = useCallback(() => { setTrip(null); navigate('trips'); }, [navigate]);
   // "Nuova spesa" pressed inside a trip: that trip is chosen. Each press is a new object.
   const [tripRequest, setTripRequest] = useState<{ id: string } | null>(null);
   const select = (next: Section) => { if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id }); navigate(next); };
@@ -254,7 +255,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   }, `${section}:${trail.length}`);
   useRequest(categoriesRequest, () => navigate('categories'));
   // From the menu, always the list of the trips.
-  useRequest(tripsRequest, () => { setTrip(null); navigate('trips'); });
+  useRequest(tripsRequest, openTrips);
   useRequest(receiptsRequest, () => navigate('receipts'));
   useRequest(backupRequest, () => navigate('backup'));
   useRequest(merchantsRequest, () => navigate('merchants'));
@@ -267,7 +268,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={select}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
-    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} tripRequest={tripRequest} />
+    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
   </AppShell>;
 }
 
@@ -321,14 +322,14 @@ type SectionsProps = DashboardSettingsProps & {
   // `currencyStep`: the question of the first start (`ask`); the tour waits for its answer. `amounts`: the archive holds amounts.
   currencyState: ArchiveCurrencyState; currencyStep: 'waiting' | 'ask' | 'done'; closeCurrency: () => void; amounts: boolean;
   sharedState: RemoteShared; tripState: RemoteTrips; spending: readonly ExpenseRecord[];
-  openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; tripRequest: { id: string } | null;
+  openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; onTrips: () => void; tripRequest: { id: string } | null;
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
   subscriptions: ReturnType<typeof subscriptionSummaries>; merchants: readonly RankedMerchant[];
   online: boolean; synchronized: boolean; error: string | null; starting: boolean;
   fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalArchive;
 };
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
   const { t, language, currency } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -344,7 +345,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     return groups;
   }, [trips, store.expenses]);
   const activeTrips = useMemo(() => sortTrips(trips, today).active, [trips, today]);
-  const underway = useMemo(() => currentTrip(trips, today), [trips, today]);
+  const underway = useMemo(() => tripsUnderway(trips, today), [trips, today]);
   const tripNotes = useMemo(() => {
     const names = new Map(trips.map((trip) => [trip.id, trip.name]));
     return new Map(store.expenses.flatMap((expense) => {
@@ -608,7 +609,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {(sharedEnabled || subscriptionsEnabled) && <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
         options={listViews.filter((view) => (sharedEnabled || view.value !== 'shared') && (subscriptionsEnabled || view.value !== 'subscriptions')).map((view) => ({ value: view.value, label: t(view.label) }))} />}
       {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
-      {listView === 'expenses' && <ExpenseList summaryPart={dashboardPreferences.tripCard && underway ? <TripRow trip={underway} expenses={tripExpenses.get(underway.id) ?? []} today={today} onOpen={openFromOutgoings} /> : undefined} onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
+      {listView === 'expenses' && <ExpenseList summaryPart={dashboardPreferences.tripCard && underway.length ? <TripRows trips={underway} expenses={tripExpenses} today={today} onOpen={openFromOutgoings} onOpenAll={onTrips} /> : undefined} onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds} tripNotes={tripNotes}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
       {listView === 'subscriptions' && <>
@@ -620,7 +621,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     </View>
   ), [t, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
-    subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings]);
+    subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;
   const { backupDownloaded } = notifications;
   // A new identity whenever the data of the archive changes: the restore summary left open is computed again.

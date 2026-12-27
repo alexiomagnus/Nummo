@@ -78,9 +78,27 @@ function TripCard({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expense
   </View>;
 }
 
-// The trip under way, inside the summary of Uscite: between the total of the month, which it is part of, and the search (27 December, chosen
-// among six drawings).
-export function TripRow({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
+// The trips under way, inside the summary of Uscite: between the total of the month, which they are part of, and the search (27 December,
+// chosen among six drawings). A row each up to `maxRows`; more are one row that opens the list, so the search never goes far down.
+const maxRows = 2;
+export function TripRows({ trips, expenses, today, onOpen, onOpenAll }: { trips: readonly SyncedTrip[]; expenses: ReadonlyMap<string, readonly ExpenseRecord[]>; today: string;
+  onOpen: (id: string) => void; onOpenAll: () => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  if (trips.length <= maxRows) return <>{trips.map((trip) => <TripRow key={trip.id} trip={trip} expenses={expenses.get(trip.id) ?? none} today={today} onOpen={onOpen} />)}</>;
+  const title = t("{p0} viaggi in corso", { p0: trips.length }), names = trips.map((trip) => trip.name).join(', ');
+  return <View style={[styles.part, glassSurface(colors)]}>
+    <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" onPress={onOpenAll} accessibilityLabel={`${title}: ${names}`} style={styles.row}>
+      <SvgIcon shape={iconShapes.compass} size={24} color={colors.primary} />
+      <View style={styles.text}>
+        <Text variant="titleSmall">{title}</Text>
+        <Text variant="bodySmall" numberOfLines={1} style={{ color: colors.onSurfaceVariant }}>{names}</Text>
+      </View>
+      <SvgIcon shape={iconShapes.chevronRight} size={20} color={colors.onSurfaceVariant} />
+    </StateLayerPressable>
+  </View>;
+}
+function TripRow({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
   const { t, currency: home } = useI18n();
   const { colors } = useTheme();
   const money = useMoney(trip.currency, home);

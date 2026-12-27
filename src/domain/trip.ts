@@ -78,12 +78,13 @@ export function tripPhase(trip: TripData, today: string): TripPhase {
 }
 export const isUnderway = (trip: TripData, today: string): boolean => ['open', 'ongoing'].includes(tripPhase(trip, today).kind);
 
-// The trip a new expense belongs to by itself: the one under way. Of two, the one with an end date (an open one is often a second home or a
-// long stay), then the one begun last.
-export function currentTrip<T extends Trip>(trips: readonly T[], today: string): T | null {
+// Under way today. First those with an end date (an open one is often a second home or a long stay), then the ones begun last.
+export function tripsUnderway<T extends Trip>(trips: readonly T[], today: string): T[] {
   return trips.filter((trip) => isUnderway(trip, today)).sort((a, b) => Number(a.end_date === null) - Number(b.end_date === null)
-    || b.start_date.localeCompare(a.start_date) || a.id.localeCompare(b.id))[0] ?? null;
+    || b.start_date.localeCompare(a.start_date) || a.id.localeCompare(b.id));
 }
+// The trip a new expense belongs to by itself.
+export const currentTrip = <T extends Trip>(trips: readonly T[], today: string): T | null => tripsUnderway(trips, today)[0] ?? null;
 // Under way first, then the next to begin, then the ended ones from the latest; the archived ones, from the latest, are a list of their own.
 export function sortTrips<T extends Trip>(trips: readonly T[], today: string): { active: T[]; archived: T[] } {
   const rank = (trip: T) => { const { kind } = tripPhase(trip, today); return kind === 'ended' ? 2 : kind === 'future' ? 1 : 0; };

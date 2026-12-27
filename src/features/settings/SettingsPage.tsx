@@ -246,7 +246,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.users} title={t("Spese condivise")} subtitle={t("Gruppi per dividere le spese. Spenta, i dati restano salvati.")}
           value={preferences.sharedEnabled} onChange={(sharedEnabled) => onChange({ sharedEnabled })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.compass} title={t("Viaggio in Uscite")} subtitle={t("Il viaggio in corso, sotto il totale del mese. Spento, lo apri dal menu.")}
+        <ToggleRow icon={iconShapes.compass} title={t("Viaggi in Uscite")} subtitle={t("I viaggi in corso, sotto il totale del mese. Spenti, li apri dal menu.")}
           value={preferences.tripCard} onChange={(tripCard) => onChange({ tripCard })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
