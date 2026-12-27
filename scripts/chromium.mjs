@@ -91,13 +91,17 @@ function connect(url) {
           return () => listeners.delete(listener);
         },
         close: () => socket.close(),
+        url,
       });
     };
   });
 }
 
-export async function openChromium(flags = []) {
-  const profile = mkdtempSync(join(tmpdir(), 'nummo-chromium-'));
+// `keptProfile`: a profile folder of the caller, reused and left in place (to reopen the browser on the data of a previous run).
+export async function openChromium(flags = [], keptProfile = null) {
+  const profile = keptProfile ?? mkdtempSync(join(tmpdir(), 'nummo-chromium-'));
+  // Left by a killed browser: it would point at a port nobody listens on.
+  rmSync(join(profile, 'DevToolsActivePort'), { force: true });
   const child = spawn('chromium', ['--headless=new', '--no-sandbox', '--no-first-run',
     '--remote-debugging-port=0', '--user-data-dir=' + profile, ...flags, 'about:blank'], { stdio: 'ignore' });
   const closed = once(child, 'close');
@@ -108,7 +112,18 @@ export async function openChromium(flags = []) {
     cdp?.close();
     child.kill();
     await closed.catch(() => {});
-    rmSync(profile, { recursive: true, force: true });
+    if (!keptProfile) rmSync(profile, { recursive: true, force: true });
+  }
+  // The browser disappears at once, as when the system kills it: nothing is flushed or closed.
+  async function kill() {
+    child.kill('SIGKILL');
+    await closed.catch(() => {});
+    cdp?.close();
+  }
+  // Another tab of the same browser, with its own connection.
+  async function newPage() {
+    const { targetId } = await cdp.send('Target.createTarget', { url: 'about:blank' });
+    return connect(cdp.url.replace(/[^/]+$/, targetId));
   }
 
   try {
@@ -122,7 +137,7 @@ export async function openChromium(flags = []) {
       } catch { /* Chromium has not started accepting connections yet. */ }
       if (url) {
         cdp = await connect(url);
-        return { send: cdp.send, on: cdp.on, close };
+        return { send: cdp.send, on: cdp.on, close, kill, newPage };
       }
       await delay(100);
     }

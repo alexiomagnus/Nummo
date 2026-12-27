@@ -24,6 +24,12 @@ export function civilToday(now = new Date()): string {
   return `${String(now.getFullYear()).padStart(4, '0')}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
+// The latest civil date anywhere on Earth now (UTC+14, as in the Rules). A backup made east of here may hold dates of "tomorrow":
+// they are valid data, not a corrupted file.
+export function latestCivilDate(now = Date.now()): string {
+  return new Date(now + 14 * 3_600_000).toISOString().slice(0, 10);
+}
+
 // Days of a month in the proleptic Gregorian calendar (the one of Date and toISOString).
 export function daysInMonth(year: number, month: number): number {
   if (month === 2) return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0) ? 29 : 28;

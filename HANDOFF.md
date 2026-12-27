@@ -12,7 +12,8 @@
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
-- **Online**: tour a pillola e firma. Resta il telefono.
+- **Da pubblicare**: [integrità](reports/qa/integrita-2026-12-27.md), 8 difetti.
+- **Online**: tour e firma: telefono.
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**, [AI](docs/funzionalita.md#scontrini) e storico: restano Avanzata, telefono, API reali e termini Gemini.
 - **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Resta il telefono: voce, onda, permesso.
@@ -21,7 +22,7 @@
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- Desktop: calendario compatto, navigazione da 244 dp e grafici di Analisi più grandi. Resta Windows 11.
+- Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
 
@@ -29,10 +30,10 @@
 
 - "Modifica esercente" sale con la tastiera: telefono.
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
-- Pixel 8: a vista splash e fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
+- Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Audit tecnico](docs/audit-tecnico.md): nessun rilievo aperto (R3 e S6 accettati). R5: da provare con due dispositivi. R6: resta Avanzata.
-- Valutare un contatto email nell'informativa.
+- Contatto email nell'informativa.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
 ## Sul telefono (IT/EN)

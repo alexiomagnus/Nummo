@@ -4,10 +4,10 @@ import { categoryNameKey, validateImportedExpense } from './firestore.ts';
 import { defaultCurrency, hasAmounts, isCurrency, type Currency } from './currency.ts';
 import { expandOccurrences } from './history.ts';
 import { fundNameError, parseBudgets, parseFund, parseMovement, sameBudgets, type BudgetChange, type Fund, type Movement } from './funds.ts';
-import { civilToday } from './policy.ts';
+import { civilToday, latestCivilDate } from './policy.ts';
 import { listPriceFields, optionalListFields, parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
 import { recurrenceLabels } from './recurrence.ts';
-import { parseMerchant, type Merchant } from './merchant.ts';
+import { merchantOfId, parseMerchant, type Merchant } from './merchant.ts';
 import { parseTrip, sameTrip, tripFields, type Trip } from './trip.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
 import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './scannedReceipt.ts';
@@ -80,7 +80,11 @@ export function makeBackup(data: { currency?: Currency; expenses: readonly Expen
     items: sortItems(l.items).map((i) => ({ id: i.id, name: i.name, checked: i.checked, position: i.position, ...listPriceFields(i) })),
   })).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id));
   const general_budget = (data.budget ?? []).map((c) => ({ month: c.month, amount_minor: c.amount_minor }));
-  const merchants = (data.merchants ?? []).map((m) => ({ id: m.id, name: m.name })).sort((a, b) => a.id.localeCompare(b.id));
+  // An expense saved offline may name a merchant deleted meanwhile on another device: its name comes back from the ID, so the file
+  // stays complete on its own.
+  const named = new Map((data.merchants ?? []).map((m) => [m.id, m]));
+  for (const { merchant_id } of data.expenses) if (merchant_id && !named.has(merchant_id)) named.set(merchant_id, merchantOfId(merchant_id));
+  const merchants = [...named.values()].map((m) => ({ id: m.id, name: m.name })).sort((a, b) => a.id.localeCompare(b.id));
   const templates = (data.templates ?? []).map((x) => ({
     id: x.id, description: x.description, amount_minor: x.amount_minor, date: x.date, category_id: x.category_id, fund_id: x.fund_id,
     ...(x.merchant ? { merchant: x.merchant } : {}), created_at: x.created_at,
@@ -101,7 +105,9 @@ export function makeBackup(data: { currency?: Currency; expenses: readonly Expen
     ...(general_budget.length ? { general_budget } : {}), ...(groups.length ? { shared: { groups, entries } } : {}), ...(trips.length ? { trips } : {}), expenses }, null, 2);
 }
 
-// Strict validation of the body shared by the file reader and the store. Anything invalid rejects the whole file.
+// Strict validation of the body shared by the file reader and the store. Anything invalid rejects the whole file. Creation times
+// ahead of this device's clock are accepted: a clock that was wrong (or is behind the server) must not lock a backup; Firestore's
+// import refuses them before writing (`createdAhead`).
 export function validateBackupData(rawExpenses: unknown, rawCategories: unknown, rawFunds: unknown = [], rawMovements: unknown = [], rawLists: unknown = [], rawBudget: unknown = undefined, rawMerchants: unknown = [], rawTemplates: unknown = [], rawReceipts: unknown = [], rawShared: unknown = undefined, rawTrips: unknown = []): ImportData {
   if (!Array.isArray(rawExpenses) || !Array.isArray(rawCategories) || !Array.isArray(rawFunds) || !Array.isArray(rawMovements) || !Array.isArray(rawLists)
     || !Array.isArray(rawMerchants)) throw new Error('Formato backup non riconosciuto.');
@@ -116,30 +122,30 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
   const templates: TemplateRecord[] = [];
   for (const item of rawTemplates) {
     const template = parseTemplate(item);
-    if (!template || templates.some((x) => x.id === template.id) || template.date > civilToday() || Date.parse(template.created_at) > Date.now()) throw new Error('Template nel backup non validi o duplicati.');
+    if (!template || templates.some((x) => x.id === template.id) || template.date > latestCivilDate()) throw new Error('Template nel backup non validi o duplicati.');
     templates.push({ ...template, created_at: new Date(template.created_at).toISOString() });
   }
   const lists: ShoppingListRecord[] = [];
   const itemIds = new Set<string>();
   for (const item of rawLists) {
     const list = parseListRecord(item);
-    if (!list || Date.parse(list.created_at) > Date.now() || lists.some((l) => l.id === list.id) || list.items.some((i) => itemIds.has(i.id))) throw new Error('Liste nel backup non valide o duplicate.');
+    if (!list || lists.some((l) => l.id === list.id) || list.items.some((i) => itemIds.has(i.id))) throw new Error('Liste nel backup non valide o duplicate.');
     list.items.forEach((i) => itemIds.add(i.id));
     lists.push({ ...list, created_at: new Date(list.created_at).toISOString() });
   }
+  // Two devices may each create a fund with the same name: they are two funds (IDs), and their backup must stay readable.
   const funds: Fund[] = [];
   for (const item of rawFunds) {
     const fund = parseFund(item);
-    if (!fund || fundNameError(fund.name, funds) || !isUtcTimestamp(fund.created_at) || Date.parse(fund.created_at) > Date.now()) throw new Error('Fondi nel backup non validi o duplicati.');
+    if (!fund || fundNameError(fund.name, []) || !isUtcTimestamp(fund.created_at)) throw new Error('Fondi nel backup non validi o duplicati.');
     if (funds.some((f) => f.id === fund.id)) throw new Error('Fondi nel backup non validi o duplicati.');
     funds.push(fund);
   }
   const movements: Movement[] = [];
-  const today = civilToday();
+  const today = latestCivilDate();
   for (const item of rawMovements) {
     const movement = parseMovement(item);
-    if (!movement || movements.some((m) => m.id === movement.id) || movement.date > today
-      || !isUtcTimestamp(movement.created_at) || Date.parse(movement.created_at) > Date.now()) throw new Error('Movimenti nel backup non validi o duplicati.');
+    if (!movement || movements.some((m) => m.id === movement.id) || movement.date > today || !isUtcTimestamp(movement.created_at)) throw new Error('Movimenti nel backup non validi o duplicati.');
     movements.push(movement);
   }
   const expenses: ExpenseRecord[] = [];
@@ -167,7 +173,7 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
   const receipts: ScannedReceipt[] = [];
   for (const item of rawReceipts) {
     const receipt = parseScannedReceipt(item);
-    if (!receipt || receipts.some((r) => r.id === receipt.id) || Date.parse(receipt.created_at) > Date.now()) throw new Error('Scontrini nel backup non validi o duplicati.');
+    if (!receipt || receipts.some((r) => r.id === receipt.id)) throw new Error('Scontrini nel backup non validi o duplicati.');
     if (!expenseIds.has(receipt.id)) throw new Error('Scontrini nel backup senza la loro spesa.');
     receipts.push({ ...receipt, created_at: new Date(receipt.created_at).toISOString() });
   }
@@ -176,7 +182,7 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
   const trips: Trip[] = [];
   for (const item of rawTrips) {
     const trip = parseTrip(item);
-    if (!trip || trips.some((other) => other.id === trip.id) || Date.parse(trip.created_at) > Date.now()) throw new Error('Viaggi nel backup non validi o duplicati.');
+    if (!trip || trips.some((other) => other.id === trip.id)) throw new Error('Viaggi nel backup non validi o duplicati.');
     trips.push({ ...trip, created_at: new Date(trip.created_at).toISOString() });
   }
   return { expenses, categories, funds, movements, lists, ...(shared.groups.length ? { shared } : {}), ...(trips.length ? { trips } : {}), ...(budget.length ? { budget } : {}), ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}),
@@ -189,21 +195,27 @@ function validateShared(value: unknown, expenseIds: ReadonlySet<string>): { grou
   const invalid = () => new Error('Spese condivise nel backup non valide o duplicate.');
   const v = value as { groups?: unknown; entries?: unknown } | null;
   if (!v || !Array.isArray(v.groups) || !Array.isArray(v.entries)) throw invalid();
-  const now = Date.now(), today = civilToday();
+  const today = latestCivilDate();
   const groups = new Map<string, SharedGroup>();
   for (const item of v.groups) {
     const group = parseSharedGroup(item);
-    if (!group || groups.has(group.id) || Date.parse(group.created_at) > now) throw invalid();
+    if (!group || groups.has(group.id)) throw invalid();
     groups.set(group.id, { ...group, created_at: new Date(group.created_at).toISOString() });
   }
   const entries = new Map<string, SharedEntry>();
   for (const item of v.entries) {
     const entry = parseSharedEntry(item);
     const group = entry && groups.get(entry.group_id);
-    if (!entry || !group || !entryFitsGroup(entry, group) || entries.has(entry.id) || expenseIds.has(entry.id) || entry.date > today || Date.parse(entry.created_at) > now) throw invalid();
+    if (!entry || !group || !entryFitsGroup(entry, group) || entries.has(entry.id) || expenseIds.has(entry.id) || entry.date > today) throw invalid();
     entries.set(entry.id, { ...entry, created_at: new Date(entry.created_at).toISOString() });
   }
   return { groups: [...groups.values()], entries: [...entries.values()] };
+}
+
+// Whether some record says it was created after `now`: the Rules would refuse it half-way through an import.
+export function createdAhead(data: ImportData, now = Date.now()): boolean {
+  return [data.expenses, data.funds, data.movements, data.lists, data.templates, data.receipts, data.shared?.groups, data.shared?.entries, data.trips]
+    .some((items) => items?.some((item) => Date.parse(item.created_at) > now));
 }
 
 // Every expense is in the currency of its archive.

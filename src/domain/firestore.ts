@@ -1,6 +1,7 @@
 import { categoryNameError, isCategoryIcon, normalizeCategoryName, type Category } from './category.ts';
 import { isUtcTimestamp, isUuid, parseExpenseRecord, type ExpenseRecord } from './contract.ts';
 import { parseExpenseRequest } from './contract.ts';
+import { latestCivilDate } from './policy.ts';
 import { parseBudgets, parseFund, parseMovement, type BudgetChange, type Fund, type Movement } from './funds.ts';
 import { parseListItem, parseShoppingList, type ListItem, type ShoppingList } from './shoppingList.ts';
 import { parseTemplate, type TemplateRecord } from './template.ts';
@@ -28,8 +29,7 @@ export function parseSyncedCategory(value: unknown): SyncedCategory | null {
 }
 export function validateImportedExpense(record: ExpenseRecord): void {
   const { id, created_at, ...data } = record;
-  if (!isUtcTimestamp(created_at) || Date.parse(created_at) > Date.now()
-    || !parseExpenseRequest({ ...data, expense_id: id }, new Date())) throw new Error('Spesa da importare non valida.');
+  if (!isUtcTimestamp(created_at) || !parseExpenseRequest({ ...data, expense_id: id }, new Date(), latestCivilDate())) throw new Error('Spesa da importare non valida.');
 }
 
 // Funds: schedules arrive as compact strings (decoded by the store before this check). Movements are immutable.

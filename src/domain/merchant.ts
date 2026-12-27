@@ -33,6 +33,11 @@ export function merchantKey(name: string): string {
   return 'm-' + normalizeMerchantName(name).toLowerCase().replaceAll('%', '%25').replaceAll('/', '%2F');
 }
 
+// The merchant an ID stands for, when its record is missing: the name in the display form of a new merchant.
+export function merchantOfId(id: string): Merchant {
+  return { id, name: displayMerchantName(id.slice(2).replaceAll('%2F', '/').replaceAll('%25', '%')) };
+}
+
 // Shape of a merchant ID on an expense (the merchant itself is checked by `parseMerchant`): the key of a non-empty name of
 // at most 60 characters, so at most 60 × 3 escaped characters after the prefix (Firestore: well under the ID limit).
 export function isMerchantId(value: unknown): value is string {
@@ -58,10 +63,12 @@ export function displayMerchantName(value: string): string {
   const hasLower = name !== name.toLocaleUpperCase('it');
   const hasUpper = name !== name.toLocaleLowerCase('it');
   if (hasLower && hasUpper) return name;
-  return name.split(' ').map((word, index) => (index > 0 && minorWords.has(word.toLocaleLowerCase('it'))
+  const shown = normalizeMerchantName(name.split(' ').map((word, index) => (index > 0 && minorWords.has(word.toLocaleLowerCase('it'))
     ? word.toLocaleLowerCase('it')
     // Hyphenated or apostrophised parts each get their capital ("coop-italia" → "Coop-Italia", "l'angolo" → "L'Angolo").
-    : word.split(/(?<=[-'’])/u).map(capitalize).join(''))).join(' ');
+    : word.split(/(?<=[-'’])/u).map(capitalize).join(''))).join(' '));
+  // A few letters change with the capital ("ß" → "SS"): the name would no longer match its ID, so it stays as typed.
+  return merchantKey(shown) === merchantKey(name) ? shown : name;
 }
 
 export function merchantNameError(value: string): string | null {

@@ -8,10 +8,11 @@ const dir = mkdtempSync(join(tmpdir(), 'nummo-audit-firebase-'));
 const project = 'demo-nummo';
 const quote = (value) => "'" + value.replaceAll("'", "'\\''") + "'";
 const suite = quote(resolve('tests/emulator/firestore.e2e.ts'));
+const integrity = quote(resolve('tests/emulator/integrity.e2e.ts'));
 const node = quote(process.execPath);
 const command = process.argv.includes('--browser-reload')
   ? `${node} ${suite} && cd ${quote(resolve('.'))} && NUMMO_AUDIT_FIRESTORE_RELOAD=1 ${node} tests/audit/browser.mjs dist-demo 1`
-  : `${node} ${suite}`;
+  : process.argv.includes('--integrity') ? `${node} ${integrity}` : `${node} ${suite} && ${node} ${integrity}`;
 const ports = { auth: 29199, firestore: 28180, hub: 24400, logging: 24500 };
 try {
   writeFileSync(join(dir, 'firestore.rules'), readFileSync('firestore.rules'));

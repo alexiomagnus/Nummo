@@ -12,7 +12,7 @@ import {
   Timestamp, updateDoc, writeBatch, limit, query, where, type Firestore, type DocumentData, type QuerySnapshot,
 } from 'firebase/firestore';
 import { currencyLocked, defaultCurrency, hasAmounts, mainCurrencies, parseCurrencySetting, type Currency } from '../domain/currency.ts';
-import { makeBackup, planImport, sameCategory, sameExpense, sameFund, sameMovement, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
+import { createdAhead, makeBackup, planImport, sameCategory, sameExpense, sameFund, sameMovement, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
 import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../domain/contract.ts';
 import { categoryNameError, normalizeCategoryName, type Category, type CategoryIcon } from '../domain/category.ts';
@@ -20,7 +20,7 @@ import { decodeStatusChanges, encodeStatusChanges } from '../domain/subscription
 import { decodeSkippedPayments, encodeSkippedPayments } from '../domain/skippedPayments.ts';
 import { categoryNameKey, parseSyncedBudget, type SyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem, parseSyncedMovement, parseSyncedTemplate, type SyncedTemplate, type SyncedCategory, type SyncedExpense, type SyncedFund, type SyncedList, type SyncedListItem, type SyncedMovement } from '../domain/firestore.ts';
 import { checkAutomaticListTotal, decodeListItems, encodeListItems, listNameError, itemNameError, listItemPatch, listPatch, closedListError, normalizeListText, listPriceFields, optionalListFields, parseListData, sameListRecord, type ShoppingListData, type ShoppingListRecord, type UncheckedMode } from '../domain/shoppingList.ts';
-import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
+import { decodeBudgets, decodeRecharges, encodeBudgets, encodeRecharges, fundNameError, parseFundData, parseMovementData, sameBudgets, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, sameTemplate, templateFields, templatePatch, type TemplateData, type TemplateRecord } from '../domain/template.ts';
@@ -591,6 +591,10 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     async saveFund(id: string, data: FundData, previous?: SyncedFund) {
       if (!parseFundData({ ...data })) throw new Error('Fondo non valido.');
       if (previous && previous.start_date !== data.start_date) throw new Error('La data di inizio di un fondo non si può cambiare.');
+      // Names used on the server now (another device's included). Two devices at the same instant can still pass: a backup reads both.
+      // A fund that keeps its name is never refused: two saved with the same one can still be edited and archived.
+      const nameError = previous?.name === data.name ? null : fundNameError(data.name, parseSnapshot(await getDocsFromServer(funds), parseSyncedFund, decodeFund).records, id);
+      if (nameError) throw new Error(nameError);
       await runTransaction(db, async (tx) => {
         const ref = doc(funds, id);
         const current = await tx.get(ref);
@@ -774,6 +778,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [], movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [], templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], recovery, sharedRecords?: SharedArchive, currency?: Currency, tripRecords?: readonly Trip[]) {
       const valid = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords, sharedRecords, tripRecords);
       const checked = currency ? withCurrency(valid, currency) : valid;
+      if (createdAhead(checked)) throw new Error('Il file contiene dati creati dopo l’ora di questo dispositivo: controlla data e ora, poi riprova. Nessuna modifica.');
       if (mode === 'replace' && !recovery) throw new Error('Verifica una copia di recupero prima di sostituire i dati.');
       const current = await readArchive();
       if (mode === 'replace' && recovery && makeBackup(current, new Date(recovery.at)) !== recovery.json) {

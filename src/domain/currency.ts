@@ -56,6 +56,7 @@ export function parseCurrencySetting(value: unknown): Currency {
   if (!isCurrency(currency)) throw new Error('Valuta dell’archivio non riconosciuta: aggiorna Nummo.');
   return currency;
 }
+export const currencyChanged = 'La valuta dell’archivio è cambiata: ricarica la pagina prima di salvare.';
 export const currencyLocked = 'La valuta si può cambiare solo finché l’archivio non contiene importi.';
 
 // Whether the archive holds anything written in its currency. A fund, a template, a shared expense or a trip (its rate) counts whatever its amount;

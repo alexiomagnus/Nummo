@@ -29,6 +29,7 @@ Nummo è un gestionale personale di spese. Il bundle è web (Expo/React Native W
 | `npm ci` | Installazione da lockfile. Versione Node in `package.json`, Java per gli emulatori. |
 | `npm run check` | Typecheck, test Node e build demo. Prima di chiudere una modifica funzionale. |
 | `npm run test:emulator` | SDK e Rules demo. Aggiungerlo per modifiche ad accesso dati o Rules. |
+| `npm run test:integrity`, `npm run test:stress` | IndexedDB reale in Chromium e grandi volumi. Per modifiche a salvataggio o backup ([guida](docs/test-integrita.md)). |
 | `npm run test:hybrid` | Ciclo di vita del runner con Firestore emulato ed Expo simulato. |
 | `npm run dev` | Hybrid con Google reale e Firestore locale. Leggere la guida Firebase per preflight e porte. |
 | `npm run emulators`, `npm run emulators:seed`, `npm run dev:demo` | Demo isolata, solo loopback. |

@@ -97,6 +97,11 @@ export function unsavedReason(outcome: SaveOutcome): string | null {
   if (outcome === 'unknown') return "Controlla che il file sia stato salvato. Aggiorna l’app Android per averne conferma.";
   return "Impossibile salvare il file. Riprova.";
 }
+// Why a backup just made could not be imported again (null: it can). Checked before it counts as a copy: after it the user may delete everything.
+export function unreadableBackup(json: string): string | null {
+  if (new Blob([json]).size > maxFileBytes) return 'File troppo grande (massimo 64 MB).';
+  try { parseBackup(JSON.parse(json)); return null; } catch (reason) { return message(reason); }
+}
 // The full JSON backup, as a download. Returns the time of the copy, or throws when the Android app does not confirm the file:
 // only a saved copy may count as the last backup.
 export async function saveBackup(backend: DataStore): Promise<ReplacementBackup> {
@@ -104,6 +109,8 @@ export async function saveBackup(backend: DataStore): Promise<ReplacementBackup>
   const json = makeBackup(await backend.exportSnapshot(), at);
   const unsaved = unsavedReason(await download('nummo-backup.json', json, 'application/json'));
   if (unsaved) throw new Error(unsaved);
+  // The file is saved all the same (it holds the data), but it is not reported as a backup.
+  if (unreadableBackup(json)) throw new Error('Il file è stato salvato, ma Nummo non riuscirebbe a ripristinarlo: non eliminare i dati.');
   return { at: at.toISOString(), json };
 }
 export const downloadBackup = async (backend: DataStore): Promise<string> => (await saveBackup(backend)).at;
@@ -155,8 +162,8 @@ export function BackupActions({ backend, enabled, archive, onBackupDownloaded, s
     try {
       const at = new Date();
       const json = makeBackup(await backend.exportSnapshot(), at);
-      if (new Blob([json]).size > maxFileBytes) throw new Error('File troppo grande (massimo 64 MB).');
-      parseBackup(JSON.parse(json));
+      const unreadable = unreadableBackup(json);
+      if (unreadable) throw new Error(unreadable);
       // An older app does not answer (`unknown`): the check of the saved file, which follows, settles it.
       const outcome = await download('nummo-recupero.json', json, 'application/json');
       const unsaved = outcome === 'unknown' ? null : unsavedReason(outcome);

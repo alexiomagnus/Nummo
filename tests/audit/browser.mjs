@@ -168,6 +168,8 @@ async function run(profile, verifyOffline) {
           open.result.createObjectStore(store, {keyPath:'id'});
         open.transaction.objectStore('categories').put({ id:'22222222-2222-4222-8222-222222222222',
           label:'Audit', icon:null, name_key:'n-audit', revision:1, updated_at:'2025-01-01T00:00:00.000Z' });
+        // Already chosen: the first-start question would cover the form.
+        open.transaction.objectStore('settings').put({ id:'currency', currency:'EUR' });
       };
       open.onerror = () => reject(open.error);
       open.onsuccess = () => { open.result.close(); resolve(true); };

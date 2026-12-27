@@ -6,7 +6,7 @@ import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // the revision seen by the editor, and listeners are told after it committed (also in the other tabs of this browser).
 // Records are kept in the domain shape (arrays, not the compact strings the Firestore Rules need) and are validated
 // again at every read: a corrupted archive blocks edits and exports instead of hiding rows.
-import { currencyLocked, defaultCurrency, hasAmounts, mainCurrencies, parseCurrencySetting, type Currency } from '../domain/currency.ts';
+import { currencyChanged, currencyLocked, defaultCurrency, hasAmounts, mainCurrencies, parseCurrencySetting, type Currency } from '../domain/currency.ts';
 import { planImport, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
 import { categoryNameError, normalizeCategoryName, type Category, type CategoryIcon } from '../domain/category.ts';
 import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../domain/contract.ts';
@@ -15,7 +15,7 @@ import {
   categoryNameKey, parseSyncedBudget, parseSyncedCategory, parseSyncedExpense, parseSyncedFund, parseSyncedList, parseSyncedListItem,
   parseSyncedMovement, parseSyncedTemplate, type SyncedBudget, type SyncedCategory, type SyncedExpense, type SyncedFund,
 } from '../domain/firestore.ts';
-import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
+import { fundNameError, parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
 import { civilToday } from '../domain/policy.ts';
 import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, listPatch, closedListError, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
@@ -232,6 +232,12 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     }
     return moved;
   }
+  // The archive's currency may have changed in another tab since this one built the expense: one amount in the old currency would
+  // make every later backup unreadable. In Avanzata the Rules refuse it.
+  async function checkCurrency(tx: LocalTx, currency: Currency) {
+    const saved = await tx.get('settings', currencyId);
+    if (currency !== (saved ? parseCurrencySetting(saved) : defaultCurrency)) throw new Error(currencyChanged);
+  }
   // The saved expense at the revision the editor saw, or a conflict.
   async function currentExpense(tx: LocalTx, previous: SyncedExpense) {
     const row = await tx.get('expenses', previous.id);
@@ -312,6 +318,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
           if ('shared' in row) tx.put('sharedEntries', { ...sharedEntryFields(row.shared), ...stamp });
           else {
             const { expense_id, ...data } = row.request;
+            await checkCurrency(tx, data.currency);
             await putMerchant(tx, data.merchant_id ?? null, row.merchant ?? null);
             tx.put('expenses', { ...data, ...stamp });
             if (row.receipt) tx.put('receipts', { ...scannedReceiptFields(row.receipt), id: row.id, created_at: time });
@@ -338,6 +345,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
           if (!saved || !sameRequest(saved, data)) throw conflict();
           return { expense_id, created_at: saved.created_at };
         }
+        await checkCurrency(tx, data.currency);
         await putMerchant(tx, data.merchant_id ?? null, created);
         const created_at = now();
         tx.put('expenses', { ...data, id: expense_id, created_at, updated_at: created_at, revision: 1 });
@@ -353,11 +361,17 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         const current = await currentExpense(tx, previous);
         // The merchant the expense already had stays valid even if unchanged; a different one must exist or be new.
         if (data.merchant_id !== (current.merchant_id ?? null)) await putMerchant(tx, data.merchant_id ?? null, created);
+        await checkCurrency(tx, data.currency);
         // Optional fields the editor does not send (first payment, calendar) stay as saved, as with a Firestore update; removed
-        // payments are always sent while they exist (dataOf, editor), so their absence clears them (as `deleteField` does).
+        // payments, the merchant, the trip and the amount paid in another currency are always sent while they exist (dataOf,
+        // editor), so their absence clears them (as `deleteField` does).
         const row: LocalRow = { ...current, ...data, id: previous.id, revision: previous.revision + 1, updated_at: now() };
         if (!data.skipped_payments?.length) delete row.skipped_payments;
         if (!data.merchant_id) delete row.merchant_id;
+        if (!data.trip_id) delete row.trip_id;
+        if (!data.original) delete row.original;
+        // One unreadable row would block the whole archive: refused here, like the Rules do.
+        if (!parseSyncedExpense(row)) throw new Error('Spesa non valida.');
         tx.put('expenses', row);
       });
     },
@@ -440,6 +454,9 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       await commit(['funds'], async (tx) => {
         const current = await tx.get('funds', id);
         if (previous ? !current || current.revision !== previous.revision : current) throw conflict();
+        // A fund that keeps its name is never refused: two saved with the same one can still be edited and archived.
+        const nameError = previous?.name === data.name ? null : fundNameError(data.name, parseAll(await tx.getAll('funds'), parseSyncedFund), id);
+        if (nameError) throw new Error(nameError);
         const time = now();
         tx.put('funds', current ? { ...current, ...fundFields(data), revision: previous!.revision + 1, updated_at: time }
           : { id, ...fundFields(data), created_at: time, updated_at: time, revision: 1 });
@@ -512,6 +529,9 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       if (!parseSyncedListItem(item)) throw new Error('Prodotto non valido.');
       queued(['listItems'], async (tx) => {
         await openList(tx, listId);
+        // Another tab may have filled the list meanwhile: a list over the limit could not be restored from a backup.
+        const full = itemNameError(item.name, (await tx.getAll('listItems')).filter((row) => row.list_id === listId).length);
+        if (full) throw new Error(full);
         tx.put('listItems', item);
       });
     },
@@ -635,6 +655,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
           const storedMode = currentList.unchecked === 'include' || currentList.unchecked === 'move' ? currentList.unchecked : unchecked;
           checkAutomaticListTotal(items, storedMode, data.amount_minor, data.list_items);
         }
+        await checkCurrency(tx, data.currency);
         const time = now();
         tx.put('expenses', { ...data, id: expenseId, created_at: time, updated_at: time, revision: 1 });
         tx.put('lists', { ...currentList, expense_id: expenseId, total_minor: data.amount_minor, updated_at: time });

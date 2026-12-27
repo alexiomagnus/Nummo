@@ -115,13 +115,13 @@ export function parseExpenseRecord(value: unknown): ExpenseRecord | null {
 }
 
 // Final client check before a Firestore write: exact fields, no future expense/status dates; only trial billing may be future.
-export function parseExpenseRequest(value: unknown, now: Date): ExpenseRequest | null {
+// `today` is the last date accepted: the device's own, or `latestCivilDate` for data saved elsewhere (a backup).
+export function parseExpenseRequest(value: unknown, now: Date, today = civilToday(now)): ExpenseRequest | null {
   const v = asObject(value);
   if (!v || Object.keys(v).length !== requestKeys.length + optionalRequestKeys.filter((key) => key in v).length || !requestKeys.every((key) => key in v)) return null;
   if (!isUuid(v.expense_id) || (v.category_id !== null && !isUuid(v.category_id)) || (v.fund_id !== null && !isUuid(v.fund_id))
     || (v.list_id !== null && !isUuid(v.list_id))) return null;
   const data = readData(v);
-  const today = civilToday(now);
   if (!data || data.expense_date > today || data.status_changes.some((change) => change.date > today)) return null;
   return { ...data, expense_id: v.expense_id };
 }
