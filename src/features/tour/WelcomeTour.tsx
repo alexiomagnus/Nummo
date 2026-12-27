@@ -57,7 +57,7 @@ function NotificationChoice({ push }: { push: PushState }) {
   const problem = pushFailed(failure) ?? (asked && !busy ? 'Permesso non concesso. Puoi attivarle quando vuoi dalle Impostazioni.' : null);
   return (
     <View style={styles.choice}>
-      <Button mode="contained-tonal" loading={busy} disabled={busy || status === null} icon={({ size, color }) => <SvgIcon shape={iconShapes.bell} size={size} color={color} />}
+      <Button mode="contained-tonal" style={styles.enable} loading={busy} disabled={busy || status === null} icon={({ size, color }) => <SvgIcon shape={iconShapes.bell} size={size} color={color} />}
         onPress={() => { void push.enable().then(() => setAsked(true)); }}>{t("Attiva notifiche")}</Button>
       <Text role="status" variant="bodySmall" style={muted}>{t(problem ?? 'Promemoria, riepiloghi e rinnovi. Puoi cambiare idea dalle Impostazioni.')}</Text>
     </View>
@@ -187,6 +187,7 @@ const styles = StyleSheet.create({
   body: { gap: spacing.sm, padding: spacing.xl, paddingBottom: spacing.sm },
   title: { fontWeight: '700' },
   choice: { gap: spacing.sm, marginTop: spacing.sm },
+  enable: { borderRadius: radius.pill },
   active: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: spacing.sm },
   flexible: { flex: 1, minWidth: 0 },
   tips: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden', marginTop: spacing.sm },

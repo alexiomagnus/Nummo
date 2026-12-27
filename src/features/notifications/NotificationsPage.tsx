@@ -51,7 +51,7 @@ function SystemNotifications({ push }: { push: PushState }) {
     body = android && status === 'denied' ? <>
       {line(t(blocked))}
       <View style={styles.actions}>
-        <Button mode="contained-tonal" icon={icon(iconShapes.bell)} onPress={() => android.openNotificationSettings()}>{t("Apri le impostazioni")}</Button>
+        <Button mode="contained-tonal" style={styles.pill} icon={icon(iconShapes.bell)} onPress={() => android.openNotificationSettings()}>{t("Apri le impostazioni")}</Button>
       </View>
     </> : line(t(blocked));
   }
@@ -60,7 +60,7 @@ function SystemNotifications({ push }: { push: PushState }) {
     {line(t("Spente su questo dispositivo. Attivale per ricevere promemoria e riepiloghi."))}
     {failed && line(t(failed), true)}
     <View style={styles.actions}>
-      <Button mode="contained-tonal" icon={icon(iconShapes.bell)} loading={busy} disabled={busy} onPress={() => void push.enable()}>{t("Attiva notifiche di sistema")}</Button>
+      <Button mode="contained-tonal" style={styles.pill} icon={icon(iconShapes.bell)} loading={busy} disabled={busy} onPress={() => void push.enable()}>{t("Attiva notifiche di sistema")}</Button>
     </View>
   </>;
   // Everything works: nothing to say or to do here, so no section (24 December, on request).
