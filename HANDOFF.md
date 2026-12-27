@@ -2,9 +2,9 @@
 
 ## Stato al 27 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `84da3ab` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `4e27ee8` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.21` (versionCode 60) del 27 dicembre. Firma verificata. Resta il telefono.
-- **Non pubblicati**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti in emulatore (non M4). M1 chiede un APK. B5 accettato.
+- **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti in emulatore (non M4). M1 chiede un APK. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Resta Avanzata, telefono. Fase 2 non approvata.
