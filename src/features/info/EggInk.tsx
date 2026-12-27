@@ -2,11 +2,11 @@ import { useLayoutEffect, useRef, type ComponentRef, type ReactNode, type RefObj
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
+import { eggChip } from './openEggs';
 import { holdDuration, openDuration, unlockedPause, type EggPhase } from './useEasterEgg';
 
 const dryDuration = 320;
-const smooth = (k: number) => k * k * (3 - 2 * k);
 
 // A blot around (x, y) with an uneven edge, as an SVG path. `wave`: how far the edge strays from `size`, less on a small one.
 function blot(x: number, y: number, size: number, wave: number, time: number): string {
@@ -46,7 +46,8 @@ export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPh
       inkNode.style.clipPath = now === 0 ? 'circle(0)' : now === 1 ? 'none'
         : `path("${blot(x, y, now ** 1.35 * (far + 16), 16 * Math.sin(now * Math.PI) + 3 * now, time)}")`;
       const open = done ? Math.min(1, Math.max(0, elapsed - (phase === 'unlocked' ? unlockedPause : 0)) / openDuration) : 0;
-      if (open > 0) cardNode.style.clipPath = `path(evenodd, "M0 0H${width}V${height}H0Z${blot(x, y, smooth(open) * (far + 20), 14, time)}")`;
+      // Still fast when it leaves the card: slowing down at the end read as a stop before the choice.
+      if (open > 0) cardNode.style.clipPath = `path(evenodd, "M0 0H${width}V${height}H0Z${blot(x, y, open ** 1.8 * (far + 20), 14, time)}")`;
       if (done ? open < 1 : phase === 'holding' ? now < 1 : now > 0) request = requestAnimationFrame(draw);
     };
     draw(started);
@@ -55,9 +56,9 @@ export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPh
   return (
     <View>
       {done && <View aria-hidden style={[StyleSheet.absoluteFill, styles.eggs]}>
-        <SvgIcon shape={iconShapes.mine} size={56} color={colors.primary} />
-        <SvgIcon shape={iconShapes.snake} size={56} color={colors.primary} />
-        <SvgIcon shape={iconShapes.spectrum} size={56} color={colors.primary} />
+        {/* The same tiles as in the strips, where they go next (openEggs). */}
+        {([['minesweeper', iconShapes.mine], ['snake', iconShapes.snake], ['spectrum', iconShapes.spectrum]] as const).map(([egg, icon]) =>
+          <View key={egg} {...eggChip(egg)} style={[styles.chip, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={icon} size={32} color={colors.onPrimaryContainer} /></View>)}
       </View>}
       <View ref={card}>
         {children}
@@ -70,4 +71,5 @@ export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPh
 const hidden = { clipPath: 'circle(0)' } as ViewStyle;
 const styles = StyleSheet.create({
   eggs: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xxxl },
+  chip: { width: 60, height: 60, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
 });

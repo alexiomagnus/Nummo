@@ -45,6 +45,9 @@ export const themeSwitchAttribute = 'data-theme-switching';
 // glass (the drifting circles in CSS, the canvas animations of Orbs.tsx) stands still meanwhile.
 export const themeRevealAttribute = 'data-theme-revealing';
 
+// Set while the choice of the easter eggs opens (openEggs, in features/info), another view transition.
+export const eggOpeningAttribute = 'data-egg-opening';
+
 // A fade in progress: the look it leads to, and the last change of the device's theme that arrived meanwhile, applied when it has finished.
 type Fade = { aim: boolean; request: (() => void) | null };
 const fades = new WeakMap<Document, Fade>();

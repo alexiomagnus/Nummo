@@ -290,7 +290,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       </ListGroup>
       {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page. */}
       <ListGroup icon={iconShapes.eyeOff} label={t("Nascondi")}>
-        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento del tempo")} subtitle={t("Nella pagina Analisi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
+        <ToggleRow icon={iconShapes.chart} title={t("Mostra andamento del tempo")} subtitle={t("In Analisi e nei viaggi, il grafico delle spese giorno per giorno.")} value={preferences.dashboardTrend}
           onChange={(dashboardTrend) => onChange({ dashboardTrend })} />
         <RowDivider />
         <ToggleRow icon={iconShapes.archive} title={t("Mostra abbonamenti annullati")} subtitle={t("Nella pagina Abbonamenti, la sezione Annullati sotto l’elenco.")}

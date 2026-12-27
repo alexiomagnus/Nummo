@@ -7,6 +7,7 @@ import { isUtcTimestamp, isUuid } from './contract.ts';
 import { fromHome, isRate, toHome, type OriginalAmount } from './exchange.ts';
 import { expensePolicy, isValidDate } from './policy.ts';
 import { normalizeDescription } from './expense.ts';
+import { addDays } from './history.ts';
 
 export const tripPolicy = { maxNameLength: 40, maxDate: '2099-12-31' } as const;
 
@@ -116,4 +117,20 @@ export function paidAbroad(amountMinor: number, currency: Currency, rate: string
   if (currency === home) return { amount_minor: amountMinor, currency: home };
   const amount_minor = toHome(amountMinor, rate, home);
   return amount_minor === null ? null : { amount_minor, currency: home, original: { currency, amount_minor: amountMinor, rate } };
+}
+
+// What a trip cost day by day, for its trend: from its start, or from what was paid before leaving, to its end or today, whichever comes
+// first, or to the last expense if later. Days without expenses count as zero.
+export function tripDays(paid: readonly Readonly<{ date: string; amount_minor: number }>[], trip: Pick<TripData, 'start_date' | 'end_date'>, today: string): { date: string; total: number }[] {
+  if (paid.length === 0) return [];
+  const totals = new Map<string, number>();
+  for (const { date, amount_minor } of paid) totals.set(date, (totals.get(date) ?? 0) + amount_minor);
+  const dates = [...totals.keys()].sort();
+  const reached = trip.end_date && trip.end_date < today ? trip.end_date : today;
+  const started = trip.start_date <= reached;
+  const from = started && trip.start_date < dates[0]! ? trip.start_date : dates[0]!;
+  const until = started && reached > dates.at(-1)! ? reached : dates.at(-1)!;
+  const days: { date: string; total: number }[] = [];
+  for (let date = from; date <= until; date = addDays(date, 1)) days.push({ date, total: totals.get(date) ?? 0 });
+  return days;
 }

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute } from './themeTransition';
+import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute, eggOpeningAttribute } from './themeTransition';
 import { handleControlKey } from '../components/controlKeys';
 import { backgroundIdleAttribute, backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
@@ -43,6 +43,10 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       ::view-transition-image-pair(*.${themeRowClass}-in) { animation: nummo-theme-row-in ${themeFade.duration}ms ${themeFade.easing} both; }
       ::view-transition-group-children(${themePanelLayer}) { overflow: clip; border-radius: ${radius.dialog}px; }
       [data-theme-row='out'] { position: absolute !important; left: 0; right: 0; visibility: hidden; }
+      /* From the opened Nummo card to its easter eggs (openEggs): the page fades, the icons travel to their strips. */
+      ${['minesweeper', 'snake', 'spectrum'].map((egg) => `[${eggOpeningAttribute}] [data-egg-chip='${egg}'] { view-transition-name: egg-${egg}; }`).join(' ')}
+      [${eggOpeningAttribute}]::view-transition-group(*), [${eggOpeningAttribute}]::view-transition-old(*), [${eggOpeningAttribute}]::view-transition-new(*) { animation-duration: 480ms; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+      [${eggOpeningAttribute}]::view-transition-old(root) { animation-duration: 160ms; }
       @keyframes nummo-theme-fade { from { opacity: 1; } to { opacity: 0; } }
       /* Two keyframes, not one reversed: the pictures inside inherit the direction, and their colours would run backwards. */
       @keyframes nummo-theme-row-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }

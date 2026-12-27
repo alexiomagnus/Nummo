@@ -115,7 +115,7 @@ export function ProfileImageCard({ scope, googlePhoto, name, onName }: ProfileSc
           image.kind === 'avatar' && image.avatar === avatar, { kind: 'avatar', avatar }, () => choose({ kind: 'avatar', avatar })))}
       </View>
       <View style={styles.actions}>
-        <Button mode="outlined" loading={busy} disabled={busy} onPress={() => input.current?.click()}
+        <Button mode="outlined" loading={busy} disabled={busy} style={styles.upload} onPress={() => input.current?.click()}
           icon={({ size, color }) => <SvgIcon shape={iconShapes.image} size={size} color={color} />}>
           {image.kind === 'photo' ? t("Cambia foto") : t("Carica una foto")}
         </Button>
@@ -142,5 +142,7 @@ const styles = StyleSheet.create({
   avatarOption: { width: accountAvatarSize + 2 * 6 + 2 * 2, height: accountAvatarSize + 2 * 6 + 2 * 2 },
   // Room between the avatars and "Carica una foto" (27 November, on request).
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md },
+  // A pill (27 December, on request).
+  upload: { borderRadius: radius.pill },
   helper: { paddingHorizontal: 0 },
 });

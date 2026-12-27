@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
@@ -9,6 +9,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface } from '../../theme/theme';
 import { spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
+import { EggIntro } from './EggIntro';
 import { gameStyles, useGameRoom } from './gameParts';
 import { useMicrophone, type MicrophoneState } from './useMicrophone';
 
@@ -29,6 +30,7 @@ export function Spectrum({ onBack }: { onBack: () => void }) {
   const { colors } = useTheme();
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
+  const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const { state, analyser, start, stop } = useMicrophone();
   const [reading, setReading] = useState<Reading>({ hz: null, db: null });
   const frame = useRef<HTMLDivElement>(null);
@@ -40,6 +42,7 @@ export function Spectrum({ onBack }: { onBack: () => void }) {
   return (
     <View role="article" aria-label={t("Visualizzatore di frequenze")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <BackHeader title={t("Visualizzatore di frequenze")} onBack={onBack} />
+      <EggIntro egg="spectrum" touch={touch} />
       <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), styles.card]}>
         <View style={styles.readings}>
           {([[figure(reading.hz, 'Hz'), t("Frequenza più forte")], [figure(reading.db, 'dB'), t("Livello (massimo 0 dB)")]] as const).map(([value, label]) =>

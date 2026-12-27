@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { BackHeader } from '../../components/BackHeader';
 import { Button } from '../../components/Button';
+import { Card } from '../../components/Card';
 import { EmptyNote } from '../../components/EmptyNote';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { MoreMenu, type MoreAction } from '../../components/MoreMenu';
@@ -12,7 +13,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
 import { breakdownOver, otherCategoriesKey, type Occurrence } from '../../domain/history';
-import { isUnderway, localAmount, tripPhase, tripTotals, type SyncedTrip } from '../../domain/trip';
+import { isUnderway, localAmount, tripDays, tripPhase, tripTotals, type SyncedTrip } from '../../domain/trip';
 import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
 import { currencyName } from '../../i18n/translate';
 import { glassSurface } from '../../theme/theme';
@@ -21,6 +22,7 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { CategoryLegend } from '../dashboard/CategoryLegend';
 import { DonutChart, chartColorsOf } from '../dashboard/charts';
 import { DonutFrame } from '../dashboard/DonutFrame';
+import { TimeChart } from '../dashboard/TimeChart';
 import { categoryPresentation } from '../dashboard/categoryPresentation';
 import { expenseCardId } from '../history/ExpenseDetail';
 import { useDayName } from '../history/useDayName';
@@ -31,8 +33,10 @@ const byDay = (a: ExpenseRecord, b: ExpenseRecord) => b.expense_date.localeCompa
 
 // One trip, in the page of the menu (the navigation stays, so "Nuova spesa" is always there): its expenses in its currency, each with
 // what it is worth in the archive's, and in a second tab where the money went.
-export function TripDetail({ trip, expenses, occurrences, categories, today, canWrite, error, onBack, onOpen, onEdit, onArchive }: {
-  trip: SyncedTrip; expenses: readonly ExpenseRecord[]; occurrences: readonly Occurrence[]; categories: readonly Category[]; today: string; canWrite: boolean; error: string | null;
+export function TripDetail({ trip, expenses, occurrences, categories, today, showTrend, canWrite, error, onBack, onOpen, onEdit, onArchive }: {
+  trip: SyncedTrip; expenses: readonly ExpenseRecord[]; occurrences: readonly Occurrence[]; categories: readonly Category[]; today: string; canWrite: boolean;
+  // "Mostra andamento del tempo", the same switch as Analisi.
+  showTrend: boolean; error: string | null;
   onBack: () => void; onOpen: (expenseId: string) => void; onEdit: () => void;
   // `conclude`: the trip also ends today.
   onArchive: (archived: boolean, conclude: boolean) => Promise<unknown>;
@@ -70,7 +74,7 @@ export function TripDetail({ trip, expenses, occurrences, categories, today, can
       options={[{ value: 'expenses', label: t("Spese"), icon: iconShapes.list }, { value: 'chart', label: t("Analisi"), icon: iconShapes.chart }]} />
     {expenses.length === 0 ? <EmptyNote icon={iconShapes.compass} title={t("Nessuna spesa")} text={trip.archived ? undefined : t("Le spese che registri in Nuova spesa con questo viaggio compaiono qui.")} />
       : view === 'expenses' ? <TripExpenses trip={trip} expenses={expenses} categories={categories} today={today} money={money} home={home} onOpen={onOpen} />
-        : <ArchiveCurrency currency={trip.currency}><TripChart trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} money={money} home={home} /></ArchiveCurrency>}
+        : <ArchiveCurrency currency={trip.currency}><TripChart trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} money={money} home={home} today={today} showTrend={showTrend} /></ArchiveCurrency>}
   </View>;
 }
 
@@ -111,29 +115,33 @@ function TripExpenses({ trip, expenses, categories, today, money, home, onOpen }
 
 const noOpen = () => {};
 // `occurrences`: every expense of the archive, so a category has the colour it has in Analisi.
-function TripChart({ trip, expenses, occurrences, categories, money, home }: Part & { occurrences: readonly Occurrence[] }) {
+function TripChart({ trip, expenses, occurrences, categories, money, home, today, showTrend }: Part & { occurrences: readonly Occurrence[]; today: string; showTrend: boolean }) {
   const { t } = useI18n();
   const theme = useTheme();
   const wide = useSizeClass() === 'expanded';
   const [active, setActive] = useState<number | null>(null);
   const colors = useMemo(() => chartColorsOf(theme), [theme]);
-  const { data, others, worth } = useMemo(() => {
+  const { data, others, worth, trend } = useMemo(() => {
     const ids = new Map(expenses.map((item) => [item.id, item]));
     const own = occurrences.filter((item) => ids.has(item.expenseId));
     const days = own.map((item) => item.date).sort();
     const bucket = [{ key: 'trip', label: trip.name, from: days[0] ?? trip.start_date, to: days.at(-1) ?? trip.start_date }];
-    const shown = categoryPresentation(breakdownOver(own.map((item) => ({ ...item, amount_minor: localAmount(ids.get(item.expenseId)!, trip, home) })), categories, bucket, occurrences));
+    const local = own.map((item) => ({ ...item, amount_minor: localAmount(ids.get(item.expenseId)!, trip, home) }));
+    const shown = categoryPresentation(breakdownOver(local, categories, bucket, occurrences));
     const inHome = breakdownOver(own, categories, bucket, occurrences);
     const amounts = new Map<string | null, number>(inHome.series.map((series) => [series.key, series.total]));
     amounts.set(otherCategoriesKey, shown.others.reduce((sum, series) => sum + (amounts.get(series.key) ?? 0), 0));
     amounts.set(null, inHome.total);
-    return { ...shown, worth: amounts };
-  }, [expenses, occurrences, categories, trip, home]);
+    return { ...shown, worth: amounts, trend: tripDays(local, trip, today) };
+  }, [expenses, occurrences, categories, trip, home, today]);
   const equivalent = money.same ? undefined : (key: string | null) => `→ ${money.home(worth.get(key) ?? 0)}`;
   const chart = <View style={[styles.chart, wide && styles.chartWide]}>
     <DonutFrame><DonutChart data={data} colors={colors} active={active} onActive={setActive} totalLabel={t("Totale")} equivalent={equivalent} /></DonutFrame>
   </View>;
-  return <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={noOpen} chart={chart} wide={wide} equivalent={equivalent} />;
+  return <>
+    <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={noOpen} chart={chart} wide={wide} equivalent={equivalent} />
+    {showTrend && <Card glass><TimeChart days={trend} /></Card>}
+  </>;
 }
 
 const styles = StyleSheet.create({

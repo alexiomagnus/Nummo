@@ -24,6 +24,7 @@ import type { AppRelease } from '../../domain/appUpdate';
 import { Spinner } from '../../components/Spinner';
 import { EasterEggs, type Egg } from './EasterEggs';
 import { EggInk } from './EggInk';
+import { openEggs } from './openEggs';
 import { Minesweeper } from './Minesweeper';
 import { SnakeGame } from './SnakeGame';
 import { Spectrum } from './Spectrum';
@@ -52,27 +53,30 @@ export function InfoPage({ onViewChange }: { onViewChange?: (view: InfoView) => 
   const { colors } = useTheme();
   // The guide, the terms, the privacy notice, the choice of the easter egg or what it opens, shown in place of the page.
   const [doc, setDoc] = useState<'guide' | 'eggs' | Egg | LegalKind | null>(null);
+  // The choice came in with its icons (openEggs): no entrance of its own.
+  const [travelled, setTravelled] = useState(false);
+  const reduceMotion = useReducedMotion();
   const open = doc !== null;
   const version = useMemo(() => androidAppVersion(), []);
   useScrollToTopOn(doc);
   const egg = doc === 'minesweeper' || doc === 'snake' || doc === 'spectrum';
   // What the easter egg opens goes back to its choice.
-  const back = () => setDoc(egg ? 'eggs' : null);
+  const back = () => { setTravelled(false); setDoc(egg ? 'eggs' : null); };
   useBackLayer(open, backLevels.detail, back, doc);
   // The page header drops "Fatto" while a document is open (27 November, on request): "Torna indietro" is the only way back.
   // The easter egg replaces the whole header with its own title and "Fatto" (24 December, on request). Before the paint: no header flashes.
   const view: InfoView = egg || doc === 'eggs' ? 'game' : doc ? 'document' : 'page';
   useLayoutEffect(() => { onViewChange?.(view); return () => onViewChange?.('page'); }, [view, onViewChange]);
   if (doc) return (
-    <View key={doc} {...({ dataSet: { infoDocument: 'true' } } as object)}>
-      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'eggs' ? <EasterEggs onOpen={setDoc} onBack={back} />
+    <View key={doc} {...({ dataSet: { infoDocument: travelled ? undefined : 'true' } } as object)}>
+      {doc === 'guide' ? <Guide onBack={() => setDoc(null)} fill /> : doc === 'eggs' ? <EasterEggs onOpen={(next) => { setTravelled(false); setDoc(next); }} onBack={back} />
         : doc === 'minesweeper' ? <Minesweeper onBack={back} /> : doc === 'snake' ? <SnakeGame onBack={back} /> : doc === 'spectrum' ? <Spectrum onBack={back} />
         : <LegalDocument kind={doc} onBack={() => setDoc(null)} fill />}
     </View>
   );
   return (
     <View style={styles.root}>
-      <Hero version={version} onEgg={() => setDoc('eggs')} />
+      <Hero version={version} onEgg={() => openEggs((travelling) => { setTravelled(travelling); setDoc('eggs'); }, reduceMotion)} />
       {version && <Updates />}
       <Disclosure open>
         <Group icon={iconShapes.info} label={t("Progetto")}>

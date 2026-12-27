@@ -7,7 +7,7 @@ import { useReducedMotion } from '../../theme/useSizeClass';
 // choice of EasterEggs. The first time in this browser it also says "Easter egg sbloccato!".
 export const holdDuration = 2000;
 // The card opens on the easter eggs; the first time it waits, for its words to be read.
-export const openDuration = 900;
+export const openDuration = 700;
 export const unlockedPause = 1400;
 const moveSlop = 12;
 const unlockedKey = 'nummo.easterEgg.v1';
@@ -15,6 +15,23 @@ const unlockedKey = 'nummo.easterEgg.v1';
 // Storage unavailable: it simply reads as the first time.
 const isUnlocked = () => { try { return localStorage.getItem(unlockedKey) !== null; } catch { return false; } };
 const remember = () => { try { localStorage.setItem(unlockedKey, '1'); } catch { /* see above */ } };
+
+// The finger may still be down when the choice opens under it: lifting it must not choose the easter egg it is on.
+function ignoreRelease() {
+  const swallow = (event: Event) => { event.preventDefault(); event.stopPropagation(); };
+  const end = () => {
+    window.removeEventListener('click', swallow, true);
+    window.removeEventListener('pointerdown', end, true);
+    window.removeEventListener('pointerup', later, true);
+    window.removeEventListener('pointercancel', later, true);
+  };
+  // The click comes right after the release.
+  const later = () => { setTimeout(end, 80); };
+  window.addEventListener('click', swallow, true);
+  window.addEventListener('pointerdown', end, true);
+  window.addEventListener('pointerup', later, true);
+  window.addEventListener('pointercancel', later, true);
+}
 
 export type EggPhase = 'idle' | 'holding' | 'burst' | 'unlocked';
 export function useEasterEgg(onOpen: () => void) {
@@ -37,6 +54,7 @@ export function useEasterEgg(onOpen: () => void) {
   const finish = () => {
     origin.current = null;
     haptic();
+    ignoreRelease();
     const first = !isUnlocked();
     remember();
     setPhase(first ? 'unlocked' : 'burst');

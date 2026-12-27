@@ -1,4 +1,5 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as ReactPointerEvent, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
 import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
@@ -12,8 +13,9 @@ import { minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefiel
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { bezier, transitions } from '../../theme/motion';
-import { spacing } from '../../theme/tokens';
+import { motion, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
+import { EggIntro } from './EggIntro';
 import { Figure, gameStyles, numberColors, useGameRoom } from './gameParts';
 
 const holdToFlag = 400;
@@ -40,10 +42,25 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   // The cells shrink so that the whole game fits the page without scrolling (24 December, on request).
   const room = useGameRoom(frame);
   const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
-  const outgoing = useRef<number | null>(null);
+  const outgoing = useRef<Size | null>(null);
+  const animate = useOverlayMotion();
+  // The difficulty the field leaves for, while it does.
+  const leaving = useRef<MinefieldLevel | null>(null);
+  const deal = (next: MinefieldLevel) => { setField(newMinefield(next, wide)); setSeconds(0); setMode('open'); };
   const start = (next: MinefieldLevel) => {
-    if (next !== level && frame.current) outgoing.current = frame.current.offsetHeight;
-    setLevel(next); setField(newMinefield(next, wide)); setSeconds(0); setMode('open');
+    const board = frame.current?.querySelector('[role=grid]');
+    setLevel(next);
+    if (leaving.current !== null) { leaving.current = next; return; }
+    if (next === level || !animate || !board) { deal(next); return; }
+    leaving.current = next;
+    const out = board.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `scale(${fieldScale})` }], { duration: leaveMs, easing: bezier(motion.exitEasing), fill: 'forwards' });
+    out.onfinish = () => {
+      const aim = leaving.current ?? next;
+      leaving.current = null;
+      outgoing.current = { width: (board as HTMLElement).offsetWidth, height: frame.current?.offsetHeight ?? 0 };
+      flushSync(() => deal(aim));
+      out.cancel();
+    };
   };
   useEffect(() => {
     if (field.status !== 'playing') return undefined;
@@ -62,6 +79,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   return (
     <View role="article" aria-label={t("Campo minato")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <BackHeader title={t("Campo minato")} onBack={onBack} />
+      <EggIntro egg="minesweeper" touch={touch} />
       <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
         <View style={gameStyles.levels}>
           <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
@@ -74,7 +92,7 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
             { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
           <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
         </View>
-        <Board cell={cell} level={level} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
+        <Board cell={cell} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
         {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
         {(touch || !wide) && <View style={gameStyles.levels}>
           {touch && <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
@@ -86,14 +104,22 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   );
 }
 
-// Slower and with a softer start than the state changes of the controls: a large surface moves.
-const resizeMs = 320;
-const resizeEasing = [0.4, 0, 0.1, 1] as const;
+// A change of difficulty (27 December, on request): the field leaves, the card changes size while it is empty, the new field enters. Always as
+// one piece, at its final size. Before, the new cells appeared at once inside a frame still opening, which cut their rows; earlier still, a
+// fade per cell looked jerky and two fields fading over each other looked muddled.
+const leaveMs = 100;
+// Only when the card really changes size (phones keep it almost the same): otherwise the empty card would read as a blink.
+const enterDelay = 130;
+const enterMs = 260;
+const fieldScale = 0.94;
+const resizeMs = 220;
+const resizeEasing = [0.3, 0, 0.1, 1] as const;
 const cardTransition = transitions([['max-width', resizeMs, resizeEasing]]);
 
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
-// `outgoing`: the height of the field before a change of difficulty.
-function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: number; level: MinefieldLevel; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<number | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
+// `outgoing`: the size of the field before a change of difficulty.
+type Size = Readonly<{ width: number; height: number }>;
+function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Size | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors, dark } = theme;
@@ -106,8 +132,6 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
   const release = () => { if (press.current) clearTimeout(press.current.timer); press.current = null; };
   useEffect(() => release, []);
   const { cols, rows, status } = field;
-  // Another difficulty: the new cells are simply there, already at their final size, and only the frame around them opens or closes
-  // with the card. No fade and no movement of the cells: every animated version of them was disliked (24 December, on request).
   const animate = useOverlayMotion();
   useLayoutEffect(() => {
     const node = frame.current, board = grid.current, before = outgoing.current;
@@ -116,13 +140,15 @@ function Board({ cell, level, frame, outgoing, field, onAct, onFlag }: { cell: n
     // The final size, whatever the width of the card is during its transition.
     const width = Math.min(boardWidth(cols, cell), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
     const height = ((width - cellGap * (cols - 1)) / cols + cellGap) * rows - cellGap;
+    const resized = Math.abs(before.height - height) > 12 || Math.abs(before.width - width) > 12;
     const size = { width: `${width}px`, maxWidth: 'none' };
     const running = [
-      node.animate([{ height: `${before}px`, overflow: 'hidden' }, { height: `${height}px`, overflow: 'hidden' }], { duration: resizeMs, easing: bezier(resizeEasing) }),
+      node.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: resizeMs, easing: bezier(resizeEasing) }),
       board.animate([size, size], { duration: resizeMs }),
+      board.animate([{ opacity: 0, transform: `scale(${fieldScale})` }, { opacity: 1, transform: 'none' }], { duration: enterMs, delay: resized ? enterDelay : 0, easing: bezier(motion.enter), fill: 'backwards' }),
     ];
     return () => running.forEach((animation) => animation.cancel());
-  }, [level, cols, rows, cell, animate, frame, outgoing]);
+  }, [cols, rows, cell, animate, frame, outgoing]);
   const current = Math.min(cursor, cols * rows - 1);
   const indexOf = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-cell]') : null;

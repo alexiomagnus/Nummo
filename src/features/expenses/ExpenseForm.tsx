@@ -48,7 +48,7 @@ import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 type Props = {
   // The archive (`local` or the UID): the unsaved form is kept on this device for it.
   scope: string; backend: DataStore; synchronized: boolean;
-  categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; defaultFundId?: string;
+  categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; fundNames: ReadonlyMap<string, string>; defaultFundId?: string;
   // Preferred category from Settings: used while the draft has none of its own (also after each save).
   defaultCategoryId?: string;
   // Saved merchants ranked by use (suggestions of "Esercente").
@@ -81,7 +81,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, language, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -320,7 +320,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
             onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>}
-          {templateShown && <TemplatePicker style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} disabled={!enabled}
+          {templateShown && <TemplatePicker style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
           {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready)} compact={crowded} style={shortcut}

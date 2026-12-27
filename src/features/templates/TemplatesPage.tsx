@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { DeleteBox } from '../../components/ActionList';
@@ -10,12 +10,12 @@ import type { SyncedTemplate } from '../../domain/firestore';
 import type { RankedMerchant } from '../../domain/merchant';
 import { templatePolicy } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
-import { layout, spacing } from '../../theme/tokens';
+import { layout } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { FundChoice } from '../funds/FundField';
-import { useFundsShown } from '../funds/fundsShown';
 import { NewTemplateCard, TemplateCard } from './TemplateCard';
 import { TemplateEditor } from './TemplateEditor';
+import { templateGrid, useTemplateDetails } from './templateGrid';
 import type { RemoteTemplates } from './useRemoteTemplates';
 
 type Props = {
@@ -39,17 +39,13 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
   const [editing, setEditing] = useState<SyncedTemplate | 'new' | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
   const notify = useSnackbar();
-  const labels = useMemo(() => new Map(categories.map((category) => [category.id, category.label])), [categories]);
   const full = remote.templates.length >= templatePolicy.maxTemplates;
-  // Fund and merchant; the category only when there is neither, so the line is never empty.
-  const fundsShown = useFundsShown();
-  const detailsOf = (template: SyncedTemplate) => [fundsShown && template.fund_id ? fundNames.get(template.fund_id) ?? t("Fondo eliminato") : null, template.merchant].filter(Boolean).join(' • ')
-    || (labels.get(template.category_id) ?? t("Categoria eliminata"));
+  const detailsOf = useTemplateDetails(categories, fundNames);
   return (
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-      {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={[styles.grid, compact && styles.gridWide]}>
-        {remote.templates.map((template) => <TemplateCard key={template.id} template={template} details={detailsOf(template)} compact={compact} onEdit={() => setEditing(template)} />)}
+      {!remote.ready && !remote.error ? <Spinner label={t("Caricamento…")} /> : <View role="list" aria-label={t("Templates")} style={[templateGrid.grid, compact && templateGrid.wide]}>
+        {remote.templates.map((template) => <TemplateCard key={template.id} template={template} details={detailsOf(template)} compact={compact} onPress={() => setEditing(template)} />)}
         <NewTemplateCard compact={compact} disabled={!remote.ready || full} onPress={() => setEditing('new')} />
       </View>}
       {full && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Hai raggiunto il limite di {p0} template: eliminane uno per aggiungerne altri.", { p0: templatePolicy.maxTemplates })}</Text>}
@@ -77,9 +73,5 @@ export function TemplatesPage({ remote, categories, fundChoices, fundNames, merc
 const styles = StyleSheet.create({
   // As tall as the page, so the box stays at its foot with few templates.
   root: { width: '100%', flexGrow: 1, gap: layout.sectionGap },
-  // Rows as tall as their tallest card.
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: spacing.md } as object,
-  // Beyond a phone, as many small cards as fit in a row (25 December, on request).
-  gridWide: { gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))' } as object,
   box: { marginTop: 'auto' },
 });

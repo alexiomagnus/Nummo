@@ -7,7 +7,7 @@ import { hasAmounts } from '../src/domain/currency.ts';
 import { decodeOriginal, encodeOriginal, fromHome, impliedRate, isRate, normalizeRate, parseOriginal, rateFromText, rateOfNumber, rateText, rateUnit, toHome } from '../src/domain/exchange.ts';
 import { dataOf } from '../src/domain/expense.ts';
 import { civilToday } from '../src/domain/policy.ts';
-import { currentTrip, paidAbroad, parseTrip, sortTrips, tripPhase, tripsUnderway, tripTotals, type Trip, type TripData } from '../src/domain/trip.ts';
+import { currentTrip, paidAbroad, parseTrip, sortTrips, tripDays, tripPhase, tripsUnderway, tripTotals, type Trip, type TripData } from '../src/domain/trip.ts';
 import { fetchRate, isFresh, knownRate, rateFreshMs, ratesKey, rememberRate } from '../src/services/exchangeRate.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
@@ -163,4 +163,17 @@ test('viaggio: Paese facoltativo, conservato nel backup', () => {
   assert.deepEqual(parseTrip(uk), uk);
   for (const country of ['gb', 'GBR', '', null]) assert.equal(parseTrip({ ...uk, country }), null);
   assert.equal(parseBackup(JSON.parse(makeBackup({ expenses: [], categories: [], trips: [uk] }))).trips?.[0]?.country, 'GB');
+});
+
+test('andamento del viaggio: dalla partenza a oggi o alla fine, con i giorni vuoti e quanto pagato prima', () => {
+  const paidOn = (date: string, amount_minor = 100) => ({ date, amount_minor });
+  const span = (days: { date: string }[]) => [days[0]?.date, days.at(-1)?.date, days.length];
+  assert.deepEqual(tripDays([], london, '2026-12-26'), []);
+  assert.deepEqual(tripDays([paidOn('2026-12-25'), paidOn('2026-12-25', 50)], london, '2026-12-26'),
+    [{ date: '2026-12-24', total: 0 }, { date: '2026-12-25', total: 150 }, { date: '2026-12-26', total: 0 }]);
+  assert.deepEqual(span(tripDays([paidOn('2026-12-25')], london, '2027-02-01')), ['2026-12-24', '2026-12-30', 7]);
+  assert.deepEqual(span(tripDays([paidOn('2026-12-20'), paidOn('2027-01-02')], london, '2027-02-01')), ['2026-12-20', '2027-01-02', 14]);
+  // Not started yet: only what is already paid.
+  assert.deepEqual(span(tripDays([paidOn('2026-12-01'), paidOn('2026-12-03')], london, '2026-12-10')), ['2026-12-01', '2026-12-03', 3]);
+  assert.deepEqual(span(tripDays([paidOn('2026-12-25')], { ...london, end_date: null }, '2026-12-27')), ['2026-12-24', '2026-12-27', 4]);
 });

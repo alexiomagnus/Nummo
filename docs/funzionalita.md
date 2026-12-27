@@ -21,6 +21,7 @@
 - Il cambio arriva da Frankfurter (`src/services/exchangeRate.ts`). Nuova spesa con un viaggio lo chiede da sola se l'ultimo ha più di 6 ore (`useDayRate`), senza riscrivere il viaggio. Senza connessione vale l'ultimo ricevuto sul dispositivo (`nummo.rates.v1`), poi quello del viaggio. Un cambio scritto a mano nel viaggio (`fixed_rate`) resta fisso fino ad "Aggiorna". Partono solo i due codici. Le spese salvate tengono il proprio.
 - Con un viaggio scelto, "Compila con AI" e la scansione leggono gli importi nella sua valuta (`QuickRow.trip`) e li convertono alla registrazione. Quelli nella valuta dell'archivio restano tali, le altre valute si inseriscono a mano. Lo scontrino si salva nella valuta dell'archivio.
 - L'elenco mostra la sigla del Paese nel cerchio (la bussola per i viaggi senza `country`), il nome, le date brevi, lo stato e lo speso a destra, zero senza spese. L'anno compare solo se il viaggio è tutto fuori da quello in corso o dura quasi un anno.
+- In Analisi del viaggio, "Andamento nel tempo" (`tripDays`, `TimeChart`) va dalla partenza, o dalla prima spesa se precedente, alla fine o a oggi, nella valuta del viaggio. "Mostra andamento del tempo" (`dashboardTrend`) lo nasconde insieme a quello di Analisi.
 - Il backup v15 contiene `trips`.
 
 ## Spese e abbonamenti

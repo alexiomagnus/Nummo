@@ -3,9 +3,8 @@ import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
-import type { dashboardInsights } from './insights';
 
-type Day = ReturnType<typeof dashboardInsights>['days'][number];
+type Day = Readonly<{ date: string; total: number }>;
 export function TimeChart({ days }: { days: readonly Day[] }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();

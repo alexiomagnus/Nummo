@@ -12,6 +12,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
+import { EggIntro } from './EggIntro';
 import { Figure, gameStyles, useGameRoom } from './gameParts';
 
 const maxCell = 30;
@@ -75,6 +76,7 @@ export function SnakeGame({ onBack }: { onBack: () => void }) {
   return (
     <View role="article" aria-label={t("Snake")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <BackHeader title={t("Snake")} onBack={onBack} />
+      <EggIntro egg="snake" touch={touch} />
       <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, game.cols * cell + spacing.lg * 2 + 2) }]}>
         <View style={gameStyles.status}>
           <Figure icon={iconShapes.rings} value={String(coins)} label={t("Monete raccolte: {p0}", { p0: coins })} />
