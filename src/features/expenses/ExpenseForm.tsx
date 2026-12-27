@@ -6,14 +6,14 @@ import { RateLine, TripPicker } from '../trips/TripPicker';
 import { useMoney } from '../trips/tripText';
 import { useDayRate } from '../trips/useDayRate';
 import { existingCategory } from '../categories/preferredCategories';
-import { memo, useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { glassSurface } from '../../theme/theme';
-import { layout, radius, spacing } from '../../theme/tokens';
+import { layout, motion, radius, spacing } from '../../theme/tokens';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, parseAmountMinor, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
 import type { Category } from '../../domain/category';
@@ -143,6 +143,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const dayRate = useDayRate(trip, currency, shown && editable);
   const rate = ownRate || dayRate;
   const money = useMoney(foreign ? trip.currency : currency, currency);
+  // The last one stays drawn while it closes, when the trip is already gone.
+  const rateLine = useRef<ReactNode>(null);
+  if (abroad) rateLine.current = <RateLine amount={parseAmountMinor(draft.amount)} currency={trip.currency} home={currency} rate={rate} money={money} disabled={!enabled} onRate={setOwnRate} />;
   const chooseTrip = (id: string) => { setTripChoice(id); setPaidAtHome(false); setOwnRate(''); if (id) { setSplitId(''); setSplitFailed(false); } };
   // "Nuova spesa" pressed inside a trip.
   const requested = useRef(tripRequest);
@@ -276,6 +279,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const paired = size === 'compact' && shortcuts === 4;
   const crowded = size === 'compact' && shortcuts === 3;
   const shortcut = [styles.shortcut, paired && styles.paired];
+  const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = (split?.groups.length ?? 0) > 1;
@@ -316,7 +320,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
         <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} /></ArchiveCurrency>
-        {abroad && <RateLine amount={parseAmountMinor(draft.amount)} currency={trip.currency} home={currency} rate={rate} money={money} disabled={!enabled} onRate={setOwnRate} />}
+        {/* Opens while Abbonamento closes, with the same curve, and the other way round (27 December, on request). The gap above moves with it. */}
+        <Disclosure grow gentle appear={false} open={abroad} style={{ maxWidth: '100%', marginTop: -heroGap }}>
+          <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
+        </Disclosure>
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, paired && styles.pairs, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
@@ -392,7 +399,7 @@ const styles = StyleSheet.create({
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
-  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill },
+  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill, ...transition(['background-color', 'border-color'], motion.long) },
   pairs: { flexWrap: 'wrap' },
   // More than a third of the row, less than half with the gap.
   paired: { flexBasis: '40%', maxWidth: undefined },

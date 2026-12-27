@@ -249,7 +249,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <ToggleRow icon={iconShapes.template} title={t("Templates")} subtitle={t("Spese già pronte in Nuova spesa. Spenti, quelli salvati restano.")}
           value={preferences.templatesShown} onChange={(templatesShown) => onChange({ templatesShown })} />
         <RowDivider />
-        <ToggleRow icon={iconShapes.compass} title={t("Viaggio in Nuova spesa")} subtitle={t("Quello in corso è già scelto finché non finisce. Se sono più di uno, l’ultimo iniziato tra quelli con una fine.")}
+        <ToggleRow icon={iconShapes.compass} title={t("Viaggio in corso già scelto")} subtitle={t("Mentre sei in viaggio, Nuova spesa lo seleziona da sola. Spento, lo scegli tu ogni volta.")}
           value={preferences.tripPreselected} onChange={(tripPreselected) => onChange({ tripPreselected })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
