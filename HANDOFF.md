@@ -2,11 +2,11 @@
 
 ## Stato al 27 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `8529631` verificato online il 27, Rules `40d9a2e` del 26. Resta la prova del proprietario.
+- **Produzione** (`nummo-6b6e2`): Hosting `d63093b` verificato online il 27, Rules `40d9a2e` del 26. Resta la prova del proprietario.
 - **Android**: Latest `android-v1.0.20` (versionCode 59) del 27 dicembre. Firma e SHA-256 verificati. Resta aggiornamento su telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Restano Avanzata e telefono. Fase 2 (accesso di altri) non approvata.
-- **Online** (27 dicembre): AI, scansioni, gruppo unico, Frequenza. Restano Avanzata e telefono.
+- **Online** (27 dicembre): AI, esercente, scansioni, gruppo unico, Frequenza. Restano Avanzata e telefono.
 - **Online**: ricerca per esercente, voci AI a schermo intero. Resta il telefono.
 - Sito senza progetto Firebase (`6013129`): la configurazione va incollata su ogni dispositivo.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. "Scartare le modifiche?" nei template, provato sul telefono. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
