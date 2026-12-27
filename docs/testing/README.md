@@ -1,6 +1,6 @@
 # Backup di collaudo
 
-Dieci file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
+Undici file JSON fittizi da importare a mano, preferibilmente nella demo locale (`npm run emulators`, `emulators:seed`,
 `dev:demo`) o in un archivio Standard di prova: casi limite (v5), utente medio (v6), pagamenti eliminati (v9), esercenti (v10),
 template (v11), scontrini scansionati (v12), collaudo dell'interfaccia (v12), volume (v12), grafici (v13) e prova completa (v13), il primo da usare per provare l'app. Nomi di categorie, fondi, descrizioni e template hanno prefissi distinti (`TEST`,
 `Medio ·`, `V9`, `V10`, `V11`, `V12`, `GUI`, `Grafici ·`, `Prova •`): i file si possono unire allo stesso archivio senza conflitti tra loro (gli esercenti uguali
@@ -101,6 +101,16 @@ il 1° dicembre). Importare preferibilmente nella demo con **Unisci ai dati esis
 entrano in conflitto. Verificato con `parseBackup`, piano di unione su archivio vuoto (nessun conflitto né riferimento
 mancante) e, nell'emulatore demo con le Rules del checkout, importazione reale con `importRecords`: l'export successivo
 è identico al file byte per byte e una seconda unione non trova conflitti. Importazione dall'interfaccia non eseguita.
+
+## Utente medio aggiornato (backup v15)
+
+File: [`nummo-utente-medio-v15.json`](nummo-utente-medio-v15.json), circa 200 kB, dati fittizi dal 1 gennaio al 27 dicembre 2026.
+328 spese, di cui 10 ricorrenti, 402 pagamenti al 27 dicembre. Comprende 3 fondi, budget mensile, esercenti, 2 liste, 3 template,
+3 scontrini, un viaggio in sterline, un gruppo di spese condivise e una prova gratuita fino al 22 gennaio 2027.
+Usa le categorie predefinite e nomi senza prefisso: per vedere cifre pulite importarlo in un archivio vuoto. I fondi
+`Conto`, `Auto` e `Vacanze` sono in conflitto con fondi omonimi già salvati.
+
+Saldi attesi al 27 dicembre 2026: Conto **8.064,60 €**, Auto **549,55 €**, Vacanze **1.389,18 €**.
 
 ## Pagamenti eliminati (backup v9)
 

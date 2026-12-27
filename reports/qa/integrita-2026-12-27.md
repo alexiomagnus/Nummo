@@ -77,7 +77,7 @@ Non applicabile: sincronizzazione automatica fra le modalità, che il progetto n
 
 ## Raccomandazioni
 
-1. Ancora da fare: provare su Pixel esportazione, importazione e chiusura forzata durante un salvataggio.
+1. Dopo la pubblicazione il proprietario ha riferito che il salvataggio di una spesa riesce e che reimportare un backup già presente risponde "niente da aggiungere". Ancora da confermare su Pixel: chiusura forzata durante un salvataggio.
 2. Eseguire `test:integrity` e `test:emulator` quando cambia l'accesso ai dati, `test:stress` prima di un rilascio.
 3. Per ogni nuovo vincolo del lettore dei backup, aggiungere lo stesso vincolo in scrittura.
 
