@@ -2,6 +2,7 @@ import { skipPayment } from '../../domain/skippedPayments';
 import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
 import { hasAmounts } from '../../domain/currency';
 import { CurrencyCard, CurrencyWelcome } from '../currency/CurrencyChoice';
+import { CurrencyCorrection } from '../currency/CurrencyCorrection';
 import { useArchiveCurrency, type ArchiveCurrencyState } from '../currency/useArchiveCurrency';
 import { Activity, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -706,7 +707,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <>
         <TourSettings push={notifications.push} onOpenNotifications={() => onNavigate('notifications')} onReplay={() => setTour(true)} />
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
-        <CurrencyCard locked={amounts} available={synchronized && currencyState.confirmed} onSave={currencyState.save} />
+        <CurrencyCard locked={amounts} available={synchronized && currencyState.confirmed} onSave={currencyState.save}
+          correction={localArchive && <CurrencyCorrection store={localArchive} download={downloadBackup} onBackupDownloaded={notifications.backupDownloaded} />} />
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundsEnabled && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
           value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />}
