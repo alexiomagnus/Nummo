@@ -2,7 +2,7 @@
 
 ## Stato al 27 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `2a314a8` ("Cambia valuta" da zero, conferma Nummo, Abbonamento animato) verificato online il 27, Rules `a93b97d` pubblicate il 27. **Da pubblicare**, prima le Rules: "Cambia valuta" e "Ripristina Nummo" in Avanzata.
+- **Produzione** (`nummo-6b6e2`): Hosting e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" anche in Avanzata) pubblicati il 27, Hosting verificato online. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.21` (versionCode 60) del 27 dicembre. Firma verificata. Resta il telefono.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
