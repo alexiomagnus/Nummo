@@ -1,5 +1,5 @@
 import { inAndroidApp } from '../../services/androidApp';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { Text, useTheme } from 'react-native-paper';
 import { CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';

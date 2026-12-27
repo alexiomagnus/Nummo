@@ -27,7 +27,6 @@ export type CsvImport = {
   // Fund names of the file that no saved fund has: those rows are imported without fund.
   unknownFunds: string[];
   newCategories: number;
-  newMerchants: number;
 };
 
 // Table of text cells. The separator is the one the header line uses most (';' as exported, also ',' or tab); quoted cells
@@ -197,7 +196,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
   const keptMerchants = new Set(expenses.map((e) => e.merchant_id));
   const madeMerchants = [...usedMerchants.values()].filter((m) => keptMerchants.has(m.id));
   return { data: { currency: archiveCurrency, expenses, categories: madeCategories, funds: [], movements: [], lists: [], ...(madeMerchants.length ? { merchants: madeMerchants } : {}) },
-    rows: table.length - 1, skipped, unknownFunds: [...unknownFunds], newCategories: madeCategories.length, newMerchants: madeMerchants.filter((m) => !merchantsById.has(m.id)).length };
+    rows: table.length - 1, skipped, unknownFunds: [...unknownFunds], newCategories: madeCategories.length };
 }
 
 export type CsvOverlap = {

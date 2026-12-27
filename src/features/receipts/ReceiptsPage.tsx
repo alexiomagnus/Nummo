@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text, useTheme } from 'react-native-paper';
+import { HelperText, useTheme } from 'react-native-paper';
 import { SearchField } from '../../components/TextField';
 import { Button } from '../../components/Button';
 import { DeleteBox, ListGrid, StatusRow } from '../../components/ActionList';

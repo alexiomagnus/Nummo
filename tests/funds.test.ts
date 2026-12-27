@@ -5,7 +5,7 @@ import type { ExpenseRecord } from '../src/domain/contract.ts';
 import { applyPriceEdit, dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
   balanceAt, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
-  fundNameError, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits, setBudgetException,
+  fundNameError, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
   setRecharge, setRecurringBudget, sortMovements, unassignedExpenses, type Fund, type Movement,
 } from '../src/domain/funds.ts';
 import { parseSyncedFund } from '../src/domain/firestore.ts';
@@ -112,8 +112,6 @@ test('budget: soglie, superamento senza blocco, eccezioni mensili e ricorrente m
   assert.equal(budgetFor({ ...f, budgets }, '2026-04'), 20000);
   assert.equal(budgetFor({ ...f, budgets }, '2026-05'), 30000);
   assert.deepEqual(setRecurringBudget({ ...f, budgets }, null, '2026-06-01'), [...budgets, { month: '2026-06', amount_minor: 0 }]);
-  assert.equal(setBudgetException(f, '2026-04', 100, '2026-05-14'), null); // past month
-  assert.deepEqual(setBudgetException(f, '2026-12', null, '2026-05-14'), [{ month: '2026-08', amount_minor: 0 }]);
   // Over budget: still a valid state, spending is never refused.
   const sources = { funds: [{ ...f, budgets }], movements: [], expenses: [expense(1, { expense_date: '2026-05-02', amount_minor: 35000 })] };
   const may = fundMonth(sources, f.id, '2026-05', '2026-05-14')!;
@@ -277,8 +275,8 @@ test('backup v3: fondi, movimenti e fund_id ricostruiti; v2 letto senza fondi; c
 
 test('fondi: testi di stato tradotti in inglese', async () => {
   const { translate } = await import('../src/i18n/translate.ts');
-  for (const [it, en] of [['Fondi e budget', 'Funds and budgets'], ['Fondo archiviato.', 'Fund archived.'], ['Ricarica mensile', 'Monthly recharge'], ['Trasferisci', 'Transfer'],
-    ['Entrate', 'Income'], ['Uscite', 'Outgoings'], ['Riepilogo del mese', 'Month summary'], ['Previsione', 'Forecast'], ['Mese in corso', 'Current month'], ['Mese concluso', 'Past month'],
+  for (const [it, en] of [['Fondo archiviato.', 'Fund archived.'], ['Ricarica mensile', 'Monthly recharge'], ['Trasferisci', 'Transfer'],
+    ['Entrate', 'Income'], ['Uscite', 'Outgoings'], ['Mese in corso', 'Current month'], ['Mese concluso', 'Past month'],
     ['Esiste già un fondo con questo nome.', 'A fund with this name already exists.'], ['Il fondo scelto non esiste più.', 'The chosen fund no longer exists.']] as const) {
     assert.equal(translate('en', it), en);
     assert.equal(translate('it', it), it);

@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  availableUpdate, compareVersions, downloadProgress, parseVersion, readRelease, readReleases, readUpdateCheckState,
-  releaseNoteBlocks, releaseSummary, updateCheckDue, updateCheckInterval,
+  availableUpdate, compareVersions, downloadProgress, parseVersion, readRelease, readReleases,
+  releaseNoteBlocks, releaseSummary,
 } from '../src/domain/appUpdate.ts';
-import { fetchReleases, lastUpdateCheck, ReleasesError, saveUpdateCheck } from '../src/services/appUpdate.ts';
+import { fetchReleases, ReleasesError } from '../src/services/appUpdate.ts';
 import {
   allowUpdateInstallsOnDevice, androidUpdater, downloadUpdateOnDevice, installUpdateOnDevice, type AndroidBridge, type AndroidUpdater,
 } from '../src/services/androidApp.ts';
@@ -76,23 +76,6 @@ test('aggiornamenti: la più recente sopra la versione installata, mai una prece
   assert.equal(availableUpdate('0.4.0', releases), null, 'più nuova della release (build locale)');
   assert.equal(availableUpdate('x', releases), null);
   assert.equal(availableUpdate('0.3.5', []), null);
-});
-
-test('aggiornamenti: controllo automatico al massimo ogni 24 ore', () => {
-  const now = Date.parse('2026-11-27T09:00:00Z');
-  assert.equal(updateCheckDue(null, now), true, 'mai controllato');
-  assert.equal(updateCheckDue(now - updateCheckInterval + 1, now), false);
-  assert.equal(updateCheckDue(now - updateCheckInterval, now), true);
-  assert.equal(updateCheckDue(now + 60_000, now), true, 'orologio spostato indietro: non blocca per sempre');
-  assert.deepEqual(readUpdateCheckState('{"checkedAt":5}'), { checkedAt: 5 });
-  assert.deepEqual(readUpdateCheckState('{"checkedAt":"x"}'), { checkedAt: null });
-  assert.deepEqual(readUpdateCheckState('rotto'), { checkedAt: null });
-  const store = new Map<string, string>();
-  const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } };
-  assert.equal(lastUpdateCheck(storage), null);
-  saveUpdateCheck(now, storage);
-  assert.equal(lastUpdateCheck(storage), now);
-  assert.deepEqual([...store.keys()], ['nummo.appUpdate.v1']);
 });
 
 test('aggiornamenti: note di rilascio in blocchi, link e HTML come testo', () => {

@@ -8,7 +8,6 @@ import { EmptyNote } from '../../components/EmptyNote';
 import { ListRow, listRowStyles } from '../../components/ListRow';
 import { MoreMenu, type MoreAction } from '../../components/MoreMenu';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
-import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';

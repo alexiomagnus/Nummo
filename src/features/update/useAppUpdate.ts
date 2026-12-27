@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { availableUpdate, type AppRelease } from '../../domain/appUpdate';
 import { androidAppVersion } from '../../services/androidApp';
-import { fetchReleases, ReleasesError, saveUpdateCheck, type ReleasesFailure } from '../../services/appUpdate';
+import { fetchReleases, ReleasesError, type ReleasesFailure } from '../../services/appUpdate';
 
 export type UpdateCheck =
   | { kind: 'idle' }
@@ -11,7 +11,7 @@ export type UpdateCheck =
   | { kind: 'failed'; reason: ReleasesFailure };
 
 // The releases and the check against the installed app. Only the Android app has a version to compare (0.3.5+): elsewhere
-// `installed` is null and nothing is asked. Every check (automatic or from Info) records its time, so Info can show when.
+// `installed` is null and nothing is asked.
 export function useAppUpdate() {
   const [installed] = useState(() => androidAppVersion()?.name ?? null);
   const [check, setCheck] = useState<UpdateCheck>({ kind: 'idle' });
@@ -38,7 +38,6 @@ export function useAppUpdate() {
   const run = useCallback(async (): Promise<UpdateCheck> => {
     if (!installed) return { kind: 'idle' };
     setCheck({ kind: 'checking' });
-    saveUpdateCheck(Date.now());
     const found = await load();
     if (found === null) return { kind: 'idle' };
     const next: UpdateCheck = typeof found === 'string' ? { kind: 'failed', reason: found }

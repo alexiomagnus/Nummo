@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';

@@ -162,13 +162,6 @@ export function setRecurringBudget(fund: Pick<Fund, 'start_date' | 'budgets'>, a
   const result = (previous ? previous.amount_minor === value : value === 0) ? kept : [...kept, { month, amount_minor: value }];
   return result.length > fundPolicy.maxChanges ? null : result;
 }
-// Exception for one month (current or future): `amount` null removes it, 0 means "no budget that month".
-export function setBudgetException(fund: Pick<Fund, 'budget_exceptions'>, month: Month, amount: number | null, today: string): BudgetChange[] | null {
-  if (!isMonth(month) || month < monthOf(today)) return null;
-  const others = fund.budget_exceptions.filter((change) => change.month !== month);
-  const result = amount === null ? others : [...others, { month, amount_minor: amount }].sort((a, b) => a.month.localeCompare(b.month));
-  return result.length > fundPolicy.maxChanges ? null : result;
-}
 
 // ---- Compact Firestore encoding (one string per schedule keeps the Rules within their expression budget) ----
 
@@ -300,7 +293,7 @@ type FundEntry = Readonly<{
   key: string; fundId: string; date: string; kind: FundEntryKind;
   // Signed: money in > 0, money out < 0.
   amount_minor: number;
-  label: string; otherFundId?: string; movementId?: string; expenseId?: string; forecast: boolean;
+  label: string; expenseId?: string; forecast: boolean;
   // Expenses only: a payment of a recurring series (subscription) rather than a single expense.
   recurring?: boolean;
 }>;
@@ -359,10 +352,10 @@ function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string
     if (movement.date < from || movement.date > until) continue;
     if (movement.to_fund_id === fundId) {
       add({ key: `${movement.id}:in`, fundId, date: movement.date, kind: movement.kind === 'income' ? 'income' : 'transfer-in', amount_minor: movement.amount_minor,
-        label: movement.note, otherFundId: movement.from_fund_id ?? undefined, movementId: movement.id, forecast: false });
+        label: movement.note, forecast: false });
     } else if (movement.from_fund_id === fundId) {
       add({ key: `${movement.id}:out`, fundId, date: movement.date, kind: 'transfer-out', amount_minor: -movement.amount_minor,
-        label: movement.note, otherFundId: movement.to_fund_id, movementId: movement.id, forecast: false });
+        label: movement.note, forecast: false });
     }
   }
   for (const cash of sources.cash ?? []) {
@@ -499,7 +492,7 @@ type MonthOverview = Readonly<{
   // All paid spending of the month (every fund and "Senza fondo"), and forecast renewals for the rest of it.
   spent: number; forecastSpent: number;
   // Income of the month: recharges received + money added by hand (transfers excluded).
-  income: number; forecastIncome: number;
+  income: number;
   unassigned: { count: number; spent: number };
 }>;
 
@@ -523,7 +516,6 @@ export function monthOverview(sources: Sources, month: Month, today: string): Mo
     spent: funds.reduce((value, item) => value + item.spent, 0) + total(orphanPaid),
     forecastSpent: funds.reduce((value, item) => value + item.forecastSpent, 0) + total(orphanPlanned),
     income: funds.reduce((value, item) => value + item.recharges + item.income, 0),
-    forecastIncome: funds.reduce((value, item) => value + item.forecastRecharges, 0),
     unassigned: { count: orphan.length, spent: total(orphanPaid) },
   };
 }
@@ -550,26 +542,8 @@ export function nextFundColor(funds: readonly Pick<Fund, 'color'>[]): number {
 export function emptyFund(name: string, start_date: string, color: number): FundData {
   return { name, icon: null, color, initial_minor: 0, start_date, recharges: [], budgets: [], budget_exceptions: [], archived: false };
 }
-
-// ---- General monthly budget (issue #7) ----
-// An optional spending reference for the whole month, independent of the funds: one recurring schedule (month, amount;
-// 0 = none), like a fund's recurring budget and with the same rule: a change applies from the current month on, closed
-// months keep what they had. It is a number to compare with: nothing is blocked and no money is added or removed.
-const generalBudgetStart = '2000-01-01';
-export const generalBudgetFor = (budgets: readonly BudgetChange[], month: Month): number | null =>
-  budgetFor({ start_date: generalBudgetStart, budgets, budget_exceptions: [] }, month);
-export const setGeneralBudget = (budgets: readonly BudgetChange[], amount: number | null, today: string): BudgetChange[] | null =>
-  setRecurringBudget({ start_date: generalBudgetStart, budgets }, amount, today);
 export const sameBudgets = (a: readonly BudgetChange[], b: readonly BudgetChange[]): boolean =>
   a.length === b.length && a.every((change, i) => change.month === b[i]!.month && change.amount_minor === b[i]!.amount_minor);
-
-type GeneralBudgetMonth = Readonly<{ budget: number | null; spent: number; remaining: number | null; state: BudgetState }>;
-// All spending of the month (every fund and "Senza fondo") against the general budget; future months use the forecast.
-export function generalBudgetMonth(budgets: readonly BudgetChange[], overview: Pick<MonthOverview, 'month' | 'kind' | 'spent' | 'forecastSpent'>): GeneralBudgetMonth {
-  const budget = generalBudgetFor(budgets, overview.month);
-  const spent = overview.kind === 'future' ? overview.forecastSpent : overview.spent;
-  return { budget, spent, remaining: budget === null ? null : budget - spent, state: budgetState(spent, budget) };
-}
 
 // A fund that keeps balance accounting: an initial balance, a recharge schedule (even paused) or a money movement. There is no
 // separate flag: the optional initial balance and monthly recharge of the fund form write exactly these data, and funds without

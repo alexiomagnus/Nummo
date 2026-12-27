@@ -59,8 +59,6 @@ const specs: Record<ProfileAvatarId, AvatarSpec> = {
 export const profileAvatarLabels: Record<ProfileAvatarId, string> = Object.fromEntries(
   profileAvatars.map((id) => [id, specs[id].label])) as Record<ProfileAvatarId, string>;
 
-export const profileAvatarHue = (id: ProfileAvatarId): IconHue => specs[id].hue;
-
 export function profileAvatarRoles(id: ProfileAvatarId, dark: boolean): Roles {
   const ramp = iconRamp(specs[id].hue, dark);
   return dark ? { bg: ramp.i, main: ramp.b, accent: ramp.t } : { bg: ramp.t, main: ramp.b, accent: ramp.i };

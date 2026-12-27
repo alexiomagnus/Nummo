@@ -302,8 +302,6 @@ export type ImportPlan = Readonly<{
   sameLists: number;
   sameTemplates: number;
   sameReceipts: number;
-  sameSharedGroups: number;
-  sameSharedEntries: number;
   sameTrips: number;
   // 'replace' only: saved items that are not identical to a file item.
   removeExpenseIds: string[];
@@ -434,7 +432,7 @@ export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> &
   return {
     mode, addExpenses, addCategories, addFunds: funds.add, addMovements: movements.add, addLists: lists.add, addTemplates: templates.add, addReceipts: receipts.add, addSharedGroups: sharedGroups.add, addSharedEntries: sharedEntries.add, addTrips: trips.add, setBudget,
     addMerchants, sameMerchants: fileMerchants.length - addMerchants.length, removeMerchantIds,
-    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical, sameSharedGroups: sharedGroups.identical, sameSharedEntries: sharedEntries.identical, sameTrips: trips.identical,
+    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical, sameTrips: trips.identical,
     removeExpenseIds, removeCategoryIds, removeFundIds: funds.remove, removeMovementIds: movements.remove, removeListIds: lists.remove, removeTemplateIds: templates.remove, removeReceiptIds: receipts.remove, removeSharedGroupIds: sharedGroups.remove, removeSharedEntryIds: sharedEntries.remove, removeTripIds: trips.remove,
     setCurrency: otherCurrency && currencyConflicts.length === 0 ? data.currency! : null,
     conflicts: [...currencyConflicts, ...conflicts, ...funds.conflicts, ...movements.conflicts, ...lists.conflicts, ...templates.conflicts, ...receipts.conflicts, ...sharedGroups.conflicts, ...sharedEntries.conflicts, ...trips.conflicts, ...budgetConflicts],

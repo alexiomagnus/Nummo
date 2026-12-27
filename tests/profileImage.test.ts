@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { profileImageKeyFor, maxPhotoLength, noProfileImage, parseProfileImage, serializeProfileImage } from '../src/features/settings/profileImage.ts';
-import { profileAvatarHue, profileAvatarLabels, profileAvatarRoles, profileAvatars, profileAvatarSvg } from '../src/features/settings/profileAvatars.ts';
+import { profileAvatarLabels, profileAvatarRoles, profileAvatars, profileAvatarSvg } from '../src/features/settings/profileAvatars.ts';
 
 const photo = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwc=';
 
@@ -42,7 +42,7 @@ function contrast(a: string, b: string): number {
 
 test('avatar: sei, ognuno con nome, tinta propria e disegno valido', () => {
   assert.equal(profileAvatars.length, 6);
-  assert.equal(new Set(profileAvatars.map(profileAvatarHue)).size, 6);
+  assert.equal(new Set(profileAvatars.map((id) => profileAvatarRoles(id, false).main)).size, 6);
   assert.equal(new Set(Object.values(profileAvatarLabels)).size, 6);
   for (const avatar of profileAvatars) {
     for (const dark of [false, true]) {

@@ -1,7 +1,7 @@
 import { useDictation } from './useDictation';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { ActivityIndicator, Text, useTheme } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, ConfirmButton } from '../../components/Button';
@@ -14,7 +14,7 @@ import { aiChatData, chatPolicy, chatToResume, expiredAiChats, type AiChat } fro
 import type { Category } from '../../domain/category';
 import { civilToday } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import type { ReceiptField, ReceiptProposal } from '../../domain/receipt';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';

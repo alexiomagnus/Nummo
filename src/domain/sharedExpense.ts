@@ -5,7 +5,7 @@
 // - balance: paid − owed of each person in the group, zero when everybody is even.
 // The spending and the cash are derived from the entries, like the occurrences of a series: nothing is written twice.
 import { normalizeCategoryName } from './category.ts';
-import { currencyStep, defaultCurrency, type Currency } from './currency.ts';
+import { defaultCurrency, type Currency } from './currency.ts';
 import { isUtcTimestamp, isUuid, type ExpenseRecord } from './contract.ts';
 import { isValidDate, normalizeDescription } from './expense.ts';
 import type { FundCash } from './funds.ts';

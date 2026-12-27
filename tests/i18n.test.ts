@@ -120,7 +120,6 @@ test('abbonamenti: stati e azioni tradotti, nomi delle serie mai tradotti', () =
     assert.equal(translate('en', it), en);
   }
   assert.equal(translate('en', 'Annullato dal {p0}', { p0: '10 Feb 2026' }), 'Cancelled since 10 Feb 2026');
-  assert.equal(translate('en', 'Storico dei pagamenti ({p0})', { p0: 30 }), 'Payment history (30)');
 });
 
 test('ripristino: conflitto spiegato con titolo e conteggio essenziali', () => {
@@ -155,7 +154,7 @@ test('nuova spesa: etichette della sezione ricorrente tradotte, vecchia etichett
 
 test('notifiche e protezione: testi della pagina, degli avvisi e dello stato tradotti in entrambe le lingue', () => {
   for (const [it, en] of [['Notifiche', 'Notifications'], ['Promemoria backup', 'Backup reminder'],
-    ['Riepilogo spese', 'Spending summary'], ['Ricordamelo dopo', 'Remind me later'], ['Ogni settimana', 'Every week'],
+    ['Riepilogo spese', 'Spending summary'], ['Ogni settimana', 'Every week'],
     ['Ogni 14 giorni', 'Every 14 days'], ['Archivio locale protetto', 'Local archive protected'], ['Protezione aggiuntiva non attiva', 'Extra protection not active'],
     ['Protezione non disponibile', 'Protection not available']] as const) {
     assert.equal(translate('it', it), it);

@@ -1,5 +1,5 @@
 // Updates of the Android app (`android/`) from the GitHub Releases of the repository (27 November, on request). Pure rules:
-// which releases are valid, which one is newer than the installed app, when the next automatic check is due, and the release
+// which releases are valid, which one is newer than the installed app, and the release
 // notes as plain blocks. No backend: the page reads GitHub's public API, the app downloads, verifies and hands the APK to
 // Android's installer (services/androidApp.ts, android/…/Updater.kt). Nothing here touches the user's data.
 
@@ -11,8 +11,6 @@ export const latestReleaseUrl = `${releasesPageUrl}/latest`;
 // `.apk.sha256` beside it. Either name is read: the page is remote, so every installed app finds the release it can install.
 export const releaseTagPrefix = 'android-v';
 const downloadPrefix = `https://github.com/${updateRepository}/releases/download/`;
-// At least a day between two automatic checks (GitHub allows 60 unauthenticated requests an hour per address).
-export const updateCheckInterval = 24 * 60 * 60 * 1000;
 // An APK larger than this is not an APK of Nummo (0.3.5 is 9 MB).
 export const maxApkBytes = 100 * 1024 * 1024;
 const maxNotes = 20_000;
@@ -95,20 +93,6 @@ export function availableUpdate(installed: string, releases: readonly AppRelease
   if (!parseVersion(installed)) return null;
   const newest = releases.reduce<AppRelease | null>((best, release) => !best || compareVersions(release.version, best.version) > 0 ? release : best, null);
   return newest && compareVersions(newest.version, installed) > 0 ? newest : null;
-}
-
-// An automatic check at most once a day; a time in the future (the clock moved back) does not block the checks for ever.
-export function updateCheckDue(lastCheck: number | null, now: number): boolean {
-  return lastCheck === null || now < lastCheck || now - lastCheck >= updateCheckInterval;
-}
-
-export type UpdateCheckState = { checkedAt: number | null };
-export function readUpdateCheckState(raw: string | null): UpdateCheckState {
-  try {
-    const value: unknown = raw === null ? null : JSON.parse(raw);
-    const at = isRecord(value) ? value.checkedAt : null;
-    return { checkedAt: typeof at === 'number' && Number.isFinite(at) && at > 0 ? at : null };
-  } catch { return { checkedAt: null }; }
 }
 
 // The release notes (GitHub Markdown) as blocks the page draws with its own type: headings, bullet and numbered items and

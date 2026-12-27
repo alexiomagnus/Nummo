@@ -7,7 +7,7 @@ import { handleControlKey } from '../components/controlKeys';
 import { backgroundIdleAttribute, backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
-import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight } from './viewport';
+import { androidTextEntryInset, androidViewportHeight, isTextEntry, markViewportMoving, observeScrolling, observeViewportHeight, observeViewportTop, publishAndroidIme, revealFocusedField, scrollingAttribute, viewportMovingAttribute, visibleViewportHeight } from './viewport';
 import { androidImeAnticipation, currentAndroidWindowHeight, currentImeTarget, currentNavigationInset, enableAndroidImeTransitions, setAndroidThemeMode, subscribeAndroidIme, subscribeTopInset } from '../services/androidApp';
 import { createImeAnticipation, createImeLift, imeEasing, imeLiftingAttribute, imeSettleLimit, imeTravelAttribute, planImeLift } from './imeTransition';
 
@@ -106,8 +106,6 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       html[data-input='key'] [data-focus-ring='field'][aria-invalid='true']:focus-visible [data-testid='text-input-outline'] {
         border-color: ${colors.error} !important;
       }
-      /* Tab must not land a field under a sticky bottom bar (see reserveScrollPadding in viewport.ts). */
-      html[data-input='key'] [style*='${stickyBottomProperty}'] { scroll-padding-bottom: var(${stickyBottomProperty}); }
       /* Menu items sit flush with the menu edge: draw the ring inside, rounded, so it is not clipped or square. */
       [role='menuitem']:focus-visible { outline-offset: -3px; border-radius: 12px; }
       /* Programmatic focus on load (Paper Menu anchors) must not draw a ring: only after a real key press. */

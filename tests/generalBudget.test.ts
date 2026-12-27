@@ -3,45 +3,13 @@ import { test } from 'node:test';
 import { backupVersion, makeBackup, parseBackup, planImport, validateBackupData } from '../src/domain/backup.ts';
 import { parseSyncedBudget } from '../src/domain/firestore.ts';
 import {
-  budgetFor, decodeBudgets, emptyFund, fundPolicy, encodeBudgets, fundFromForm, generalBudgetFor, generalBudgetMonth, hasBalanceData, monthOverview, rechargeCredits, parseBudgets, resolveFund, sameBudgets, setGeneralBudget,
+  budgetFor, decodeBudgets, emptyFund, fundPolicy, encodeBudgets, fundFromForm, hasBalanceData, rechargeCredits, parseBudgets, resolveFund,
   type Fund, type FundData,
 } from '../src/domain/funds.ts';
 
 const today = '2026-11-10';
 const fund = (over: Partial<Fund> = {}): Fund => ({ id: '10000000-0000-4000-8000-000000000001', created_at: '2026-01-01T00:00:00.000Z',
   ...emptyFund('Vacanze', '2026-01-01', 2), ...over });
-
-test('budget generale: assente = nessun budget, impostazione dal mese corrente, mesi chiusi invariati', () => {
-  assert.equal(generalBudgetFor([], '2026-11'), null);
-  const first = setGeneralBudget([], 30000, today)!;
-  assert.deepEqual(first, [{ month: '2026-11', amount_minor: 30000 }]);
-  assert.equal(generalBudgetFor(first, '2026-10'), null, 'il mese precedente non riceve il budget');
-  assert.equal(generalBudgetFor(first, '2026-11'), 30000);
-  assert.equal(generalBudgetFor(first, '2027-03'), 30000, 'ricorrente: vale anche per i mesi futuri');
-  const changed = setGeneralBudget(first, 45000, '2026-12-03')!;
-  assert.equal(generalBudgetFor(changed, '2026-11'), 30000, 'il mese chiuso conserva il budget che aveva');
-  assert.equal(generalBudgetFor(changed, '2026-12'), 45000);
-  const removed = setGeneralBudget(changed, null, '2027-01-02')!;
-  assert.equal(generalBudgetFor(removed, '2026-12'), 45000);
-  assert.equal(generalBudgetFor(removed, '2027-01'), null);
-  assert.ok(sameBudgets(setGeneralBudget(first, 30000, today)!, first), 'stesso importo: nessuna variazione');
-});
-
-test('budget generale: speso totale del mese (fondi e senza fondo) contro il limite, previsione per i mesi futuri', () => {
-  const budgets = setGeneralBudget([], 10000, today)!;
-  const overview = { month: '2026-11', kind: 'current' as const, spent: 8500, forecastSpent: 2000 };
-  assert.deepEqual(generalBudgetMonth(budgets, overview), { budget: 10000, spent: 8500, remaining: 1500, state: 'near' });
-  assert.equal(generalBudgetMonth(budgets, { ...overview, spent: 12000 }).state, 'over');
-  assert.deepEqual(generalBudgetMonth(budgets, { ...overview, month: '2026-12', kind: 'future' }), { budget: 10000, spent: 2000, remaining: 8000, state: 'ok' });
-  assert.deepEqual(generalBudgetMonth([], overview), { budget: null, spent: 8500, remaining: null, state: 'none' });
-});
-
-test('budget generale: senza fondi la panoramica del mese conta comunque tutte le spese', () => {
-  const sources = { funds: [], movements: [], expenses: [{ id: 'e1', amount_minor: 4000, description: 'x', category_id: null, expense_date: '2026-11-03', recurrence: null as null, created_at: '2026-11-03T08:00:00.000Z' }] };
-  const overview = monthOverview(sources, '2026-11', today);
-  assert.equal(overview.spent, 4000);
-  assert.equal(generalBudgetMonth(setGeneralBudget([], 5000, today)!, overview).remaining, 1000);
-});
 
 test('budget generale: codec compatto e validazione dei documenti', () => {
   const budgets = [{ month: '2026-01', amount_minor: 20000 }, { month: '2026-11', amount_minor: 30000 }];

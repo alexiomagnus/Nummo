@@ -83,7 +83,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 const noMerchants: readonly RankedMerchant[] = [];
 
 function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
-  const { t, language, currency } = useI18n();
+  const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
   const size = useSizeClass();

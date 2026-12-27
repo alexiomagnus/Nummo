@@ -29,7 +29,7 @@ import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
 import { DonutChart, chartColorsOf, type ChartColors } from './charts';
 import { DonutColumn } from './DonutFrame';
-import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent } from './categoryPresentation';
+import { categoryPresentation, categoryPercent as percent } from './categoryPresentation';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
 const chartLabels: Record<ChartType, string> = { donut: 'Ciambella', blocks: 'Blocchi', bars: 'Barre' };

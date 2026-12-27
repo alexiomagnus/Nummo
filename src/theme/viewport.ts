@@ -358,23 +358,6 @@ export function observeScrolling(doc: Pick<Document, 'addEventListener' | 'remov
   };
 }
 
-export const stickyBottomProperty = '--nummo-sticky-bottom';
-type ScrollHost = { parentElement: ScrollHost | null; style: { getPropertyValue(name: string): string; setProperty(name: string, value: string): void; removeProperty(name: string): string } };
-
-// A sticky bar at the bottom of a scroll container covers what the browser scrolls into view when focus moves there.
-// Its height is published on the nearest scroll container; GlobalStyle turns it into scroll padding during keyboard
-// navigation only (Tab), because Paper menus also move focus programmatically on mount, and that must not scroll the
-// page. Returns the cleanup.
-export function reserveScrollPadding(element: ScrollHost | null, height: number, overflowOf: (node: ScrollHost) => string): () => void {
-  let host = element?.parentElement ?? null;
-  while (host && !/(auto|scroll)/.test(overflowOf(host))) host = host.parentElement;
-  if (!host || height <= 0) return () => {};
-  const target = host;
-  const previous = target.style.getPropertyValue(stickyBottomProperty);
-  target.style.setProperty(stickyBottomProperty, `${Math.ceil(height)}px`);
-  return () => { if (previous) target.style.setProperty(stickyBottomProperty, previous); else target.style.removeProperty(stickyBottomProperty); };
-}
-
 // Where the visible part of the page starts, from the top of the layout viewport. iOS never shrinks the layout viewport
 // for its keyboard: it shrinks only the visual one and, to show a field the keyboard would cover, pans it down inside the
 // layout viewport (`offsetTop`). An app sized to the visual height but drawn from the layout top then had its top bar

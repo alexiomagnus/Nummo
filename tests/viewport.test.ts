@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, missingScrollRoom, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, reserveScrollPadding, revealDelta, stickyBottomProperty, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
+import { androidKeyboardInset, androidTextEntryInset, batchKeyboardReports, initialFocusAllowed, isTextEntry, keyboardOpen, markViewportMoving, missingScrollRoom, nextFormFloor, nextKeyboardReference, observeViewportShrink, observeVirtualKeyboard, observeViewportHeight, observeViewportTop, revealDelta, viewportMovingAttribute, visibleViewportHeight, visibleViewportTop } from '../src/theme/viewport.ts';
 
 test('IME Android: il blur conserva la geometria fino alla fine della chiusura', () => {
   const input = { tagName: 'INPUT' };
@@ -286,30 +286,6 @@ test('tastiera virtuale: la barra torna anche se il viewport non recupera l’al
   target.dispatchEvent(new Event('pageshow'));
   assert.deepEqual(states.slice(-2), [true, false]);
   stop();
-});
-
-test('scroll padding: altezza della barra pubblicata sul contenitore scorrevole più vicino e ripristinata', () => {
-  const style = (initial: Record<string, string> = {}) => {
-    const values = new Map(Object.entries(initial));
-    return { values, getPropertyValue: (name: string) => values.get(name) ?? '', setProperty: (name: string, value: string) => { values.set(name, value); },
-      removeProperty: (name: string) => { const old = values.get(name) ?? ''; values.delete(name); return old; } };
-  };
-  type Node = { parentElement: Node | null; style: ReturnType<typeof style>; overflow: string };
-  const scroller: Node = { parentElement: null, style: style(), overflow: 'auto' };
-  const page: Node = { parentElement: scroller, style: style(), overflow: 'visible' };
-  const footer: Node = { parentElement: page, style: style(), overflow: 'visible' };
-  const overflowOf = (node: unknown) => (node as Node).overflow;
-  const restore = reserveScrollPadding(footer, 87.5, overflowOf);
-  assert.equal(scroller.style.getPropertyValue(stickyBottomProperty), '88px');
-  assert.equal(page.style.values.size, 0);
-  restore();
-  assert.equal(scroller.style.values.size, 0);
-  scroller.style.setProperty(stickyBottomProperty, '4px');
-  reserveScrollPadding(footer, 50, overflowOf)();
-  assert.equal(scroller.style.getPropertyValue(stickyBottomProperty), '4px', 'valore precedente ripristinato');
-  reserveScrollPadding(footer, 0, overflowOf)();
-  assert.equal(scroller.style.getPropertyValue(stickyBottomProperty), '4px', 'altezza ignota: nessuna modifica');
-  reserveScrollPadding({ ...footer, parentElement: null }, 50, overflowOf)();
 });
 
 test('barre di scorrimento dei dialoghi: visibili solo durante lo scorrimento', async () => {
