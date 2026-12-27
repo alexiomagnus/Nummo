@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { personalArchive, personalLines, readLines } from '../src/domain/roomLedger.ts';
+import { sharedCash, sharedSpending, type SyncedSharedEntry } from '../src/domain/sharedExpense.ts';
+
+const id = () => crypto.randomUUID();
+const self = id(), other = id(), third = id(), fund = id();
+const stamp = { revision: 1, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
+const group = { ...stamp, id: id(), name: 'Casa', self_id: self, people: [{ id: other, name: 'Emma' }, { id: third, name: 'Fernando' }] };
+const dinner: SyncedSharedEntry = { ...stamp, id: id(), group_id: group.id, kind: 'expense', description: 'Cena',
+  payer_id: self, amount_minor: 9000, date: '2026-12-27', category_id: null, fund_id: id(),
+  shares: [self, other, third].map(person_id => ({ person_id, amount_minor: 3000 })) };
+
+test('only my share and confirmed cash survive without the roster', () => {
+  const unrelated = { ...dinner, id: id(), description: 'Private', payer_id: other, shares: [{ person_id: third, amount_minor: 9000 }] };
+  const lines = readLines(personalLines(group, [dinner, unrelated], []));
+  assert.equal(lines.length, 1);
+  for (const value of [third, other, 'Private', 'Emma', dinner.fund_id!]) assert.ok(!JSON.stringify(lines).includes(value));
+  assert.equal(sharedSpending(personalArchive(lines))[0]?.amount_minor, 3000);
+  assert.deepEqual(sharedCash(personalArchive(lines)), []);
+  const confirmed = lines.map(l => ({ ...l, entry: { ...l.entry, fund_id: fund } }));
+  const again = personalLines(group, [dinner], confirmed);
+  assert.equal(sharedCash(personalArchive(again))[0]?.amount_minor, -6000);
+  assert.equal(again[0]?.entry.id, lines[0]?.entry.id);
+  const changed = personalLines(group, [{ ...dinner, payer_id: other }], confirmed);
+  assert.equal(changed[0]?.entry.amount_minor, 3000);
+  assert.equal(changed[0]?.entry.fund_id, null);
+  assert.throws(() => readLines([{ source: self, entry: {} }]));
+});
+
+test('repayments received affect only confirmed cash', () => {
+  const lines = personalLines(group, [{ ...dinner, kind: 'settlement', payer_id: other, shares: [{ person_id: self, amount_minor: 9000 }] }], []);
+  assert.equal(lines[0]?.entry.fund_id, null);
+  const archive = personalArchive(lines.map(l => ({ ...l, entry: { ...l.entry, fund_id: fund } })));
+  assert.equal(sharedCash(archive)[0]?.amount_minor, 9000);
+  assert.deepEqual(sharedSpending(archive), []);
+});
+
+test('reset counts only newly recorded entries, regardless of edits and civil dates', () => {
+  const cutoff = Date.parse('2026-12-28T08:30:00Z');
+  const before = { ...dinner, created_at: new Date(cutoff - 1).toISOString() };
+  const after = { ...dinner, id: id(), date: '2026-12-01', created_at: new Date(cutoff + 1).toISOString() };
+  const old = personalLines(group, [before], []).map(l => ({ ...l, entry: { ...l.entry, fund_id: fund } }));
+  const edited = { ...before, updated_at: after.created_at, revision: 2 };
+  const live = [edited, after];
+  const lines = personalLines(group, live, old, cutoff);
+  assert.deepEqual(lines.map(l => l.source), [after.id]);
+  assert.deepEqual(sharedCash(personalArchive(lines)), []);
+  assert.equal(sharedSpending(personalArchive(lines))[0]?.amount_minor, 3000);
+  assert.equal(personalLines(group, live, []).length, 2);
+});

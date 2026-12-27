@@ -1,3 +1,4 @@
+import { approve, hostRoom, changeEntry } from '../../src/services/rooms.ts';
 import { encodeTrialPrices } from '../../src/domain/pricing.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -67,6 +68,48 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     owner.store.importRecords(records, categories, 'replace', [], [], [], budget, [], [], [], await recoveryCopy());
 
   try {
+    await t.test('gruppo collaborativo: richiesta, approvazione, dati privati e revoca', async () => {
+      const room = randomUUID(), person = randomUUID(), self = randomUUID();
+      const guest = intruder.auth.currentUser!;
+      const group = doc(owner.db, 'rooms', room);
+      const remote = doc(intruder.db, 'rooms', room);
+      const request = doc(remote, 'requests', guest.uid);
+      const member = doc(group, 'members', guest.uid);
+      const data = { person, email: guest.email };
+      const people = [{ id: person, name: 'Maria' }];
+      const groupData = { name: 'Casa', self_id: self, people };
+      await hostRoom(owner.db, room, groupData, 'EUR', 'Emma');
+      await denied(getDocFromServer(remote));
+      await denied(setDoc(request, { person, email: 'fake@example.com' }));
+      await setDoc(request, data);
+      await denied(setDoc(doc(remote, 'members', guest.uid), data));
+      await denied(getDocFromServer(remote));
+      await approve(owner.db, room, guest.uid, person);
+      assert.ok((await getDocFromServer(remote)).exists());
+      await denied(getDocsFromServer(collection(intruder.db, 'users', uid, 'sharedEntries')));
+      const entry = doc(remote, 'entries', randomUUID());
+      const fields = { author: guest.uid, participants: [person], description: 'Cena', date: civilToday(), amount_minor: 500,
+        kind: 'expense', payer_id: self, shares: [{ person_id: person, amount_minor: 500 }],
+        revision: 1, created_at: serverTimestamp(), updated_at: serverTimestamp() };
+      await denied(setDoc(entry, { ...fields, fund_id: randomUUID() }));
+      await denied(setDoc(entry, { ...fields, amount_minor: 501 }));
+      await denied(setDoc(entry, { ...fields, amount_minor: 1000, shares: [...fields.shares, ...fields.shares], participants: [person, person] }));
+      const time = new Date().toISOString();
+      await changeEntry(intruder.db, guest.uid, { ...groupData, id: room, created_at: time, updated_at: time, revision: 1 }, entry.id,
+        { ...fields, kind: 'expense', group_id: room, fund_id: randomUUID(), category_id: randomUUID() });
+      const stored = (await getDocFromServer(entry)).data()!;
+      assert.ok(!('category_id' in stored) && !('fund_id' in stored));
+      await denied(updateDoc(entry, { revision: 3, updated_at: serverTimestamp() }));
+      await deleteDoc(member);
+      await denied(getDocFromServer(entry));
+      await denied(deleteDoc(entry));
+      await setDoc(request, data);
+      await approve(owner.db, room, guest.uid, person);
+      await denied(updateDoc(remote, { closed: true }));
+      await updateDoc(group, { closed: true });
+      await denied(getDocFromServer(entry));
+      await denied(updateDoc(group, { closed: false }));
+    });
     await t.test('non autenticati, estranei, altri namespace e autopromozione negati', async () => {
       for (const c of [anonymous, intruder]) {
         await denied(getDocsFromServer(collection(c.db, 'users', uid, 'expenses')));
@@ -1616,11 +1659,32 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       // The reset: categories, their names and the currency too; the owner stays.
       archiveMoney = 'CHF';
       await seed();
+      const room = randomUUID(), person = randomUUID(), self = randomUUID();
+      const group = { name: 'Casa', self_id: self, people: [{ id: person, name: 'Maria' }] };
+      await hostRoom(owner.db, room, group, 'CHF', 'Emma');
+      const guest = intruder.auth.currentUser!;
+      const remote = doc(intruder.db, 'rooms', room);
+      await setDoc(doc(remote, 'requests', guest.uid), { person, email: guest.email });
+      await approve(owner.db, room, guest.uid, person);
+      const add = async () => {
+        const id = randomUUID(), now = new Date().toISOString();
+        await changeEntry(owner.db, uid, { ...group, id: room, revision: 1, created_at: now, updated_at: now }, id,
+          { group_id: room, kind: 'expense', description: 'Cena', date: '2026-12-01', amount_minor: 1000, payer_id: self,
+            shares: [{ person_id: person, amount_minor: 1000 }], category_id: null, fund_id: null });
+        return (await getDocFromServer(doc(remote, 'entries', id))).data()!.created_at.toMillis();
+      };
+      const before = await add();
       let cleared = false;
       await assert.rejects(intruder.store.erase(() => { cleared = true; }));
       assert.equal(cleared, false);
       await owner.store.erase(() => { cleared = true; });
       assert.equal(cleared, true);
+      const marker = doc(second.db, 'users', uid, 'settings', 'roomReset');
+      const at = (await getDocFromServer(marker)).data()!.at.toMillis();
+      assert.ok(before < at && at < await add());
+      assert.equal((await getDocsFromServer(collection(remote, 'entries'))).size, 2);
+      await denied(getDocFromServer(doc(intruder.db, 'users', uid, 'settings', 'roomReset')));
+      await denied(setDoc(marker, { at: Timestamp.fromMillis(0) }));
       for (const name of [...amounts, 'categories', 'categoryNames']) assert.equal((await getDocsFromServer(own(name))).size, 0, name);
       assert.equal((await getDocFromServer(doc(owner.db, 'users', uid, 'settings', 'currency'))).exists(), false);
       assert.equal(await checkOwnerAccess(owner.db, uid), 'owner');

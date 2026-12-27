@@ -19,11 +19,26 @@ const listeners = new Set<() => void>();
 const set = (next: State) => { state = next; listeners.forEach((listener) => listener()); };
 const subscribe = (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; };
 
+// False after a refused write: what is saved is then older than what is in use here.
+let settingsSaved = true;
+// Starts from what was saved last: another tab may have changed the service or withdrawn a consent since this one was opened.
 function changeSettings(change: Partial<AiSettings>) {
-  const settings = { ...state.settings, ...change };
-  try { localStorage.setItem(aiSettingsKey, JSON.stringify(settings)); } catch { /* kept for this session only */ }
+  let base = state.settings;
+  try {
+    const raw = settingsSaved ? localStorage.getItem(aiSettingsKey) : null;
+    if (raw !== null) base = parseAiSettings(raw);
+  } catch { /* storage denied */ }
+  const settings = { ...base, ...change };
+  try { localStorage.setItem(aiSettingsKey, JSON.stringify(settings)); settingsSaved = true; } catch { settingsSaved = false; }
   set({ ...state, settings });
 }
+
+// A choice made in another tab applies here too, a withdrawn consent above all.
+globalThis.window?.addEventListener?.('storage', (event) => {
+  if (event.key !== aiSettingsKey) return;
+  settingsSaved = true;
+  set({ ...state, settings: parseAiSettings(event.newValue) });
+});
 
 function updateRemembered(destination: string, value: string, onlyIfRemembered = false): AiKeys | null {
   try {

@@ -69,3 +69,38 @@ test('PIN del blocco: sei cifre, solo hash con sale, verifica e valori salvati v
   assert.equal(damaged.pin, null);
   assert.equal(damaged.enabled, true);
 });
+
+test('blocco tra schede: una scheda aperta prima non lo spegne né lo riaccende', async () => {
+  const before = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  let saved: string | null = null;
+  let denied = false;
+  const check = () => { if (denied) throw new Error('negato'); };
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: () => { check(); return saved; }, setItem: (_: string, value: string) => { check(); saved = value; } } });
+  try {
+    const lock = await import('../src/features/lock/appLockStore.ts');
+    const pin = await createPin('123456');
+    const now = () => parseAppLock(saved);
+    const other = (value: object) => { saved = JSON.stringify(value); };
+    // Turned on in another tab, unknown here: a new delay keeps it on, with its PIN.
+    other({ enabled: true, credentialId: id, delay: 60, pin });
+    assert.equal(lock.saveAppLock({ delay: 300 }), true);
+    assert.deepEqual(now(), { enabled: true, credentialId: id, delay: 300, pin });
+    assert.equal(lock.appLockState().locked, false, 'non copre subito la scheda in uso');
+    lock.lockApp();
+    assert.equal(lock.appLockState().locked, true);
+    // Storage refused while locked: nothing changes, the app stays covered.
+    denied = true; lock.syncAppLock();
+    assert.equal(lock.saveAppLock({ enabled: false }), false);
+    assert.equal(lock.appLockState().locked, true);
+    denied = false;
+    // Turned off in another tab: this one opens and a new delay does not turn it on again.
+    other({ enabled: false, credentialId: id, delay: 300, pin: null });
+    lock.syncAppLock();
+    assert.equal(lock.appLockState().locked, false);
+    lock.resetAppLockDelay();
+    assert.deepEqual(now(), { enabled: false, credentialId: id, delay: 60, pin: null });
+  } finally {
+    if (before) Object.defineProperty(globalThis, 'localStorage', before); else delete (globalThis as { localStorage?: unknown }).localStorage;
+  }
+});

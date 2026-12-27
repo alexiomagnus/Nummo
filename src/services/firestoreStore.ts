@@ -550,6 +550,12 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       });
     },
     async erase(clearDevice) {
+      // Check support before clearing anything. Older Rules without rooms can still reset.
+      const boundary = doc(db, 'users', uid, 'settings', 'roomReset');
+      const supported = await getDocFromServer(boundary).catch(unknownToRules);
+      if (!supported && await getDocsFromServer(collection(db, 'rooms')).catch(unknownToRules)) {
+        throw new Error('Aggiorna le regole Firebase prima del ripristino.');
+      }
       await emptyArchive(async () => {
         await deleteDoc(currencyRef).catch(unknownToRules);
         await runTransaction(db, async (tx) => { if ((await tx.get(preferredDefaultsRef)).exists()) tx.set(preferredDefaultsRef, emptyPreferredDefaults); });
@@ -568,6 +574,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
           for (const d of orphans.slice(i, i + 8)) batch.delete(d.ref);
           await batch.commit();
         }
+        // The server commit, independent of civil dates, is common to all the owner's devices.
+        if (supported) await setDoc(boundary, { at: serverTimestamp() });
       });
       clearDevice();
     },

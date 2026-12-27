@@ -14,6 +14,8 @@ valori. Nell’APK con supporto al collegamento personale si segue la stessa pro
 alla pagina, premi "Collega" e accedi con lo stesso account Google. Solo al primo uso da un nuovo indirizzo o dall'app Android
 controlla anche il passaggio 3.
 
+Per [ospitare un gruppo sincronizzato](funzionalita.md#gruppi-sincronizzati) aggiorna le Rules del tuo progetto prima di creare il gruppo e autorizza i domini e i client Android usati dai partecipanti. Non modificare `config/owner` per gli invitati. L’accesso Google degli invitati, le letture e le scritture del gruppo usano il progetto di chi ospita. Gli invitati possono restare in Standard.
+
 **È la prima volta?** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase ("Spark"), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da
 Archiviazione e backup → "Dal dispositivo a Firebase".
@@ -31,7 +33,7 @@ Archiviazione e backup → "Dal dispositivo a Firebase".
 4. **Crea il database.** Firestore Database → "Crea database" (Create database), località in Europa (non si cambia dopo),
    **modalità di produzione** (production mode), non di prova.
 5. **Pubblica le regole di Nummo.** Scheda "Regole" (Rules): cancella tutto, incolla le regole ("Copia le regole" nella pagina)
-   e "Pubblica" (Publish). Le regole fanno entrare solo il proprietario e validano i dati.
+   e "Pubblica" (Publish). Le regole riservano l’archivio personale al proprietario e validano i dati.
 6. **Registra l'app web e copia la configurazione.** Icona `</>` (Web), un nome qualsiasi, "Configura anche Firebase Hosting"
    **non** spuntato, "Registra app". Copia tutto il blocco `const firebaseConfig = {…}` e incollalo nel campo in fondo alla pagina.
    *Perché:* dice a Nummo qual è il tuo progetto; non è una password, i dati li proteggono l'accesso Google e le regole.

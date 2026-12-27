@@ -22,8 +22,8 @@ const pageSize = 50;
 
 // Screen of one group: who pays whom, with the settlement of each debt, then all its expenses and repayments, newest first. The month card
 // with search and filters was here for a day (removed 26 December, on request).
-export function SharedGroupDetail({ group, entries, categories, canWrite, error, onAdd, onSettle, onOpen, onEdit, onClose }: {
-  group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean; error: string | null;
+export function SharedGroupDetail({ manageLabel, group, entries, categories, canWrite, error, onAdd, onSettle, onOpen, onEdit, onClose }: {
+  manageLabel?: string; group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean; error: string | null;
   onAdd: () => void; onSettle: (id: string, debt: SharedDebt) => Promise<boolean>; onOpen: (entry: SyncedSharedEntry) => void; onEdit: () => void; onClose: () => void;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
@@ -62,8 +62,8 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
       <PrimaryAction label={t("Aggiungi")} accessibilityLabel={t("Aggiungi spesa")} icon={iconShapes.plus} onPress={onAdd} style={detailActions.part} />
-      <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={onEdit} accessibilityLabel={t("Modifica {p0}", { p0: group.name })}
-        icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />}>{t("Modifica")}</Button></View>
+      <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={onEdit} accessibilityLabel={manageLabel ?? t("Modifica {p0}", { p0: group.name })}
+        icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />}>{manageLabel ?? t("Modifica")}</Button></View>
     </View>
     {!canWrite && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View></ScreenActionsContext.Provider>;

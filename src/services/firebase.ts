@@ -1,3 +1,4 @@
+import { disconnectGuests } from './rooms';
 import { initializeApp } from 'firebase/app';
 import {
   browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, GoogleAuthProvider, initializeAuth,
@@ -86,6 +87,7 @@ export async function signOutUser(): Promise<boolean> {
       waitForPendingWrites(db),
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('Scritture in attesa: riconnettiti prima di uscire.')), 5000); }),
     ]);
+    await disconnectGuests();
     await signOut(auth);
     // The app: forget the chosen account too, so the next sign-in offers the choice again.
     try { appSignIn()?.googleSignOut(); } catch { /* app gone */ }

@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readSessionHint } from '../../services/sessionHint';
 import { initialStorageMode, readStorageMode } from '../../services/storageMode';
-import { parsePreferences, preferencesKey, tourAlreadySeen, type Preferences } from './preferences';
+import { latestPreferences, parsePreferences, preferencesKey, tourAlreadySeen, type Preferences } from './preferences';
 
 function initialLanguage(): Preferences['language'] {
   // Keep the first-launch rule in public/offline.html in sync.
@@ -21,13 +21,31 @@ function load(): Preferences {
 export type PreferencesChange = Partial<Preferences> | ((current: Preferences) => Partial<Preferences>);
 export function usePreferences(): [Preferences, (change: PreferencesChange) => void, () => void] {
   const [preferences, setPreferences] = useState<Preferences>(load);
-  const save = (next: Preferences) => { try { localStorage.setItem(preferencesKey, JSON.stringify(next)); } catch { /* session-only */ } };
+  const current = useRef(preferences);
+  // False after a refused write: what is saved is then older than what is in use here.
+  const saved = useRef(true);
+  const apply = useCallback((next: Preferences) => {
+    try { localStorage.setItem(preferencesKey, JSON.stringify(next)); saved.current = true; } catch { saved.current = false; }
+    current.current = next; setPreferences(next);
+  }, []);
+  // Another tab saved: this one shows the same choices.
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key !== preferencesKey || event.newValue === null) return;
+      current.current = latestPreferences(event.newValue, current.current); saved.current = true;
+      setPreferences(current.current);
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+  // Only the fields of the change replace the saved ones: a whole copy kept in memory would undo the choices of another tab.
   const update = useCallback((change: PreferencesChange) => {
-    setPreferences((current) => { const next = { ...current, ...(typeof change === 'function' ? change(current) : change) }; save(next); return next; });
-  }, []);
+    let raw: string | null = null;
+    if (saved.current) try { raw = localStorage.getItem(preferencesKey); } catch { /* session-only */ }
+    const base = latestPreferences(raw, current.current);
+    apply({ ...base, ...(typeof change === 'function' ? change(base) : change) });
+  }, [apply]);
   // The tour already seen is a fact, not a choice: "Ripristina predefiniti" does not bring it back.
-  const reset = useCallback(() => {
-    setPreferences((current) => { const next = { ...parsePreferences(null, initialLanguage()), tourSeen: current.tourSeen }; save(next); return next; });
-  }, []);
+  const reset = useCallback(() => apply({ ...parsePreferences(null, initialLanguage()), tourSeen: current.current.tourSeen }), [apply]);
   return [preferences, update, reset];
 }

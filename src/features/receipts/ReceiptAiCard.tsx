@@ -2,13 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { TextField } from '../../components/TextField';
-import { Button } from '../../components/Button';
+import { Button, CancelButton, ConfirmButton } from '../../components/Button';
+import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { ActionRow, ListGroup, OptionRow, PlainRow, RowBody, ToggleRow } from '../../components/ActionList';
 import { MenuSelect } from '../../components/MenuSelect';
 import { Spinner } from '../../components/Spinner';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { aiProviderLabels, aiProviders, pdfPermission, recommendedModel, textPermission } from '../../domain/receiptAi';
+import { aiProviderLabels, aiProviders, pdfPermission, recommendedModel, textPermission, withAiKey } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
 import type { DataStore } from '../../services/dataStore';
@@ -21,22 +22,31 @@ const maskedKey = '•'.repeat(12);
 
 // The key: a field while it is being written, then a hidden row that edits or forgets it. The field closes only when asked ("Fine" or
 // Enter): closing on blur would move the rows under the finger that is pressing the next one. "Modifica" starts from an empty field and
-// the key in use stays until "Fine".
+// the key in use stays until "Fine". A key that is not remembered is lost at the next start: "Fine" says so and offers to keep it (28 December).
 function KeyRow({ enabled }: { enabled: boolean }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const { apiKey, setApiKey, forgetApiKey } = useReceiptAi();
+  const { apiKey, setApiKey, forgetApiKey, remembered, rememberApiKey } = useReceiptAi();
+  const [asking, setAsking] = useState(false);
   const [writing, setWriting] = useState(apiKey === '');
   const [replacement, setReplacement] = useState<string | null>(null);
-  if (!writing && replacement === null && apiKey.trim() !== '') return <PlainRow icon={iconShapes.key} title={t("Chiave API")} subtitle={maskedKey} trailing={<View style={styles.keyIcons}>
+  if (!writing && replacement === null && apiKey.trim() !== '') return <><PlainRow icon={iconShapes.key} title={t("Chiave API")} subtitle={maskedKey} trailing={<View style={styles.keyIcons}>
     <RowIcon icon={iconShapes.pencil} label={t("Modifica la chiave")} color={colors.primary} disabled={!enabled} onPress={() => setReplacement('')} />
     <RowIcon icon={iconShapes.trash} label={t("Dimentica la chiave")} color={colors.error} onPress={() => { forgetApiKey(); setWriting(true); }} />
-  </View>} />;
+  </View>} />
+    <DialogFrame visible={asking} title={t("Ricordare la chiave?")} onDismiss={() => setAsking(false)} actions={<>
+      <CancelButton style={dialogFrameStyles.equal} onPress={() => setAsking(false)}>{t("Non ora")}</CancelButton>
+      <ConfirmButton style={dialogFrameStyles.equal} onPress={() => { rememberApiKey(true); setAsking(false); }}>{t("Ricorda")}</ConfirmButton>
+    </>}>
+      <Text variant="bodyMedium">{t("Se non la ricordi, dovrai reinserirla quando riapri o aggiorni Nummo. Se la ricordi, resta salvata su questo dispositivo: fallo solo se è tuo.")}</Text>
+    </DialogFrame></>;
   const value = replacement ?? apiKey;
   const done = () => {
     if (!value.trim()) return;
     if (replacement !== null) setApiKey(replacement);
     setReplacement(null); setWriting(false);
+    // A text that cannot be a key would not be saved: nothing to offer.
+    if (!remembered && withAiKey({}, 'key', value).key) setAsking(true);
   };
   return <OptionRow icon={iconShapes.key} title={t("Chiave API")}>
     <TextField label={replacement === null ? t("Incolla qui la chiave") : t("Incolla qui la nuova chiave")} accessibilityLabel={t("Chiave API")} value={value}

@@ -12,15 +12,15 @@ import { glassSurface } from '../../theme/theme';
 import { groupGap, radius, spacing } from '../../theme/tokens';
 
 // "Condivise", the third view of Uscite: the groups, each with what the owner is owed or owes in it. A tap opens the group.
-export const SharedPage = memo(function SharedPage({ groups, entries, ready, error, canWrite, onOpen, onNew }: {
-  groups: readonly SyncedSharedGroup[]; entries: readonly SharedEntry[]; ready: boolean; error: string | null; canWrite: boolean;
+export const SharedPage = memo(function SharedPage({ hasRooms, groups, entries, ready, error, canWrite, onOpen, onNew }: {
+  hasRooms?: boolean; groups: readonly SyncedSharedGroup[]; entries: readonly SharedEntry[]; ready: boolean; error: string | null; canWrite: boolean;
   onOpen: (id: string) => void; onNew: () => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   return <View style={styles.root}>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-    {ready && groups.length === 0 && <EmptyNote icon={iconShapes.users} title={t("Nessun gruppo")}
+    {ready && !hasRooms && groups.length === 0 && <EmptyNote icon={iconShapes.users} title={t("Nessun gruppo")}
       text={t("Crea un gruppo con coinquilini o amici, dividi le spese e vedi chi deve quanto a chi.")} />}
     {(ready || error) && <View><View role="list" accessibilityLabel={t("Gruppi")} style={styles.list}>
       {groups.map((group) => <GroupCard key={group.id} group={group} entries={entries} onOpen={onOpen} />)}

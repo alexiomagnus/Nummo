@@ -111,6 +111,15 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
   };
 }
 
+// The preferences a change starts from: the ones saved last, which another tab may have written after this one was opened. Nothing
+// readable saved: the ones in use here.
+export function latestPreferences(raw: string | null, current: Preferences): Preferences {
+  let data: unknown;
+  try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) return current;
+  return { ...parsePreferences(raw, current.language), tourSeen: typeof (data as Record<string, unknown>).tourSeen === 'boolean' ? (data as { tourSeen: boolean }).tourSeen : current.tourSeen };
+}
+
 // The welcome tour is for the first start only: a browser already in use before the tour existed (`returning`: a mode was chosen, or
 // preferences were saved) has no `tourSeen` of its own and does not get it. A new one saves `false` with the choice of the mode
 // (App.tsx), so a tour interrupted by closing the app is offered again.

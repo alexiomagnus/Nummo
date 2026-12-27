@@ -27,8 +27,8 @@ import { personName, removalText } from './sharedText';
 type Errors = Partial<Record<BaseField | 'shares', string>>;
 
 // A shared expense: the fields of a normal one, then who paid and how it is split. The fund is asked only when the owner paid.
-export function SharedEntryEditor({ groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
-  groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
+export function SharedEntryEditor({ collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
+  collaborative?: boolean; groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
   ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
 }) {
@@ -99,7 +99,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
     if (total === null) next.amount = values.amount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo.';
     const description = normalizeDescription(values.description);
     if (!description) next.description = 'Inserisci la descrizione.';
-    if (!existingCategory(values.categoryId, categories)) next.categoryId = 'Seleziona una categoria.';
+    if (!collaborative && !existingCategory(values.categoryId, categories)) next.categoryId = 'Seleziona una categoria.';
     const today = civilToday();
     const date = values.date || today;
     if (!isValidDate(date) || date < expensePolicy.minDate || date > today) next.date = 'Inserisci una data valida dal 01/01/2000 a oggi (AAAA-MM-GG).';
@@ -116,7 +116,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
     setBusy(true);
     try {
       if (await onSave(id, { group_id: group.id, kind: 'expense', amount_minor: total, date, description, payer_id: payer, shares,
-        category_id: values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null })) close();
+        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null })) close();
     } finally { setBusy(false); }
   };
 
@@ -145,7 +145,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
     <Dialog visible fastScroll={false} unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t("Modifica spesa condivisa") : t("Nuova spesa condivisa")}</Dialog.Title>
       <View style={styles.content}>
-        <ExpenseFields dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
+        <ExpenseFields hideCategory={collaborative} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
           fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
           hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}

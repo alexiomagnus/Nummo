@@ -1,13 +1,13 @@
 # HANDOFF — Nummo
 
-## Stato al 27 dicembre 2026
+## Stato al 28 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting `4448c92` verificato online e Rules `bb6eba6` ("Cambia valuta" e "Ripristina Nummo" in Avanzata) del 27. Da provare. Le Rules vanno incollate negli altri progetti Firebase.
-- **Android**: Latest `android-v1.0.22` (61) del 27 dicembre. Firma verificata, installata sul Pixel.
+- **Produzione** (`nummo-6b6e2`): Hosting `4448c92` verificato online e Rules `bb6eba6` del 27. Da provare. Rules da incollare negli altri progetti Firebase.
+- **Android**: Latest `android-v1.0.22` (61) del 27 dicembre. Sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
-- **Pubblicate**: [spese condivise](docs/funzionalita.md#spese-condivise), fase 1, e interruttore "Pagina Fondi". Resta Avanzata, telefono. Fase 2 non approvata.
+- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/funzionalita.md#gruppi-sincronizzati) locali, reset personale incluso. Check e demo ok. Restano OAuth e telefono.
 - **Online** (27): AI, ricerca, scansioni, Frequenza. Restano Avanzata e telefono.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
@@ -34,6 +34,7 @@
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 0. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Contatto email in informativa
+- Impostazioni tra schede e chiave AI: locali. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
 ## Sul telefono (IT/EN)

@@ -132,6 +132,7 @@ function ChangeModeDialog({ visible, target, onDismiss, onConfirm }: { visible: 
       <Text variant="bodyMedium" style={muted}>{target === 'advanced'
         ? t("I dati di questo dispositivo restano qui. Dopo l’accesso puoi portarli nel tuo Firebase: Archiviazione e backup → Dal dispositivo a Firebase.")
         : t("I dati del progetto Firebase restano lì. Per averli anche su questo dispositivo, prima di cambiare usa Da Firebase al dispositivo in questa pagina.")}</Text>
+      <Text variant="bodyMedium" style={muted}>{t("Aspetto, lingua, notifiche e impostazioni AI restano uguali su questo dispositivo. Valuta, categorie e fondo preferiti e immagine del profilo sono separati in ogni modalità.")}</Text>
       <Text variant="bodyMedium" style={muted}>{t("Consiglio: prima scarica un backup (JSON) e salvalo su Google Drive o in un altro posto sicuro.")}</Text>
     </DialogFrame>
   );

@@ -5,7 +5,7 @@ import { DeleteDialog } from '../../components/DeleteAction';
 import { iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
-import { clearDeviceKeys } from '../../services/deviceReset';
+import { clearDeviceKeys, localRoomResetKey } from '../../services/deviceReset';
 import { disablePush, pushSupport, takeSnoozes } from '../../services/pushNotifications';
 import { spacing } from '../../theme/tokens';
 import { BackupThenWord, useStartOver, type SaveBackup } from './useStartOver';
@@ -30,10 +30,14 @@ export function DeviceReset({ store, scope, disabled, save, onBackupDownloaded, 
     <DeleteDialog visible={state.open} name="Nummo" title={t("Ripristinare Nummo?")} confirmLabel={t("Ripristina")}
       description={t(cloud ? "Si cancella tutto l’archivio dal tuo progetto Firebase, per tutti i dispositivi. Da questo si cancellano anche impostazioni, profilo, chiavi AI e blocco. Restano il progetto e il tuo accesso."
         : "Si cancellano da questo dispositivo tutto l’archivio, le impostazioni, il profilo, le chiavi AI e il blocco. Senza un backup non si recuperano.")}
-      confirmDisabled={!state.ready} onDismiss={state.close} onConfirm={() => state.run(() => store.erase(() => clearDeviceKeys(scope)), stopPush)}>
+      confirmDisabled={!state.ready} onDismiss={state.close} onConfirm={() => state.run(() => store.erase(() => {
+        if (!cloud) localStorage.setItem(localRoomResetKey, String(Date.now()));
+        clearDeviceKeys(scope);
+      }), stopPush)}>
       <View style={styles.content}>
         {state.counts !== '' && <Text variant="titleSmall">{state.counts}</Text>}
         {cloud && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Prima sincronizza gli altri dispositivi: uno senza connessione potrebbe rimandare dati vecchi. Il backup è obbligatorio.")}</Text>}
+        <Text variant="bodyMedium">{t("I gruppi sincronizzati restano attivi con tutto lo storico. Nei tuoi conteggi personali entreranno solo le spese e i rimborsi registrati dopo il ripristino.")}</Text>
         <BackupThenWord state={state} />
       </View>
     </DeleteDialog>

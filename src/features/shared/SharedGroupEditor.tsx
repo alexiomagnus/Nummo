@@ -18,8 +18,8 @@ import { TileGrid } from './TileGrid';
 type Row = { id: string; name: string; tint: number };
 
 // A group: its name and the other people. A person with expenses stays (the balances name them); the owner is always in it.
-export function SharedGroupEditor({ record, entries, ready, error, onSave, onDelete, close }: {
-  record?: SyncedSharedGroup; entries: readonly SharedEntry[]; ready: boolean; error: string | null;
+export function SharedGroupEditor({ identity, record, entries, ready, error, onSave, onDelete, close }: {
+  identity?: { name: string; set: (name: string) => void }; record?: SyncedSharedGroup; entries: readonly SharedEntry[]; ready: boolean; error: string | null;
   onSave: (id: string, data: SharedGroupData) => Promise<boolean>; onDelete?: () => Promise<boolean>; close: () => void;
 }) {
   const { t } = useI18n();
@@ -74,6 +74,7 @@ export function SharedGroupEditor({ record, entries, ready, error, onSave, onDel
             onChangeText={(value) => { setName(clipToLength(value, sharedPolicy.maxNameLength)); forget('name'); }} />
           {errors.name && <HelperText type="error" accessibilityRole="alert">{t(errors.name)}</HelperText>}
         </View>
+        {identity && <TextField label={t("Il tuo nome nel gruppo")} value={identity.name} disabled={blocked} onChangeText={identity.set} />}
         <View style={styles.people}>
           <View style={styles.heading}>
             <Text variant="titleSmall" style={styles.grow}>{t("Con chi dividi")}</Text>

@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { sharedCash, sharedSpending, sortSharedGroups, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import type { Currency } from '../../domain/currency';
 import type { DataStore } from '../../services/dataStore';
+import { useRooms } from './useRooms';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, noDataErrors, snapshotReceived, visibleError } from '../workspace/dataErrors';
 
 // Groups of shared expenses and their entries, from two listeners, with what they add to the rest of the app: the owner's share
 // as spending and the money moved in the funds (sharedExpense.ts). Mutations report success only once confirmed, like the funds.
-export function useRemoteShared(backend: DataStore, currency: Currency) {
+export function useRemoteShared(backend: DataStore, currency: Currency, uid: string) {
+  const rooms = useRooms(uid, backend.kind === 'local', currency);
   const [groups, setGroups] = useState<SyncedSharedGroup[]>([]);
   const [entries, setEntries] = useState<SyncedSharedEntry[]>([]);
   const [groupsReady, setGroupsReady] = useState(false);
@@ -21,14 +23,14 @@ export function useRemoteShared(backend: DataStore, currency: Currency) {
   useEffect(() => backend.watchSharedEntries((s) => {
     setEntries(s.records); setEntriesReady(true); setErrors((old) => snapshotReceived(old, 'sharedEntries')); setEntrySync({ fromCache: s.fromCache, pending: s.pending });
   }, (e) => { setEntries([]); setEntriesReady(false); setErrors((old) => listenerFailed(old, 'sharedEntries', message(e))); }), [backend]);
-  const spending = useMemo(() => sharedSpending({ groups, entries }, currency), [groups, entries, currency]);
-  const cash = useMemo(() => sharedCash({ groups, entries }), [groups, entries]);
+  const spending = useMemo(() => [...sharedSpending({ groups, entries }, currency), ...rooms.spending], [groups, entries, currency, rooms.spending]);
+  const cash = useMemo(() => [...sharedCash({ groups, entries }), ...rooms.cash], [groups, entries, rooms.cash]);
   const mutate = async (action: () => Promise<unknown>) => {
     try { await action(); setErrors(actionCleared); return true; }
     catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
   };
   return {
-    groups, entries, spending, cash, error: visibleError(errors), ready: groupsReady && entriesReady,
+    rooms, groups, entries, spending, cash, error: visibleError(errors), ready: groupsReady && entriesReady,
     sync: { fromCache: groupSync.fromCache || entrySync.fromCache, pending: groupSync.pending || entrySync.pending },
     clearError: () => setErrors(actionCleared),
     // The IDs come from the open editor, so a repeated press never adds a second record.

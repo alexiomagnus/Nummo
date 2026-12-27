@@ -17,7 +17,7 @@ import { setAndroidLockEnabled } from '../../services/androidApp';
 import { backLevels } from '../../theme/backStack';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { appLockState, disableAppLock, lockApp, saveAppLock, setLockRecovery, unlockApp, useAppLock } from './appLockStore';
+import { appLockState, disableAppLock, lockApp, saveAppLock, setLockRecovery, syncAppLock, unlockApp, useAppLock } from './appLockStore';
 
 const unlockErrors: Record<Exclude<LockOutcome, 'ok'>, string> = {
   cancelled: 'Sblocco annullato o non riuscito. Riprova.',
@@ -44,6 +44,8 @@ function useLockTriggers() {
   useEffect(() => {
     let hiddenAt: number | null = null;
     const change = () => {
+      // A tab left in the background may not have heard of a change made in another one.
+      syncAppLock();
       const { settings } = appLockState();
       if (document.visibilityState === 'hidden') {
         hiddenAt = Date.now();
@@ -251,14 +253,14 @@ export function AppLockCard({ requirePin = false }: { requirePin?: boolean }) {
     void platformLockAvailable().then((value) => { if (live) setAvailable(value); });
     return () => { live = false; };
   }, []);
-  const save = (next: typeof settings) => { if (!saveAppLock(next)) setError('Il browser non ha salvato la scelta: lo spazio per i dati del sito è pieno o bloccato.'); };
+  const save = (next: Partial<typeof settings>) => { if (!saveAppLock(next)) setError('Il browser non ha salvato la scelta: lo spazio per i dati del sito è pieno o bloccato.'); };
   // Returns the error to show (also in the PIN dialog), or null when the lock is on.
   const turnOn = async (pin: string | null): Promise<string | null> => {
     const saved = pin === null ? null : await createPin(pin);
     // The credential of an earlier lock, if the device still has it; otherwise a new one.
-    if (settings.credentialId && await verifyLockCredential(settings.credentialId) === 'ok') { save({ ...settings, enabled: true, pin: saved }); return null; }
+    if (settings.credentialId && await verifyLockCredential(settings.credentialId) === 'ok') { save({ enabled: true, credentialId: settings.credentialId, pin: saved }); return null; }
     const created = await createLockCredential('Nummo');
-    if (created.outcome === 'ok') { save({ ...settings, enabled: true, credentialId: created.credentialId, pin: saved }); return null; }
+    if (created.outcome === 'ok') { save({ enabled: true, credentialId: created.credentialId, pin: saved }); return null; }
     return created.outcome === 'cancelled' ? 'Attivazione annullata: il blocco resta spento.'
       : created.outcome === 'unavailable' ? 'Impronta, viso e PIN del dispositivo non sono disponibili in questo browser.' : 'Attivazione non riuscita. Riprova.';
   };
@@ -266,12 +268,12 @@ export function AppLockCard({ requirePin = false }: { requirePin?: boolean }) {
   const setPin = async (pin: string): Promise<string | null> => {
     const outcome = settings.credentialId ? await verifyLockCredential(settings.credentialId) : 'ok';
     if (outcome !== 'ok') return outcome === 'cancelled' ? 'Verifica annullata: il PIN non è cambiato.' : 'Verifica non riuscita: il PIN non è cambiato.';
-    save({ ...settings, pin: await createPin(pin) });
+    save({ pin: await createPin(pin) });
     return null;
   };
   const turnOff = async () => {
     const outcome = settings.credentialId ? await verifyLockCredential(settings.credentialId) : 'ok';
-    if (outcome === 'ok') save({ ...settings, enabled: false, pin: null });
+    if (outcome === 'ok') save({ enabled: false, pin: null });
     else setError(outcome === 'cancelled' ? 'Verifica annullata: il blocco resta attivo.' : 'Verifica non riuscita: il blocco resta attivo.');
   };
   const toggle = async (on: boolean) => {
@@ -297,7 +299,7 @@ export function AppLockCard({ requirePin = false }: { requirePin?: boolean }) {
         <Text variant="labelLarge" style={{ color: colors.onSurfaceVariant }}>{t("Blocca di nuovo quando torni dopo")}</Text>
         <ChoiceChips label={t("Blocca di nuovo quando torni dopo")} value={String(settings.delay)}
           options={lockDelays.map((delay) => ({ value: String(delay), label: t(delayLabels[delay]) }))}
-          onChange={(value) => { if (value) save({ ...settings, delay: Number(value) as LockDelay }); }} />
+          onChange={(value) => { if (value) save({ delay: Number(value) as LockDelay }); }} />
       </View></RowBody></>}
       {settings.enabled && requirePin && <><RowDivider /><RowBody><View style={styles.pin}>
         <Text variant="bodyMedium" style={{ color: settings.pin ? colors.onSurfaceVariant : colors.error }}>{settings.pin

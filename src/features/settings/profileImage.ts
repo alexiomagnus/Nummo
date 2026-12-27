@@ -8,6 +8,9 @@ export const profileImageKey = 'nummo.profile.v1';
 // `scope`: `local` for the Standard mode (the key it has used from the start), the UID in the Advanced mode.
 export const profileImageKeyFor = (scope: string): string => scope === 'local' ? profileImageKey : `${profileImageKey}.${scope}`;
 
+// Whether the picture of Standard was already offered to this account of the Advanced mode: once, whatever the answer.
+export const profileOfferKey = (uid: string): string => `nummo.profileOffer.v1.${uid}`;
+
 // Preset pictures: the five abstract avatars of `profileAvatars.ts` (22 November, user's request). They replaced the
 // category icons offered the same day (`kind: 'icon'`), which now read as no picture.
 export type ProfileImage =

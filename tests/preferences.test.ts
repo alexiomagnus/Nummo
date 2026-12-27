@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { defaultPreferences, parsePreferences } from '../src/features/settings/preferences.ts';
+import { defaultPreferences, latestPreferences, parsePreferences } from '../src/features/settings/preferences.ts';
 import { tipIds, tipVisible } from '../src/components/tipIds.ts';
 
 test('preferenze: assenti o corrotte → predefinite', () => {
@@ -285,4 +285,15 @@ test('templates: accesi di base, scelta conservata; il vecchio `templatesEnabled
   assert.equal(defaultPreferences.templatesShown, true);
   assert.equal(parsePreferences('{"templatesShown":false}').templatesShown, false);
   for (const raw of ['{"templatesEnabled":false}', '{"templatesShown":"no"}']) assert.equal(parsePreferences(raw).templatesShown, true);
+});
+
+test('due schede: una modifica parte dalle preferenze salvate per ultime, non dalla copia in memoria', () => {
+  const memory = { ...defaultPreferences, language: 'it' as const, tourSeen: true };
+  const other = JSON.stringify({ ...memory, theme: 'dark', fundsEnabled: false });
+  assert.deepEqual({ ...latestPreferences(other, memory), haptics: false }, { ...memory, theme: 'dark', fundsEnabled: false, haptics: false });
+  // Nothing saved, or damaged: what is in use stays, instead of the defaults.
+  for (const raw of [null, '{rotto', '[1]', '"x"']) assert.equal(latestPreferences(raw, memory), memory);
+  // Saved by a version without the tour or the language: both as in use here.
+  const old = latestPreferences('{"theme":"dark"}', memory);
+  assert.equal(old.tourSeen, true); assert.equal(old.language, 'it');
 });
