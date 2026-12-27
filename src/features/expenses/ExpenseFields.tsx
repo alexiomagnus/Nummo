@@ -1,7 +1,9 @@
 import { AmountField } from '../../components/TextField';
 import { SuggestField } from './SuggestField';
 import { FieldRow } from '../../components/FieldRow';
-import { useI18n } from '../../i18n/I18nProvider';
+import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
+import { currencyName } from '../../i18n/translate';
+import type { Currency } from '../../domain/currency';
 import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
@@ -45,6 +47,8 @@ type Props = {
   // The editors (expense, series, template): 'tall' gives the description one more line, only "Modifica spesa" of a one-off expense,
   // which has room to spare (user's request, 25 November).
   editor?: boolean | 'tall';
+  // The currency of the amount, when it is not the archive's (paid on a trip).
+  amountCurrency?: Currency;
   onChange: (field: BaseField, value: string) => void;
   onBlur: (field: BaseField) => void;
 };
@@ -52,8 +56,8 @@ type Props = {
 // Shared by the editors and the templates (Nuova spesa has its own rows: NewExpenseFields). One column,
 // amount + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, hero = false, editor = false, onChange, onBlur }: Props) {
-  const { t } = useI18n();
+export function ExpenseFields({ values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, fundBelow = false, merchant, descriptions, withoutDate = false, hero = false, editor = false, amountCurrency, onChange, onBlur }: Props) {
+  const { t, language, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const windowWidth = useWindowWidth();
@@ -69,8 +73,8 @@ export function ExpenseFields({ values, errors, categories, dataState = 'ready',
         onChange={(value) => onChange('amount', value)} onBlur={() => onBlur('amount')} /> : <View>
         <View style={[styles.firstRow, compact && styles.firstRowCompact]}>
           <View style={[styles.amount, compact && styles.amountCompact]}>
-            <AmountField label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={values.amount} error={Boolean(errors.amount)} disabled={disabled}
-              onChangeText={(value) => { if (amountInputFits(value)) onChange('amount', value); }} onBlur={() => onBlur('amount')} />
+            <ArchiveCurrency currency={amountCurrency ?? currency}><AmountField label={t("Importo")} accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName(amountCurrency ?? currency, language) })} value={values.amount} error={Boolean(errors.amount)} disabled={disabled}
+              onChangeText={(value) => { if (amountInputFits(value)) onChange('amount', value); }} onBlur={() => onBlur('amount')} /></ArchiveCurrency>
           </View>
           {!withoutDate && <View style={[styles.date, compact && styles.dateCompact]}>
             <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />

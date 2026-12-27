@@ -10,7 +10,9 @@ import { FieldRow } from './FieldRow';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
-export type SelectOption<T extends string> = { value: T; label: string; icon?: ReactNode };
+export type SelectOption<T extends string> = { value: T; label: string; icon?: ReactNode;
+  // With `panel` (ChoiceScreen).
+  trailing?: ReactNode; keywords?: string };
 type Props<T extends string> = {
   label: string;
   options: readonly SelectOption<T>[];
@@ -23,6 +25,8 @@ type Props<T extends string> = {
   panel?: boolean;
   // With `panel`: opens to the full height on phones instead of in peek.
   whole?: boolean;
+  // With `panel`: name of a search field above the choices.
+  search?: string;
   // The name stays beside the choice, where two fields would look the same without it.
   keepLabel?: boolean;
   // Shown for the empty choice (the value '' or the one given as `emptyValue`), shorter than its name in the list.
@@ -35,7 +39,7 @@ type Props<T extends string> = {
 // the field, below it or above when there is no room. The row is only the look: the surrounding
 // button owns focus, press and accessibility; the overlay returns focus to it without scrolling.
 
-export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false, keepLabel = false, emptyLabel, emptyValue }: Props<T>) {
+export function SelectField<T extends string>({ label, options, value, onChange, error, disabled, panel = false, whole = false, search, keepLabel = false, emptyLabel, emptyValue }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -75,7 +79,7 @@ export function SelectField<T extends string>({ label, options, value, onChange,
         </div>
       </Pressable>
       {panel
-        ? open && <ChoiceScreen label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={closeMenu} whole={whole} />
+        ? open && <ChoiceScreen label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={closeMenu} whole={whole} search={search} />
         : compact
         ? <BottomSheet visible={open} onDismiss={closeMenu} title={label}>{rows}</BottomSheet>
         : <AnchoredMenu visible={open} onDismiss={closeMenu} anchor={anchor} width={anchor.width} label={label} contentStyle={styles.menu}>{rows}</AnchoredMenu>}

@@ -18,10 +18,11 @@ import { groupGap, layout, motion, radius, spacing } from '../../theme/tokens';
 // `card` of a FiltersPanel, so the snow settles on the coloured half. `renewals`: the total is of the subscriptions, paid in a past month, due
 // in the others. `onOpen`: the total opens its details, with a small list beside it to say so where there is room.
 // `range`: a week or a year in place of the month (Spese, "Periodo" in the filters), with its name and where the arrows and "Oggi" lead (null = nowhere).
+// `middle`: one more part between the two halves (the trip under way).
 // `found`: what a search found, how many and their total, as one more part under it (26 December, on request, chosen among six drawings).
 export type CardRange = { long: string; short: string; previous: (() => void) | null; next: (() => void) | null; today: (() => void) | null };
-export function MonthSearchCard({ month, onMonth, first, last, today, total, renewals = false, range, found, onOpen, open, children }: {
-  month: Month; onMonth: (month: Month) => void; first: Month; last: Month; today: string; total: number; renewals?: boolean; range?: CardRange; found?: { count: string; total: number }; onOpen?: () => void; open: boolean; children: ReactNode;
+export function MonthSearchCard({ month, onMonth, first, last, today, total, renewals = false, range, found, onOpen, open, middle, children }: {
+  month: Month; onMonth: (month: Month) => void; first: Month; last: Month; today: string; total: number; renewals?: boolean; range?: CardRange; found?: { count: string; total: number }; onOpen?: () => void; open: boolean; middle?: ReactNode; children: ReactNode;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
@@ -64,6 +65,7 @@ export function MonthSearchCard({ month, onMonth, first, last, today, total, ren
           {arrow(iconShapes.chevronRight, range ? t("Periodo successivo") : t("Mese successivo"), range ? range.next : month < last ? step(1) : null)}
         </View>
       </View>
+      {middle}
       <GlassCardTheme><View style={[styles.search, cornerFade, (open || found) && styles.goesOn, glassSurface(colors)]}>{children}</View></GlassCardTheme>
       {found && <View role="group" aria-live="polite" aria-label={t("Totale: {p0}, {p1}", { p0: formatAmount(found.total), p1: found.count })} style={[styles.search, styles.found, cornerFade, open && styles.goesOn, glassSurface(colors)]}>
         <Text variant="bodyMedium" style={[styles.text, { color: colors.onSurfaceVariant }]}>{found.count}</Text>

@@ -1,8 +1,10 @@
+import type { SyncedTrip, Trip, TripData } from '../domain/trip.ts';
 import type { PreferredDefaults } from '../domain/preferredDefaults.ts';
 // The one persistence contract of the app. Two implementations, never mixed and never copied into each other:
 // - firestoreStore.ts: "Avanzata", the user's own Firebase project (BYOF);
 // - localStore.ts: "Standard", IndexedDB on this device.
 // Hooks and pages only know this type, so every feature works the same on both.
+import type { Currency } from '../domain/currency.ts';
 import type { ImportData, ImportMode, ImportPlan } from '../domain/backup.ts';
 import type { Category, CategoryIcon } from '../domain/category.ts';
 import type { ExpenseRecord, Receipt } from '../domain/contract.ts';
@@ -18,14 +20,20 @@ import { listPriceFields, optionalListFields, sortItems, type ShoppingListData, 
 
 export type SnapshotState<T> = { records: T[]; fromCache: boolean; pending: boolean; pendingIds: string[] };
 export type BudgetSnapshot = { budget: SyncedBudget | null; fromCache: boolean; pending: boolean };
+// `saved` null: no choice in the archive, which is then in euros. `confirmed`: said by the archive itself (not by a cache that may
+// lack it, nor by a project whose Rules do not know the document yet).
+// `refused`: those Rules.
+export type CurrencySnapshot = { saved: Currency | null; confirmed: boolean; refused?: boolean };
 export type Unsubscribe = () => void;
 type Watch<T> = (next: (value: SnapshotState<T>) => void, error: (reason: Error) => void) => Unsubscribe;
 
 // A complete, confirmed copy of the archive (backups and CSV).
 export type ArchiveSnapshot = {
+  currency: Currency;
   expenses: SyncedExpense[]; categories: SyncedCategory[]; funds: SyncedFund[]; movements: SyncedMovement[];
   lists: ShoppingListRecord[]; budget: BudgetChange[]; merchants: Merchant[]; templates: SyncedTemplate[]; receipts: ScannedReceipt[];
   shared: { groups: SyncedSharedGroup[]; entries: SyncedSharedEntry[] };
+  trips: SyncedTrip[];
 };
 
 export type ReplacementBackup = Readonly<{ json: string; at: string }>;
@@ -83,6 +91,10 @@ export type DataStore = {
   removeCategory(previous: SyncedCategory): Promise<void>;
   watchPreferredDefaults(next: (value: PreferredDefaults | null) => void, error: (reason: Error) => void): Unsubscribe;
   savePreferredDefaults(patch: Partial<PreferredDefaults>, legacy: PreferredDefaults): Promise<void>;
+  // Main currency of the archive (currency.ts). It changes only while the saved archive holds no amount: checked again here, on the
+  // data of the server or of the device, and refused with `currencyLocked`.
+  watchCurrency(next: (value: CurrencySnapshot) => void, error: (reason: Error) => void): Unsubscribe;
+  saveCurrency(currency: Currency): Promise<void>;
   saveBudget(budgets: readonly BudgetChange[], previous: SyncedBudget | null): Promise<void>;
   saveFund(id: string, data: FundData, previous?: SyncedFund): Promise<void>;
   removeFund(previous: SyncedFund): Promise<void>;
@@ -113,11 +125,18 @@ export type DataStore = {
   saveSharedEntry(id: string, data: SharedEntryData, previous?: SyncedSharedEntry): Promise<void>;
   // `repayments` go with the expense in one write: all or nothing.
   removeSharedEntry(previous: SyncedSharedEntry, repayments?: readonly SyncedSharedEntry[]): Promise<void>;
+  // Trips (trip.ts): confirmed transactions on the revision seen, with the ID of the open editor, like the groups. The currency of a trip
+  // some expense names does not change; removing a trip leaves its expenses as they are.
+  watchTrips: Watch<SyncedTrip>;
+  saveTrip(id: string, data: TripData, previous?: SyncedTrip): Promise<void>;
+  removeTrip(previous: SyncedTrip): Promise<void>;
   exportSnapshot(): Promise<ArchiveSnapshot>;
   previewImport(data: ImportData): Promise<{ merge: ImportPlan; replace: ImportPlan }>;
   importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode?: ImportMode, fundRecords?: readonly Fund[],
     movementRecords?: readonly Movement[], shoppingLists?: readonly ShoppingListRecord[], generalBudget?: readonly BudgetChange[], merchantRecords?: readonly Merchant[],
-    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[], replacementBackup?: ReplacementBackup, shared?: SharedArchive): Promise<void>;
+    templateRecords?: readonly TemplateRecord[], receiptRecords?: readonly ScannedReceipt[], replacementBackup?: ReplacementBackup, shared?: SharedArchive,
+    // Of the amounts imported; absent when there are none (categories only).
+    currency?: Currency, tripRecords?: readonly Trip[]): Promise<void>;
 };
 
 // Lists of the archive with their items (backups and import plans). Items whose list no longer exists are left out.

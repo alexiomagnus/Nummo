@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
-import { todayInRome } from '../src/domain/policy.ts';
+import { civilToday } from '../src/domain/policy.ts';
 
-const today = todayInRome();
+const today = civilToday();
 const ctx: QuickContext = {
   categories: [{ id: 'cat-id', label: 'Alimentari', icon: null }],
   funds: [{ id: 'fund-id', name: 'Carta' }],
@@ -216,4 +216,47 @@ test('scansione: diventa una voce da controllare, registrata con esercente e sco
   // Shared: neither merchant nor receipt.
   const shared = prepareQuickWrite({ ...read, kind: 'shared', groupId: 'group-id', payerId: 'self-id' }, ctx);
   assert.ok(typeof shared !== 'string' && 'shared' in shared && !('receipt' in shared) && !('merchant' in shared));
+});
+
+test('chat in viaggio: importi nella sua valuta, convertiti alla registrazione; quelli nella valuta dell’archivio restano tali', () => {
+  const trip = { id: '7d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f', currency: 'GBP' as const, rate: '1.1955' };
+  const abroad: QuickContext = { ...ctx, trip };
+  assert.match(quickPrompt('cena 24', '', abroad, today, 'Italian'), /"currency":"GBP"/);
+  const reply = JSON.stringify({ entries: [{ ...base, amount: '24.00', currency: 'GBP' }, { ...base, amount: '10', currency: 'EUR' }, { ...base, amount: '30', currency: 'USD' },
+    { ...base, amount: '10', currency: 'GBP', kind: 'subscription', frequency: 'monthly' }, { ...base, amount: '10', currency: 'GBP', kind: 'shared', group: 'Vacanza', payer: 'self' }] });
+  const { rows } = readQuickReply(reply, '', abroad, today);
+  const [pounds, euros, dollars, series, shared] = rows.map((row) => prepareQuickWrite(row, abroad));
+  assert.ok(typeof pounds === 'object' && 'request' in pounds && typeof euros === 'object' && 'request' in euros && typeof series === 'object' && 'request' in series && typeof shared === 'object' && 'shared' in shared);
+  assert.deepEqual([pounds.request.amount_minor, pounds.request.currency, pounds.request.trip_id, pounds.request.original], [2869, 'EUR', trip.id, { currency: 'GBP', amount_minor: 2400, rate: '1.1955' }]);
+  assert.deepEqual([euros.request.amount_minor, euros.request.trip_id, euros.request.original], [1000, trip.id, undefined]);
+  assert.equal(rows[2]!.foreign, '30 USD');
+  assert.equal(typeof dollars, 'string');
+  // A subscription and a shared expense are only converted: a trip holds neither.
+  assert.deepEqual([series.request.amount_minor, series.request.trip_id, series.request.original], [1196, undefined, undefined]);
+  assert.equal(shared.shared.amount_minor, 1196);
+  // Read again without changes: what was corrected by hand stays, with its currency.
+  const again = readQuickReply(reply, '', abroad, today).rows;
+  const mine = rows.map((row, i) => i === 0 ? { ...row, amount: '25' } : row);
+  assert.deepEqual([mergeQuickRows(again, rows, mine).rows[0]!.amount, mergeQuickRows(again, rows, mine).rows[0]!.trip], ['25', trip]);
+});
+
+test('scansione in viaggio: totale nella valuta del viaggio o in quella dell’archivio, scontrino in quella dell’archivio', () => {
+  const trip = { id: '7d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f', currency: 'GBP' as const, rate: '1.1955' };
+  const abroad: QuickContext = { ...ctx, trip };
+  const read = (currency: string) => quickRowFromScan(parseAiReceipt(JSON.stringify({ merchant: 'Tesco', description: 'Spesa', date: today, total: '24.00', currency, items: ['Tea'], discount_total: '2.00', category: 'Alimentari', uncertain: [] }), ctx.categories, today, 'GBP'), 'gemini', abroad, ',');
+  const pounds = prepareQuickWrite(read('GBP'), abroad);
+  assert.ok(typeof pounds === 'object' && 'request' in pounds);
+  assert.deepEqual([pounds.request.amount_minor, pounds.receipt?.total_minor, pounds.receipt?.discount_minor], [2869, 2869, 239]);
+  const euros = prepareQuickWrite(read('EUR'), abroad);
+  assert.ok(typeof euros === 'object' && 'request' in euros);
+  assert.deepEqual([euros.request.amount_minor, euros.request.original, euros.request.trip_id], [2400, undefined, trip.id]);
+  assert.equal(read('USD').foreign, '24,00 USD');
+});
+
+test('chat con gli abbonamenti spenti: non sono chiesti e una voce che si ripete resta una spesa', () => {
+  const off: QuickContext = { ...ctx, subscriptions: false };
+  assert.doesNotMatch(quickPrompt('netflix 12 al mese', '', off, today, 'Italian'), /subscription \(/);
+  assert.match(quickPrompt('netflix 12 al mese', '', ctx, today, 'Italian'), /subscription \(/);
+  const [, second] = readQuickReply(mixed, '', off, today).rows;
+  assert.deepEqual([second!.kind, second!.repeat, second!.recurrence], ['expense', false, '']);
 });

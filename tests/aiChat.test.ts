@@ -73,3 +73,11 @@ test('chat salvata: voci scansionate senza testo; lo scontrino resta nella bozza
   const long = Array.from({ length: 10 }, () => row({ scan: { ...scan, items: Array.from({ length: 500 }, () => 'x'.repeat(60)) } }));
   assert.ok(aiChatData([], long, false).rows.every((item) => item.scan === undefined && item.amount === '10.10'));
 });
+
+test('chat salvata: il viaggio di una voce torna com’era e il totale è nella valuta dell’archivio', () => {
+  const trip = { id: randomUUID(), currency: 'GBP' as const, rate: '1.1955' };
+  const data = aiChatData(['cena 24'], [row({ amount: '24', trip }), row()], false);
+  assert.deepEqual(parseAiChatData(JSON.parse(JSON.stringify(data)))?.rows[0]?.trip, trip);
+  assert.equal(aiChatTotal(data.rows, 'EUR'), 2869 + 1010);
+  for (const bad of [{ ...trip, id: 'x' }, { ...trip, currency: 'ZZZ' }, { ...trip, rate: '0' }, 'x', null]) assert.equal(parseAiChatData({ ...data, rows: [{ ...data.rows[0], trip: bad }] }), null);
+});

@@ -14,12 +14,12 @@ export const personColors = (colors: MD3Colors, index: number): readonly [string
   index === 0 ? [colors.primaryContainer, colors.onPrimaryContainer] : [colors.secondaryContainer, colors.onSecondaryContainer];
 
 // The people of a shared expense (26 December, chosen by the user among drawings): the icon is the only control, and each tap moves
-// it on (tapPerson). The badge says the state, never the colour alone: € paid, tick splits,
+// it on (tapPerson). The badge says the state, never the colour alone: the currency's sign paid, tick splits,
 // cross left out. In words only for screen readers (26 December, on request: state and part under each name were too much).
 export function SplitPeople({ people, hint, disabled, onPress }: {
   people: readonly SplitPerson[]; hint: string; disabled: boolean; onPress: (id: string) => void;
 }) {
-  const { t, formatAmount } = useI18n();
+  const { t, formatAmount, currencyUnit } = useI18n();
   const { colors } = useTheme();
   const roomy = useSizeClass() !== 'compact';
   const muted = { color: colors.onSurfaceVariant };
@@ -40,7 +40,7 @@ export function SplitPeople({ people, hint, disabled, onPress }: {
               </View>
             </StateLayerPressable>
             <View aria-hidden style={[styles.badge, { backgroundColor: payer ? colors.primary : included ? colors.surfaceVariant : colors.outline, borderColor: colors.background }]}>
-              {payer ? <Text style={[styles.euro, { color: colors.onPrimary }]}>€</Text>
+              {payer ? <Text style={[styles.euro, { color: colors.onPrimary }, currencyUnit.length > 1 && styles.longUnit]}>{currencyUnit}</Text>
                 : <SvgIcon shape={included ? iconShapes.check : iconShapes.close} size={17} color={included ? colors.onSurfaceVariant : colors.background} />}
             </View>
           </View>
@@ -64,6 +64,7 @@ const styles = StyleSheet.create({
   initial: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   badge: { position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   euro: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  longUnit: { fontSize: 11, lineHeight: 16 },
   center: { textAlign: 'center', maxWidth: '100%' },
   disabled: { opacity: stateOpacity.disabled },
 });

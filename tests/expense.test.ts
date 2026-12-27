@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { amountInputFits, newDraft, amountRest, padDecimals, parseAmountMinor, validateDraft } from '../src/domain/expense.ts';
-import { expensePolicy, todayInRome } from '../src/domain/policy.ts';
+import { expensePolicy, civilToday } from '../src/domain/policy.ts';
 
 const now = new Date('2026-11-02T12:00:00Z');
 const categories = [{ id: 'groceries', label: 'Alimentari', icon: null }];
@@ -42,8 +42,8 @@ test('il nome dell’acquisto è obbligatorio, normalizzato e limitato in punti 
   assert.equal(validateDraft({ ...draft, description: 'a'.repeat(101) }, categories, now).ok, false);
 });
 test('la data precompilata usa Roma a cavallo della mezzanotte e in ora legale', () => {
-  assert.equal(todayInRome(new Date('2026-11-01T23:30:00Z')), '2026-11-02');
-  assert.equal(todayInRome(new Date('2026-07-01T22:30:00Z')), '2026-07-02');
+  assert.equal(civilToday(new Date('2026-11-01T23:30:00Z')), '2026-11-02');
+  assert.equal(civilToday(new Date('2026-07-01T22:30:00Z')), '2026-07-02');
   assert.equal(newDraft().date, '');
 });
 test('la data automatica viene risolta alla validazione anche se cambia il giorno', () => {

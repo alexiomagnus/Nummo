@@ -6,7 +6,7 @@ import { Button, compactIconPadding, CancelButton, ConfirmButton, dialogActionsR
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Category } from '../../domain/category';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { emptyProposal, parseAiReceipt, type ReceiptProposal } from '../../domain/receipt';
 import { aiProviderLabels, aiSetupProblem, pdfPermission, receiptPrompt } from '../../domain/receiptAi';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -35,7 +35,7 @@ const unreadable = 'Acquisto non riconosciuto. Prova con una foto nitida o uno s
 // since 21 November: the local OCR was removed on request). What was read becomes an entry there, with no review of its own (26 December, on
 // request). The picture exists only in this component's memory and is released when the dialog closes. Nothing is ever saved from here.
 export function ScanReceiptDialog({ categories, onRead, onClose }: Props) {
-  const { t, locale } = useI18n();
+  const { t, locale, currency } = useI18n();
   const { colors } = useTheme();
   const size = useSizeClass();
   const wide = size !== 'compact';
@@ -162,12 +162,12 @@ export function ScanReceiptDialog({ categories, onRead, onClose }: Props) {
     const controller = new AbortController();
     running.current = controller;
     setStage('working'); setError(null); setFailed(false);
-    const today = todayInRome();
+    const today = civilToday();
     try {
       const base64 = await toBase64(image);
       const raw = await analyzeReceipt(ai.settings, ai.apiKey, { mime: image.type || 'image/jpeg', base64 },
         receiptPrompt(ai.settings.shareCategories ? categories : [], today, locale === 'it-IT' ? 'Italian' : 'English'), controller.signal);
-      const result: ReceiptProposal = parseAiReceipt(raw, ai.settings.shareCategories ? categories : [], today);
+      const result: ReceiptProposal = parseAiReceipt(raw, ai.settings.shareCategories ? categories : [], today, currency);
       if (controller.signal.aborted) return;
       if (emptyProposal(result)) { setError(unreadable); setFailed(true); setStage('ready'); return; }
       onRead(result);

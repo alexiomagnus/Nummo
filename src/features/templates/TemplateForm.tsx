@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Category } from '../../domain/category';
 import { noFund } from '../../domain/funds';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, newTemplateDraft, sameTemplateDraft, validateTemplateDraft, type TemplateData, type TemplateDraft, type TemplateErrors, type TemplateRecord } from '../../domain/template';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -45,7 +45,7 @@ export function useTemplateForm({ categories, fundChoices, merchants, initial, o
     // No date field (22 November, on request): the stored `date` (still required by the data and the Rules) is the day of
     // the save, and "Nuova spesa" never takes it from a template.
     // With the funds hidden, one that can no longer be used is dropped: its error would point at a field that is not there.
-    const result = validateTemplateDraft({ ...draft, date: todayInRome(), fundId: draft.fundId === noFund || (!fundsShown && !funds.some((fund) => fund.id === draft.fundId)) ? '' : draft.fundId }, categories, funds, { fundChosen: draft.fundId !== '' });
+    const result = validateTemplateDraft({ ...draft, date: civilToday(), fundId: draft.fundId === noFund || (!fundsShown && !funds.some((fund) => fund.id === draft.fundId)) ? '' : draft.fundId }, categories, funds, { fundChosen: draft.fundId !== '' });
     if (!result.ok) { setErrors(result.errors); return; }
     onSubmit(result.data);
   };

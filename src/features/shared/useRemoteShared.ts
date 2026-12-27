@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import { sharedCash, sharedSpending, sortSharedGroups, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import type { Currency } from '../../domain/currency';
 import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, noDataErrors, snapshotReceived, visibleError } from '../workspace/dataErrors';
 
 // Groups of shared expenses and their entries, from two listeners, with what they add to the rest of the app: the owner's share
 // as spending and the money moved in the funds (sharedExpense.ts). Mutations report success only once confirmed, like the funds.
-export function useRemoteShared(backend: DataStore) {
+export function useRemoteShared(backend: DataStore, currency: Currency) {
   const [groups, setGroups] = useState<SyncedSharedGroup[]>([]);
   const [entries, setEntries] = useState<SyncedSharedEntry[]>([]);
   const [groupsReady, setGroupsReady] = useState(false);
@@ -20,7 +21,7 @@ export function useRemoteShared(backend: DataStore) {
   useEffect(() => backend.watchSharedEntries((s) => {
     setEntries(s.records); setEntriesReady(true); setErrors((old) => snapshotReceived(old, 'sharedEntries')); setEntrySync({ fromCache: s.fromCache, pending: s.pending });
   }, (e) => { setEntries([]); setEntriesReady(false); setErrors((old) => listenerFailed(old, 'sharedEntries', message(e))); }), [backend]);
-  const spending = useMemo(() => sharedSpending({ groups, entries }), [groups, entries]);
+  const spending = useMemo(() => sharedSpending({ groups, entries }, currency), [groups, entries, currency]);
   const cash = useMemo(() => sharedCash({ groups, entries }), [groups, entries]);
   const mutate = async (action: () => Promise<unknown>) => {
     try { await action(); setErrors(actionCleared); return true; }

@@ -80,7 +80,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const [settingsRequest, setSettingsRequest] = useState(0);
   const [notificationsRequest, setNotificationsRequest] = useState(0);
   const [categoriesRequest, setCategoriesRequest] = useState(0);
-  const [templatesRequest, setTemplatesRequest] = useState(0);
+  const [tripsRequest, setTripsRequest] = useState(0);
   const [receiptsRequest, setReceiptsRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [merchantsRequest, setMerchantsRequest] = useState(0);
@@ -113,7 +113,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
   const account = session.status === 'signed-in'
     ? <AccountMenu key={`${session.user.uid}:${session.user.photoURL ?? ''}`} userName={preferences.userName} photoURL={session.user.photoURL} ring={ringColor} signedIn
       avatar={chosenAvatar.kind === 'none' ? undefined : (size) => <ProfileAvatar image={chosenAvatar} size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
-      onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)}
+      onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTrips={() => setTripsRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)}
       onOpenBackup={openBackup} onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} /> : null;
 
   // Startup: while Auth restores the session and the first data load, the workspace shell shows loading status.
@@ -169,7 +169,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
       {signedIn && !denied ? (
         <View style={styles.fill} pointerEvents={session.busy ? 'none' : 'auto'}>
           <AdvancedWorkspace key={session.user.uid} uid={session.user.uid} storageNote={storageNote}
-            onReleased={() => setReleasedUid(session.user.uid)} categoriesRequest={categoriesRequest} templatesRequest={templatesRequest} receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest}
+            onReleased={() => setReleasedUid(session.user.uid)} categoriesRequest={categoriesRequest} tripsRequest={tripsRequest} receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest}
             settingsRequest={settingsRequest} notificationsRequest={notificationsRequest} renderSettings={advancedSettings}
             storage={storage()}
             dashboardPreferences={preferences} onChangeDashboardPreferences={onChangePreferences}

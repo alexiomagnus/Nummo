@@ -8,7 +8,7 @@ import { DateField } from '../../components/DateField';
 import { SelectField } from '../../components/SelectField';
 import { normalizeDescription } from '../../domain/expense';
 import { fundPolicy, parseMoneyMinor, type Fund, type MovementData, type MovementKind } from '../../domain/funds';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { FundAvatar } from './FundAvatar';
@@ -28,7 +28,7 @@ type Props = {
 // failure repeats the same request, so the server never records the movement twice.
 // A screen of its own at full height with Back (no dragging to close or shrink), like the fund editor.
 export function MovementDialog({ funds, balances, kind: initialKind, to: initialTo, ready, error, onCreate, close }: Props) {
-  const { t, formatAmount } = useI18n();
+  const { t, formatAmount, currencyName } = useI18n();
   const { colors } = useTheme();
   const id = useRef(crypto.randomUUID()).current;
   // Two screens, one for each button (4 December, on request): "Aggiungi denaro" and "Trasferisci tra fondi", each whole with Back; the kind
@@ -56,7 +56,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
     if (Object.keys(next).length) { setErrors(next); return; }
     setBusy(true);
     try {
-      if (await onCreate(id, { kind, amount_minor: value!, date: date || todayInRome(), to_fund_id: to, from_fund_id: kind === 'transfer' ? from : null, note: text })) close();
+      if (await onCreate(id, { kind, amount_minor: value!, date: date || civilToday(), to_fund_id: to, from_fund_id: kind === 'transfer' ? from : null, note: text })) close();
     } finally { setBusy(false); }
   };
   const fromBalance = balances.get(from) ?? 0;
@@ -68,7 +68,7 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
         <View>
           <AmountField label={t("Importo")} value={amount}
             disabled={blocked} error={Boolean(errors.amount)}
-            accessibilityLabel={t("Importo in euro, obbligatorio")} onChangeText={(next) => { setAmount(next); setErrors({ ...errors, amount: undefined }); }} />
+            accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName })} onChangeText={(next) => { setAmount(next); setErrors({ ...errors, amount: undefined }); }} />
           {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         </View>
         {kind === 'transfer' && <View style={styles.field}>

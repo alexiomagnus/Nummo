@@ -2,6 +2,7 @@
 // proposes values for an entry of "Compila con AI" (quickRowFromScan in quickAi.ts). Conservative on purpose: a value that is not on the receipt stays
 // missing. The local OCR (text of a receipt read on the device) was removed on 21 November, on request.
 import type { Category } from './category.ts';
+import { currencySign, defaultCurrency, type Currency, twoDecimals } from './currency.ts';
 import { displayMerchantName, merchantPolicy } from './merchant.ts';
 import { clipToLength, expensePolicy, isValidDate, listPolicy } from './policy.ts';
 
@@ -40,8 +41,8 @@ export const emptyProposal = (proposal: ReceiptProposal) => receiptFields.every(
 export const aiResponseError = 'La risposta dell’AI non è valida.';
 
 // An amount of the model's answer in cents: a decimal string ("24.75", "24,75") or a JSON number. Never guessed.
-function aiAmount(value: unknown): number | null {
-  const text = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : typeof value === 'string' ? value.trim().replace(/\s?(€|eur|euro)$/i, '') : '';
+function aiAmount(value: unknown, currency: Currency): number | null {
+  const text = typeof value === 'number' && Number.isFinite(value) ? value.toFixed(2) : typeof value === 'string' ? twoDecimals(value.trim().replace(currencySign(currency, 'end'), ''), currency) : '';
   // Up to 12 whole digits: anything past the largest amount is then reported as out of range .
   const match = /^(\d{1,12})(?:[.,](\d{1,2}))?$/.exec(text);
   return match ? Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0')) : null;
@@ -52,7 +53,7 @@ const aiFieldNames: Readonly<Record<string, ReceiptField>> = { merchant: 'mercha
 // Proposal from the model's answer. The answer is untrusted text: it must be a JSON object, every field is checked on
 // its own (a wrong type is a missing value, not an error), amounts and dates must be possible for an expense and the
 // category must be one of the existing ones, matched by name. Anything else throws `aiResponseError`.
-export function parseAiReceipt(raw: string, categories: readonly Category[], today: string): ReceiptProposal {
+export function parseAiReceipt(raw: string, categories: readonly Category[], today: string, archiveCurrency: Currency = defaultCurrency): ReceiptProposal {
   let data: unknown;
   // Models may wrap the object in a Markdown fence or a sentence: only the outermost braces are read.
   const start = raw.indexOf('{');
@@ -70,10 +71,10 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   const merchant = displayMerchantName(short(o.merchant, merchantPolicy.maxNameLength));
   const description = short(o.description, expensePolicy.maxDescriptionLength);
 
-  let amountMinor = aiAmount(o.total);
+  let amountMinor = aiAmount(o.total, archiveCurrency);
   if (amountMinor !== null && !validAmount(amountMinor)) amountMinor = null;
   const currency = typeof o.currency === 'string' ? o.currency.trim().toUpperCase() : '';
-  const foreign = currency !== expensePolicy.currency && currency !== '€';
+  const foreign = currency !== archiveCurrency && !(currency === '€' && archiveCurrency === 'EUR');
 
   let date = typeof o.date === 'string' ? o.date.trim() : '';
   if (date && !usableDate(date, today)) date = '';
@@ -87,7 +88,7 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   const items = (Array.isArray(o.items) ? o.items : []).map((item) => (typeof item === 'string' ? item
     : typeof item === 'object' && item !== null && typeof (item as { name?: unknown }).name === 'string' ? (item as { name: string }).name : ''))
     .map((name) => clipToLength(name.replace(/\s+/gu, ' ').trim(), listPolicy.maxItemLength)).filter(Boolean).slice(0, listPolicy.maxItems);
-  const discount = aiAmount(o.discount_total);
+  const discount = aiAmount(o.discount_total, archiveCurrency);
 
   return {
     description, merchant, amountMinor, date, categoryId, items,
@@ -105,7 +106,7 @@ export function parseAiReceipt(raw: string, categories: readonly Category[], tod
   };
 }
 
-// Amount as the form takes it ("24,75"; the form accepts both separators).
-export function amountText(amountMinor: number | null, decimal: ',' | '.' = ','): string {
-  return amountMinor === null ? '' : `${Math.floor(amountMinor / 100)}${decimal}${String(amountMinor % 100).padStart(2, '0')}`;
+// Amount as the form takes it ("24,75"; the form accepts both separators). `decimals` 0: a currency without them ("500").
+export function amountText(amountMinor: number | null, decimal: ',' | '.' = ',', decimals = 2): string {
+  return amountMinor === null ? '' : decimals === 0 && amountMinor % 100 === 0 ? String(amountMinor / 100) : `${Math.floor(amountMinor / 100)}${decimal}${String(amountMinor % 100).padStart(2, '0')}`;
 }

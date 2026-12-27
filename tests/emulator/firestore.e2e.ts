@@ -9,7 +9,7 @@ import { initializeFirestore, connectFirestoreEmulator, doc, setDoc, getDocFromS
 import { createFirestoreStore } from '../../src/services/firestoreStore.ts';
 import { checkOwnerAccess } from '../../src/services/ownerAccess.ts';
 import { makeBackup, parseBackup } from '../../src/domain/backup.ts';
-import { listPolicy, todayInRome } from '../../src/domain/policy.ts';
+import { listPolicy, civilToday } from '../../src/domain/policy.ts';
 import { dataOf, newDraft } from '../../src/domain/expense.ts';
 import { newMerchant, type Merchant } from '../../src/domain/merchant.ts';
 import { aiChatData, chatPolicy, type AiChat } from '../../src/domain/aiChat.ts';
@@ -18,6 +18,7 @@ import { maxStatusChanges } from '../../src/domain/subscription.ts';
 import { maxCalendarChanges } from '../../src/domain/recurrence.ts';
 import { maxSkippedPayments } from '../../src/domain/skippedPayments.ts';
 import { fundPolicy } from '../../src/domain/funds.ts';
+import { currencyLocked, hasAmounts } from '../../src/domain/currency.ts';
 
 // Status history of `count` entries of the longest kind ("YYYY-MM-DD:cancelled"), on increasing past days: with 1000,
 // exactly the 20999 characters the Rules accept (size and regex both at their limit).
@@ -26,10 +27,10 @@ const statusHistory = (count: number, status: string) => Array.from({ length: co
 const longestStatuses = (count: number) => statusHistory(count, 'cancelled');
 // The shortest kind ("YYYY-MM-DD:active"): 1001 of them stay under 20999 characters, so only the regex count refuses them.
 const shortestStatuses = (count: number) => statusHistory(count, 'active');
-// Fund schedules of `count` monthly entries of the longest kind, from 2016-01: with 120, exactly 2519 and 1919 characters.
+// Fund schedules of `count` monthly entries of the longest kind, from 2016-01: with 120, exactly 2999 and 2399 characters.
 const scheduleMonth = (i: number) => `${2016 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
-const longestRecharges = (count: number) => Array.from({ length: count }, (_, i) => `${scheduleMonth(i)}:9999999:31:${i % 2 ? 'p' : 'a'}`).join(';');
-const longestBudgets = (count: number) => Array.from({ length: count }, (_, i) => `${scheduleMonth(i)}:9999999`).join(';');
+const longestRecharges = (count: number) => Array.from({ length: count }, (_, i) => `${scheduleMonth(i)}:99999999999:31:${i % 2 ? 'p' : 'a'}`).join(';');
+const longestBudgets = (count: number) => Array.from({ length: count }, (_, i) => `${scheduleMonth(i)}:99999999999`).join(';');
 await import('../../scripts/seed-demo.ts');
 const projectId = 'demo-nummo';
 const suffix = randomUUID().slice(0, 8);
@@ -43,7 +44,7 @@ async function client(name: string, sub?: string, project = projectId) {
   return { app, auth, db, store: createFirestoreStore(db, auth.currentUser?.uid ?? 'demo-owner') };
 }
 const expense = () => ({ expense_id: randomUUID(), amount_minor: 1250, currency: 'EUR' as const, description: 'Caffè', category_id: null,
-  expense_date: todayInRome(), recurrence: null, price_changes: [], status_changes: [], fund_id: null, list_id: null, list_items: [], source: 'web_app' as const, schema_version: 1 as const });
+  expense_date: civilToday(), recurrence: null, price_changes: [], status_changes: [], fund_id: null, list_id: null, list_items: [], source: 'web_app' as const, schema_version: 1 as const });
 const denied = (promise: Promise<unknown>) => assert.rejects(promise, (e: any) => e.code === 'permission-denied');
 const deadline = <T>(promise: Promise<T>): Promise<T> => {
   let timer: ReturnType<typeof setTimeout>;
@@ -108,13 +109,22 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       // Raw documents in the stored shape: no `status_changes` unless a series has one (see firestoreStore).
       const { expense_id, status_changes: _, fund_id: _fund, list_id: _list, list_items: _items, ...data } = expense();
       const valid = { ...data, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
-      for (const patch of [{ amount_minor: 1.5 }, { amount_minor: 0 }, { amount_minor: 100000000000 }, { currency: 'USD' },
+      for (const patch of [{ amount_minor: 1.5 }, { amount_minor: 0 }, { amount_minor: 100000000000 }, { currency: 'usd' }, { currency: 'EURO' },
         { expense_date: '2025-02-30' }, { expense_date: '2099-01-01' }, { category_id: 'invalid' }, { recurrence: 'daily' },
         { description: '' }, { admin: true }, { revision: 2 }, { created_at: 'date' }, { updated_at: Timestamp.fromMillis(1) }]) {
         await denied(setDoc(ref(randomUUID()), { ...valid, ...patch }));
       }
       // The largest amount (999.999.999,99 € since 22 November) is accepted.
       await setDoc(ref(randomUUID()), { ...valid, amount_minor: 99999999999 });
+      // Another main currency, and the date of a device whose day began before ours (up to UTC+14); two days ahead is never a payment.
+      const other = randomUUID();
+      await setDoc(ref(other), { ...valid, currency: 'CHF' });
+      await deleteDoc(ref(other));
+      const ahead = randomUUID();
+      const easternmost = new Date(Date.now() + 14 * 3_600_000 - 60_000).toISOString().slice(0, 10);
+      await setDoc(ref(ahead), { ...valid, expense_date: easternmost });
+      await deleteDoc(ref(ahead));
+      await denied(setDoc(ref(randomUUID()), { ...valid, expense_date: new Date(Date.now() + 2 * 86_400_000).toISOString().slice(0, 10) }));
       for (const key of Object.keys(valid)) {
         const missing = { ...valid } as Record<string, unknown>;
         delete missing[key];
@@ -172,7 +182,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       };
       const cancel = async (id: string) => {
         const current = (await getDocFromServer(ref(id))).data()!;
-        return rewrite(id, { status_changes: `${current.status_changes};${todayInRome()}:cancelled` });
+        return rewrite(id, { status_changes: `${current.status_changes};${civilToday()}:cancelled` });
       };
       const created: string[] = [];
       try {
@@ -251,6 +261,13 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await updateDoc(ref(worstId), { first_payment_date: '2099-12-19', amount_minor: 1500, updated_at: serverTimestamp(), revision: 3 });
       t.diagnostic('trial budget: create ended trial');
       await setDoc(ref(randomUUID()), { ...worst, first_payment_date: '2026-01-02' });
+      // The eve of the first payment, seen from Rome: the price and the date can still change.
+      const eveId = randomUUID();
+      const { category_id: _c, ...eve } = raw;
+      const tomorrow = new Date(Date.now() + 86_400_000).toISOString().slice(0, 10);
+      await setDoc(ref(eveId), { ...eve, category_id: null, expense_date: '2026-01-01', first_payment_date: tomorrow });
+      await updateDoc(ref(eveId), { amount_minor: 1500, first_payment_date: '2099-12-19', updated_at: serverTimestamp(), revision: 2 });
+      await deleteDoc(ref(eveId));
       const ordinaryId = randomUUID();
       await owner.store.createExpense({ ...base, expense_id: ordinaryId });
       await denied(updateDoc(ref(ordinaryId), { schema_version: 2, recurrence: 'monthly', first_payment_date: '2099-12-09', updated_at: serverTimestamp(), revision: 2 }));
@@ -295,6 +312,92 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await second.store.savePreferredDefaults({}, legacy);
       assert.deepEqual((await getDocFromServer(defaultsRef)).data(), { expense: '', list: '', fund: '' });
     });
+    await t.test('valuta dell’archivio: regole, scelta solo senza importi, seconda sessione, backup e unione', async () => {
+      const currencyRef = doc(owner.db, 'users', uid, 'settings', 'currency');
+      for (const c of [anonymous, intruder]) {
+        await denied(getDocFromServer(doc(c.db, 'users', uid, 'settings', 'currency')));
+        await denied(setDoc(doc(c.db, 'users', uid, 'settings', 'currency'), { currency: 'CHF' }));
+      }
+      for (const bad of [{ currency: 'chf' }, { currency: 'FRANC' }, { currency: 1 }, {}, { currency: 'CHF', admin: true }]) await denied(setDoc(currencyRef, bad));
+      const before = await owner.store.exportSnapshot();
+      assert.equal(before.currency, 'EUR');
+      if (hasAmounts(before)) await assert.rejects(owner.store.saveCurrency('CHF'), new RegExp(currencyLocked.slice(0, 30)));
+      // The same currency can always be written: it fixes the choice.
+      await owner.store.saveCurrency('EUR');
+      const seen = await new Promise((resolve, reject) => { const stop = second.store.watchCurrency((value) => { if (value.confirmed) { setTimeout(() => stop()); resolve(value.saved); } }, reject); });
+      assert.equal(seen, 'EUR');
+      const id = randomUUID();
+      const { expense_id: _id, ...data } = expense();
+      const francs = { ...data, id, currency: 'CHF' as const, created_at: '2026-01-01T10:00:00.000Z' };
+      const importFrancs = (mode: 'merge' | 'replace', recovery?: Awaited<ReturnType<typeof recoveryCopy>>) =>
+        owner.store.importRecords([francs], [], mode, [], [], [], undefined, [], [], [], recovery, undefined, 'CHF');
+      await setDoc(ref(randomUUID()), (({ expense_id: _e, status_changes: _s, fund_id: _f, list_id: _l, list_items: _i, ...stored }) => ({ ...stored, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 }))(expense()));
+      await assert.rejects(importFrancs('merge'));
+      const original = await owner.store.exportSnapshot();
+      const copy = await recoveryCopy();
+      await importFrancs('replace', copy);
+      const replaced = await owner.store.exportSnapshot();
+      assert.equal(replaced.currency, 'CHF');
+      assert.deepEqual(replaced.expenses.map((e) => [e.id, e.currency]), [[id, 'CHF']]);
+      const back = parseBackup(JSON.parse(copy.json));
+      await owner.store.importRecords(back.expenses, back.categories, 'replace', back.funds, back.movements, back.lists, back.budget, back.merchants, back.templates, back.receipts, await recoveryCopy(), back.shared, back.currency);
+      const restored = await owner.store.exportSnapshot();
+      assert.equal(restored.currency, 'EUR');
+      assert.equal(restored.expenses.length, original.expenses.length);
+      await deleteDoc(currencyRef);
+    });
+    await t.test('viaggi: regole, revisioni, valuta bloccata con spese, importo originale, backup ed eliminazione che lascia le spese', async () => {
+      const id = randomUUID();
+      const data = { name: 'Londra', currency: 'GBP' as const, start_date: '2026-12-24', end_date: '2099-12-30', rate: '1.1955', archived: false };
+      const tripRef = doc(owner.db, 'users', uid, 'trips', id);
+      const stamp = { created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
+      for (const bad of [{ name: ' Londra' }, { name: '' }, { currency: 'gbp' }, { start_date: '2026-02-30' }, { end_date: '2026-12-23' }, { rate: '0' }, { rate: '0.0' }, { rate: '1.20' }, { rate: 1.2 }, { fixed_rate: false }, { country: 'gb' }, { archived: 'no' }, { admin: true }]) {
+        await denied(setDoc(tripRef, { ...data, ...bad, ...stamp }));
+      }
+      await denied(setDoc(doc(intruder.db, 'users', uid, 'trips', id), { ...data, ...stamp }));
+      await owner.store.saveTrip(id, data);
+      await owner.store.saveTrip(id, data); // Repeated after an uncertain outcome.
+      const listed = async () => (await owner.store.exportSnapshot()).trips.find((trip) => trip.id === id)!;
+      const trip = await listed();
+      assert.equal(trip.revision, 1);
+      const request = { ...expense(), trip_id: id, amount_minor: 5798, original: { currency: 'GBP' as const, amount_minor: 4850, rate: '1.1955' } };
+      await owner.store.createExpense(request);
+      assert.equal((await getDocFromServer(ref(request.expense_id))).data()!.original, 'GBP:4850:1.1955');
+      const saved = (await owner.store.exportSnapshot()).expenses.find((e) => e.id === request.expense_id)!;
+      assert.deepEqual([saved.trip_id, saved.original], [id, request.original]);
+      const rewrite = async (patch: Record<string, unknown>) => { const current = (await getDocFromServer(ref(saved.id))).data()!; return setDoc(ref(saved.id), { ...current, ...patch, updated_at: serverTimestamp(), revision: current.revision + 1 }); };
+      for (const bad of [{ trip_id: 'x' }, { original: 'GBP:0:1.2' }, { original: 'GBP:10:0' }, { original: 'GBP:10' }, { original: 'gbp:10:1.2' }, { original: { currency: 'GBP' } }, { recurrence: 'monthly' }]) await denied(rewrite(bad));
+      await assert.rejects(owner.store.saveTrip(id, { ...data, currency: 'USD' }, trip), /non si può cambiare/);
+      const other = randomUUID();
+      await owner.store.saveTrip(other, { ...data, country: 'GB', fixed_rate: true });
+      const fixed = async () => (await owner.store.exportSnapshot()).trips.find((item) => item.id === other)!;
+      const byHand = await fixed();
+      assert.deepEqual([byHand.fixed_rate, byHand.country], [true, 'GB']);
+      await owner.store.saveTrip(other, data, byHand);
+      assert.deepEqual(['fixed_rate' in await fixed(), 'country' in await fixed()], [false, false]);
+      await owner.store.removeTrip(await fixed());
+      await owner.store.saveTrip(id, { ...data, rate: '1.2', archived: true }, trip);
+      await assert.rejects(owner.store.saveTrip(id, data, trip), /cambiati/);
+      // Correcting the charge, then taking the expense out of the trip: the optional fields disappear from the document.
+      const { id: _id, created_at: _c, updated_at: _u, revision: _r, ...fields } = saved;
+      await owner.store.updateExpense(saved, { ...fields, amount_minor: 5900, original: { ...request.original, rate: '1.2164948454' } });
+      const corrected = (await owner.store.exportSnapshot()).expenses.find((e) => e.id === saved.id)!;
+      const { trip_id: _t, original: _o, ...plain } = fields;
+      await owner.store.updateExpense(corrected, plain);
+      const cleared = (await getDocFromServer(ref(saved.id))).data()!;
+      assert.equal('trip_id' in cleared || 'original' in cleared, false);
+      await owner.store.updateExpense((await owner.store.exportSnapshot()).expenses.find((e) => e.id === saved.id)!, fields);
+      const backup = parseBackup(JSON.parse(makeBackup(await owner.store.exportSnapshot())));
+      assert.equal(backup.trips?.find((item) => item.id === id)?.rate, '1.2');
+      await owner.store.removeTrip(await listed());
+      const left = await owner.store.exportSnapshot();
+      assert.equal(left.trips.length, 0);
+      assert.equal(left.expenses.find((e) => e.id === saved.id)?.trip_id, id);
+      await owner.store.importRecords([], [], 'merge', [], [], [], undefined, [], [], [], undefined, undefined, undefined, backup.trips);
+      assert.equal((await listed()).name, 'Londra');
+      await owner.store.removeTrip(await listed());
+      await deleteDoc(ref(saved.id));
+    });
     await t.test('budget mensile generale: regole, revisioni, esportazione, unione senza sovrascritture e sostituzione', async () => {
       const budgetRef = doc(owner.db, 'users', uid, 'settings', 'budget');
       const schedule = [{ month: '2026-11', amount_minor: 30000 }];
@@ -309,7 +412,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         [budgetRef, { budgets: [{ month: '2026-11', amount_minor: 30000 }], revision: 1, updated_at: serverTimestamp() }],
         [budgetRef, { budgets: '2026-11:x', revision: 1, updated_at: serverTimestamp() }],
         [budgetRef, { budgets: '2026-11:30000;', revision: 1, updated_at: serverTimestamp() }],
-        [budgetRef, { budgets: '2026-11:123456789', revision: 1, updated_at: serverTimestamp() }],
+        [budgetRef, { budgets: '2026-11:123456789012', revision: 1, updated_at: serverTimestamp() }],
         [budgetRef, { budgets: longestBudgets(fundPolicy.maxChanges + 1), revision: 1, updated_at: serverTimestamp() }],
         [budgetRef, { budgets: Array.from({ length: fundPolicy.maxChanges + 1 }, (_, i) => `${scheduleMonth(i)}:1`).join(';'), revision: 1, updated_at: serverTimestamp() }],
         [budgetRef, { budgets: '', revision: 1, updated_at: Timestamp.fromDate(new Date('2020-01-01')) }],
@@ -318,8 +421,8 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(getDocFromServer(doc(intruder.db, 'users', uid, 'settings', 'budget')));
       await setDoc(budgetRef, { budgets: '', revision: 1, updated_at: serverTimestamp() }); // empty = no budget is valid
       await deleteDoc(budgetRef);
-      // 120 entries of the longest kind (24 until 22 November): 1919 characters, accepted.
-      assert.equal(longestBudgets(fundPolicy.maxChanges).length, 1919);
+      // 120 entries of the longest kind (24 until 22 November): 2399 characters, accepted.
+      assert.equal(longestBudgets(fundPolicy.maxChanges).length, 2399);
       await setDoc(budgetRef, { budgets: longestBudgets(fundPolicy.maxChanges), revision: 1, updated_at: serverTimestamp() });
       await deleteDoc(budgetRef);
       // Store: first save requires no document, later saves the revision seen; a stale one is a conflict.
@@ -620,7 +723,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     await t.test('fondi: regole, revisioni, movimenti idempotenti, fund_id nelle spese e assegnazione esplicita', async () => {
       const fundRef = (id: string) => doc(owner.db, 'users', uid, 'funds', id);
       const movementRef = (id: string) => doc(owner.db, 'users', uid, 'movements', id);
-      const today = todayInRome();
+      const today = civilToday();
       const month = today.slice(0, 7);
       const data = { name: `Vita ${suffix}`, icon: 'laptop' as const, color: 2, initial_minor: 50000, start_date: today,
         recharges: [{ month, amount_minor: 30000, day: 1, active: true }], budgets: [{ month, amount_minor: 25000 }], budget_exceptions: [], archived: false };
@@ -633,8 +736,8 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         await denied(setDoc(fundRef(randomUUID()), { ...stored, ...patch }));
       }
       for (const c of [intruder, anonymous]) await denied(setDoc(doc(c.db, 'users', uid, 'funds', randomUUID()), stored));
-      // The longest schedules (120 entries each: 2519 + 1919 + 1919 characters) are accepted, created and updated.
-      assert.equal(longestRecharges(fundPolicy.maxChanges).length, 2519);
+      // The longest schedules (120 entries each: 2999 + 2399 + 2399 characters) are accepted, created and updated.
+      assert.equal(longestRecharges(fundPolicy.maxChanges).length, 2999);
       const fullFund = randomUUID();
       const longestSchedules = { recharges: longestRecharges(fundPolicy.maxChanges), budgets: longestBudgets(fundPolicy.maxChanges), budget_exceptions: longestBudgets(fundPolicy.maxChanges) };
       await setDoc(fundRef(fullFund), { ...stored, ...longestSchedules });
@@ -1121,7 +1224,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
     });
     await t.test('scontrini: salvati con la spesa, regole, immutabili, eliminati da soli o con la spesa, backup', async () => {
       const receiptRef = (id: string) => doc(owner.db, 'users', uid, 'receipts', id);
-      const scanned = { merchant: `Conad ${suffix}`, total_minor: 2475, date: todayInRome(), items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' as const };
+      const scanned = { merchant: `Conad ${suffix}`, total_minor: 2475, date: civilToday(), items: ['Latte', 'Pane'], discount_minor: 120, provider: 'gemini' as const };
       const merchant = newMerchant(scanned.merchant) as Merchant;
       const request = { ...expense(), category_id: randomUUID(), merchant_id: merchant.id };
       const entry = { id: request.expense_id, request, merchant, receipt: scanned };
@@ -1173,7 +1276,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const group_id = randomUUID(), self_id = randomUUID(), person = randomUUID(), category_id = randomUUID();
       await store.saveSharedGroup(group_id, { name: 'Rapido', self_id, people: [{ id: person, name: 'Alex' }] });
       const request = { ...expense(), category_id, recurrence: 'monthly' as const };
-      const shared = { kind: 'expense' as const, category_id, group_id, description: 'Cena', date: todayInRome(), amount_minor: 504,
+      const shared = { kind: 'expense' as const, category_id, group_id, description: 'Cena', date: civilToday(), amount_minor: 504,
         fund_id: null, payer_id: self_id, shares: [self_id, person].map(person_id => ({ person_id, amount_minor: 252 })) };
       const entry = { id: randomUUID(), shared };
       const first = { id: request.expense_id, request };
@@ -1199,7 +1302,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const until = async (check: () => boolean) => deadline((async () => { while (!check()) await new Promise((r) => setTimeout(r, 20)); })());
       const id = randomUUID(), category_id = randomUUID();
       const request = { ...expense(), category_id };
-      const row = { ...newDraft(), id: request.expense_id, kind: 'expense' as const, amount: '12.50', description: 'Caffè "doppio"', date: todayInRome(), categoryId: category_id, groupId: '', payerId: '', foreign: '' };
+      const row = { ...newDraft(), id: request.expense_id, kind: 'expense' as const, amount: '12.50', description: 'Caffè "doppio"', date: civilToday(), categoryId: category_id, groupId: '', payerId: '', foreign: '' };
       owner.store.saveChat(id, aiChatData(['caffè\n12,50'], [row], false), false);
       await waitForPendingWrites(owner.db);
       owner.store.saveChat(id, aiChatData(['caffè\n12,50', 'doppio'], [row], false), true);
@@ -1250,7 +1353,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.equal((await getDocFromServer(groupRef(id))).data()?.revision, 1);
       assert.deepEqual((await groupOf()).people, data.people);
       const everybody = [self, marco, ...others.map((p) => p.id)];
-      const entry = { group_id: id, kind: 'expense' as const, amount_minor: 99999999999, date: todayInRome(), description: 'Affitto', payer_id: self,
+      const entry = { group_id: id, kind: 'expense' as const, amount_minor: 99999999999, date: civilToday(), description: 'Affitto', payer_id: self,
         shares: everybody.map((person_id, i) => ({ person_id, amount_minor: i === 9 ? 9999999999 : 10000000000 })), category_id: randomUUID(), fund_id: randomUUID() };
       await owner.store.saveSharedEntry(entryId, entry);
       const observed = async () => {
@@ -1282,7 +1385,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await owner.store.removeSharedEntry(pair[0], [pair[1]]);
       assert.ok(!(await getDocFromServer(entryRef(spent))).exists() && !(await getDocFromServer(entryRef(repaid))).exists());
       // Rules: other accounts, shape, limits, revisions, fields that never change.
-      const raw = { group_id: id, kind: 'expense', amount_minor: 100, date: todayInRome(), description: 'Pane', payer_id: self, shares: `${self}:100`, category_id: null, fund_id: null,
+      const raw = { group_id: id, kind: 'expense', amount_minor: 100, date: civilToday(), description: 'Pane', payer_id: self, shares: `${self}:100`, category_id: null, fund_id: null,
         created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
       const good = randomUUID();
       await setDoc(entryRef(good), raw);
@@ -1456,7 +1559,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(deleteDoc(doc(owner.db, 'config', 'owner')));
     });
     await t.test('audit Rules: confine di tutte le collezioni applicative', async () => {
-      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts', 'chats', 'sharedGroups', 'sharedEntries'];
+      const collections = ['expenses', 'categories', 'categoryNames', 'merchants', 'funds', 'movements', 'lists', 'listItems', 'templates', 'receipts', 'chats', 'sharedGroups', 'sharedEntries', 'trips'];
       for (const name of collections) {
         await getDocsFromServer(collection(owner.db, 'users', uid, name));
         await denied(getDocsFromServer(collection(intruder.db, 'users', uid, name)));

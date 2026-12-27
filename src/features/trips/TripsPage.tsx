@@ -1,0 +1,117 @@
+import { useMemo, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import { HelperText, Text, useTheme } from 'react-native-paper';
+import { QuietToggle } from '../../components/ActionList';
+import { AddCard } from '../../components/AddCard';
+import { EmptyNote } from '../../components/EmptyNote';
+import { Reveal } from '../../components/Reveal';
+import { SnowPile } from '../../components/SnowPile';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import type { ExpenseRecord } from '../../domain/contract';
+import { sortTrips, tripTotals, type SyncedTrip } from '../../domain/trip';
+import { useI18n } from '../../i18n/I18nProvider';
+import { glassSurface } from '../../theme/theme';
+import { groupGap, radius, spacing } from '../../theme/tokens';
+import { tripPlace, tripStatus, useMoney, useTripDates } from './tripText';
+
+// "Viaggi" of the account menu: the trips, each with what it cost. A tap opens the trip.
+export function TripsPage({ trips, expenses, today, ready, error, canWrite, onOpen, onNew }: {
+  trips: readonly SyncedTrip[]; expenses: ReadonlyMap<string, readonly ExpenseRecord[]>; today: string; ready: boolean; error: string | null; canWrite: boolean;
+  onOpen: (id: string) => void; onNew: () => void;
+}) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const [showArchived, setShowArchived] = useState(false);
+  const { active, archived } = useMemo(() => sortTrips(trips, today), [trips, today]);
+  const card = (trip: SyncedTrip) => <TripCard key={trip.id} trip={trip} expenses={expenses.get(trip.id) ?? none} today={today} onOpen={onOpen} />;
+  return <View style={styles.root}>
+    {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
+    {ready && trips.length === 0 && <EmptyNote icon={iconShapes.compass} title={t("Nessun viaggio")}
+      text={t("Crea un viaggio con la sua valuta: in Nuova spesa scrivi quanto paghi sul posto e Nummo lo converte.")} />}
+    {(ready || error) && <View><View role="list" accessibilityLabel={t("Viaggi")} style={styles.list}>
+      {active.map(card)}
+      <AddCard label={t("Nuovo viaggio")} disabled={!canWrite} onPress={onNew} />
+    </View>
+      <SnowPile radius={radius.group} />
+    </View>}
+    {archived.length > 0 && <View style={styles.list}>
+      <QuietToggle open={showArchived} title={t("Archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
+      {showArchived && <Reveal role="list" accessibilityLabel={t("Viaggi archiviati")} style={styles.list}>{archived.map(card)}</Reveal>}
+    </View>}
+    {!canWrite && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
+  </View>;
+}
+
+const none: readonly ExpenseRecord[] = [];
+
+// The code of the country says where, the title is the name given by the user or the country (27 December, chosen among six drawings).
+// A trip written before the list of countries has no code and keeps the compass.
+function TripCard({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
+  const { t, language, currency: home } = useI18n();
+  const { colors } = useTheme();
+  const money = useMoney(trip.currency, home);
+  const when = useTripDates(today, true)(trip), status = tripStatus(trip, today, t);
+  const totals = tripTotals(expenses, trip, home);
+  const local = money.local(expenses.length ? totals.local : 0), converted = expenses.length && !money.same ? `→ ${money.home(totals.home)}` : null;
+  const summary = [tripPlace(trip, language), when, status, expenses.length ? [local, converted].filter(Boolean).join(' ') : t("Nessuna spesa")].filter(Boolean).join(', ');
+  const muted = { color: colors.onSurfaceVariant };
+  return <View role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
+    <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" onPress={() => onOpen(trip.id)} accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: trip.name, p1: summary })} style={styles.press}>
+      <View style={[styles.tile, { backgroundColor: colors.secondaryContainer }]}>{trip.country
+        ? <Text variant="titleMedium" maxFontSizeMultiplier={1.2} style={[styles.code, { color: colors.onSecondaryContainer }]}>{trip.country}</Text>
+        : <SvgIcon shape={iconShapes.compass} size={24} color={colors.onSecondaryContainer} />}</View>
+      {/* A long amount goes under the texts instead of squeezing them. */}
+      <View style={styles.body}>
+        <View style={styles.words}>
+          <Text variant="titleMedium" numberOfLines={2}>{trip.name}</Text>
+          <Text variant="bodySmall" style={muted}>{when}</Text>
+          <Text variant="bodySmall" style={muted}>{status}</Text>
+        </View>
+        <View style={styles.amounts}>
+          <Text variant="titleMedium" style={expenses.length ? styles.spent : [styles.nothing, muted]}>{local}</Text>
+          {converted && <Text variant="bodySmall" style={[styles.nothing, muted]}>{converted}</Text>}
+        </View>
+      </View>
+      <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onSurfaceVariant} />
+    </StateLayerPressable>
+  </View>;
+}
+
+// The trip under way, inside the summary of Uscite: between the total of the month, which it is part of, and the search (27 December, chosen
+// among six drawings).
+export function TripRow({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
+  const { t, currency: home } = useI18n();
+  const { colors } = useTheme();
+  const money = useMoney(trip.currency, home);
+  const status = tripStatus(trip, today, t), spent = expenses.length ? money.local(tripTotals(expenses, trip, home).local) : null;
+  return <View style={[styles.part, glassSurface(colors)]}>
+    <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" onPress={() => onOpen(trip.id)}
+      accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: trip.name, p1: [spent, status].filter(Boolean).join(' · ') })} style={styles.row}>
+      <SvgIcon shape={iconShapes.compass} size={24} color={colors.primary} />
+      <View style={styles.text}>
+        <Text variant="titleSmall" numberOfLines={1}>{trip.name}</Text>
+        <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{status}</Text>
+      </View>
+      {spent && <Text variant="titleMedium" style={[styles.spent, { color: colors.primary }]}>{spent}</Text>}
+      <SvgIcon shape={iconShapes.chevronRight} size={20} color={colors.onSurfaceVariant} />
+    </StateLayerPressable>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  root: { gap: spacing.lg },
+  list: { gap: groupGap },
+  card: { borderRadius: radius.group, overflow: 'hidden' },
+  press: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
+  tile: { width: 44, height: 44, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  code: { fontWeight: '700' },
+  body: { flex: 1, minWidth: 0, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.md, rowGap: spacing.xs },
+  words: { flexGrow: 1, flexShrink: 1, flexBasis: 120, minWidth: 0, gap: 2 },
+  amounts: { alignItems: 'flex-end', marginLeft: 'auto' },
+  nothing: { fontWeight: '400', fontVariant: ['tabular-nums'] },
+  text: { flex: 1, minWidth: 0, gap: 2 },
+  spent: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  part: { borderRadius: radius.groupInner, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, paddingLeft: spacing.lg, paddingRight: spacing.md, paddingVertical: spacing.sm },
+});

@@ -11,13 +11,14 @@ import { TextField } from '../../components/TextField';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { aiChatData, chatPolicy, chatToResume, expiredAiChats, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
 import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext, type QuickRow, type QuickWrite } from '../../domain/quickAi';
 import type { ReceiptField, ReceiptProposal } from '../../domain/receipt';
 import { aiErrors, aiProviderLabels, aiSetupProblem, textPermission } from '../../domain/receiptAi';
 import type { SharedGroup } from '../../domain/sharedExpense';
-import { useI18n } from '../../i18n/I18nProvider';
+import type { Trip } from '../../domain/trip';
+import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
 import { analyzeReceipt, isAbort } from '../../services/receiptAi';
 import { glassSurface } from '../../theme/theme';
@@ -43,6 +44,10 @@ type Props = {
   defaultFundId?: string;
   defaultCategoryId: string;
   groups: readonly SharedGroup[];
+  // The trip chosen in Nuova spesa: amounts are read in its currency. `trips`: to name the one of an older draft.
+  trip?: Trip;
+  trips: readonly Trip[];
+  subscriptions: boolean;
   // Ranked by use: the suggestions of "Esercente".
   merchants: readonly RankedMerchant[];
   backend: DataStore;
@@ -83,12 +88,12 @@ function BoxAction({ icon, label, filled = false, small = false, disabled, onPre
 // "AI" of Nuova spesa, laid out as a tool that fills in expenses and not as a chat (26 December, on request, chosen among four drawings):
 // the text on top, which stays there, and under it the fields it fills, shown empty from the start. Changing the text and "Ricompila"
 // reads all of it again and keeps what was corrected by hand (mergeQuickRows). The scan in the box adds an entry of its own, which no text changes.
-export function QuickEntry({ categories, choices, groups, merchants, defaultFundId, defaultCategoryId, backend, saved, ready, onSetup, written, onClose }: Props) {
-  const { t, locale } = useI18n();
+export function QuickEntry({ categories, choices, groups, trip, trips, subscriptions, merchants, defaultFundId, defaultCategoryId, backend, saved, ready, onSetup, written, onClose }: Props) {
+  const { t, locale, currency } = useI18n();
   const { colors } = useTheme();
   const ai = useReceiptAi();
   const notify = useSnackbar();
-  const ctx = { categories, groups, merchants, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings };
+  const ctx = { categories, groups, merchants, funds: choices.map(c => c.fund), defaultFundId, defaultCategoryId, settings: ai.settings, currency, subscriptions, ...(trip ? { trip: { id: trip.id, currency: trip.currency, rate: trip.rate } } : {}) };
   const [entries, setRows] = useState<QuickRow[]>([]);
   // Also for a draft saved before, a type changed by hand and groups that load later.
   const rows = useMemo(() => entries.map((row) => withOnlyGroup(row, groups)), [entries, groups]);
@@ -210,7 +215,7 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
     sendingRef.current = controller;
     setSending(true);
     setError('');
-    const today = todayInRome();
+    const today = civilToday();
     try {
       const written = fromText(rows);
       const previous = written.length ? filled : '';
@@ -367,15 +372,15 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
           </View>
         ) : empty ? <View style={styles.entries}>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scrivi o scansiona: questi campi si compilano da soli.")}</Text>
-          <EntryOutline fund={choices.length > 0} />
+          <ArchiveCurrency currency={trip?.currency ?? currency}><EntryOutline fund={choices.length > 0} /></ArchiveCurrency>
         </View> : <View style={styles.entries}>
           {changed && !sending ? <View style={styles.stale}>
             <Text role="status" style={styles.grow}>{filled ? t("Il testo è cambiato: premi Ricompila per aggiornare le voci.") : t("Premi Compila per aggiungere le voci del testo.")}</Text>
             <Button mode="text" disabled={busy} onPress={() => setInput(filled)}>{filled ? t("Ripristina il testo") : t("Svuota")}</Button>
           </View> : <Text variant="bodyMedium" role="status" style={{ color: colors.onSurfaceVariant }}>
             {rows.length > 1 ? t("Controlla le voci ({p0})", { p0: rows.length }) : t("Controlla e tocca per correggere.")}</Text>}
-          {rows.map((row) => <EntryCard key={row.id} single={rows.length === 1} row={row} choices={choices} merchants={merchants} doubts={doubts[row.id]} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
-            update={patch => { setError(''); dirty.current = true; setDoubts(old => old[row.id]?.some(field => field in patch) ? { ...old, [row.id]: old[row.id]!.filter(field => !(field in patch)) } : old); setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} />)}
+          {rows.map((row) => <ArchiveCurrency key={row.id} currency={row.trip?.currency ?? currency}><EntryCard home={currency} tripName={trips.find((item) => item.id === row.trip?.id)?.name} single={rows.length === 1} row={row} choices={choices} merchants={merchants} doubts={doubts[row.id]} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
+            update={patch => { setError(''); dirty.current = true; setDoubts(old => old[row.id]?.some(field => field in patch) ? { ...old, [row.id]: old[row.id]!.filter(field => !(field in patch)) } : old); setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} /></ArchiveCurrency>)}
           {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
           {!ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
         </View>}
@@ -388,7 +393,7 @@ export function QuickEntry({ categories, choices, groups, merchants, defaultFund
       </>}
     </Dialog.Content>
     <DeleteChat chat={removing} onRemove={removeChats} onDismiss={() => setRemoving(null)} />
-    {scanning && <ScanReceiptDialog categories={categories} onRead={addScan} onClose={() => setScanning(false)} />}
+    {scanning && <ArchiveCurrency currency={trip?.currency ?? currency}><ScanReceiptDialog categories={categories} onRead={addScan} onClose={() => setScanning(false)} /></ArchiveCurrency>}
     {browsing && <ChatHistory remote={store} onOpen={(chat) => { setBrowsing(false); show(chat); }} onRemove={removeChats} onClose={() => setBrowsing(false)} />}
   </Dialog></Portal>;
 }

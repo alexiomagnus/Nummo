@@ -1,12 +1,14 @@
 import { categoryNameError, isCategoryIcon, normalizeCategoryName, type Category } from './category.ts';
 import { isUtcTimestamp, isUuid, parseExpenseRecord, sameFieldValue, type ExpenseRecord } from './contract.ts';
 import { categoryNameKey, validateImportedExpense } from './firestore.ts';
+import { defaultCurrency, hasAmounts, isCurrency, type Currency } from './currency.ts';
 import { expandOccurrences } from './history.ts';
 import { fundNameError, parseBudgets, parseFund, parseMovement, sameBudgets, type BudgetChange, type Fund, type Movement } from './funds.ts';
-import { todayInRome } from './policy.ts';
+import { civilToday } from './policy.ts';
 import { listPriceFields, optionalListFields, parseListRecord, sameListRecord, sortItems, type ShoppingListRecord } from './shoppingList.ts';
 import { recurrenceLabels } from './recurrence.ts';
 import { parseMerchant, type Merchant } from './merchant.ts';
+import { parseTrip, sameTrip, tripFields, type Trip } from './trip.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
 import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './scannedReceipt.ts';
 import { entryFitsGroup, parseSharedEntry, parseSharedGroup, sameSharedEntry, sameSharedGroup, sharedEntryFields, sharedGroupFields, sharedSpending, type SharedArchive, type SharedEntry, type SharedGroup } from './sharedExpense.ts';
@@ -21,7 +23,11 @@ import { entryFitsGroup, parseSharedEntry, parseSharedGroup, sameSharedEntry, sa
 export type ImportData = { expenses: ExpenseRecord[]; categories: Category[]; funds: Fund[]; movements: Movement[]; lists: ShoppingListRecord[]; budget?: BudgetChange[]; merchants?: Merchant[];
   templates?: TemplateRecord[]; receipts?: ScannedReceipt[];
   // Groups of shared expenses with their entries (v14); absent = none.
-  shared?: SharedArchive };
+  shared?: SharedArchive;
+  // Trips (v15); absent = none.
+  trips?: Trip[];
+  // Currency of every amount in the file (v15; older files are in euros). Absent: only names, which belong to no currency.
+  currency?: Currency };
 
 export const backupFormat = 'nummo-backup';
 // Bump when the file shape changes and add a reader for the old number to `readers`.
@@ -39,18 +45,20 @@ export const backupFormat = 'nummo-backup';
 // v12 adds `receipts` (scanned receipts, 26 November 2026: what the AI read, never the photo); older files have none.
 // v13 adds the optional list `total_mode` and the products' `price_minor`; older lists keep the total typed by hand.
 // v14 adds `shared` (groups of shared expenses and their entries); older files have none.
-export const backupVersion = 14;
+// v15 adds `currency` (main currency of the archive; older files are in euros), `trips` and the expenses' `trip_id` and `original`.
+export const backupVersion = 15;
 
 // --- JSON backup -----------------------------------------------------------------------------
 
 // Only what a restore needs: no Firestore bookkeeping (revision, updated_at, name_key), no account or
 // project identifiers. Output is deterministic (sorted) so that two exports of the same data are equal.
-export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, now = new Date()): string {
+export function makeBackup(data: { currency?: Currency; expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; trips?: readonly Trip[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, now = new Date()): string {
   const expenses = data.expenses.map((e) => ({
     id: e.id, amount_minor: e.amount_minor, currency: e.currency, description: e.description, category_id: e.category_id,
     expense_date: e.expense_date, recurrence: e.recurrence, price_changes: e.price_changes.map((c) => ({ index: c.index, amount_minor: c.amount_minor, once: c.once })),
     status_changes: e.status_changes.map((c) => ({ date: c.date, status: c.status })), fund_id: e.fund_id ?? null,
     list_id: e.list_id ?? null, list_items: [...(e.list_items ?? [])], ...(e.merchant_id ? { merchant_id: e.merchant_id } : {}),
+    ...(e.trip_id ? { trip_id: e.trip_id } : {}), ...(e.original ? { original: { currency: e.original.currency, amount_minor: e.original.amount_minor, rate: e.original.rate } } : {}),
     ...(e.first_payment_date ? { first_payment_date: e.first_payment_date } : {}),
     ...(e.calendar_changes?.length ? { calendar_changes: e.calendar_changes.map((c) => ({ index: c.index, start: c.start, recurrence: c.recurrence })) } : {}),
     ...(e.skipped_payments?.length ? { skipped_payments: [...e.skipped_payments] } : {}),
@@ -87,13 +95,14 @@ export function makeBackup(data: { expenses: readonly ExpenseRecord[]; categorie
   const groups = (data.shared?.groups ?? []).map((g) => ({ id: g.id, ...sharedGroupFields(g), created_at: g.created_at })).sort(byId);
   const groupIds = new Set(groups.map((g) => g.id));
   const entries = (data.shared?.entries ?? []).filter((e) => groupIds.has(e.group_id)).map((e) => ({ id: e.id, ...sharedEntryFields(e), created_at: e.created_at })).sort(byId);
-  return JSON.stringify({ format: backupFormat, version: backupVersion, exported_at: now.toISOString(), categories, funds, movements, lists,
+  const trips = (data.trips ?? []).map((trip) => ({ id: trip.id, ...tripFields(trip), created_at: trip.created_at })).sort(byId);
+  return JSON.stringify({ format: backupFormat, version: backupVersion, exported_at: now.toISOString(), currency: data.currency ?? defaultCurrency, categories, funds, movements, lists,
     ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}), ...(receipts.length ? { receipts } : {}),
-    ...(general_budget.length ? { general_budget } : {}), ...(groups.length ? { shared: { groups, entries } } : {}), expenses }, null, 2);
+    ...(general_budget.length ? { general_budget } : {}), ...(groups.length ? { shared: { groups, entries } } : {}), ...(trips.length ? { trips } : {}), expenses }, null, 2);
 }
 
 // Strict validation of the body shared by the file reader and the store. Anything invalid rejects the whole file.
-export function validateBackupData(rawExpenses: unknown, rawCategories: unknown, rawFunds: unknown = [], rawMovements: unknown = [], rawLists: unknown = [], rawBudget: unknown = undefined, rawMerchants: unknown = [], rawTemplates: unknown = [], rawReceipts: unknown = [], rawShared: unknown = undefined): ImportData {
+export function validateBackupData(rawExpenses: unknown, rawCategories: unknown, rawFunds: unknown = [], rawMovements: unknown = [], rawLists: unknown = [], rawBudget: unknown = undefined, rawMerchants: unknown = [], rawTemplates: unknown = [], rawReceipts: unknown = [], rawShared: unknown = undefined, rawTrips: unknown = []): ImportData {
   if (!Array.isArray(rawExpenses) || !Array.isArray(rawCategories) || !Array.isArray(rawFunds) || !Array.isArray(rawMovements) || !Array.isArray(rawLists)
     || !Array.isArray(rawMerchants)) throw new Error('Formato backup non riconosciuto.');
   // One merchant per key (the ID is the key of the name): a second spelling of the same name would be a duplicate.
@@ -107,7 +116,7 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
   const templates: TemplateRecord[] = [];
   for (const item of rawTemplates) {
     const template = parseTemplate(item);
-    if (!template || templates.some((x) => x.id === template.id) || template.date > todayInRome() || Date.parse(template.created_at) > Date.now()) throw new Error('Template nel backup non validi o duplicati.');
+    if (!template || templates.some((x) => x.id === template.id) || template.date > civilToday() || Date.parse(template.created_at) > Date.now()) throw new Error('Template nel backup non validi o duplicati.');
     templates.push({ ...template, created_at: new Date(template.created_at).toISOString() });
   }
   const lists: ShoppingListRecord[] = [];
@@ -126,7 +135,7 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
     funds.push(fund);
   }
   const movements: Movement[] = [];
-  const today = todayInRome();
+  const today = civilToday();
   for (const item of rawMovements) {
     const movement = parseMovement(item);
     if (!movement || movements.some((m) => m.id === movement.id) || movement.date > today
@@ -163,7 +172,14 @@ export function validateBackupData(rawExpenses: unknown, rawCategories: unknown,
     receipts.push({ ...receipt, created_at: new Date(receipt.created_at).toISOString() });
   }
   const shared = validateShared(rawShared, expenseIds);
-  return { expenses, categories, funds, movements, lists, ...(shared.groups.length ? { shared } : {}), ...(budget.length ? { budget } : {}), ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}),
+  if (!Array.isArray(rawTrips)) throw new Error('Viaggi nel backup non validi o duplicati.');
+  const trips: Trip[] = [];
+  for (const item of rawTrips) {
+    const trip = parseTrip(item);
+    if (!trip || trips.some((other) => other.id === trip.id) || Date.parse(trip.created_at) > Date.now()) throw new Error('Viaggi nel backup non validi o duplicati.');
+    trips.push({ ...trip, created_at: new Date(trip.created_at).toISOString() });
+  }
+  return { expenses, categories, funds, movements, lists, ...(shared.groups.length ? { shared } : {}), ...(trips.length ? { trips } : {}), ...(budget.length ? { budget } : {}), ...(merchants.length ? { merchants } : {}), ...(templates.length ? { templates } : {}),
     ...(receipts.length ? { receipts } : {}) };
 }
 
@@ -173,7 +189,7 @@ function validateShared(value: unknown, expenseIds: ReadonlySet<string>): { grou
   const invalid = () => new Error('Spese condivise nel backup non valide o duplicate.');
   const v = value as { groups?: unknown; entries?: unknown } | null;
   if (!v || !Array.isArray(v.groups) || !Array.isArray(v.entries)) throw invalid();
-  const now = Date.now(), today = todayInRome();
+  const now = Date.now(), today = civilToday();
   const groups = new Map<string, SharedGroup>();
   for (const item of v.groups) {
     const group = parseSharedGroup(item);
@@ -188,6 +204,12 @@ function validateShared(value: unknown, expenseIds: ReadonlySet<string>): { grou
     entries.set(entry.id, { ...entry, created_at: new Date(entry.created_at).toISOString() });
   }
   return { groups: [...groups.values()], entries: [...entries.values()] };
+}
+
+// Every expense is in the currency of its archive.
+export function withCurrency(data: ImportData, currency: unknown): ImportData {
+  if (!isCurrency(currency) || data.expenses.some((e) => e.currency !== currency)) throw new Error('Valuta nel backup non valida.');
+  return { ...data, currency };
 }
 
 // One reader per supported version; each returns the current in-memory shape.
@@ -218,6 +240,8 @@ const readers: Record<number, (file: Record<string, unknown>) => ImportData> = {
   13: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? []),
   // v14: shared expenses.
   14: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared),
+  // v15: main currency and trips.
+  15: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared, file.trips ?? []),
 };
 
 export function parseBackup(value: unknown): ImportData {
@@ -236,16 +260,19 @@ export function parseBackup(value: unknown): ImportData {
   if (file.version < 11 && Array.isArray(file.templates) && file.templates.some((x: unknown) => x && typeof x === 'object' && 'merchant' in x))
     throw new Error('L’esercente nei template richiede un backup versione 11 o successiva.');
   if (file.version < 12 && 'receipts' in file) throw new Error('Gli scontrini richiedono un backup versione 12 o successiva.');
+  if (file.version < 15 && 'currency' in file && file.currency !== defaultCurrency) throw new Error('La valuta richiede un backup versione 15 o successiva.');
+  if (file.version < 15 && ('trips' in file || (Array.isArray(file.expenses) && file.expenses.some((e: unknown) => e && typeof e === 'object' && ('trip_id' in e || 'original' in e)))))
+    throw new Error('I viaggi richiedono un backup versione 15 o successiva.');
   if (file.version < 14 && 'shared' in file) throw new Error('Le spese condivise richiedono un backup versione 14 o successiva.');
   const reader = readers[file.version];
   if (!reader) throw new Error('Versione del backup non supportata.');
-  return reader(file);
+  return withCurrency(reader(file), file.version < 15 ? defaultCurrency : file.currency);
 }
 
 // --- Import planning (pure; used for the preview and again by the store before writing) -----------
 
 export type ImportMode = 'merge' | 'replace';
-export type ImportConflict = Readonly<{ kind: 'expense' | 'category' | 'fund' | 'movement' | 'list' | 'budget' | 'template' | 'receipt' | 'sharedGroup' | 'sharedEntry'; id: string; label: string }>;
+export type ImportConflict = Readonly<{ kind: 'expense' | 'category' | 'fund' | 'movement' | 'list' | 'budget' | 'template' | 'receipt' | 'sharedGroup' | 'sharedEntry' | 'trip' | 'currency'; id: string; label: string }>;
 export type ImportPlan = Readonly<{
   mode: ImportMode;
   addExpenses: ExpenseRecord[];
@@ -257,6 +284,7 @@ export type ImportPlan = Readonly<{
   addReceipts: ScannedReceipt[];
   addSharedGroups: SharedGroup[];
   addSharedEntries: SharedEntry[];
+  addTrips: Trip[];
   // Merchants to write: new IDs (merge and replace), and in a replace those whose name differs from the file.
   addMerchants: Merchant[];
   sameMerchants: number;
@@ -264,6 +292,8 @@ export type ImportPlan = Readonly<{
   removeMerchantIds: string[];
   // General budget schedule to write (null = nothing to write): merge fills an empty one, replace makes it equal to the file.
   setBudget: BudgetChange[] | null;
+  // Currency the archive takes from the file (null = it stays).
+  setCurrency: Currency | null;
   // Already saved and identical: skipped, never rewritten.
   sameExpenses: number;
   sameCategories: number;
@@ -274,6 +304,7 @@ export type ImportPlan = Readonly<{
   sameReceipts: number;
   sameSharedGroups: number;
   sameSharedEntries: number;
+  sameTrips: number;
   // 'replace' only: saved items that are not identical to a file item.
   removeExpenseIds: string[];
   removeCategoryIds: string[];
@@ -284,6 +315,7 @@ export type ImportPlan = Readonly<{
   removeReceiptIds: string[];
   removeSharedGroupIds: string[];
   removeSharedEntryIds: string[];
+  removeTripIds: string[];
   // 'merge' only: same ID (or same category name) with different content. Any conflict blocks the merge.
   conflicts: ImportConflict[];
   // Categories after the import ('merge' can exceed the application limit).
@@ -298,7 +330,8 @@ const expenseKeys = ['first_payment_date', 'amount_minor', 'currency', 'descript
 export function sameExpense(a: ExpenseRecord, b: ExpenseRecord): boolean {
   // Absent and empty frequency switches are the same original calendar.
   return expenseKeys.every((key) => sameFieldValue(a[key], b[key])) && sameFieldValue(a.calendar_changes ?? [], b.calendar_changes ?? [])
-    && sameFieldValue(a.skipped_payments ?? [], b.skipped_payments ?? []) && (a.merchant_id ?? null) === (b.merchant_id ?? null);
+    && sameFieldValue(a.skipped_payments ?? [], b.skipped_payments ?? []) && (a.merchant_id ?? null) === (b.merchant_id ?? null)
+    && a.trip_id === b.trip_id && sameFieldValue(a.original, b.original);
 }
 export function sameCategory(a: Category, b: Category): boolean {
   return a.label === b.label && a.icon === b.icon;
@@ -332,9 +365,14 @@ function planById<T extends { id: string }>(file: readonly T[], saved: readonly 
 
 // A merge first aligns the categories by name (25 December): every archive seeds the default ones with its own IDs, so a backup
 // could never be merged on a new device. A replace makes the archive equal to the file, IDs included.
-export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts' | 'shared'>>,
-  current: { expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, mode: ImportMode): ImportPlan {
+export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> & Partial<Pick<ImportData, 'funds' | 'movements' | 'lists' | 'budget' | 'merchants' | 'templates' | 'receipts' | 'shared' | 'trips' | 'currency'>>,
+  current: { currency?: Currency; expenses: readonly ExpenseRecord[]; categories: readonly Category[]; funds?: readonly Fund[]; movements?: readonly Movement[]; lists?: readonly ShoppingListRecord[]; budget?: readonly BudgetChange[]; merchants?: readonly Merchant[]; trips?: readonly Trip[]; templates?: readonly TemplateRecord[]; receipts?: readonly ScannedReceipt[]; shared?: SharedArchive }, mode: ImportMode): ImportPlan {
   const data = mode === 'merge' ? alignCategoriesByName(source, current.categories).data : source;
+  // One currency per archive: a merge never adds amounts in another one, unless nothing saved has an amount (then the archive takes
+  // the file's). A replace always takes the file's.
+  const savedCurrency = current.currency ?? defaultCurrency;
+  const otherCurrency = data.currency !== undefined && data.currency !== savedCurrency && (mode === 'replace' || hasAmounts(data));
+  const currencyConflicts: ImportConflict[] = otherCurrency && mode === 'merge' && hasAmounts(current) ? [{ kind: 'currency', id: 'currency', label: `${data.currency} ≠ ${savedCurrency}` }] : [];
   // Merchants are identified by their name key: the same merchant in the file and in the archive is never a conflict. A
   // merge keeps the saved spelling of the name; a replace makes it equal to the file.
   const savedMerchants = new Map((current.merchants ?? []).map((m) => [m.id, m]));
@@ -354,6 +392,7 @@ export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> &
   const receipts = planById(data.receipts ?? [], current.receipts ?? [], sameScannedReceipt, mode, (r) => r.merchant ?? r.date ?? r.id, 'receipt');
   const sharedGroups = planById(data.shared?.groups ?? [], current.shared?.groups ?? [], sameSharedGroup, mode, (g) => g.name, 'sharedGroup');
   const sharedEntries = planById(data.shared?.entries ?? [], current.shared?.entries ?? [], sameSharedEntry, mode, (e) => e.description, 'sharedEntry');
+  const trips = planById(data.trips ?? [], current.trips ?? [], sameTrip, mode, (trip) => trip.name, 'trip');
   // The general budget never overwrites a different saved one in a merge; a replace makes it equal to the file.
   const fileBudget = data.budget ?? [];
   const savedBudget = current.budget ?? [];
@@ -393,11 +432,12 @@ export function planImport(source: Pick<ImportData, 'expenses' | 'categories'> &
   const finalCategories = new Set(mode === 'replace' ? fileCategories.keys() : [...savedCategories.keys(), ...fileCategories.keys()]);
   const finalFunds = new Set(mode === 'replace' ? fileFunds.map((f) => f.id) : [...(current.funds ?? []).map((f) => f.id), ...fileFunds.map((f) => f.id)]);
   return {
-    mode, addExpenses, addCategories, addFunds: funds.add, addMovements: movements.add, addLists: lists.add, addTemplates: templates.add, addReceipts: receipts.add, addSharedGroups: sharedGroups.add, addSharedEntries: sharedEntries.add, setBudget,
+    mode, addExpenses, addCategories, addFunds: funds.add, addMovements: movements.add, addLists: lists.add, addTemplates: templates.add, addReceipts: receipts.add, addSharedGroups: sharedGroups.add, addSharedEntries: sharedEntries.add, addTrips: trips.add, setBudget,
     addMerchants, sameMerchants: fileMerchants.length - addMerchants.length, removeMerchantIds,
-    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical, sameSharedGroups: sharedGroups.identical, sameSharedEntries: sharedEntries.identical,
-    removeExpenseIds, removeCategoryIds, removeFundIds: funds.remove, removeMovementIds: movements.remove, removeListIds: lists.remove, removeTemplateIds: templates.remove, removeReceiptIds: receipts.remove, removeSharedGroupIds: sharedGroups.remove, removeSharedEntryIds: sharedEntries.remove,
-    conflicts: [...conflicts, ...funds.conflicts, ...movements.conflicts, ...lists.conflicts, ...templates.conflicts, ...receipts.conflicts, ...sharedGroups.conflicts, ...sharedEntries.conflicts, ...budgetConflicts],
+    sameExpenses, sameCategories, sameFunds: funds.identical, sameMovements: movements.identical, sameLists: lists.identical, sameTemplates: templates.identical, sameReceipts: receipts.identical, sameSharedGroups: sharedGroups.identical, sameSharedEntries: sharedEntries.identical, sameTrips: trips.identical,
+    removeExpenseIds, removeCategoryIds, removeFundIds: funds.remove, removeMovementIds: movements.remove, removeListIds: lists.remove, removeTemplateIds: templates.remove, removeReceiptIds: receipts.remove, removeSharedGroupIds: sharedGroups.remove, removeSharedEntryIds: sharedEntries.remove, removeTripIds: trips.remove,
+    setCurrency: otherCurrency && currencyConflicts.length === 0 ? data.currency! : null,
+    conflicts: [...currencyConflicts, ...conflicts, ...funds.conflicts, ...movements.conflicts, ...lists.conflicts, ...templates.conflicts, ...receipts.conflicts, ...sharedGroups.conflicts, ...sharedEntries.conflicts, ...trips.conflicts, ...budgetConflicts],
     categoryTotal: finalCategories.size,
     missingCategoryReferences: [...data.expenses, ...(data.shared?.entries ?? [])].filter((e) => e.category_id !== null && !finalCategories.has(e.category_id)).length,
     missingFundReferences: [...data.expenses, ...(data.shared?.entries ?? [])].filter((e) => e.fund_id && !finalFunds.has(e.fund_id)).length
@@ -454,6 +494,7 @@ export function conflictPreview(conflicts: readonly ImportConflict[], max = 3): 
 // Italian spreadsheets expect ';' as the list separator and ',' as the decimal mark; ISO dates open correctly everywhere.
 // "Fondo" and then "Esercente" (last, so older column positions are unchanged) are empty for expenses without one.
 const csvHeader = ['Data', 'Descrizione', 'Categoria', 'Importo', 'Valuta', 'Ricorrenza', 'Fondo', 'Esercente'];
+const tripHeader = ['Viaggio', 'Importo pagato', 'Valuta pagata', 'Cambio'];
 
 // Quoting alone does not stop spreadsheets from evaluating formulas: texts starting with = + - @
 // (also after whitespace or control characters) get a leading apostrophe.
@@ -468,18 +509,21 @@ export function csvAmount(amountMinor: number): string {
 // One row per occurrence up to today, at the price it had then: a recurring series is expanded, never
 // repeated as a whole, and future renewals are not spending yet. Technical data (IDs, timestamps,
 // price schedules) stays in the JSON backup.
-// Of a shared expense, the owner's share.
-export function exportCsv(saved: readonly ExpenseRecord[], categories: readonly Category[], today = todayInRome(), funds: readonly Pick<Fund, 'id' | 'name'>[] = [], merchants: readonly Merchant[] = [], shared: SharedArchive = { groups: [], entries: [] }): string {
-  const expenses = [...saved, ...sharedSpending(shared)];
+// Of a shared expense, the owner's share. The columns of the trips come after the others, and only when some expense needs them.
+export function exportCsv(saved: readonly ExpenseRecord[], categories: readonly Category[], today = civilToday(), funds: readonly Pick<Fund, 'id' | 'name'>[] = [], merchants: readonly Merchant[] = [], shared: SharedArchive = { groups: [], entries: [] }, currency: Currency = defaultCurrency, trips: readonly Pick<Trip, 'id' | 'name'>[] = []): string {
+  const expenses = [...saved, ...sharedSpending(shared, currency)];
   const labels = new Map(categories.map((c) => [c.id, c.label]));
   const fundNames = new Map(funds.map((f) => [f.id, f.name]));
   const fundOf = new Map(expenses.map((e) => [e.id, e.fund_id ?? '']));
   const merchantNames = new Map(merchants.map((m) => [m.id, m.name]));
   const merchantOf = new Map(expenses.map((e) => [e.id, e.merchant_id ?? '']));
+  const abroad = new Map(saved.flatMap((e) => (e.trip_id || e.original ? [[e.id, e] as const] : [])));
+  const tripNames = new Map(trips.map((trip) => [trip.id, trip.name]));
+  const paid = (id: string) => { const e = abroad.get(id); return [csvText(tripNames.get(e?.trip_id ?? '') ?? ''), e?.original ? csvAmount(e.original.amount_minor) : '', e?.original?.currency ?? '', e?.original?.rate.replace('.', ',') ?? '']; };
   const rows = expandOccurrences(expenses, today)
     .sort((a, b) => a.date.localeCompare(b.date) || a.description.localeCompare(b.description) || a.key.localeCompare(b.key))
-    .map((r) => [r.date, csvText(r.description), csvText(labels.get(r.category_id ?? '') ?? ''), csvAmount(r.amount_minor), 'EUR',
+    .map((r) => [r.date, csvText(r.description), csvText(labels.get(r.category_id ?? '') ?? ''), csvAmount(r.amount_minor), currency,
       csvText(r.recurrence ? recurrenceLabels[r.recurrence] : ''), csvText(fundNames.get(fundOf.get(r.expenseId) ?? '') ?? ''),
-      csvText(merchantNames.get(merchantOf.get(r.expenseId) ?? '') ?? '')].join(';'));
-  return '﻿' + [csvHeader.join(';'), ...rows].join('\r\n') + '\r\n';
+      csvText(merchantNames.get(merchantOf.get(r.expenseId) ?? '') ?? ''), ...(abroad.size ? paid(r.expenseId) : [])].join(';'));
+  return '﻿' + [[...csvHeader, ...(abroad.size ? tripHeader : [])].join(';'), ...rows].join('\r\n') + '\r\n';
 }

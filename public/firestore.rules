@@ -10,24 +10,16 @@ service cloud.firestore {
     function uuid(id) {
       return id is string && id.matches('[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}');
     }
-    // Rome switches at 01:00 UTC on the last Sunday of March/October.
-    function romeSummer() {
-      let marchEnd = timestamp.date(request.time.year(), 3, 31);
-      let octoberEnd = timestamp.date(request.time.year(), 10, 31);
-      let summerStart = marchEnd - duration.value(marchEnd.dayOfWeek() - 1, 'd') + duration.value(1, 'h');
-      let summerEnd = octoberEnd - duration.value(octoberEnd.dayOfWeek() - 1, 'd') + duration.value(1, 'h');
-      return request.time >= summerStart && request.time < summerEnd;
-    }
     function validDate(value) {
       let parts = value.split('-');
       let year = int(parts[0]);
       let month = int(parts[1]);
       let day = int(parts[2]);
       let date = timestamp.date(year, month, day);
-      // Daylight saving time is computed only for the hour in which it decides (a date one day ahead in UTC).
+      // Civil date of the device: midnight comes up to 14 hours before UTC's (Kiribati). The client refuses its own tomorrow.
       return value.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && year >= 2000
         && date.year() == year && date.month() == month && date.day() == day
-        && (date <= request.time + duration.value(1, 'h') || (date <= request.time + duration.value(2, 'h') && romeSummer()));
+        && date <= request.time + duration.value(14, 'h');
     }
     match /config/owner {
       allow get: if request.auth != null && owner(request.auth.uid);
@@ -60,11 +52,16 @@ service cloud.firestore {
         return !('calendar_changes' in d) || (d.schema_version == 3 && d.recurrence != null && d.calendar_changes is string && d.calendar_changes.size() <= 1799
           && d.calendar_changes.matches('([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy](;([1-9][0-9]{0,2}|[1-4][0-9]{3}):[0-9]{4}-[0-9]{2}-[0-9]{2}:[wmy])*') && d.calendar_changes.split(';').size() <= 100);
       }
+      // The day has not begun for the westernmost clocks (UTC-12): the client decides with the date of the device.
+      function maybeAhead(value) {
+        let parts = value.split('-');
+        return timestamp.date(int(parts[0]), int(parts[1]), int(parts[2])) > request.time - duration.value(12, 'h');
+      }
       function trialUpdate(d, old) {
         return !('first_payment_date' in old) ? !('first_payment_date' in d)
           : 'first_payment_date' in d && (
             !d.diff(old).affectedKeys().hasAny(['first_payment_date', 'expense_date', 'recurrence', 'amount_minor'])
-            || (!validDate(old.first_payment_date) && !validDate(d.first_payment_date)));
+            || (maybeAhead(old.first_payment_date) && maybeAhead(d.first_payment_date)));
       }
       // Version 2 uses compact prices, like status_changes, to leave room for trial date validation. 151 = 8 prices of
       // "4999:99999999999:1" and 7 separators (amounts up to 999.999.999,99 € and indexes up to 4999 since 22 November).
@@ -117,9 +114,16 @@ service cloud.firestore {
           && (!('list_id' in d) || (uuid(d.list_id) && d.recurrence == null && d.list_items is string && d.list_items.size() <= 30499
             && !d.list_items.matches('(?s)(\\n.*|.*\\n|.*\\n\\n.*|.*[\\r\\t].*)')));
       }
+      // Trip of a one-off expense (src/domain/trip.ts) and what was paid in another currency (src/domain/exchange.ts), ONE string
+      // "currency:hundredths:rate". Both optional and independent: an expense keeps them when its trip is deleted.
+      function tripLink(d) {
+        return (!('trip_id' in d) || (uuid(d.trip_id) && d.recurrence == null))
+          && (!('original' in d) || (d.recurrence == null && d.original is string
+            && d.original.matches('[A-Z]{3}:[1-9][0-9]{0,10}:([1-9][0-9]{0,8}|(0|[1-9][0-9]{0,8})\\.[0-9]{0,9}[1-9])')));
+      }
       // hasOnly rejects extra fields. Required fields are read by the checks below: a missing map key denies access.
       function expenseKeys(d) {
-        return d.keys().hasOnly(['amount_minor', 'currency', 'description', 'category_id', 'expense_date', 'recurrence', 'price_changes', 'status_changes', 'fund_id', 'list_id', 'list_items', 'merchant_id', 'first_payment_date', 'calendar_changes', 'skipped_payments', 'source', 'schema_version', 'created_at', 'updated_at', 'revision']);
+        return d.keys().hasOnly(['amount_minor', 'currency', 'description', 'category_id', 'expense_date', 'recurrence', 'price_changes', 'status_changes', 'fund_id', 'list_id', 'list_items', 'merchant_id', 'first_payment_date', 'calendar_changes', 'skipped_payments', 'trip_id', 'original', 'source', 'schema_version', 'created_at', 'updated_at', 'revision']);
       }
       function expenseCommon(d) {
         return d.source == 'web_app' && d.created_at is timestamp && d.created_at <= request.time
@@ -127,7 +131,7 @@ service cloud.firestore {
       }
       function expense(d) {
         return expenseKeys(d) && expenseFields(d) && d.expense_date is string && validDate(d.expense_date) && expensePrices(d)
-          && statusChanges(d) && calendarChanges(d) && skippedPayments(d) && firstPaymentDate(d) && expenseCommon(d);
+          && statusChanges(d) && calendarChanges(d) && skippedPayments(d) && firstPaymentDate(d) && tripLink(d) && expenseCommon(d);
       }
       // On update a group of checks runs again only when a key it reads is set, changed or removed (`changed`): the stored
       // value passed the same checks when it was written, and a removed required key is read again and denies access.
@@ -141,11 +145,12 @@ service cloud.firestore {
           && (!changed.hasAny(['recurrence', 'schema_version', 'calendar_changes']) || calendarChanges(d))
           && (!changed.hasAny(['recurrence', 'skipped_payments']) || skippedPayments(d))
           && (!changed.hasAny(['recurrence', 'schema_version', 'expense_date', 'first_payment_date']) || firstPaymentDate(d))
+          && (!changed.hasAny(['recurrence', 'trip_id', 'original']) || tripLink(d))
           && expenseCommon(d);
       }
       function expenseFields(d) {
         return d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
-          && d.currency == 'EUR' && d.description is string && d.description.size() > 0 && d.description.size() <= 100
+          && d.currency.matches('[A-Z]{3}') && d.description is string && d.description.size() > 0 && d.description.size() <= 100
           && d.description == d.description.trim() && !d.description.matches('.*[\\t\\r\\n].*')
           && (d.category_id == null || uuid(d.category_id))
           // Optional like status_changes: absent = no fund, so records written under older Rules stay valid.
@@ -206,7 +211,7 @@ service cloud.firestore {
     match /users/{uid}/funds/{id} {
       // Fund (mirrors parseFundData in src/domain/funds.ts). Schedules are compact strings, one regex each:
       // recharges "YYYY-MM:amount:day:a|p;…", budgets and exceptions "YYYY-MM:amount;…", 0..120 entries (24 until 22 November),
-      // possibly empty. 2519 = 120 × "YYYY-MM:9999999:31:a" + 119 separators; 1919 = 120 × "YYYY-MM:9999999" + 119.
+      // possibly empty. 2999 = 120 × "YYYY-MM:99999999999:31:a" + 119 separators; 2399 = 120 × "YYYY-MM:99999999999" + 119.
       // Order, month ranges and "not before the start" are checked by the client decoder.
       function fund(d) {
         return d.keys().hasAll(['name', 'icon', 'color', 'initial_minor', 'start_date', 'recharges', 'budgets', 'budget_exceptions', 'archived', 'created_at', 'updated_at', 'revision'])
@@ -214,14 +219,14 @@ service cloud.firestore {
           && d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
           && d.icon in [null, 'cart', 'burger', 'pizza', 'pasta', 'popcorn', 'coffee', 'heart', 'gamepad', 'bag', 'box', 'house', 'key', 'bulb', 'gift', 'shirt', 'paw', 'dumbbell', 'coin', 'wallet', 'bank', 'cash', 'safe', 'growth', 'train', 'bike', 'fuel', 'wifi', 'music', 'film', 'camera', 'sofa', 'cake', 'laptop', 'piggy', 'cross', 'sparkles', 'tv', 'utensils', 'heartpulse', 'cloud', 'baby', 'bed', 'beer', 'book', 'briefcase', 'bus', 'car', 'droplet', 'ellipsis', 'flame', 'graduation', 'leaf', 'phone', 'pill', 'plane', 'receipt', 'scissors', 'shield', 'star', 'ticket', 'tree', 'umbrella', 'wine', 'wrench']
           && d.color is int && d.color >= 0 && d.color <= 11
-          && d.initial_minor is int && d.initial_minor >= 0 && d.initial_minor <= 999999999
+          && d.initial_minor is int && d.initial_minor >= 0 && d.initial_minor <= 99999999999
           && d.start_date is string && validDate(d.start_date)
-          && d.recharges is string && d.recharges.size() <= 2519
-          && d.recharges.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap](;[0-9]{4}-[0-9]{2}:[0-9]{1,7}:[0-9]{1,2}:[ap])*)?') && d.recharges.split(';').size() <= 120
-          && d.budgets is string && d.budgets.size() <= 1919
-          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budgets.split(';').size() <= 120
-          && d.budget_exceptions is string && d.budget_exceptions.size() <= 1919
-          && d.budget_exceptions.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budget_exceptions.split(';').size() <= 120
+          && d.recharges is string && d.recharges.size() <= 2999
+          && d.recharges.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,11}:[0-9]{1,2}:[ap](;[0-9]{4}-[0-9]{2}:[0-9]{1,11}:[0-9]{1,2}:[ap])*)?') && d.recharges.split(';').size() <= 120
+          && d.budgets is string && d.budgets.size() <= 2399
+          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,11}(;[0-9]{4}-[0-9]{2}:[0-9]{1,11})*)?') && d.budgets.split(';').size() <= 120
+          && d.budget_exceptions is string && d.budget_exceptions.size() <= 2399
+          && d.budget_exceptions.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,11}(;[0-9]{4}-[0-9]{2}:[0-9]{1,11})*)?') && d.budget_exceptions.split(';').size() <= 120
           && d.archived is bool
           && d.created_at is timestamp && d.created_at <= request.time
           && d.updated_at == request.time && d.revision is int;
@@ -243,18 +248,54 @@ service cloud.firestore {
         && (request.resource.data.fund == '' || uuid(request.resource.data.fund))
         && (!('listFund' in request.resource.data) || request.resource.data.listFund == '' || uuid(request.resource.data.listFund));
     }
+    match /users/{uid}/settings/currency {
+      // Main currency of the archive (src/domain/currency.ts); absent = EUR. The client changes it only while there are no amounts.
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['currency'])
+        && request.resource.data.currency is string && request.resource.data.currency.matches('[A-Z]{3}');
+    }
     match /users/{uid}/settings/budget {
       // General monthly budget (issue #7): one document users/{uid}/settings/budget with the compact schedule of a fund's
       // recurring budget, "YYYY-MM:amount;…" (0..120 entries, possibly empty = no budget). Order and month ranges: client decoder.
       function generalBudget(d) {
         return d.keys().hasAll(['budgets', 'revision', 'updated_at']) && d.keys().hasOnly(['budgets', 'revision', 'updated_at'])
-          && d.budgets is string && d.budgets.size() <= 1919
-          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,7}(;[0-9]{4}-[0-9]{2}:[0-9]{1,7})*)?') && d.budgets.split(';').size() <= 120
+          && d.budgets is string && d.budgets.size() <= 2399
+          && d.budgets.matches('([0-9]{4}-[0-9]{2}:[0-9]{1,11}(;[0-9]{4}-[0-9]{2}:[0-9]{1,11})*)?') && d.budgets.split(';').size() <= 120
           && d.revision is int && d.updated_at == request.time;
       }
       allow read: if owner(uid);
       allow create: if owner(uid) && generalBudget(request.resource.data) && request.resource.data.revision == 1;
       allow update: if owner(uid) && generalBudget(request.resource.data) && request.resource.data.revision == resource.data.revision + 1;
+      allow delete: if owner(uid);
+    }
+    match /users/{uid}/trips/{id} {
+      // Trip (mirrors parseTripData in src/domain/trip.ts). It may begin in the future. The client keeps its currency once an expense names it.
+      function tripDate(value) {
+        let parts = value.split('-');
+        let year = int(parts[0]);
+        let month = int(parts[1]);
+        let day = int(parts[2]);
+        let date = timestamp.date(year, month, day);
+        return value.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && value >= '2000-01-01' && value <= '2099-12-31'
+          && date.year() == year && date.month() == month && date.day() == day;
+      }
+      function trip(d) {
+        return d.keys().hasAll(['name', 'currency', 'start_date', 'end_date', 'rate', 'archived', 'created_at', 'updated_at', 'revision'])
+          && d.keys().hasOnly(['name', 'country', 'currency', 'start_date', 'end_date', 'rate', 'fixed_rate', 'archived', 'created_at', 'updated_at', 'revision'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 40 && d.name == d.name.trim() && !d.name.matches('.*[\\t\\r\\n].*')
+          && d.currency is string && d.currency.matches('[A-Z]{3}')
+          && d.start_date is string && tripDate(d.start_date)
+          && (d.end_date == null || (d.end_date is string && tripDate(d.end_date) && d.end_date >= d.start_date))
+          && d.rate is string && d.rate.matches('[1-9][0-9]{0,8}|(0|[1-9][0-9]{0,8})\\.[0-9]{0,9}[1-9]')
+          && (!('country' in d) || (d.country is string && d.country.matches('[A-Z]{2}')))
+          && (!('fixed_rate' in d) || d.fixed_rate == true)
+          && d.archived is bool
+          && d.created_at is timestamp && d.created_at <= request.time && d.updated_at == request.time && d.revision is int;
+      }
+      allow read: if owner(uid);
+      allow create: if owner(uid) && uuid(id) && trip(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if owner(uid) && trip(request.resource.data) && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.revision == resource.data.revision + 1;
       allow delete: if owner(uid);
     }
     match /users/{uid}/movements/{id} {
@@ -263,7 +304,7 @@ service cloud.firestore {
         return d.keys().hasAll(['kind', 'amount_minor', 'date', 'to_fund_id', 'from_fund_id', 'note', 'created_at'])
           && d.keys().hasOnly(['kind', 'amount_minor', 'date', 'to_fund_id', 'from_fund_id', 'note', 'created_at'])
           && d.kind in ['income', 'transfer']
-          && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 999999999
+          && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
           && d.date is string && validDate(d.date)
           && uuid(d.to_fund_id)
           && (d.kind == 'income' ? d.from_fund_id == null : uuid(d.from_fund_id) && d.from_fund_id != d.to_fund_id)

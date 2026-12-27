@@ -12,8 +12,8 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { AmountField, TextField } from '../../components/TextField';
 import { amountInputFits, parseAmountMinor } from '../../domain/expense';
 import type { RankedMerchant } from '../../domain/merchant';
-import { clipToLength, expensePolicy, todayInRome } from '../../domain/policy';
-import { prepareQuickWrite, type QuickContext, type QuickRow } from '../../domain/quickAi';
+import { clipToLength, expensePolicy, civilToday } from '../../domain/policy';
+import { prepareQuickWrite, rowAmount, type QuickContext, type QuickRow } from '../../domain/quickAi';
 import type { ReceiptField } from '../../domain/receipt';
 import { recurrences, recurrenceLabels } from '../../domain/recurrence';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -23,6 +23,8 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { MerchantField } from '../expenses/MerchantField';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { noFund, type FundChoice } from '../funds/FundField';
+import type { Currency } from '../../domain/currency';
+import { moneyOf } from '../trips/tripText';
 
 // What is typed in the entry itself.
 type Written = 'amount' | 'description' | 'merchant';
@@ -39,11 +41,13 @@ type Detail = {
 // its own choice; what is missing is dashed. Amount and type, and the description, are written under the tiles. `single`: the only entry
 // of the chat, with its tiles in the page; among several each one is a row that opens a screen of its own with the tiles and "Rimuovi" (27 December, on request).
 // The merchant is there for every entry but the shared ones (27 December, on request). `doubts`: what the scan asks to check.
-export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, update, remove }: {
+export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, tripName, home, update, remove }: {
   row: QuickRow; ctx: QuickContext; choices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; doubts?: readonly ReceiptField[]; single: boolean;
+  // The trip it was read with; `home`: the archive's currency (the amount may be in another).
+  tripName?: string; home: Currency;
   disabled: boolean; update: (patch: Partial<QuickRow>) => void; remove: () => void;
 }) {
-  const { t, formatAmount, formatDate } = useI18n();
+  const { t, language, formatAmount, formatDate, currencyName } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const [writing, setWriting] = useState<Written | null>(null);
@@ -61,6 +65,8 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     { value: 'expense', label: t("Spesa") }, { value: 'subscription', label: t("Abbonamento") },
     { value: 'shared', label: t("Spesa condivisa") },
   ] as const;
+  // One read before the subscriptions were switched off keeps its kind.
+  const offered = types.filter((type) => type.value !== 'subscription' || ctx.subscriptions !== false || row.kind === 'subscription');
   const kind = types.find(x => x.value === row.kind)!.label;
 
   const detail = (key: string, icon: string, label: string, options: readonly Choice<string>[], current: string, choose: (value: string) => void, leading?: ReactNode): Detail => {
@@ -76,7 +82,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       row.payerId, payerId => update({ payerId })), calm: true });
   }
   details.push({ key: 'date', icon: iconShapes.calendar, label: row.kind === 'subscription' ? t("Prima data") : t("Data"), missing: !row.date,
-    value: row.date ? formatDate(row.date) : t("Scegli"), current: row.date, choose: date => update({ date: date || todayInRome() }) });
+    value: row.date ? formatDate(row.date) : t("Scegli"), current: row.date, choose: date => update({ date: date || civilToday() }) });
   details.push(detail('category', iconShapes.tag, t("Categoria"), ctx.categories.map(c => ({ value: c.id, label: c.label, icon: c.icon ? <CategoryGlyph icon={c.icon} size={20} /> : undefined })),
     row.categoryId, categoryId => update({ categoryId }), category?.icon ? <CategoryGlyph icon={category.icon} size={20} color={colors.primary} /> : undefined));
   // Someone else paid: no fund of ours does.
@@ -90,13 +96,18 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   const choosing = row.kind === 'shared' && (!group || (!payer && row.payerId !== group.self_id));
   const summary = [kind, ...details.filter(d => d.key !== 'payer').map(d => d.missing ? '' : d.value)];
   const value = amount === null ? '—' : formatAmount(amount);
+  // What it becomes in the archive, and the trip it goes to.
+  const worth = rowAmount(row, home);
+  const money = row.trip && row.trip.currency !== home ? moneyOf(row.trip.currency, home, language) : null;
+  const converted = [row.kind === 'expense' && row.trip && tripName, money && worth !== null && `≈ ${money.home(worth)}`, money && money.rate(row.trip!.rate)].filter(Boolean).join(' · ');
   const picked = details.find(d => d.key === picking);
   // A tile still to be filled says it by itself.
   const told = !row.description.trim() || details.some(d => d.missing);
   const check = doubts.map(field => t(doubtLabels[field] ?? '')).filter(Boolean).join(', ');
-  const notesFor = (tiled: boolean) => (noGroups || check || (issue && !(tiled && told)) || row.foreign || (row.kind === 'shared' && group)) ? <RowBody tight>
+  const notesFor = (tiled: boolean) => (noGroups || check || (issue && !(tiled && told)) || row.foreign || converted || (row.kind === 'shared' && group)) ? <RowBody tight>
+    {!!converted && <Text>{converted}</Text>}
     {!!check && <Text>{t("Da controllare: {p0}", { p0: check })}</Text>}
-    {!!row.foreign && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in euro.", { p0: row.foreign })}</Text>}
+    {!!row.foreign && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in {p1}.", { p0: row.foreign, p1: currencyName })}</Text>}
     {row.kind === 'shared' && group && <Text>{t("{p0} · Paga {p1} · Quote uguali per {p2}", {
       p0: group.name, p1: payer?.name ?? (row.payerId === group.self_id ? t("Tu") : '—'), p2: group.people.length + 1,
     })}</Text>}
@@ -138,9 +149,9 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     </View>
     {/* What is written by hand opens under the tiles, one thing at a time. */}
     {writing === 'amount' && <View style={styles.fields}>
-      <AmountField autoFocus label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={row.amount} disabled={disabled} onSubmitEditing={() => setWriting(null)}
+      <AmountField autoFocus label={t("Importo")} accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName })} value={row.amount} disabled={disabled} onSubmitEditing={() => setWriting(null)}
         onChangeText={next => { if (amountInputFits(next)) update({ amount: next }); }} />
-      <SelectField panel keepLabel disabled={disabled} label={t("Tipo")} value={row.kind} options={types}
+      <SelectField panel keepLabel disabled={disabled} label={t("Tipo")} value={row.kind} options={offered}
         onChange={next => update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' })} />
     </View>}
     {writing === 'description' && <TextField autoFocus label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={row.description} disabled={disabled}
@@ -150,8 +161,8 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     {/* Short lists open as tall as their rows; names of the user's own can be many. */}
     {picked?.choices && <ChoiceScreen whole={picked.key === 'category' || picked.key === 'fund' || picked.key === 'group'} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={t(", selezionata")}
       onChoose={picked.choose} onClose={() => setPicking(null)} />}
-    <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={todayInRome()} onDismiss={() => setPicking(null)}
-      onConfirm={date => { setPicking(null); update({ date: date || todayInRome() }); }} />
+    <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={civilToday()} onDismiss={() => setPicking(null)}
+      onConfirm={date => { setPicking(null); update({ date: date || civilToday() }); }} />
   </>;
   if (single) return <View style={styles.entry}>{fields}</View>;
   return <>

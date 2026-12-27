@@ -6,7 +6,8 @@ import { parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 // the revision seen by the editor, and listeners are told after it committed (also in the other tabs of this browser).
 // Records are kept in the domain shape (arrays, not the compact strings the Firestore Rules need) and are validated
 // again at every read: a corrupted archive blocks edits and exports instead of hiding rows.
-import { planImport, validateBackupData, type ImportData, type ImportMode } from '../domain/backup.ts';
+import { currencyLocked, defaultCurrency, hasAmounts, parseCurrencySetting, type Currency } from '../domain/currency.ts';
+import { planImport, validateBackupData, withCurrency, type ImportData, type ImportMode } from '../domain/backup.ts';
 import { categoryNameError, normalizeCategoryName, type Category, type CategoryIcon } from '../domain/category.ts';
 import { parseExpenseRequest, sameFieldValue, type ExpenseRecord } from '../domain/contract.ts';
 import type { ExpenseData, ExpenseRequest } from '../domain/expense.ts';
@@ -15,17 +16,19 @@ import {
   parseSyncedMovement, parseSyncedTemplate, type SyncedBudget, type SyncedCategory, type SyncedExpense, type SyncedFund,
 } from '../domain/firestore.ts';
 import { parseFundData, parseMovementData, type BudgetChange, type Fund, type FundData, type Movement, type MovementData } from '../domain/funds.ts';
-import { todayInRome } from '../domain/policy.ts';
+import { civilToday } from '../domain/policy.ts';
 import { checkAutomaticListTotal, itemNameError, listNameError, listItemPatch, listPatch, closedListError, normalizeListText, listPriceFields, optionalListFields, parseListData, type ShoppingListData, type ShoppingListRecord } from '../domain/shoppingList.ts';
 import { trialTimingError } from '../domain/trial.ts';
 import { parseMerchant, newMerchant, renamedMerchant, type Merchant } from '../domain/merchant.ts';
 import { parseTemplateData, templateFields, templatePatch, type TemplateRecord } from '../domain/template.ts';
 import { parseScannedReceipt, scannedReceiptFields, type ScannedReceipt } from '../domain/scannedReceipt.ts';
 import { checkSharedEntry, checkSharedGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sameSharedEntryData, sameSharedGroupData, sharedEntryFields, sharedGroupFields, type SharedArchive, type SharedEntryData, type SharedGroupData } from '../domain/sharedExpense.ts';
+import { checkTrip, parseSyncedTrip, sameTripData, tripFields, type SyncedTrip, type Trip, type TripData } from '../domain/trip.ts';
 import { checkNewMerchant, invalidArchive, listRecords, type DataStore } from './dataStore.ts';
 import type { LocalDatabase, LocalRow, LocalStoreName, LocalTx } from './localDatabase.ts';
 
 const budgetId = 'budget';
+const currencyId = 'currency';
 const stateId = 'state';
 const channelName = 'nummo-local';
 
@@ -195,9 +198,10 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
       await tx.getAll('receipts')];
     const lists = parseAll(l, parseSyncedList);
     const items = parseAll(i, parseSyncedListItem);
-    return { expenses: parseAll(e, parseSyncedExpense), categories: parseAll(c, parseSyncedCategory), funds: parseAll(f, parseSyncedFund),
+    const saved = await tx.get('settings', currencyId);
+    return { currency: saved ? parseCurrencySetting(saved) : defaultCurrency, expenses: parseAll(e, parseSyncedExpense), categories: parseAll(c, parseSyncedCategory), funds: parseAll(f, parseSyncedFund),
       movements: parseAll(m, parseSyncedMovement), lists: listRecords(lists, items), items, budgetRecord: readBudget(b), budget: readBudget(b)?.budgets ?? [],
-      merchants: parseAll(s, parseMerchant), templates: parseAll(x, parseSyncedTemplate), receipts: parseAll(r, parseScannedReceipt), shared };
+      merchants: parseAll(s, parseMerchant), templates: parseAll(x, parseSyncedTemplate), receipts: parseAll(r, parseScannedReceipt), shared, trips: parseAll(await tx.getAll('trips'), parseSyncedTrip) };
   }
   // The merchant of an expense being written: a new one is created (an existing one keeps its name), a named one must exist.
   async function putMerchant(tx: LocalTx, merchantId: string | null, created: Merchant | null) {
@@ -238,6 +242,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     watchMerchants: watch('merchants', parseMerchant),
     watchTemplates: watch('templates', parseSyncedTemplate),
     watchReceipts: watch('receipts', parseScannedReceipt),
+    watchTrips: watch('trips', parseSyncedTrip),
     watchChats: watch('chats', parseAiChat),
     saveChat(id, data) {
       const fields = aiChatData(data.messages, data.rows, false);
@@ -263,6 +268,18 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         if (current && Object.keys(patch).length === 0) return;
         const defaults = parsePreferredDefaults({ ...(current ? parsePreferredDefaults(current) : legacy), ...patch });
         tx.put('settings', { id: 'preferredDefaults', ...defaults });
+      });
+    },
+    watchCurrency: (next, error) => subscribe('settings', settingsRow, (rows) => {
+      const row = rows.find((item) => item.id === currencyId);
+      next({ saved: row ? parseCurrencySetting(row) : null, confirmed: true });
+    }, error),
+    async saveCurrency(currency) {
+      await queue;
+      await commit(['settings'], async (tx) => {
+        const current = await readArchive(tx);
+        if (current.currency !== currency && hasAmounts(current)) throw new Error(currencyLocked);
+        tx.put('settings', { id: currencyId, currency });
       });
     },
     watchBudget: (next, error) => subscribe('settings', settingsRow, (rows) => next({ budget: readBudget(rows.find((row) => row.id === budgetId)), fromCache: false, pending: false }), error),
@@ -321,7 +338,7 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     },
     async updateExpense(previous, data, merchant) {
       if (!parseExpenseRequest({ ...data, expense_id: previous.id }, new Date())) throw new Error('Spesa non valida.');
-      const timingError = trialTimingError(previous, data, todayInRome());
+      const timingError = trialTimingError(previous, data, civilToday());
       if (timingError) throw new Error(timingError);
       const created = checkNewMerchant(data, merchant);
       await commit(['expenses', 'merchants'], async (tx) => {
@@ -568,6 +585,24 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         for (const { id } of removed) tx.delete('sharedEntries', id);
       });
     },
+    async saveTrip(id: string, data: TripData, previous?: SyncedTrip) {
+      await commit(['trips'], async (tx) => {
+        const current = await tx.get('trips', id);
+        const saved = current ? parseSyncedTrip(current) : null;
+        if (!previous && saved && sameTripData(saved, data)) return;
+        if (previous ? saved?.revision !== previous.revision : current) throw conflict();
+        const moved = saved !== null && saved.currency !== data.currency;
+        const fields = tripFields(checkTrip(data, saved, moved && (await tx.getAll('expenses')).some((row) => row.trip_id === id)));
+        const time = now();
+        tx.put('trips', { id, ...fields, created_at: saved?.created_at ?? time, updated_at: time, revision: (saved?.revision ?? 0) + 1 });
+      });
+    },
+    async removeTrip(previous: SyncedTrip) {
+      await commit(['trips'], async (tx) => {
+        if ((await tx.get('trips', previous.id))?.revision !== previous.revision) throw conflict();
+        tx.delete('trips', previous.id);
+      });
+    },
     // ONE write creates the expense and archives the list. Repeating it finds the same expense and does nothing; a list
     // already registered is refused, so a purchase is never counted twice.
     async registerList(list, expenseId, data, itemId, unchecked = 'include') {
@@ -600,8 +635,8 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
 
     async exportSnapshot() {
       await queue;
-      const { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared } = await db.read(readArchive);
-      return { expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared };
+      const { currency, expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared, trips } = await db.read(readArchive);
+      return { currency, expenses, categories, funds, movements, lists, budget, merchants, templates, receipts, shared, trips };
     },
     // Preview for the import dialog: what each mode would do on the data saved now. No writes.
     async previewImport(data: ImportData) {
@@ -614,13 +649,15 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
     // a failure at any point leaves the archive exactly as it was — never a half-restored database.
     async importRecords(records: readonly ExpenseRecord[], categoryRecords: readonly Category[], mode: ImportMode = 'merge', fundRecords: readonly Fund[] = [],
       movementRecords: readonly Movement[] = [], shoppingLists: readonly ShoppingListRecord[] = [], generalBudget: readonly BudgetChange[] = [], merchantRecords: readonly Merchant[] = [],
-      templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], _recovery?: unknown, sharedRecords?: SharedArchive) {
-      const checked = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords, sharedRecords);
+      templateRecords: readonly TemplateRecord[] = [], receiptRecords: readonly ScannedReceipt[] = [], _recovery?: unknown, sharedRecords?: SharedArchive, currency?: Currency, tripRecords?: readonly Trip[]) {
+      const valid = validateBackupData(records, categoryRecords, fundRecords, movementRecords, shoppingLists, generalBudget, merchantRecords, templateRecords, receiptRecords, sharedRecords, tripRecords);
+      const checked = currency ? withCurrency(valid, currency) : valid;
       await queue;
-      await commit(['expenses', 'categories', 'funds', 'movements', 'lists', 'listItems', 'settings', 'merchants', 'templates', 'receipts', 'sharedGroups', 'sharedEntries'], async (tx) => {
+      await commit(['expenses', 'categories', 'funds', 'movements', 'lists', 'listItems', 'settings', 'merchants', 'templates', 'receipts', 'sharedGroups', 'sharedEntries', 'trips'], async (tx) => {
         const current = await readArchive(tx);
         const plan = planImport(checked, current, mode);
         if (plan.conflicts.length > 0) throw new Error(`Importazione bloccata: ${plan.conflicts.length} elementi diversi dai dati salvati. Nessuna modifica.`);
+        if (plan.setCurrency) tx.put('settings', { id: currencyId, currency: plan.setCurrency });
         const time = now();
         // A replaced list goes with all its items; items of no kept list are removed too.
         const keptLists = new Set(current.lists.filter((l) => !plan.removeListIds.includes(l.id)).map((l) => l.id));
@@ -641,6 +678,8 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         for (const id of plan.removeSharedGroupIds) tx.delete('sharedGroups', id);
         for (const g of plan.addSharedGroups) tx.put('sharedGroups', { id: g.id, ...sharedGroupFields(g), created_at: g.created_at, updated_at: time, revision: 1 });
         for (const e of plan.addSharedEntries) tx.put('sharedEntries', { id: e.id, ...sharedEntryFields(e), created_at: e.created_at, updated_at: time, revision: 1 });
+        for (const id of plan.removeTripIds) tx.delete('trips', id);
+        for (const trip of plan.addTrips) tx.put('trips', { id: trip.id, ...tripFields(trip), created_at: trip.created_at, updated_at: time, revision: 1 });
         const takenNames = new Map(current.categories.filter((c) => !plan.removeCategoryIds.includes(c.id)).map((c) => [c.name_key, c.id]));
         for (const c of plan.addCategories) {
           const name_key = categoryNameKey(c.label);

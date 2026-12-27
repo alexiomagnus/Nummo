@@ -301,13 +301,16 @@ export function categoryColorSlots(ids: Iterable<string>, weights?: ReadonlyMap<
 }
 
 export function breakdown(items: readonly Occurrence[], categories: readonly Category[], period: Period, today: string, offset = 0): Breakdown {
-  const buckets = bucketsFor(period, today, offset);
+  return breakdownOver(items, categories, bucketsFor(period, today, offset));
+}
+// `archive`: what gives the categories their colours, when `items` is only a part of it (a trip): the same as in Analisi.
+export function breakdownOver(items: readonly Occurrence[], categories: readonly Category[], buckets: Breakdown['buckets'], archive: readonly Occurrence[] = items): Breakdown {
   const from = buckets[0]!.from;
   const to = buckets[buckets.length - 1]!.to;
   const seriesMap = new Map<string, { key: string; label: string; slot: number | null; values: number[] }>();
   const categoryMap = new Map(categories.map((category) => [category.id, category]));
   const spending = new Map<string, number>();
-  for (const item of items) if (item.category_id && categoryMap.has(item.category_id)) spending.set(item.category_id, (spending.get(item.category_id) ?? 0) + item.amount_minor);
+  for (const item of archive) if (item.category_id && categoryMap.has(item.category_id)) spending.set(item.category_id, (spending.get(item.category_id) ?? 0) + item.amount_minor);
   const slots = categoryColorSlots(spending.keys(), spending);
   let count = 0;
   for (const item of items) {

@@ -1,16 +1,16 @@
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useMemo, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { DeleteBox, ListGroup, ToggleRow } from '../../components/ActionList';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { EmptyNote } from '../../components/EmptyNote';
-import { AnchoredMenu, BottomSheet, type MenuAnchor } from '../../components/Overlay';
+import { MoreMenu } from '../../components/MoreMenu';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { SearchField } from '../../components/TextField';
 import { aiChatDay, aiChatTotal, chatPolicy, searchAiChats, type AiChat } from '../../domain/aiChat';
-import { clipToLength, searchPolicy, todayInRome } from '../../domain/policy';
+import { clipToLength, searchPolicy, civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { DataStore } from '../../services/dataStore';
 import { glassSurface } from '../../theme/theme';
@@ -42,43 +42,18 @@ export function DeleteChat({ chat, onRemove, onDismiss }: { chat: AiChat | null;
     onDismiss={onDismiss} onConfirm={() => { if (chat) onRemove([chat.id]); return true; }} />;
 }
 
-// The menu of the page, for what is rarely needed: beside its button from medium, a sheet on phones.
-function HistoryMenu({ onClear }: { onClear: () => void }) {
-  const { t } = useI18n();
-  const { colors } = useTheme();
-  const compact = useSizeClass() === 'compact';
-  const [open, setOpen] = useState(false);
-  const [anchor, setAnchor] = useState<MenuAnchor>({ x: 0, y: 0, width: 0, height: 0 });
-  const button = useRef<ComponentRef<typeof View>>(null);
-  const close = () => setOpen(false);
-  const item = <StateLayerPressable layerColor={colors.error} accessibilityRole="menuitem" accessibilityLabel={t("Elimina lo storico")} onPress={() => { close(); onClear(); }} style={styles.item}>
-    <SvgIcon shape={iconShapes.trash} size={22} color={colors.error} />
-    <Text variant="bodyLarge" style={{ color: colors.error }}>{t("Elimina lo storico")}</Text>
-  </StateLayerPressable>;
-  return <>
-    <View ref={button}>
-      <StateLayerPressable layerColor={colors.onSurfaceVariant} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Altre azioni")} aria-haspopup="menu" aria-expanded={open}
-        onPress={() => button.current?.measureInWindow((x, y, width, height) => { setAnchor({ x, y, width, height }); setOpen(true); })} style={styles.more}>
-        <SvgIcon shape={iconShapes.more} size={24} color={colors.onSurfaceVariant} />
-      </StateLayerPressable>
-    </View>
-    {compact ? <BottomSheet visible={open} onDismiss={close} title={t("Storico dell’AI")}>{item}</BottomSheet>
-      : <AnchoredMenu visible={open} onDismiss={close} anchor={anchor} align="end" label={t("Altre azioni")} contentStyle={styles.menu}>{item}</AnchoredMenu>}
-  </>;
-}
-
 // "Storico" of the chat: a timeline of the saved chats by day of their last change, with a search (26 December, on request, chosen among six
 // drawings). A draft opens to be continued, a registered one to be read; each is deleted from the chat itself.
 export function ChatHistory({ remote, onOpen, onRemove, onClose }: { remote: Chats; onOpen: (chat: AiChat) => void; onRemove: (ids: string[]) => void; onClose: () => void }) {
-  const { t, formatAmount } = useI18n();
+  const { t, formatAmount, currency } = useI18n();
   const { colors } = useTheme();
   const wide = useSizeClass() !== 'compact';
-  const dayName = useDayName(todayInRome());
+  const dayName = useDayName(civilToday());
   const titleOf = useChatTitle();
   const [clearing, setClearing] = useState(false);
   const [query, setQuery] = useState('');
   const chats = useMemo(() => searchAiChats(remote.chats, query), [remote.chats, query]);
-  return <Portal><Dialog visible onDismiss={onClose} headerActions={remote.chats.length > 0 ? <HistoryMenu onClear={() => setClearing(true)} /> : undefined}>
+  return <Portal><Dialog visible onDismiss={onClose} headerActions={remote.chats.length > 0 ? <MoreMenu title={t("Storico dell’AI")} actions={[{ icon: iconShapes.trash, label: t("Elimina lo storico"), danger: true, onPress: () => setClearing(true) }]} /> : undefined}>
     <Dialog.Title>{t("Storico dell’AI")}</Dialog.Title>
     <Dialog.ScrollArea style={styles.area}>
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.content} {...{ dataSet: { screenScroll: 'true' } }}>
@@ -92,7 +67,7 @@ export function ChatHistory({ remote, onOpen, onRemove, onClose }: { remote: Cha
             const day = aiChatDay(chat);
             const first = index === 0 || aiChatDay(chats[index - 1]!) !== day;
             const last = index === chats.length - 1;
-            const total = aiChatTotal(chat.rows);
+            const total = aiChatTotal(chat.rows, currency);
             const amount = total === null ? '' : formatAmount(total);
             const written = chat.messages[0];
             const dayText = <Text variant="bodyMedium" style={[wide ? styles.day : styles.dayAbove, { color: colors.onSurfaceVariant }]}>{first ? dayName(day) : ''}</Text>;
@@ -168,7 +143,4 @@ const styles = StyleSheet.create({
   draft: { borderRadius: radius.tile, paddingHorizontal: spacing.sm + 2, paddingVertical: 3 },
   note: { marginLeft: railWidth + spacing.md },
   noteWide: { marginLeft: dayWidth + railWidth + spacing.md },
-  more: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  menu: { borderRadius: radius.card },
-  item: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.minTouch, paddingHorizontal: spacing.lg },
 });

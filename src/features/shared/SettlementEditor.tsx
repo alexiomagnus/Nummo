@@ -8,9 +8,8 @@ import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import { AmountField } from '../../components/TextField';
 import { amountInputFits, parseAmountMinor } from '../../domain/expense';
-import { amountText } from '../../domain/receipt';
 import { noFund } from '../../domain/funds';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import type { SharedEntryData, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
@@ -24,12 +23,12 @@ export function SettlementEditor({ group, record, fundChoices, ready, error, onS
   group: SyncedSharedGroup; record: SyncedSharedEntry; fundChoices: readonly FundChoice[]; ready: boolean; error: string | null;
   onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete: () => Promise<boolean>; close: () => void;
 }) {
-  const { t, locale } = useI18n();
+  const { t, typedAmount, currencyName } = useI18n();
   const fundsShown = useFundsShown();
   const everybody = [group.self_id, ...group.people.map((p) => p.id)];
   const [from, setFrom] = useState(record.payer_id);
   const [to, setTo] = useState(record.shares[0]!.person_id);
-  const [amount, setAmount] = useState(amountText(record.amount_minor, locale === 'it-IT' ? ',' : '.'));
+  const [amount, setAmount] = useState(typedAmount(record.amount_minor));
   const [date, setDate] = useState(record.date);
   const [fundId, setFundId] = useState(() => {
     const wanted = record.fund_id ?? noFund;
@@ -52,7 +51,7 @@ export function SettlementEditor({ group, record, fundChoices, ready, error, onS
     if (value === null || next.to) return;
     setBusy(true);
     try {
-      if (await onSave(record.id, { group_id: group.id, kind: 'settlement', amount_minor: value, date: date || todayInRome(), description: '', payer_id: from,
+      if (await onSave(record.id, { group_id: group.id, kind: 'settlement', amount_minor: value, date: date || civilToday(), description: '', payer_id: from,
         shares: [{ person_id: to, amount_minor: value }], category_id: null, fund_id: involved && fundId !== noFund ? fundId : null })) close();
     } finally { setBusy(false); }
   };
@@ -61,7 +60,7 @@ export function SettlementEditor({ group, record, fundChoices, ready, error, onS
       <Dialog.Title>{t("Modifica rimborso")}</Dialog.Title>
       <View style={styles.content}>
         <View>
-          <AmountField label={t("Importo")} accessibilityLabel={t("Importo in euro, obbligatorio")} value={amount} disabled={blocked} error={Boolean(errors.amount)}
+          <AmountField label={t("Importo")} accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName })} value={amount} disabled={blocked} error={Boolean(errors.amount)}
             onChangeText={(value) => { if (!amountInputFits(value)) return; setAmount(value); setTouched(true); setErrors(({ amount: _gone, ...rest }) => rest); }} />
           {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         </View>

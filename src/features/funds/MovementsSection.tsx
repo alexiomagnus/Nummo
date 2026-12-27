@@ -51,7 +51,7 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
   movements: readonly SyncedMovement[]; funds: readonly SyncedFund[]; canWrite: boolean;
   onRemove: (movement: SyncedMovement) => Promise<boolean>;
 }) {
-  const { t, formatAmount, formatDate } = useI18n();
+  const { t, formatAmount, formatDate, currency } = useI18n();
   const { colors } = useTheme();
   const names = useMemo(() => new Map(funds.map((fund) => [fund.id, fund.name])), [funds]);
   const positive = positiveColor(colors);
@@ -66,7 +66,7 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
     return <View key={movement.id} role="listitem">
       <View style={styles.row}>
         <View style={[styles.tile, { backgroundColor: income ? colors.primaryContainer : colors.secondaryContainer }]}>
-          <SvgIcon shape={income ? iconShapes.euro : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
+          <SvgIcon shape={income ? (currency === 'EUR' ? iconShapes.euro : iconShapes.wallet) : iconShapes.swap} size={22} color={income ? colors.onPrimaryContainer : colors.onSecondaryContainer} />
         </View>
         <View style={styles.text}>
           {/* A transfer reads as two short lines, "from" then "→ to", each on one line; an income names its fund. */}

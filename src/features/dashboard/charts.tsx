@@ -2,8 +2,9 @@ import { seriesLabel } from './seriesLabel';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useId, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent, type ViewStyle } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Text, type MD3Theme } from 'react-native-paper';
 import type { Breakdown, Series } from '../../domain/history';
+import { chartPalette } from '../../theme/chartPalette';
 import { spacing } from '../../theme/tokens';
 import { donutMetrics, donutTotalMetrics } from './donutLayout';
 import { useHaptics } from '../../components/Haptics';
@@ -40,8 +41,19 @@ function useWidth(): [number, (event: LayoutChangeEvent) => void] {
   return [width, (event) => setWidth(Math.round(event.nativeEvent.layout.width))];
 }
 
-// `totalLabel`: what the total in the hole refers to; a highlighted category takes its place.
-export function DonutChart({ data, colors, active, onActive, totalLabel }: ChartProps & { totalLabel: string }) {
+export const chartColorsOf = (theme: MD3Theme): ChartColors => ({
+  series: theme.dark ? chartPalette.dark : chartPalette.light,
+  neutral: theme.colors.outline,
+  surface: theme.colors.background,
+  text: theme.colors.onSurface,
+  muted: theme.colors.onSurfaceVariant,
+  grid: theme.colors.outlineVariant,
+  baseline: theme.colors.outline,
+});
+
+// `totalLabel`: what the total in the hole refers to; a highlighted category takes its place. `equivalent`: the same amount in another
+// currency (a trip), of a category or of the total (null).
+export function DonutChart({ data, colors, active, onActive, totalLabel, equivalent }: ChartProps & { totalLabel: string; equivalent?: (key: string | null) => string }) {
   const { t, formatAmount } = useI18n();
   const [width, onLayout] = useWidth();
   // Hover is only a preview. A clicked/tapped selection belongs to the dashboard and survives pointer exit.
@@ -117,13 +129,14 @@ export function DonutChart({ data, colors, active, onActive, totalLabel }: Chart
         }]}>
           <Text numberOfLines={1} style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{totalLabel}</Text>
           <Text numberOfLines={1} style={[styles.captionText, styles.total, { color: colors.text, fontSize: total.fontSize, lineHeight: total.fontSize * 1.2 }]}>{totalAmount}</Text>
+          {equivalent && <Text numberOfLines={1} style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{equivalent(null)}</Text>}
         </View>}
         {focus && centerSide >= 64 && <View pointerEvents="none" accessibilityLiveRegion="polite" style={[styles.caption, {
           width: centerSide, height: centerSide, left: outer - centerSide / 2, top: outer - centerSide / 2,
         }]}>
           <Text numberOfLines={2} style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{caption}</Text>
           <Text numberOfLines={1} style={[styles.captionText, { color: colors.text, fontSize: Math.min(amountFontSize, 32), lineHeight: Math.min(amountFontSize, 32) * 1.3, fontWeight: '700' }]}>{amount}</Text>
-          <Text style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{percent}</Text>
+          <Text style={[styles.captionText, { color: colors.muted, fontSize: 14, lineHeight: 18 }]}>{equivalent ? `${equivalent(focus.key)} · ${percent}` : percent}</Text>
         </View>}
         </View>
       )}

@@ -82,7 +82,7 @@ test('JSON: schema versionato, solo dati di ripristino, nessun identificativo di
   const synced = [{ ...record, revision: 3, updated_at: record.created_at }];
   const syncedCategories = [{ ...categories[0]!, revision: 2, updated_at: record.created_at, name_key: categoryNameKey('Caffè') }];
   const file = JSON.parse(makeBackup({ expenses: synced, categories: syncedCategories }, new Date('2025-03-01T10:00:00Z')));
-  assert.deepEqual(Object.keys(file), ['format', 'version', 'exported_at', 'categories', 'funds', 'movements', 'lists', 'expenses']);
+  assert.deepEqual(Object.keys(file), ['format', 'version', 'exported_at', 'currency', 'categories', 'funds', 'movements', 'lists', 'expenses']);
   assert.equal(file.format, 'nummo-backup');
   assert.equal(file.version, backupVersion);
   assert.equal(file.exported_at, '2025-03-01T10:00:00.000Z');
@@ -121,7 +121,7 @@ test('JSON: versioni — le più recenti e i formati estranei sono rifiutati con
   }
   // Files written by earlier builds carry extra fields: they are ignored, not trusted.
   const legacy = { ...body, version: 1, origin: { project_id: 'p', uid: 'u' }, expenses: [{ ...record, revision: 4, updated_at: 'x' }], categories: [{ ...categories[0], name_key: 'n-caffè', revision: 1 }] };
-  assert.deepEqual(parseBackup(legacy), { expenses: [record], categories, funds: [], movements: [], lists: [] });
+  assert.deepEqual(parseBackup(legacy), { currency: 'EUR', expenses: [record], categories, funds: [], movements: [], lists: [] });
 });
 
 test('JSON: validazione rigorosa — duplicati, importi, date, UUID, formato dati, senza limite categorie', () => {

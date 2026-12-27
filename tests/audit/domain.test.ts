@@ -6,7 +6,7 @@ import { newDraft, validateDraft } from '../../src/domain/expense.ts';
 import { breakdown, expandOccurrences, searchAndSort } from '../../src/domain/history.ts';
 import { analyzeReceipt } from '../../src/services/receiptAi.ts';
 import { defaultAiSettings, receiptPrompt } from '../../src/domain/receiptAi.ts';
-import { expensePolicy, todayInRome } from '../../src/domain/policy.ts';
+import { expensePolicy, civilToday } from '../../src/domain/policy.ts';
 
 const empty = { categories: [], funds: [], merchants: [] };
 const today = '2026-11-30';
@@ -44,7 +44,7 @@ test('audit CSV: campi testuali neutralizzati e ripristinati come testo', () => 
 });
 
 test('audit integrità: cambio anno Roma, ricerca e somma esatta in centesimi', () => {
-  assert.equal(todayInRome(new Date('2025-12-31T23:15:00Z')), '2026-01-01');
+  assert.equal(civilToday(new Date('2025-12-31T23:15:00Z')), '2026-01-01');
   const { data } = csvToImport(header + [
     '2025-12-31;Caffè;1,25',
     '2026-01-01;Caffè;0,10',

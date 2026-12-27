@@ -9,7 +9,7 @@ import type { Category } from './category.ts';
 import { isUtcTimestamp, isUuid } from './contract.ts';
 import { normalizeDescription, parseAmountMinor } from './expense.ts';
 import { merchantNameError, merchantPolicy, normalizeMerchantName } from './merchant.ts';
-import { expensePolicy, isValidDate, todayInRome } from './policy.ts';
+import { expensePolicy, isValidDate, civilToday } from './policy.ts';
 
 export const templatePolicy = { maxTemplates: 100, maxDate: '2099-12-31' } as const;
 
@@ -34,7 +34,7 @@ export type TemplateDraft = { description: string; amount: string; date: string;
 export type TemplateErrors = Partial<Record<keyof TemplateDraft, string>>;
 export type TemplateValidation = { ok: true; data: TemplateData } | { ok: false; errors: TemplateErrors };
 
-export const newTemplateDraft = (today = todayInRome()): TemplateDraft => ({ description: '', amount: '', date: today, categoryId: '', fundId: '', merchant: '' });
+export const newTemplateDraft = (today = civilToday()): TemplateDraft => ({ description: '', amount: '', date: today, categoryId: '', fundId: '', merchant: '' });
 
 // Whether the form still holds what it opened with: closing a changed one asks first.
 export const sameTemplateDraft = (a: TemplateDraft, b: TemplateDraft): boolean =>
@@ -90,7 +90,7 @@ export function validateTemplateDraft(draft: TemplateDraft, categories: readonly
   const merchantProblem = merchantNameError(merchant);
   if (merchantProblem) errors.merchant = merchantProblem;
   const now = options.now ?? new Date();
-  if (!draft.date || !isValidDate(draft.date) || draft.date < expensePolicy.minDate || draft.date > todayInRome(now)) {
+  if (!draft.date || !isValidDate(draft.date) || draft.date < expensePolicy.minDate || draft.date > civilToday(now)) {
     errors.date = 'Inserisci una data valida dal 01/01/2000 a oggi (AAAA-MM-GG).';
   }
   if (Object.keys(errors).length > 0 || !category || amount === null) return { ok: false, errors };

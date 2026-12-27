@@ -95,7 +95,7 @@ type PromoProps = {
 // Optional promotional price of a new series: the amount typed above is the starting price. Turning it on fills in the
 // minimum number of renewals (1) when none is set, so the stepper never starts empty.
 export function PromoField({ value, amount, after, firstAmount, recurrence, startDate, errors, disabled, onChange }: PromoProps) {
-  const { t, locale, formatAmount } = useI18n();
+  const { t, locale, formatAmount, currencyName } = useI18n();
   const { colors } = useTheme();
   const current = /^\d{1,3}$/.test(after.trim()) ? Number(after) : 0;
   const renewals = t("Rinnovi a prezzo promozionale");
@@ -110,7 +110,7 @@ export function PromoField({ value, amount, after, firstAmount, recurrence, star
       <Disclosure open={value} style={styles.fields}>
         <View style={styles.row}>
           <View style={styles.amount}>
-            <AmountField label={t("Importo successivo")} shortLabel={t("Importo")} accessibilityLabel={t("Importo dopo il periodo promozionale, in euro")} value={amount} error={Boolean(errors.amount)}
+            <AmountField label={t("Importo successivo")} shortLabel={t("Importo")} accessibilityLabel={t("Importo dopo il periodo promozionale, in {p0}", { p0: currencyName })} value={amount} error={Boolean(errors.amount)}
               disabled={disabled} onChangeText={(promoAmount) => onChange({ promoAmount })} />
           </View>
           <RenewalStepper label={renewals} value={after} error={Boolean(errors.after)} disabled={disabled} onType={(promoAfter) => onChange({ promoAfter })} onStep={step} />

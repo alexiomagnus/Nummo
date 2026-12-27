@@ -4,12 +4,14 @@ import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { Fund } from '../../domain/funds';
+import type { OriginalAmount } from '../../domain/exchange';
 import type { Occurrence } from '../../domain/history';
 import { recurrenceLabels } from '../../domain/recurrence';
 import type { SharedEntry, SharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { personName } from '../shared/sharedText';
+import { moneyOf } from '../trips/tripText';
 import { DetailHero, DetailMarks, DetailMerchant, DetailScreen, InfoGroup, InfoRow, Mark, PrimaryAction } from './DetailScreen';
 import { ProductsDialog } from './ProductsDialog';
 
@@ -26,18 +28,20 @@ export type ExpenseDetailValue = {
   merchant?: string; products?: readonly string[]; pending: boolean;
   // A shared expense: the item is the owner's share of this entry.
   shared?: { entry: SharedEntry; group: SharedGroup };
+  // The trip it belongs to, and what was paid in another currency.
+  trip?: string; original?: OriginalAmount;
 };
 
-export function ExpenseDetail({ value, onClose, onEdit }: { value: ExpenseDetailValue | null; onClose: () => void; onEdit?: (expenseId: string) => void }) {
+export function ExpenseDetail({ value, backLabel, onClose, onEdit }: { value: ExpenseDetailValue | null; backLabel: string; onClose: () => void; onEdit?: (expenseId: string) => void }) {
   const { t } = useI18n();
   return <DetailScreen value={value} cardId={(shown) => expenseCardId(shown.item.expenseId)}
-    label={(shown) => t("Dettagli di {p0}", { p0: shown.item.description })} backLabel={t("Torna alle uscite")} onClose={onClose}>
+    label={(shown) => t("Dettagli di {p0}", { p0: shown.item.description })} backLabel={backLabel} onClose={onClose}>
     {(shown) => <ExpenseContent {...shown} onEdit={onEdit} />}
   </DetailScreen>;
 }
 
-function ExpenseContent({ item, category, fund, merchant, products, pending, shared, onEdit }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void }) {
-  const { t, formatAmount, formatDate } = useI18n();
+function ExpenseContent({ item, category, fund, merchant, products, pending, shared, trip, original, onEdit }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void }) {
+  const { t, language, formatAmount, formatDate, currency } = useI18n();
   const { colors } = useTheme();
   const [showProducts, setShowProducts] = useState(false);
   const muted = colors.onSurfaceVariant;
@@ -53,8 +57,13 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     label={t("Fondo")} value={fund ? fund.name : t("Nessun fondo")} />);
   // The share is the large amount above (its mark says so): here only the group and the whole amount with who paid it.
   if (shared) rows.push(<InfoRow key="group" icon={<SvgIcon shape={iconShapes.users} size={28} color={muted} />} label={t("Gruppo")} value={shared.group.name} />,
-    <InfoRow key="paid" icon={<SvgIcon shape={iconShapes.euro} size={28} color={muted} />} value={formatAmount(shared.entry.amount_minor)}
+    <InfoRow key="paid" icon={<SvgIcon shape={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} size={28} color={muted} />} value={formatAmount(shared.entry.amount_minor)}
       label={shared.entry.payer_id === shared.group.self_id ? t("Totale pagato da te") : t("Totale pagato da {p0}", { p0: personName(shared.group, shared.entry.payer_id, t) })} />);
+  if (trip !== undefined) rows.push(<InfoRow key="trip" icon={<SvgIcon shape={iconShapes.compass} size={28} color={muted} />} label={t("Viaggio")} value={trip} />);
+  if (original) {
+    const money = moneyOf(original.currency, currency, language);
+    rows.push(<InfoRow key="original" icon={<SvgIcon shape={iconShapes.wallet} size={28} color={muted} />} label={t("Pagato · {p0}", { p0: money.rate(original.rate) })} value={money.local(original.amount_minor)} />);
+  }
   if (item.recurrence) rows.push(<InfoRow key="repeat" icon={<SvgIcon shape={iconShapes.rotateCcw} size={28} color={muted} />}
     label={t("Ripetizione")} value={t(recurrenceLabels[item.recurrence])} />);
   if (products) rows.push(<InfoRow key="products" icon={<SvgIcon shape={iconShapes.checklist} size={28} color={muted} />}

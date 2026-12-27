@@ -6,7 +6,7 @@ import { Portal, Text, useTheme } from 'react-native-paper';
 import { AppDialog as Dialog } from './AppDialog';
 import { CancelButton, ConfirmButton, dialogActionsRow } from './Button';
 import { FieldRow } from './FieldRow';
-import { expensePolicy, todayInRome } from '../domain/policy';
+import { expensePolicy, civilToday } from '../domain/policy';
 import { radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
 import { useSizeClass } from '../theme/useSizeClass';
@@ -28,10 +28,10 @@ const headlineFormat = (locale: string) => new Intl.DateTimeFormat(locale, { wee
 // The day stands alone, from the left edge (25 December, on request); with a `label` the name stays on its left, where the day alone would
 // not say what it is.
 // `name` overrides the accessible name of the field (default: the expense date).
-export function DateField({ value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = todayInRome(), onChange }: { value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
+export function DateField({ value, error, disabled, name, label, minDate = expensePolicy.minDate, maxDate = civilToday(), onChange }: { value: string; error?: boolean; disabled?: boolean; name?: string; label?: string; minDate?: string; maxDate?: string; onChange: (date: string) => void }) {
   const { t, locale } = useI18n();
   const [open, setOpen] = useState(false);
-  const today = todayInRome();
+  const today = civilToday();
   const shown = t(labelOf(value || today, today, locale));
   return (
     <>
@@ -59,7 +59,7 @@ export function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, 
   const desktop = sizeClass === 'expanded';
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const today = todayInRome();
+  const today = civilToday();
   const [picked, setPicked] = useState(value || today);
   // Reopening always restarts from the current value.
   const [month, setMonth] = useState((value || today).slice(0, 7));
@@ -103,7 +103,7 @@ export function DatePickerDialog({ visible, value, minDate, maxDate, onDismiss, 
 function Calendar({ desktop, selected, month, minDate, maxDate, onMonth, onPick }: { desktop: boolean; selected: string; month: string; minDate: string; maxDate: string; onMonth: (month: string) => void; onPick: (date: string) => void }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
-  const today = todayInRome();
+  const today = civilToday();
   const year = Number(month.slice(0, 4));
   const monthIndex = Number(month.slice(5, 7)) - 1;
   const lead = (new Date(Date.UTC(year, monthIndex, 1)).getUTCDay() + 6) % 7;

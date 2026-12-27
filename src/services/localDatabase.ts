@@ -7,8 +7,8 @@
 // the removal come back as they were.
 const firstStoreNames = ['expenses', 'categories', 'funds', 'movements', 'lists', 'listItems', 'settings', 'meta'] as const;
 // `merchants` came with step 3, `receipts` (scanned receipts, keyed by the ID of their expense) with step 4, the groups of
-// shared expenses and their entries with step 5, the chats of "AI" with step 6.
-export const localStoreNames = [...firstStoreNames, 'templates', 'merchants', 'receipts', 'sharedGroups', 'sharedEntries', 'chats'] as const;
+// shared expenses and their entries with step 5, the chats of "AI" with step 6, the trips with step 7.
+export const localStoreNames = [...firstStoreNames, 'templates', 'merchants', 'receipts', 'sharedGroups', 'sharedEntries', 'chats', 'trips'] as const;
 export type LocalStoreName = (typeof localStoreNames)[number];
 export type LocalRow = { id: string } & Record<string, unknown>;
 
@@ -47,6 +47,8 @@ export const localMigrations: readonly Migration[] = [
   (db) => { for (const name of ['sharedGroups', 'sharedEntries']) db.createObjectStore(name, { keyPath: 'id' }); },
   // 6: the chats of "AI" (aiChat.ts, 26 December 2026).
   (db) => { db.createObjectStore('chats', { keyPath: 'id' }); },
+  // 7: the trips (trip.ts, 27 December 2026).
+  (db) => { db.createObjectStore('trips', { keyPath: 'id' }); },
 ];
 export const localSchemaVersion = localMigrations.length;
 

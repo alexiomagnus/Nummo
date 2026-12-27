@@ -1,7 +1,4 @@
 export const expensePolicy = {
-  currency: 'EUR',
-  decimals: 2,
-  timeZone: 'Europe/Rome',
   // 999.999.999,99 € since 22 November (user's request, for completeness: 9 whole digits and 2 decimals); 99.999,99 € before.
   // Far below Number.MAX_SAFE_INTEGER, also when many are added up.
   maxAmountMinor: 99_999_999_999,
@@ -19,14 +16,12 @@ export function clipToLength(text: string, max: number): string {
   return chars.length > max ? chars.slice(0, max).join('') : text;
 }
 
-// One formatter for every call: building an Intl.DateTimeFormat costs far more than using it, and today's date is asked
-// for many times while the workspace first renders (startup profile, 23 November: the largest self time of our code).
-let romeDay: Intl.DateTimeFormat | null = null;
-export function todayInRome(now = new Date()): string {
-  romeDay ??= new Intl.DateTimeFormat('en-GB', { timeZone: expensePolicy.timeZone, year: 'numeric', month: '2-digit', day: '2-digit' });
-  const parts = romeDay.formatToParts(now);
-  const part = (type: string) => parts.find((item) => item.type === type)!.value;
-  return `${part('year')}-${part('month')}-${part('day')}`;
+// The civil date where the device is (Rome everywhere until 27 December 2026: in New York an evening expense was dated tomorrow).
+// Read from the clock of the device at every call, without a formatter: it follows a journey, and today's date is asked for many
+// times while the workspace first renders.
+export function civilToday(now = new Date()): string {
+  const two = (value: number) => String(value).padStart(2, '0');
+  return `${String(now.getFullYear()).padStart(4, '0')}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
 }
 
 // Days of a month in the proleptic Gregorian calendar (the one of Date and toISOString).

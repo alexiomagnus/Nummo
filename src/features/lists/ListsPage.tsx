@@ -196,11 +196,10 @@ type DetailProps = {
   notify: Notify; defaultUnchecked: UncheckedMode; onBack: () => void; onEdit: () => void; onOpen: (id: string) => void;
 };
 
-const typedTotal = (minor: number | null) => minor === null ? '' : `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
 
 function ListDetail({ list, items, state, expense, remote, categories, fundChoices, canRegister, notify, defaultUnchecked, onBack, onEdit, onOpen }: DetailProps) {
   const fundsShown = useFundsShown();
-  const { t, formatAmount, formatDate } = useI18n();
+  const { t, formatAmount, formatDate, typedAmount, currency, currencyUnit } = useI18n();
   const { colors } = useTheme();
   const sizeClass = useSizeClass();
   const compact = sizeClass === 'compact';
@@ -232,11 +231,11 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     }
   }, [items]);
   const [registerError, setRegisterError] = useState<string | null>(null);
-  const [totalText, setTotalText] = useState(typedTotal(list.total_minor));
+  const [totalText, setTotalText] = useState((list.total_minor === null ? '' : typedAmount(list.total_minor)));
   const [totalError, setTotalError] = useState<string | null>(null);
   // Another device changed the total: show it, unless the field holds the same amount typed differently.
   useEffect(() => {
-    if ((totalText.trim() === '' ? null : parseAmountMinor(totalText)) !== list.total_minor) setTotalText(typedTotal(list.total_minor));
+    if ((totalText.trim() === '' ? null : parseAmountMinor(totalText)) !== list.total_minor) setTotalText((list.total_minor === null ? '' : typedAmount(list.total_minor)));
   }, [list.total_minor]);
   const muted = { color: colors.onSurfaceVariant };
 
@@ -333,7 +332,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     const activeFunds = fundChoices.filter(({ fund }) => !fund.archived).map(({ fund }) => fund);
     // With the funds hidden, an archived one is dropped: "Modifica lista" has no field to change it.
     const fundId = list.fund_id && (fundsShown || activeFunds.some((fund) => fund.id === list.fund_id)) ? list.fund_id : '';
-    const result = validateDraft({ ...newDraft(), amount: checkout ? typedTotal(checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds);
+    const result = validateDraft({ ...newDraft(), amount: checkout ? typedAmount(checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds, undefined, currency);
     if (!result.ok) {
       setTotalError(automatic ? null : result.errors.amount ?? null);
       setRegisterError((automatic && result.errors.amount) || (result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null));
@@ -403,7 +402,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
           <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow}
             onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
             error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} icon={iconShapes.plus} />
-          {automatic && <AmountField label={t("Prezzo (€)")} accessibilityLabel={t("Prezzo (€)")} value={priceText} style={styles.priceInput}
+          {automatic && <AmountField label={t("Prezzo ({p0})", { p0: currencyUnit })} accessibilityLabel={t("Prezzo ({p0})", { p0: currencyUnit })} value={priceText} style={styles.priceInput}
             onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
           {!compact && addButton}
         </View>
@@ -493,7 +492,7 @@ const trashIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon
 function InlineItemPrice({ item, onSave }: {
   item: SyncedListItem; onSave: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
-  const { t } = useI18n();
+  const { t, typedAmount, currencyUnit, currencyDecimals } = useI18n();
   const price = item.price_minor ?? null;
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
@@ -505,14 +504,14 @@ function InlineItemPrice({ item, onSave }: {
     if (onSave(item, minor, invalid)) setDraft(null);
   };
   const { colors, fonts } = useTheme();
-  const type = useAmountText(draft ?? typedTotal(price), (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
+  const type = useAmountText(draft ?? (price === null ? '' : typedAmount(price)), (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
   return <View style={styles.inlinePrice}>
     <View style={styles.inlineAmountRow}>
-      <NativeInput value={draft ?? typedTotal(price)} inputMode="decimal" autoComplete="off" placeholder="—" placeholderTextColor={colors.onSurfaceVariant}
-        accessibilityLabel={t("Prezzo di {p0} (€)", { p0: item.name })} aria-invalid={error} onChangeText={type}
+      <NativeInput value={draft ?? (price === null ? '' : typedAmount(price))} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off" placeholder="—" placeholderTextColor={colors.onSurfaceVariant}
+        accessibilityLabel={t("Prezzo di {p0} ({p1})", { p0: item.name, p1: currencyUnit })} aria-invalid={error} onChangeText={type}
         style={[fonts.bodyLarge as object, styles.inlineAmount, { color: error ? colors.error : colors.onSurface, caretColor: colors.primary } as object]}
         onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
-      <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>€</Text>
+      <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>{currencyUnit}</Text>
     </View>
     {error && <HelperText type="error" accessibilityRole="alert">{t("Importo non valido (es. 12,50).")}</HelperText>}
   </View>;
@@ -521,10 +520,10 @@ function InlineItemPrice({ item, onSave }: {
 function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
   value: string; error: string | null; onChange: (value: string) => void; onSave: () => void; onSubmit: () => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, currencyName } = useI18n();
   return <View>
     <AmountField keepLabel label={t("Totale spesa")} value={value}
-      error={Boolean(error)} accessibilityLabel={t("Totale spesa in euro, facoltativo")}
+      error={Boolean(error)} accessibilityLabel={t("Totale spesa in {p0}, facoltativo", { p0: currencyName })}
       onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
   </View>;

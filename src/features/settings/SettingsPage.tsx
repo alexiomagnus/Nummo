@@ -240,8 +240,14 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
             icon: <SvgIcon shape={startPageIcons[value]} size={20} color={colors.onSurfaceVariant} /> }))}
           onChange={(startPage) => onChange({ startPage })} />
         <RowDivider />
+        <ToggleRow icon={iconShapes.rotateCcw} title={t("Abbonamenti")} subtitle={t("Spese che si ripetono. Spenti, quelli salvati contano ancora nei totali.")}
+          value={preferences.subscriptionsEnabled} onChange={(subscriptionsEnabled) => onChange({ subscriptionsEnabled })} />
+        <RowDivider />
         <ToggleRow icon={iconShapes.users} title={t("Spese condivise")} subtitle={t("Gruppi per dividere le spese. Spenta, i dati restano salvati.")}
           value={preferences.sharedEnabled} onChange={(sharedEnabled) => onChange({ sharedEnabled })} />
+        <RowDivider />
+        <ToggleRow icon={iconShapes.compass} title={t("Viaggio in Uscite")} subtitle={t("Il viaggio in corso, sotto il totale del mese. Spento, lo apri dal menu.")}
+          value={preferences.tripCard} onChange={(tripCard) => onChange({ tripCard })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
         {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}

@@ -1,10 +1,11 @@
 import { categoryNameError, findCategoryByName, normalizeCategoryName, type Category } from './category.ts';
 import type { ExpenseRecord } from './contract.ts';
 import { validateImportedExpense } from './firestore.ts';
+import { currencySign, defaultCurrency, type Currency } from './currency.ts';
 import { normalizeDescription, parseAmountMinor } from './expense.ts';
 import type { Fund } from './funds.ts';
 import { displayMerchantName, merchantKey, merchantNameError, normalizeMerchantName, type Merchant } from './merchant.ts';
-import { expensePolicy, isValidDate, todayInRome } from './policy.ts';
+import { expensePolicy, isValidDate, civilToday } from './policy.ts';
 import { sameExpense, type ImportData } from './backup.ts';
 import { expandOccurrences } from './history.ts';
 
@@ -87,8 +88,8 @@ export function csvDate(value: string): string | null {
 }
 
 // "1.234,56", "1234,56", "1234.56", with or without € and spaces; never a negative or zero amount.
-export function csvAmountMinor(value: string): number | null {
-  const text = value.trim().replace(/^(?:€|EUR)\s*|\s*(?:€|EUR)$/iu, '').trim();
+export function csvAmountMinor(value: string, currency: Currency = defaultCurrency): number | null {
+  const text = value.trim().replace(currencySign(currency, 'around'), '').trim();
   if (/^\d{1,3}(?:(?:\.\d{3})+,\d{1,2}|(?:\.\d{3}){2,})$/.test(text)) return parseAmountMinor(text.replaceAll('.', ''));
   if (/^\d{1,3}(?:[ \u00a0\u202f]\d{3})+(?:[,.]\d{1,2})?$/.test(text)) {
     return parseAmountMinor(text.replace(/[ \u00a0\u202f]/g, ''));
@@ -113,8 +114,9 @@ function derivedUuid(text: string): string {
 const lower = (value: string) => normalizeCategoryName(value).toLocaleLowerCase('it');
 const headerOf = (name: string) => name.normalize('NFC').trim().toLocaleLowerCase('it');
 
-export function csvToImport(text: string, current: { categories: readonly Category[]; funds: readonly Pick<Fund, 'id' | 'name'>[]; merchants: readonly Merchant[] },
-  today = todayInRome()): CsvImport {
+export function csvToImport(text: string, current: { categories: readonly Category[]; funds: readonly Pick<Fund, 'id' | 'name'>[]; merchants: readonly Merchant[]; currency?: Currency },
+  today = civilToday()): CsvImport {
+  const archiveCurrency = current.currency ?? defaultCurrency;
   const table = readCsvRows(text);
   const header = (table[0]?.cells ?? []).map(headerOf);
   const column = (name: string) => header.indexOf(name);
@@ -145,10 +147,10 @@ export function csvToImport(text: string, current: { categories: readonly Catego
     const description = normalizeDescription(cell(row, descriptionAt));
     if (!description) { skip('Descrizione mancante.'); continue; }
     if (Array.from(description).length > expensePolicy.maxDescriptionLength) { skip('Descrizione troppo lunga.'); continue; }
-    const amount = csvAmountMinor(cell(row, amountAt));
+    const amount = csvAmountMinor(cell(row, amountAt), archiveCurrency);
     if (amount === null) { skip('Importo non valido.'); continue; }
     const currency = cell(row, currencyAt);
-    if (currency !== '' && currency.toUpperCase() !== expensePolicy.currency) { skip('Valuta diversa da EUR.'); continue; }
+    if (currency !== '' && currency.toUpperCase() !== archiveCurrency) { skip('Valuta diversa da quella dell’archivio.'); continue; }
 
     const categoryName = normalizeCategoryName(cell(row, categoryAt));
     let category: Category | null = null;
@@ -181,7 +183,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
     const base = [date, description, amount, category?.id ?? '', fundId ?? '', merchantId ?? ''].join('|');
     const n = (seen.get(base) ?? 0) + 1;
     const id = derivedUuid(`expense|${base}|${n}`);
-    const record: ExpenseRecord = { id, amount_minor: amount, currency: 'EUR', description, category_id: category?.id ?? null, expense_date: date, recurrence: null,
+    const record: ExpenseRecord = { id, amount_minor: amount, currency: archiveCurrency, description, category_id: category?.id ?? null, expense_date: date, recurrence: null,
       price_changes: [], status_changes: [], fund_id: fundId, list_id: null, list_items: [], ...(merchantId ? { merchant_id: merchantId } : {}),
       source: 'web_app', schema_version: 1, created_at: new Date(Date.parse(`${date}T00:00:00.000Z`) - 86_400_000).toISOString() };
     try { validateImportedExpense(record); } catch { skip('Riga non valida.'); continue; }
@@ -194,7 +196,7 @@ export function csvToImport(text: string, current: { categories: readonly Catego
   const madeCategories = newCategories.filter((c) => usedCategories.has(c.id));
   const keptMerchants = new Set(expenses.map((e) => e.merchant_id));
   const madeMerchants = [...usedMerchants.values()].filter((m) => keptMerchants.has(m.id));
-  return { data: { expenses, categories: madeCategories, funds: [], movements: [], lists: [], ...(madeMerchants.length ? { merchants: madeMerchants } : {}) },
+  return { data: { currency: archiveCurrency, expenses, categories: madeCategories, funds: [], movements: [], lists: [], ...(madeMerchants.length ? { merchants: madeMerchants } : {}) },
     rows: table.length - 1, skipped, unknownFunds: [...unknownFunds], newCategories: madeCategories.length, newMerchants: madeMerchants.filter((m) => !merchantsById.has(m.id)).length };
 }
 
@@ -209,7 +211,7 @@ export type CsvOverlap = {
 // Rows that may already be in the archive under another ID: an expense typed in the app, a subscription's payment, a file
 // exported again after its category or fund changed. Same day, amount and description; each saved payment answers for one row
 // only, so of two identical coffees with one saved, one is still new. Only the user can tell a repeated purchase from a copy.
-export function csvOverlap(data: ImportData, saved: readonly ExpenseRecord[], today = todayInRome()): CsvOverlap {
+export function csvOverlap(data: ImportData, saved: readonly ExpenseRecord[], today = civilToday()): CsvOverlap {
   const keyOf = (date: string, amount: number, description: string) => `${date}|${amount}|${lower(description)}`;
   const savedById = new Map(saved.map((e) => [e.id, e]));
   const fileIds = new Set(data.expenses.map((e) => e.id));

@@ -1,5 +1,8 @@
 import { skipPayment } from '../../domain/skippedPayments';
-import { useI18n } from '../../i18n/I18nProvider';
+import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
+import { hasAmounts } from '../../domain/currency';
+import { CurrencyCard, CurrencyWelcome } from '../currency/CurrencyChoice';
+import { useArchiveCurrency, type ArchiveCurrencyState } from '../currency/useArchiveCurrency';
 import { Activity, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -23,7 +26,7 @@ import { dataOf } from '../../domain/expense';
 import { applyReactivation } from '../../domain/reactivation';
 import { setStatus, statusChangeProblem, type SubscriptionStatus } from '../../domain/subscription';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { done, stepBack, visit, type Trail } from './pageTrail';
 import type { ExpenseRecord } from '../../domain/contract';
 import type { Category } from '../../domain/category';
@@ -83,11 +86,17 @@ import { SharedGroupEditor } from '../shared/SharedGroupEditor';
 import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
+import { useRemoteTrips, type RemoteTrips } from '../trips/useRemoteTrips';
+import { TripRow, TripsPage } from '../trips/TripsPage';
+import { TripDetail } from '../trips/TripDetail';
+import { TripEditor } from '../trips/TripEditor';
+import { moneyOf } from '../trips/tripText';
+import { currentTrip, sortTrips, tripFields } from '../../domain/trip';
 import type { SharedDebt, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
 import { ReceiptsPage, type ReceiptsView } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
-type Section = 'expense' | 'list' | 'dashboard' | 'funds' | 'lists' | 'categories' | 'templates' | 'receipts' | 'backup' | 'merchants' | 'info' | 'settings' | 'notifications';
+type Section = 'expense' | 'list' | 'dashboard' | 'funds' | 'lists' | 'categories' | 'trips' | 'receipts' | 'backup' | 'merchants' | 'info' | 'settings' | 'notifications';
 // "Nuova spesa" is the primary action (FAB), not a destination: one primary navigation only.
 // Categories and import/export open from the account menu, outside the main destinations.
 const destinations: readonly Destination<Section>[] = [
@@ -100,7 +109,7 @@ const destinations: readonly Destination<Section>[] = [
 type ListView = 'expenses' | 'subscriptions' | 'shared';
 // Short labels keep the segmented button on one line at every width; the accessible name of the second is the full one.
 const listViews = [{ value: 'expenses', label: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti' }, { value: 'shared', label: 'Condivise' }] as const;
-const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie', templates: 'Templates', receipts: 'Scansioni & AI', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
+const headings: Record<Section, string> = { expense: 'Nuova spesa', list: 'Uscite', dashboard: 'Analisi', funds: 'Fondi', lists: 'Liste', categories: 'Categorie & templates', trips: 'Viaggi', receipts: 'Scansioni & AI', backup: 'Archiviazione e backup', merchants: 'Esercenti', info: 'Info', settings: 'Impostazioni', notifications: 'Notifiche' };
 
 // The page the app opens on (Settings → Funzionalità); "Fondi" or "Liste" switched off opens "Nuova spesa". The startup placeholder uses it too,
 // so the title and the selected destination are the final ones from the first frame.
@@ -109,7 +118,7 @@ export const startSection = (preferences: Pick<DashboardPreferences, 'startPage'
 const shownDestinations = (lists: boolean, funds: boolean) => destinations.filter((entry) => (lists || entry.value !== 'lists') && (funds || entry.value !== 'funds'));
 
 // Pages of the account menu: outside the destinations, "Fatto" returns where they were opened from.
-const accountPages: ReadonlySet<Section> = new Set(['categories', 'templates', 'receipts', 'backup', 'merchants', 'info', 'settings', 'notifications']);
+const accountPages: ReadonlySet<Section> = new Set(['categories', 'trips', 'receipts', 'backup', 'merchants', 'info', 'settings', 'notifications']);
 
 const startGateMs = 4000;
 
@@ -120,7 +129,7 @@ type DashboardSettingsProps = {
 };
 
 // `renderSettings` draws the settings page (preferences live in App); `onDone` returns to the originating section.
-type AccountPageProps = { categoriesRequest?: number; templatesRequest?: number; receiptsRequest?: number; backupRequest?: number; merchantsRequest?: number; infoRequest?: number; settingsRequest?: number; notificationsRequest?: number; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode;
+type AccountPageProps = { categoriesRequest?: number; tripsRequest?: number; receiptsRequest?: number; backupRequest?: number; merchantsRequest?: number; infoRequest?: number; settingsRequest?: number; notificationsRequest?: number; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode;
   // Storage section of the backup page (where the data is, protection, mode change), drawn by the app for the current mode;
   // a function receives the open archive (Advanced: the move of data between modes) and whether the page is shown.
   storage?: StorageSlot };
@@ -131,7 +140,7 @@ type WorkspaceProps = { storageNote: string; topActions?: ReactNode; onReleased?
 
 // The workspace on any store (Firestore or this device). `scope` names the archive for the few browser-side
 // identifiers kept per archive (default fund, one-time default categories): the UID, or `local`.
-export function DataWorkspace({ backend, scope: uid, storageNote, topActions, onReleased, localArchive, dashboardPreferences, onChangeDashboardPreferences, categoriesRequest = 0, templatesRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, renderSettings, storage }: { backend: DataStore; scope: string } & WorkspaceProps) {
+export function DataWorkspace({ backend, scope: uid, storageNote, topActions, onReleased, localArchive, dashboardPreferences, onChangeDashboardPreferences, categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, renderSettings, storage }: { backend: DataStore; scope: string } & WorkspaceProps) {
   const local = backend.kind === 'local';
   const store = useRemoteExpenses(backend, storageNote);
   const categoryState = useRemoteCategories(backend);
@@ -140,15 +149,18 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   const merchantState = useRemoteMerchants(backend);
   const templateState = useRemoteTemplates(backend);
   const receiptState = useRemoteReceipts(backend);
-  const sharedState = useRemoteShared(backend);
+  const currencyState = useArchiveCurrency(backend, store.expenses);
+  const { currency } = currencyState;
+  const sharedState = useRemoteShared(backend, currency);
+  const tripState = useRemoteTrips(backend);
   // The device archive needs no network: "online" only gates what waits for a server.
   const [browserOnline, setOnline] = useState(navigator.onLine);
   const online = local || browserOnline;
-  const [today, setToday] = useState(() => todayInRome());
+  const [today, setToday] = useState(() => civilToday());
   useEffect(() => {
-    const change = () => { setOnline(navigator.onLine); setToday(todayInRome()); };
+    const change = () => { setOnline(navigator.onLine); setToday(civilToday()); };
     window.addEventListener('online', change); window.addEventListener('offline', change); window.addEventListener('focus', change);
-    const timer = setInterval(() => setToday(todayInRome()), 60000);
+    const timer = setInterval(() => setToday(civilToday()), 60000);
     return () => { clearInterval(timer); window.removeEventListener('online', change); window.removeEventListener('offline', change); window.removeEventListener('focus', change); };
   }, []);
   // What the owner spent: the saved expenses and the owner's share of the shared ones (sharedExpense.ts, never saved as expenses).
@@ -159,39 +171,54 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   const merchants = useMemo(() => rankMerchants(merchantState.merchants, store.expenses, today), [merchantState.merchants, store.expenses, today]);
   // Lists, merchants and templates count once loaded: a listener that fails (e.g. Rules not yet published) must not block expenses and funds.
   const pending = Boolean(store.sync?.pending || categoryState.sync.pending || fundState.sync.pending || listState.sync.pending || merchantState.sync.pending
-    || templateState.sync.pending || sharedState.sync.pending);
+    || templateState.sync.pending || sharedState.sync.pending || tripState.sync.pending);
   const cached = Boolean(store.sync?.fromCache || categoryState.sync.fromCache || fundState.sync.fromCache || (listState.ready && listState.sync.fromCache)
     || (merchantState.ready && merchantState.sync.fromCache) || (templateState.ready && templateState.sync.fromCache)
-    || (sharedState.ready && sharedState.sync.fromCache));
+    || (sharedState.ready && sharedState.sync.fromCache) || (tripState.ready && tripState.sync.fromCache));
   // Funds are part of the archive: the form waits for them too, so the fund field never appears late.
   const ready = store.ready && categoryState.ready && fundState.ready;
   const synchronized = ready && !pending && !cached && online;
-  const error = store.error || categoryState.error;
+  const error = store.error || categoryState.error || currencyState.error;
   const status = describeSync({ ready, online, pending, cached, error, local });
   // The first screen waits for what it needs (both first snapshots, usable categories) so it does not appear
   // piece by piece. Released for good by an error or after a few seconds: never a permanent block (offline, slow link).
   // Movements are not needed by the form: only the funds themselves gate it (useRemoteFunds, `fundsReady`).
   const [released, setReleased] = useState(false);
-  const dataReady = store.ready && categoryState.ready && fundState.fundsReady && hasUsableCategorySnapshot(categoryState);
+  const dataReady = store.ready && currencyState.known && categoryState.ready && fundState.fundsReady && hasUsableCategorySnapshot(categoryState);
   useEffect(() => {
     if (released) return;
     if (dataReady || error) { setReleased(true); return; }
     const timer = setTimeout(() => setReleased(true), startGateMs);
     return () => clearTimeout(timer);
   }, [released, dataReady, error]);
+  // Whether the archive holds amounts: its currency is then settled.
+  const amounts = useMemo(() => hasAmounts({ expenses: store.expenses, funds: fundState.funds, movements: fundState.movements, templates: templateState.templates, trips: tripState.trips,
+    receipts: receiptState.receipts, shared: sharedState, lists: [{ total_minor: null, items: listState.items }, ...listState.lists.map((list) => ({ total_minor: list.total_minor, items: [] }))] }),
+  [store.expenses, fundState.funds, fundState.movements, templateState.templates, tripState.trips, receiptState.receipts, sharedState.entries, listState.items, listState.lists]);
+  // The currency is asked once, before the tour, in an archive confirmed empty. Decided at the start and not again: emptying an archive
+  // in use asks nothing. Offline, on an error or with older Rules it is not asked, and the tour goes on.
+  const [currencyStep, setCurrencyStep] = useState<'waiting' | 'ask' | 'done'>('waiting');
+  const everythingLoaded = synchronized && listState.ready && templateState.ready && receiptState.ready && sharedState.ready && tripState.ready;
+  const listenerError = Boolean(error || fundState.error || listState.error || templateState.error || receiptState.error || sharedState.error || tripState.error);
+  useEffect(() => {
+    if (currencyStep !== 'waiting') return;
+    if (currencyState.saved || amounts || !online || currencyState.refused || listenerError) setCurrencyStep('done');
+    else if (everythingLoaded && currencyState.confirmed) setCurrencyStep('ask');
+  }, [currencyStep, currencyState, amounts, online, listenerError, everythingLoaded]);
+  const closeCurrency = useCallback(() => setCurrencyStep('done'), []);
   // Tells the app that the real screen is ready to replace the startup placeholder (App.tsx).
   useEffect(() => { if (released) onReleased?.(); }, [released]);
-  return <WorkspaceNavigation dashboardPreferences={dashboardPreferences} onChangeDashboardPreferences={onChangeDashboardPreferences}
+  return <ArchiveCurrency currency={currency}><WorkspaceNavigation currencyState={currencyState} currencyStep={currencyState.saved ? 'done' : currencyStep} closeCurrency={closeCurrency} amounts={amounts} dashboardPreferences={dashboardPreferences} onChangeDashboardPreferences={onChangeDashboardPreferences}
     uid={uid} backend={backend} store={store} localArchive={localArchive} categoryState={categoryState} starting={!released}
-    listState={listState} templateState={templateState} receiptState={receiptState} sharedState={sharedState} spending={spending} occurrences={occurrences} subscriptions={subscriptions} merchants={merchants}
+    listState={listState} templateState={templateState} receiptState={receiptState} sharedState={sharedState} tripState={tripState} spending={spending} occurrences={occurrences} subscriptions={subscriptions} merchants={merchants}
     online={online} synchronized={synchronized} error={error} fundState={fundState} today={today}
-    renderSettings={renderSettings} storage={storage} settingsRequest={settingsRequest} notificationsRequest={notificationsRequest} categoriesRequest={categoriesRequest} templatesRequest={templatesRequest}
-    receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} topActions={topActions} status={status} />;
+    renderSettings={renderSettings} storage={storage} settingsRequest={settingsRequest} notificationsRequest={notificationsRequest} categoriesRequest={categoriesRequest} tripsRequest={tripsRequest}
+    receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} topActions={topActions} status={status} /></ArchiveCurrency>;
 }
 
 // Navigation is presentation state: switching pages does not rerun the remote hooks or recreate their store objects.
-function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
-  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone'> & AccountPageProps & {
+function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
+  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'tripRequest'> & AccountPageProps & {
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
@@ -205,6 +232,12 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
       returnTo: accountPages.has(next) && !accountPages.has(previous.section) ? previous.section : previous.returnTo,
       trail: visit(previous.trail, previous.section, next) }));
   }, []);
+  // The open trip lasts while "Nuova spesa" is visited, so Back returns to it. `direct`: opened from Uscite, where its Back returns.
+  const [trip, setTrip] = useState<OpenTrip | null>(null);
+  const openTrip = useCallback((next: OpenTrip | null) => { setTrip(next); if (next?.direct) navigate('trips'); }, [navigate]);
+  // "Nuova spesa" pressed inside a trip: that trip is chosen. Each press is a new object.
+  const [tripRequest, setTripRequest] = useState<{ id: string } | null>(null);
+  const select = (next: Section) => { if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id }); navigate(next); };
   // "Fatto" of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
   const finish = useCallback(() => {
     if (!closeAllScreens()) return;
@@ -220,7 +253,8 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
     startTransition(() => setNavigation((previous) => ({ ...previous, section: step.to, trail: step.trail })));
   }, `${section}:${trail.length}`);
   useRequest(categoriesRequest, () => navigate('categories'));
-  useRequest(templatesRequest, () => navigate('templates'));
+  // From the menu, always the list of the trips.
+  useRequest(tripsRequest, () => { setTrip(null); navigate('trips'); });
   useRequest(receiptsRequest, () => navigate('receipts'));
   useRequest(backupRequest, () => navigate('backup'));
   useRequest(merchantsRequest, () => navigate('merchants'));
@@ -230,10 +264,10 @@ function WorkspaceNavigation({ categoriesRequest = 0, templatesRequest = 0, rece
   // "Liste" or "Fondi" switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
   const { listsEnabled, fundsEnabled } = props.dashboardPreferences;
   useEffect(() => { if ((!listsEnabled && section === 'lists') || (!fundsEnabled && section === 'funds')) navigate('list'); }, [listsEnabled, fundsEnabled, section, navigate]);
-  return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={navigate}
+  return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={select}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
-    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} />
+    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} tripRequest={tripRequest} />
   </AppShell>;
 }
 
@@ -274,30 +308,63 @@ export function StartupWorkspace({ start = 'expense', lists = true, funds = true
 
 // Expenses the server never confirmed, as a backup to import later. A merchant that was lost with them (created in the same
 // write) is left out of the expense, so the file stays importable.
-function recoveryBackup(expenses: readonly ExpenseRecord[], categories: readonly Category[], merchants: readonly RankedMerchant[]) {
+function recoveryBackup(expenses: readonly ExpenseRecord[], currency: ArchiveCurrencyState['currency'], categories: readonly Category[], merchants: readonly RankedMerchant[]) {
   const known = new Set(merchants.map((m) => m.id));
   const records = expenses.map((e) => (e.merchant_id && !known.has(e.merchant_id) ? { ...e, merchant_id: null } : e));
-  return makeBackup({ expenses: records, categories, merchants: merchants.filter((m) => records.some((e) => e.merchant_id === m.id)) });
+  return makeBackup({ currency, expenses: records, categories, merchants: merchants.filter((m) => records.some((e) => e.merchant_id === m.id)) });
 }
 
+type OpenTrip = Readonly<{ id: string; direct?: boolean }>;
 type SectionsProps = DashboardSettingsProps & {
   uid: string; section: Section; onNavigate: (section: Section) => void; onDone: () => void; backend: DataStore; store: ExpenseStore;
   listState: RemoteLists; templateState: RemoteTemplates; receiptState: RemoteReceipts;
-  sharedState: RemoteShared; spending: readonly ExpenseRecord[];
+  // `currencyStep`: the question of the first start (`ask`); the tour waits for its answer. `amounts`: the archive holds amounts.
+  currencyState: ArchiveCurrencyState; currencyStep: 'waiting' | 'ask' | 'done'; closeCurrency: () => void; amounts: boolean;
+  sharedState: RemoteShared; tripState: RemoteTrips; spending: readonly ExpenseRecord[];
+  openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; tripRequest: { id: string } | null;
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
   subscriptions: ReturnType<typeof subscriptionSummaries>; merchants: readonly RankedMerchant[];
   online: boolean; synchronized: boolean; error: string | null; starting: boolean;
   fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalArchive;
 };
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, sharedState, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
-  const { t } = useI18n();
+function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+  const { t, language, currency } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
   const [editing, setEditing] = useState<ExpenseRecord | null>(null);
   const [chosenView, setListView] = useState<ListView>('expenses');
-  const { sharedEnabled, fundsEnabled } = dashboardPreferences;
-  const listView: ListView = chosenView === 'shared' && !sharedEnabled ? 'expenses' : chosenView;
+  const { sharedEnabled, subscriptionsEnabled, fundsEnabled } = dashboardPreferences;
+  const listView: ListView = (chosenView === 'shared' && !sharedEnabled) || (chosenView === 'subscriptions' && !subscriptionsEnabled) ? 'expenses' : chosenView;
+  // Trips: the expenses of each, the one under way and those a new expense can choose. Errors do not hold back the form, nor older Rules.
+  const { trips } = tripState;
+  const tripExpenses = useMemo(() => {
+    const groups = new Map<string, ExpenseRecord[]>(trips.map((trip) => [trip.id, []]));
+    for (const expense of store.expenses) if (expense.trip_id) groups.get(expense.trip_id)?.push(expense);
+    return groups;
+  }, [trips, store.expenses]);
+  const activeTrips = useMemo(() => sortTrips(trips, today).active, [trips, today]);
+  const underway = useMemo(() => currentTrip(trips, today), [trips, today]);
+  const tripNotes = useMemo(() => {
+    const names = new Map(trips.map((trip) => [trip.id, trip.name]));
+    return new Map(store.expenses.flatMap((expense) => {
+      const note = [expense.trip_id && names.get(expense.trip_id), expense.original && moneyOf(expense.original.currency, currency, language).local(expense.original.amount_minor)].filter(Boolean).join(' · ');
+      return note ? [[expense.id, note] as const] : [];
+    }));
+  }, [trips, store.expenses, currency, language]);
+  const shownTrip = section === 'trips' && openTrip ? trips.find((trip) => trip.id === openTrip.id) ?? null : null;
+  const [tripEditor, setTripEditor] = useState<'new' | 'open' | null>(null);
+  // The open trip went away (deleted on another device): its editor with it.
+  useEffect(() => { if (tripEditor === 'open' && !shownTrip) setTripEditor(null); }, [tripEditor, shownTrip]);
+  const closeTripEditor = () => { setTripEditor(null); tripState.clearError(); };
+  const canWriteTrips = synchronized && tripState.ready;
+  const leaveTrip = () => { if (openTrip?.direct) onDone(); else onTrip(null); };
+  useBackLayer(shownTrip !== null && !openTrip?.direct, backLevels.detail, leaveTrip, openTrip?.id);
+  const openFromOutgoings = useCallback((id: string) => onTrip({ id, direct: true }), [onTrip]);
+  const tripsReady = tripState.ready || tripState.error !== null;
+  // Categorie and Templates are the two halves of one page (27 December, on request).
+  const [categoryView, setCategoryView] = useState<'categories' | 'templates'>('categories');
+  useEffect(() => { if (section !== 'categories') setCategoryView('categories'); }, [section]);
   const { preferred, error: preferredError, change: changePreferred } = usePreferredDefaults(backend, uid);
   // With the funds hidden a new record has none: a preferred one would be set without being seen.
   const defaultFundId = fundsEnabled ? preferred.fund : '';
@@ -323,10 +390,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const fundsError = fundState.fundsReady ? null : fundState.error;
   // Releasing the startup cover after 4 seconds enables navigation, not incomplete form controls.
   const formLoading = starting || (!store.error && !categoryState.error && !fundsError &&
-    !(store.ready && hasUsableCategorySnapshot(categoryState) && fundState.fundsReady));
+    !(store.ready && hasUsableCategorySnapshot(categoryState) && fundState.fundsReady && tripsReady));
   const usableCategories = hasUsableCategorySnapshot(categoryState);
-  const formStore = useMemo(() => ({ ...store, ready: store.ready && usableCategories && fundState.fundsReady,
-    error: store.error || categoryState.error || fundsError }), [store, usableCategories, fundState.fundsReady, categoryState.error, fundsError]);
+  const formStore = useMemo(() => ({ ...store, ready: store.ready && usableCategories && fundState.fundsReady && tripsReady,
+    error: store.error || categoryState.error || fundsError }), [store, usableCategories, fundState.fundsReady, tripsReady, categoryState.error, fundsError]);
   // Dashboard, CSV and backups keep every paid occurrence; only the Spese list leaves the subscriptions to their own view.
   const oneOff = useMemo(() => occurrences.filter((item) => item.recurrence === null), [occurrences]);
   // Shared expenses: the open group, and the editor above it.
@@ -338,7 +405,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const settleDebt = async (group: SyncedSharedGroup, id: string, debt: SharedDebt) => {
     const involved = debt.from === group.self_id || debt.to === group.self_id;
     const fund = involved && fundChoices.some((choice) => choice.fund.id === defaultFundId) ? defaultFundId : null;
-    const saved = await sharedState.saveEntry(id, { group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: todayInRome(), description: '',
+    const saved = await sharedState.saveEntry(id, { group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
       payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: fund });
     if (saved) notify("Rimborso registrato.");
     return saved;
@@ -398,9 +465,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const renewalsTotal = useMemo(() => renewals.reduce((sum, item) => sum + item.occurrence.amount_minor, 0), [renewals]);
   // `from`: today, or an earlier day chosen in the dialog to correct a cancellation that was forgotten or to reactivate on a chosen
   // day (never before the last change, never in the future). After a cancellation the payments after it stop being counted; the dialog listed them first.
-  const changeStatus = async (id: string, status: SubscriptionStatus, from: string = todayInRome(), restart = false) => {
+  const changeStatus = async (id: string, status: SubscriptionStatus, from: string = civilToday(), restart = false) => {
     const record = store.expenses.find((r) => r.id === id);
-    if (!record || !store.update || from > todayInRome()) return false;
+    if (!record || !store.update || from > civilToday()) return false;
     // Reactivating also decides the calendar: from the chosen day (a new first payment) or the original one.
     const resumed = status === 'active' ? applyReactivation(record, from, restart) : null;
     const changes = resumed ? (resumed.ok ? resumed.status_changes : null) : setStatus(record.status_changes, status, from);
@@ -504,7 +571,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // is ready. Each link is a new object, so the same link opened twice fills the form twice.
   const [prefill, setPrefill] = useState<PrefillLink | null>(null);
   useEffect(() => onPrefillLink((link) => { setPrefill(link); onNavigate('expense'); }), [onNavigate]);
-  const detailShown = section === 'list' && listView === 'expenses' && !starting ? detailItem : null;
+  const detailShown = (shownTrip !== null || (section === 'list' && listView === 'expenses')) && !starting ? detailItem : null;
   useEffect(() => { if (detailId && !detailShown) setDetailId(null); }, [detailId, detailShown]);
   const funds = fundState.funds;
   const sharedOf = useCallback((id: string) => {
@@ -512,12 +579,17 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     const group = entry && sharedState.groups.find((g) => g.id === entry.group_id);
     return entry && group ? { entry, group } : undefined;
   }, [sharedEntries, sharedState.groups]);
+  const tripOf = useCallback((id: string) => {
+    const record = store.expenses.find((expense) => expense.id === id);
+    return { trip: record?.trip_id ? trips.find((trip) => trip.id === record.trip_id)?.name : undefined, original: record?.original };
+  }, [store.expenses, trips]);
   const expenseDetail = useMemo<ExpenseDetailValue | null>(() => detailShown && {
     item: detailShown, category: categoryState.categories.find((c) => c.id === detailShown.category_id),
     fund: fundsEnabled && funds.length > 0 ? funds.find((f) => f.id === detailShown.fund_id) ?? null : undefined,
     merchant: merchantNames.get(detailShown.expenseId), products: listItems.get(detailShown.expenseId),
     pending: store.pendingIds?.has(detailShown.expenseId) ?? false, shared: sharedOf(detailShown.expenseId),
-  }, [detailShown, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf]);
+    ...tripOf(detailShown.expenseId),
+  }, [detailShown, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf, tripOf]);
   const seriesShown = section === 'list' && listView === 'subscriptions' && !starting && seriesId
     ? subscriptions.find((item) => item.entry.id === seriesId) ?? null : null;
   useEffect(() => { if (seriesId && !seriesShown) setSeriesId(null); }, [seriesId, seriesShown]);
@@ -533,11 +605,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     [fundFilterShown, fundState.funds, fundFilter]);
   const outgoings = useMemo(() => (
     <View style={styles.list}>
-      <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
-        options={listViews.filter((view) => sharedEnabled || view.value !== 'shared').map((view) => ({ value: view.value, label: t(view.label) }))} />
+      {(sharedEnabled || subscriptionsEnabled) && <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
+        options={listViews.filter((view) => (sharedEnabled || view.value !== 'shared') && (subscriptionsEnabled || view.value !== 'subscriptions')).map((view) => ({ value: view.value, label: t(view.label) }))} />}
       {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
-      {listView === 'expenses' && <ExpenseList onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
-        fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds}
+      {listView === 'expenses' && <ExpenseList summaryPart={dashboardPreferences.tripCard && underway ? <TripRow trip={underway} expenses={tripExpenses.get(underway.id) ?? []} today={today} onOpen={openFromOutgoings} /> : undefined} onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
+        fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds} tripNotes={tripNotes}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
       {listView === 'subscriptions' && <>
         <SubscriptionList merchantNames={merchantNames} showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} renewals={renewals} renewalsTotal={renewalsTotal} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
@@ -546,14 +618,14 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {listView === 'shared' && <SharedPage groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />}
     </View>
-  ), [t, listView, sharedEnabled, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
-    subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup]);
+    subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings]);
   const backupShown = section === 'backup' && !starting;
   const { backupDownloaded } = notifications;
   // A new identity whenever the data of the archive changes: the restore summary left open is computed again.
   const archive = useMemo(() => ({}), [store.expenses, categoryState.categories, fundState.funds, fundState.movements, listState.lists, listState.items,
-    merchants, templateState.templates, receiptState.receipts, sharedState.groups, sharedState.entries]);
+    merchants, templateState.templates, receiptState.receipts, sharedState.groups, sharedState.entries, trips]);
   // The tiles of the page side by side from medium, wrapping, one column on phones (27 November, on request).
   const backupPage = useMemo(() => (
     <ListGrid>
@@ -570,15 +642,15 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <FundsShownContext.Provider value={fundsEnabled}>
     {/* The Lists page draws its own header (the open list's name is the title), as do Settings and Funds (once loaded). */}
-    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
-      action={section === 'categories' || section === 'templates' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
+    {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !shownTrip && !(section === 'info' && infoView === 'game') && <PageHeader title={heading}
+      action={section === 'categories' || section === 'trips' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
       ) : undefined} />}
     {!!store.recovery?.length && (
       <Card style={[styles.alert, { backgroundColor: theme.colors.errorContainer }]}>
         <Text accessibilityRole="alert" style={{ color: theme.colors.onErrorContainer }}>{store.recovery.length === 1 ? t("Una spesa in attesa non risulta confermata") : t("{p0} spese in attesa non risultano confermate", { p0: store.recovery.length })} {t(" sul server. Scaricane una copia prima di chiudere o uscire.")}</Text>
         <View style={styles.start}>
-          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => void download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, categoryState.saved, merchants), 'application/json')
+          <Button mode="contained" buttonColor={theme.colors.error} textColor={theme.colors.onError} onPress={() => void download('nummo-spese-da-recuperare.json', recoveryBackup(store.recovery!, currencyState.currency, categoryState.saved, merchants), 'application/json')
             .then((outcome) => { const unsaved = unsavedReason(outcome); if (unsaved) notify(unsaved, 'error'); }, (reason) => notify(message(reason), 'error'))}>{t("Scarica spese da recuperare")}</Button>
         </View>
       </Card>
@@ -593,9 +665,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} savedEntries={savedEntries} onAiSettings={openAiSettings}
-          templates={dashboardPreferences.templatesEnabled ? templateState.templates : undefined}
-          templatesPending={dashboardPreferences.templatesEnabled && !templateState.ready && !templateState.error} />
+          split={split} trips={activeTrips} tripRequest={tripRequest} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && section === 'expense'} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
+          templates={dashboardPreferences.templatesShown ? templateState.templates : undefined}
+          templatesPending={dashboardPreferences.templatesShown && !templateState.ready && !templateState.error} />
       </div>
     </View>
     <VisitedSection active={section === 'list' && !starting} prepared={prepared > 0}>{outgoings}</VisitedSection>
@@ -604,10 +676,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {backupPage}
     </View>
     {/* Before the editor: opened from the detail, the editor's portal mounts later and stays above it. */}
-    <ExpenseDetail value={expenseDetail} onClose={closeDetail} onEdit={edit} />
+    <ExpenseDetail value={expenseDetail} backLabel={shownTrip ? t("Torna al viaggio") : t("Torna alle uscite")} onClose={closeDetail} onEdit={edit} />
     <SubscriptionDetail value={seriesDetail} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
-    {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
+    {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} trips={trips.filter((trip) => !trip.archived || trip.id === editing.trip_id)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
     {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized && sharedState.ready} error={sharedEditor ? null : sharedState.error} onClose={() => { setGroupId(null); sharedState.clearError(); }}
       onAdd={() => openShared({ kind: 'entry', groupId: groupShown.id })} onEdit={() => openShared({ kind: 'group', groupId: groupShown.id })}
       onSettle={(id, debt) => settleDebt(groupShown, id, debt)}
@@ -623,31 +695,60 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>}
     <VisitedSection active={section === 'dashboard' && !starting} prepared={prepared > 1}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={shownFunds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>
-    <WelcomeTour visible={tour && !starting && !formLoading && !error} onClose={closeTour} push={notifications.push}
+    <CurrencyWelcome visible={currencyStep === 'ask' && !starting} onSave={currencyState.save} onClose={closeCurrency} />
+    <WelcomeTour visible={tour && currencyStep === 'done' && !starting && !formLoading && !error} onClose={closeTour} push={notifications.push}
       showTips={dashboardPreferences.showTips} onShowTips={(showTips) => onChangeDashboardPreferences({ showTips })} />
     {section === 'settings' && !starting && renderSettings?.(onDone,
       <>
         <TourSettings push={notifications.push} onOpenNotifications={() => onNavigate('notifications')} onReplay={() => setTour(true)} />
         {preferredError && <Text accessibilityRole="alert" style={{ color: theme.colors.error }}>{t(preferredError)}</Text>}
+        <CurrencyCard locked={amounts} available={synchronized && currencyState.confirmed} onSave={currencyState.save} />
         <PreferredCategoriesCard categories={categoryState.categories} value={preferred} onChange={changePreferred} />
         {fundsEnabled && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
           value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />}
       </>, () => changePreferred(emptyPreferredDefaults))}
     {section === 'notifications' && !starting && <NotificationsPage fundsShown={fundsEnabled} notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
-    {section === 'templates' && !starting && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
-      fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesEnabled}
-      onToggle={(templatesEnabled) => onChangeDashboardPreferences({ templatesEnabled })} />}
+    {section === 'trips' && !starting && (shownTrip
+      ? <TripDetail key={shownTrip.id} trip={shownTrip} expenses={tripExpenses.get(shownTrip.id) ?? []} occurrences={occurrences} categories={categoryState.categories} today={today} canWrite={canWriteTrips}
+        error={tripEditor ? null : tripState.error} onBack={leaveTrip} onOpen={openDetail} onEdit={() => { tripState.clearError(); setTripEditor('open'); }}
+        onArchive={async (archived, conclude) => {
+          if (!await tripState.save(shownTrip.id, { ...tripFields(shownTrip), archived, ...(conclude ? { end_date: today } : {}) }, shownTrip)) return;
+          notify(conclude ? "Viaggio concluso e archiviato." : archived ? "Viaggio archiviato." : "Viaggio ripristinato.");
+          if (archived) leaveTrip();
+        }} />
+      : <TripsPage trips={trips} expenses={tripExpenses} today={today} ready={tripState.ready} error={tripEditor ? null : tripState.error} canWrite={canWriteTrips}
+        onOpen={(id) => onTrip({ id })} onNew={() => { tripState.clearError(); setTripEditor('new'); }} />)}
+    {section === 'trips' && tripEditor && !starting && (tripEditor === 'new' || shownTrip) && <TripEditors trip={tripEditor === 'open' ? shownTrip : null} remote={tripState} ready={canWriteTrips}
+      used={tripEditor === 'open' && shownTrip !== null && (tripExpenses.get(shownTrip.id)?.length ?? 0) > 0} notify={notify} close={closeTripEditor} onCreated={(id) => onTrip({ id })} onRemoved={() => { closeTripEditor(); leaveTrip(); }} />}
     {section === 'receipts' && !starting && <ReceiptsPage view={receiptsView} onView={setReceiptsView} backend={backend} remote={receiptState} expenses={store} categories={categoryState.categories} />}
     {section === 'info' && <InfoPage onViewChange={setInfoView} />}
     {section === 'merchants' && !starting && <MerchantsPage merchants={merchants} backend={backend} canWrite={synchronized} notify={notify} />}
     {section === 'categories' && !starting && <>
-      <CategorySettings categories={categoryState.categories} error={categoryState.error} ready={categoryState.ready && online}
+      <SegmentedButtons label={t("Categorie & templates")} value={categoryView} onChange={setCategoryView}
+        options={[{ value: 'categories', label: t("Categorie"), icon: iconShapes.tag }, { value: 'templates', label: t("Templates"), icon: iconShapes.template }]} />
+      {categoryView === 'templates' && <TemplatesPage remote={templateState} categories={categoryState.categories} fundChoices={activeFundChoices}
+      fundNames={fundNames} merchants={merchants} enabled={dashboardPreferences.templatesShown}
+      onToggle={(templatesShown) => onChangeDashboardPreferences({ templatesShown })} />}
+      {categoryView === 'categories' && <CategorySettings categories={categoryState.categories} error={categoryState.error} ready={categoryState.ready && online}
         usage={usedCategories} onCreate={categoryState.createCategory} onDelete={removeCategory} onUpdate={categoryState.updateCategory}
         notify={notify}
-        onResetDefaults={() => addDefaults()} canAddDefaults={synchronized && categoryState.ready} />
+        onResetDefaults={() => addDefaults()} canAddDefaults={synchronized && categoryState.ready} />}
     </>}
   </FundsShownContext.Provider>;
+}
+
+// The record is the one the editor opened: a newer one is a conflict.
+function TripEditors({ trip, remote, used, ready, notify, close, onCreated, onRemoved }: { trip: RemoteTrips['trips'][number] | null; remote: RemoteTrips; used: boolean; ready: boolean;
+  notify: ReturnType<typeof useSnackbar>; close: () => void; onCreated: (id: string) => void; onRemoved: () => void }) {
+  const [record] = useState(trip ?? undefined);
+  return <TripEditor record={record} used={used} ready={ready} error={remote.error} close={close}
+    onSave={async (id, data) => {
+      const saved = await remote.save(id, data, record);
+      if (saved) { notify(record ? "Viaggio aggiornato." : "Viaggio creato."); if (!record) onCreated(id); }
+      return saved;
+    }}
+    onDelete={record && (async () => { const done = await remote.remove(record); if (done) { notify("Viaggio eliminato."); onRemoved(); } return done; })} />;
 }
 
 const noChoices: readonly FundChoice[] = [];

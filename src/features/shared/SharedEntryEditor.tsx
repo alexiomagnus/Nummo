@@ -9,8 +9,8 @@ import type { Category } from '../../domain/category';
 import type { RankedDescription } from '../../domain/description';
 import { isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAmountMinor } from '../../domain/expense';
 import { noFund } from '../../domain/funds';
-import { amountText } from '../../domain/receipt';
-import { expensePolicy, todayInRome } from '../../domain/policy';
+import { currencyStep } from '../../domain/currency';
+import { expensePolicy, civilToday } from '../../domain/policy';
 import { entryRemoval, equalShares, isEqualSplit, tapPerson, type SharedEntryData, type SharedShare, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
@@ -31,8 +31,8 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
   ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
 }) {
-  const { t, locale, formatAmount } = useI18n();
-  const typedAmount = (minor: number) => amountText(minor, locale === 'it-IT' ? ',' : '.');
+  const { t, formatAmount, typedAmount, currency } = useI18n();
+  const step = currencyStep(currency);
   const { colors } = useTheme();
   const id = useRef(record?.id ?? crypto.randomUUID()).current;
   const fundsShown = useFundsShown();
@@ -52,7 +52,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
     const wanted = record ? (record.payer_id === group.self_id ? record.fund_id ?? noFund : defaultFundId) : defaultFundId;
     return fundChoices.some((choice) => choice.fund.id === wanted) ? wanted : noFund;
   });
-  const [mode, setMode] = useState<'equal' | 'custom'>(record && !isEqualSplit(record) ? 'custom' : 'equal');
+  const [mode, setMode] = useState<'equal' | 'custom'>(record && !isEqualSplit(record, step) ? 'custom' : 'equal');
   // People left out of the equal parts (a new person joins by default); amounts typed for the custom ones.
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set(record ? everybody.filter((person) => !record.shares.some((s) => s.person_id === person)) : []));
   const [typed, setTyped] = useState<Readonly<Record<string, string>>>(() => Object.fromEntries((record?.shares ?? []).map((s) => [s.person_id, typedAmount(s.amount_minor)])));
@@ -64,7 +64,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
 
   const total = parseAmountMinor(values.amount);
   const included = everybody.filter((person) => !excluded.has(person));
-  const parts = total === null ? null : equalShares(total, included);
+  const parts = total === null ? null : equalShares(total, included, step);
   const custom = everybody.map((person) => ({ person_id: person, amount_minor: typed[person]?.trim() ? parseNonnegativeAmountMinor(typed[person]!) : 0 }));
   const assigned = custom.reduce((sum, s) => sum + (s.amount_minor ?? 0), 0);
   const left = (total ?? 0) - assigned;
@@ -99,7 +99,7 @@ export function SharedEntryEditor({ groups, groupId, record, entries, categories
     const description = normalizeDescription(values.description);
     if (!description) next.description = 'Inserisci la descrizione.';
     if (!existingCategory(values.categoryId, categories)) next.categoryId = 'Seleziona una categoria.';
-    const today = todayInRome();
+    const today = civilToday();
     const date = values.date || today;
     if (!isValidDate(date) || date < expensePolicy.minDate || date > today) next.date = 'Inserisci una data valida dal 01/01/2000 a oggi (AAAA-MM-GG).';
     let shares: readonly SharedShare[] = [];

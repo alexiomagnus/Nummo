@@ -36,6 +36,8 @@ type Props = {
   pendingIds?: ReadonlySet<string>;
   // Shares of shared expenses: "Condivisa".
   sharedIds?: ReadonlySet<string>;
+  // Of an expense made on a trip, or paid in another currency: "Londra · 24,00 £".
+  tripNotes?: ReadonlyMap<string, string>;
   // The page's "Fondo" filter, handed over so that on phones it lives in the "Filtri" panel with Categoria (28 November, on
   // request); `fundFiltered`: a fund is chosen. Without it (or on wider pages) the page draws Fondo itself, above the list.
   fundFilter?: ReactNode;
@@ -48,6 +50,8 @@ type Props = {
   month: Month; onMonth: (month: Month) => void; today: string;
   // Puts the page's Fondo filter back to "Tutti" (for "Azzera filtri" of the panel).
   onResetFund?: () => void;
+  // One more part of the summary, under the total (the trip under way).
+  summaryPart?: ReactNode;
 };
 
 const shortDateFormat = (locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -69,11 +73,10 @@ const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund }: Props) {
-  const { t, locale, formatDate } = useI18n();
+function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, tripNotes, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund, summaryPart }: Props) {
+  const { t, locale, formatDate, formatAmount } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
-  const amounts = useMemo(() => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' }), [locale]);
   const theme = useTheme();
   const [query, setQuery] = useState('');
   // The field shows each letter at once; the list follows in a render that a new letter can interrupt (large archives).
@@ -145,7 +148,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   // Everything the search found in the period, including results beyond the visible page.
   const found = searching && results.length > 0 ? { count: results.length === 1 ? t("1 spesa trovata") : t("{p0} spese trovate", { p0: results.length }), total: resultsTotal } : undefined;
   const filters = (
-    <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard open={open} range={range()} found={found} month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
+    <FiltersPanel joined active={activeFilters} card={(button, open) => <MonthSearchCard middle={summaryPart} open={open} range={range()} found={found} month={month} onMonth={(value) => { onMonth(value); setVisibleCount(pageSize); }} first={monthLimits.first}
       last={last} today={today} total={periodTotal}>{search}{button}</MonthSearchCard>}
       onReset={() => { setPeriod('month'); setCategoryFilter(ALL); setSort('date-desc'); setVisibleCount(pageSize); onResetFund?.(); }}>
       {periodRow}{fundFilter}{categoryRow}{sortRow}
@@ -178,16 +181,16 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
           <Text variant="titleSmall" style={[styles.monthName, { color: theme.colors.primary }]}>{monthLabel(row.month, months, locale)}</Text>
           <Text variant="labelLarge" style={{ color: theme.colors.onSurfaceVariant }}>{row.summary.count} {row.summary.count === 1 ? t("spesa") : t("spese")}</Text>
         </View>
-        <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{amounts.format(row.summary.total / 100)}</Text>
+        <Text variant="labelLarge" style={[styles.amount, { color: theme.colors.onSurfaceVariant }]}>{formatAmount(row.summary.total)}</Text>
       </View>
     );
     if (row.kind === 'day') return <Text variant="titleSmall" accessibilityRole="header" aria-level={2}
       style={[styles.day, !row.first && styles.nextDay, { color: theme.colors.onSurfaceVariant }]}>{dayName(row.date)}</Text>;
     const { item } = row;
     return <ExpenseRow item={item} category={categoryById.get(item.category_id ?? '')}
-      products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false} shared={sharedIds?.has(item.expenseId) ?? false}
-      dated={!byDay} shortDates={shortDates} amounts={amounts} onOpen={onOpen} />;
-  }, [byDay, dayName, theme.colors, months, locale, t, amounts, categoryById, listItems, merchantNames, pendingIds, sharedIds, shortDates, onOpen]);
+      products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false} shared={sharedIds?.has(item.expenseId) ?? false} trip={tripNotes?.get(item.expenseId)}
+      dated={!byDay} shortDates={shortDates} formatAmount={formatAmount} onOpen={onOpen} />;
+  }, [byDay, dayName, theme.colors, months, locale, t, formatAmount, categoryById, listItems, merchantNames, pendingIds, sharedIds, tripNotes, shortDates, onOpen]);
 
   return (
     <View style={styles.root}>
@@ -206,8 +209,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
         <Button mode="outlined" style={styles.more} onPress={() => setVisibleCount((count) => count + pageSize)}>{t("Mostra altre spese")}</Button>
       </View>}
       {/* After the last expense of the month (25 December, on request): a habit to consider, away from the form and the figures. */}
-      {results.length > 0 && !searching && results.length <= visibleCount && <TipNote id="expenses.threshold" icon={iconShapes.euro}
-        text={t("Se vuoi concentrarti sulle uscite più rilevanti, scegli una soglia indicativa, per esempio 5 o 10 euro, e lascia fuori le spese inferiori.")} />}
+      {results.length > 0 && !searching && results.length <= visibleCount && <TipNote id="expenses.threshold" icon={iconShapes.wallet}
+        text={t("Se vuoi concentrarti sulle uscite più rilevanti, scegli una soglia minima e lascia fuori le spese inferiori.")} />}
     </View>
   );
 }
@@ -215,16 +218,15 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 // Stable props let appending a page leave existing rows alone. A tap opens the expense's detail screen (ExpenseDetail,
 // 23 November, on request: it replaced the details opened inside the card); the element around the card carries a stable
 // id (`expenseCardId`), a hook for checks in the browser.
-const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared, dated,
-  shortDates, amounts, onOpen }: {
+const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared, trip, dated,
+  shortDates, formatAmount, onOpen }: {
   item: Occurrence;
-  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean; shared: boolean; dated: boolean;
-  shortDates: Intl.DateTimeFormat; amounts: Intl.NumberFormat;
+  category?: Category; products?: readonly string[]; merchant?: string; pending: boolean; shared: boolean; trip?: string; dated: boolean;
+  shortDates: Intl.DateTimeFormat; formatAmount: (amount: number) => string;
   onOpen?: (expenseId: string) => void;
 }) {
   const { t } = useI18n();
   const theme = useTheme();
-  const formatAmount = (minor: number) => amounts.format(minor / 100);
   const shortDate = shortDates.format(new Date(`${item.date}T00:00:00Z`));
   // Discreet mark (tonal chip with the lists icon) for expenses registered from a shopping list.
   const listMark = products && <View style={[styles.listMark, { backgroundColor: theme.colors.secondaryContainer }]}>
@@ -241,7 +243,12 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <SvgIcon shape={iconShapes.users} size={14} color={theme.colors.onSecondaryContainer} />
     <Text variant="labelSmall" style={{ color: theme.colors.onSecondaryContainer }}>{t("Condivisa")}</Text>
   </View>;
-  const marks = sharedMark ? sharedMark : listMark && pendingMark ? <View style={styles.marks}>{listMark}{pendingMark}</View> : listMark || pendingMark;
+  const tripMark = trip && <View style={[styles.listMark, { backgroundColor: theme.colors.secondaryContainer }]}>
+    <SvgIcon shape={iconShapes.compass} size={14} color={theme.colors.onSecondaryContainer} />
+    <Text variant="labelSmall" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.onSecondaryContainer }]}>{trip}</Text>
+  </View>;
+  const several = [listMark, tripMark, pendingMark].filter(Boolean).length > 1;
+  const marks = sharedMark ? sharedMark : several ? <View style={styles.marks}>{listMark}{tripMark}{pendingMark}</View> : listMark || tripMark || pendingMark;
   // Merchant beside the date, in the accent colour with the shop icon, so it reads apart from the date; one line,
   // a long name ends with "…" (whole in the detail screen).
   const merchantMark = merchant && <View style={styles.merchantMark}>
@@ -251,7 +258,7 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
   return (
     <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={dated ? shortDate : undefined}
       meta={marks || undefined} subtitleExtra={merchantMark}
-      pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (pending ? `, ${t("In attesa di invio")}` : '') })}
+      pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (trip ? `, ${trip}` : '') + (pending ? `, ${t("In attesa di invio")}` : '') })}
       onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
       trailing={<Text variant="titleMedium" style={[listRowStyles.amount, styles.rowAmount]}>{formatAmount(item.amount_minor)}</Text>} />
   );
@@ -275,5 +282,5 @@ const styles = StyleSheet.create({
   merchantMark: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
   merchantName: { flexShrink: 1, minWidth: 0 },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  listMark: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 4, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
+  listMark: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
 });

@@ -5,10 +5,10 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { aiChatTotal, type AiChat } from '../../domain/aiChat';
 import type { Category } from '../../domain/category';
 import { parseAmountMinor } from '../../domain/expense';
-import { expensePolicy } from '../../domain/policy';
 import { recurrenceLabels } from '../../domain/recurrence';
 import { useI18n } from '../../i18n/I18nProvider';
 import { layout, radius, spacing } from '../../theme/tokens';
+import { moneyOf } from '../trips/tripText';
 import { paperTooth, tornPaper } from './PaperReceipt';
 
 // The expenses a registered text became: whether one still exists, and its editor.
@@ -17,13 +17,13 @@ export type SavedEntries = Readonly<{ has: (id: string) => boolean; open: (id: s
 // A registered text as a receipt: its entries as they were registered, their total and what was written (26 December, on request, chosen
 // among six drawings). A tap on an entry opens the expense, which may have changed since.
 export function RegisteredReceipt({ chat, text, categories, saved }: { chat: AiChat; text: string; categories: readonly Category[]; saved: SavedEntries }) {
-  const { t, locale, formatAmount, formatDate } = useI18n();
+  const { t, language, locale, formatAmount, formatDate, currency } = useI18n();
   const { colors } = useTheme();
   const muted = { color: colors.onSurfaceVariant };
   const rule = { borderTopColor: colors.outlineVariant };
-  const total = aiChatTotal(chat.rows);
+  const total = aiChatTotal(chat.rows, currency);
   // A registered text never changes again: its last change is the registration.
-  const when = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short', timeZone: expensePolicy.timeZone }).format(new Date(chat.updated_at));
+  const when = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeStyle: 'short' }).format(new Date(chat.updated_at));
   return <View style={styles.receipt}>
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.paper, { backgroundColor: colors.elevation.level3 }]} />
     <View style={styles.head}>
@@ -34,7 +34,7 @@ export function RegisteredReceipt({ chat, text, categories, saved }: { chat: AiC
       {chat.rows.map((row, index) => {
         const amount = parseAmountMinor(row.amount);
         const title = row.description || t("Senza descrizione");
-        const value = amount === null ? '' : formatAmount(amount);
+        const value = amount === null ? '' : moneyOf(row.trip?.currency ?? currency, currency, language).local(amount);
         const exists = saved.has(row.id);
         const detail = exists
           ? [row.repeat && row.recurrence && t(recurrenceLabels[row.recurrence]), row.date && formatDate(row.date), categories.find((c) => c.id === row.categoryId)?.label].filter(Boolean).join(' · ')

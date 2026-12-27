@@ -1,6 +1,10 @@
 import { FieldCard } from '../../components/ActionList';
 import { transition } from '../../theme/motion';
-import { useI18n } from '../../i18n/I18nProvider';
+import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
+import { currentTrip, paidAbroad, type Trip } from '../../domain/trip';
+import { RateLine, TripPicker } from '../trips/TripPicker';
+import { useMoney } from '../trips/tripText';
+import { useDayRate } from '../trips/useDayRate';
 import { existingCategory } from '../categories/preferredCategories';
 import { memo, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -21,7 +25,7 @@ import { NewExpenseFields } from './NewExpenseFields';
 import { PromoField } from './PriceSchedule';
 import { TrialField } from './TrialField';
 import { RepeatField } from './RepeatField';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
@@ -34,6 +38,7 @@ import type { RankedDescription } from '../../domain/description';
 import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
 import { TemplatePicker } from '../templates/TemplatePicker';
+import { currencyStep } from '../../domain/currency';
 import { equalShares, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
 import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
@@ -58,6 +63,11 @@ type Props = {
   prefill?: PrefillLink | null;
   // "Dividi", given while the shared expenses are switched on (it shows with at least one group).
   split?: SplitTarget;
+  // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`.
+  // `shown`: the page is the one on screen and there are trips; without any it never changes, so moving between pages does not draw the form again.
+  trips: readonly Trip[]; tripRequest: { id: string } | null; shown: boolean; today: string;
+  // Off in Impostazioni: every expense is a one-off.
+  subscriptions: boolean;
   // The expenses registered from the chats ("Storico" of the AI).
   savedEntries: SavedEntries;
   // Opens "Scansioni & AI", from the chat when the AI is not set up.
@@ -71,8 +81,8 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, savedEntries, onAiSettings }: Props) {
-  const { t } = useI18n();
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+  const { t, language, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
   const size = useSizeClass();
@@ -118,6 +128,29 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitWaiting = split !== undefined && splitId !== '' && !split.ready;
   const splitOn = split !== undefined && (splitGroup !== undefined || splitWaiting);
   const enabled = dataState === 'ready' && !busy && !splitting;
+  const editable = !splitting && (submission.status === 'draft' || submission.status === 'rejected');
+  // The trip: null while nobody chose (the one under way), then its ID or '' for none. Writing settles it, so the currency of what is
+  // written never changes by itself, not even past midnight.
+  const [tripChoice, setTripChoice] = useState<string | null>(restored ? restored.trip?.id ?? '' : null);
+  // In the archive's currency although a trip is chosen: only an amount put by a template or a link. Choosing the trip again undoes it.
+  const [paidAtHome, setPaidAtHome] = useState(restored?.trip?.home ?? false);
+  const [ownRate, setOwnRate] = useState(restored?.trip?.rate ?? '');
+  const underway = currentTrip(trips, today)?.id ?? '';
+  const trip = trips.find((item) => item.id === (tripChoice ?? underway));
+  const foreign = trip !== undefined && trip.currency !== currency;
+  const abroad = foreign && !paidAtHome;
+  const amountCurrency = abroad ? trip.currency : currency;
+  const dayRate = useDayRate(trip, currency, shown && editable);
+  const rate = ownRate || dayRate;
+  const money = useMoney(foreign ? trip.currency : currency, currency);
+  const chooseTrip = (id: string) => { setTripChoice(id); setPaidAtHome(false); setOwnRate(''); if (id) { setSplitId(''); setSplitFailed(false); } };
+  // "Nuova spesa" pressed inside a trip.
+  const requested = useRef(tripRequest);
+  useEffect(() => {
+    if (!tripRequest || tripRequest === requested.current || !editable) return;
+    requested.current = tripRequest;
+    if (tripRequest.id !== trip?.id && trips.some((item) => item.id === tripRequest.id)) chooseTrip(tripRequest.id);
+  }, [tripRequest]);
 
   const notify = useSnackbar();
   const clear = () => {
@@ -129,6 +162,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     setRecovered(false);
     setSplitId('');
     setSplitFailed(false);
+    setTripChoice(null);
+    setPaidAtHome(false);
+    setOwnRate('');
     splitEntryId.current = crypto.randomUUID();
   };
   // The draft is cleared only after a verified confirmation (no sending happens here), or once the expense waits on this
@@ -140,19 +176,21 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     store.startNew();
   }, [submission.status]);
   // Kept while it can still be edited; from "Salva" on only a definitive refusal brings it back (services/expenseDraft.ts).
-  const editable = !splitting && (submission.status === 'draft' || submission.status === 'rejected');
-  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}) } : null); },
-    [scope, editable, draft, templateId, templateFill, splitId]);
+  useEffect(() => { writeExpenseDraft(scope, editable ? { draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}),
+    ...(tripChoice ? { trip: { id: tripChoice, ...(paidAtHome ? { home: true } : {}), ...(ownRate ? { rate: ownRate } : {}) } } : {}) } : null); },
+    [scope, editable, draft, templateId, templateFill, splitId, tripChoice, paidAtHome, ownRate]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
   const pickedFund = resolveFund(draft.fundId, fundChoices, defaultFundId);
   const fundValue = pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
-  const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue };
+  // A trip holds no subscriptions.
+  const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue, repeat: draft.repeat && !trip && subscriptions };
   const funds = fundChoices.map((choice) => choice.fund);
   const fundMissing = fundChoices.length > 0 && fundValue === '' ? { fundId: "Scegli il fondo che paga la spesa, oppure Nessun fondo." } : {};
 
   const update = (patch: Partial<ExpenseDraft>) => {
+    if (tripChoice === null) setTripChoice(underway);
     setDraft((previous) => ({ ...previous, ...patch }));
     setErrors((previous) => {
       const next = { ...previous };
@@ -170,6 +208,8 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     setTemplateId(template.id);
     const filled = draftOfTemplate(template);
     const fundId = template.fund_id === null ? noFund : fundChoices.some((choice) => choice.fund.id === template.fund_id) ? template.fund_id : '';
+    // Its amount is in the archive's currency.
+    if (template.amount_minor !== null) setPaidAtHome(true);
     const optional = templateOptionalFields(template, { amount: draft.amount, merchant: draft.merchant ?? '' }, templateFill);
     setTemplateFill(optional.fill);
     update({ description: filled.description, categoryId: existingCategory(template.category_id, categories), fundId, ...optional.patch });
@@ -180,10 +220,11 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   useEffect(() => {
     if (!prefill || prefill === prefilled.current || !enabled) return;
     prefilled.current = prefill;
-    const { patch, ignored } = resolvePrefill(prefill, categories, funds);
+    const { patch, ignored } = resolvePrefill(prefill, categories, funds, currency);
     if (Object.keys(patch).length > 0) {
       setTemplateId('');
       setTemplateFill({});
+      if (patch.amount) setPaidAtHome(true);
       update(patch);
     }
     if (ignored > 0) notify("Alcuni valori del link non sono stati usati: controlla i campi prima di salvare.", 'info');
@@ -191,12 +232,12 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   // Leaving a field empty is not an error yet: missing values are reported on save.
   const validateField = (field: BaseField) => {
     if (!current[field].trim()) return;
-    const result = validateDraft(current, categories, undefined, funds, merchants);
+    const result = validateDraft(current, categories, undefined, funds, merchants, amountCurrency);
     setErrors((previous) => ({ ...previous, [field]: result.ok ? undefined : result.errors[field] }));
   };
   const categoryMissing = categories.length === 0 ? "Crea prima una categoria nella sezione Categorie." : "Seleziona una categoria.";
   const saveShared = async (group: SharedGroup, data: Parameters<ExpenseStore['submit']>[0]) => {
-    const shares = equalShares(data.amount_minor, [group.self_id, ...group.people.map((person) => person.id)]);
+    const shares = equalShares(data.amount_minor, [group.self_id, ...group.people.map((person) => person.id)], currencyStep(currency));
     if (!shares || !split) { setErrors({ amount: 'L’importo è troppo piccolo per dividerlo.' }); return; }
     setSplitting(true);
     setSplitFailed(false);
@@ -211,7 +252,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     if (splitWaiting) return;
     // Today is resolved here, at save time, so a form left open past midnight is not stale. A shared expense has no merchant: it
     // becomes the description when that is empty.
-    const result = validateDraft(splitGroup ? { ...current, description: current.description.trim() || (draft.merchant ?? ''), merchant: '' } : current, categories, undefined, funds, merchants);
+    const result = validateDraft(splitGroup ? { ...current, description: current.description.trim() || (draft.merchant ?? ''), merchant: '' } : current, categories, undefined, funds, merchants, amountCurrency);
     if (!result.ok) {
       setErrors({ ...result.errors, ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
       return;
@@ -220,18 +261,24 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       setErrors({ ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
       return;
     }
+    const paid = paidAbroad(result.data.amount_minor, amountCurrency, rate, currency);
+    if (!paid) { setErrors({ amount: 'L’importo convertito è troppo grande.' }); return; }
     writeExpenseDraft(scope, null);
     if (splitGroup) { void saveShared(splitGroup, result.data); return; }
-    store.submit(result.data, result.merchant);
+    store.submit({ ...result.data, ...paid, ...(trip ? { trip_id: trip.id } : {}) }, result.merchant);
   };
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
-  // Three shortcuts on a phone: less padding, and no template icon where a third of the row cannot hold it.
-  const crowded = size === 'compact' && aiShown && templateShown && splitShown;
+  const tripShown = trips.length > 0;
+  const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
+  // Four on a phone stand two by two. Three: less padding, and no template icon where a third of the row cannot hold it.
+  const paired = size === 'compact' && shortcuts === 4;
+  const crowded = size === 'compact' && shortcuts === 3;
+  const shortcut = [styles.shortcut, paired && styles.paired];
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = (split?.groups.length ?? 0) > 1;
-  const startDate = draft.date || todayInRome();
+  const startDate = draft.date || civilToday();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
@@ -260,26 +307,28 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         </View>
         <Button mode="text" labelStyle={styles.recoveredAction} disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
       </View>}
-      {aiShown && chat && <QuickEntry categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
+      {aiShown && chat && <QuickEntry subscriptions={subscriptions} trip={trip && { ...trip, rate: dayRate }} trips={trips} categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
         defaultCategoryId={existingCategory(defaultCategoryId, categories)}
         backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)}
         merchants={merchants} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
       {/* The amount first, large, with the shortcuts that fill the form under it. */}
       <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
-        <AmountHero key={formKey} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
-          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} />
-        {(aiShown || templateShown || splitShown) && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+        <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} /></ArchiveCurrency>
+        {abroad && <RateLine amount={parseAmountMinor(draft.amount)} currency={trip.currency} home={currency} rate={rate} money={money} disabled={!enabled} onRate={setOwnRate} />}
+        {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+          style={[styles.shortcuts, paired && styles.pairs, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
-            onPress={() => setChat(true)} style={styles.shortcut}>{t("AI")}</Button>}
-          {templateShown && <TemplatePicker style={styles.shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} disabled={!enabled}
+            onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>}
+          {templateShown && <TemplatePicker style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || draft.repeat || (!splitOn && !split?.ready)} compact={crowded} style={styles.shortcut}
+          {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready)} compact={crowded} style={shortcut}
             accessibilityLabel={splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo")}
             icon={({ size: iconSize, color }) => <SvgIcon shape={splitOn ? iconShapes.check : iconShapes.users} size={iconSize} color={color} />}
             onPress={() => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); }}>{severalGroups && splitGroup ? splitGroup.name : t("Dividi")}</Button>}
+          {tripShown && <TripPicker trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} compact={crowded} style={shortcut} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
             options={[{ value: '', label: t("Non dividere") }, ...split.groups.map((group) => ({ value: group.id, label: group.name }))]} />}
         </View>}
@@ -291,7 +340,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         {/* On the first row. On desktop it lies on the panel alone. */}
         <SnowPile radius={radius.input} />
       </View>
-      {repeat}
+      {!trip && subscriptions && repeat}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
@@ -340,6 +389,9 @@ const styles = StyleSheet.create({
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill },
+  pairs: { flexWrap: 'wrap' },
+  // More than a third of the row, less than half with the gap.
+  paired: { flexBasis: '40%', maxWidth: undefined },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
   recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.xs, borderRadius: radius.input },

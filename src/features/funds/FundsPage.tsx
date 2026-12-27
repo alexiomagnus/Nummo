@@ -49,7 +49,7 @@ type Props = {
 export const FundsPage = memo(FundsPageView);
 
 function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
-  const { t, formatAmount } = useI18n();
+  const { t, formatAmount, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const [month, setMonth] = useState(monthOf(today));
@@ -123,7 +123,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* One pill with the two actions (26 December, on request, chosen among six drawings); short visible labels, complete accessible names. */}
       {movableFunds.length > 0 && <View style={[styles.actions, glassSurface(colors), !compact && styles.actionsWide]}>
-        <PillAction side={movableFunds.length > 1 ? 'left' : undefined} icon={iconShapes.euro} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
+        <PillAction side={movableFunds.length > 1 ? 'left' : undefined} icon={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
         {movableFunds.length > 1 && <>
           <View style={[styles.actionsDivider, { backgroundColor: colors.outlineVariant }]} />
           <PillAction side="right" icon={iconShapes.swap} label={t("Trasferisci")} disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} />

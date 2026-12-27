@@ -8,7 +8,7 @@ import {
   addInterval, backupActive, budgetActive, renewalActive, spendingSummary, summaryActive, summaryPeriod,
   type NotificationFrequency, type NotificationPreferences, type NotificationState, type Period,
 } from './notifications.ts';
-import { todayInRome } from './policy.ts';
+import { civilToday } from './policy.ts';
 import { autoTimeZone } from './timeZones.ts';
 
 export type PushJob =
@@ -21,7 +21,7 @@ export type PushJob =
 
 // Reminders arrive at the hour the user chose (`preferences.reminderHour`, 7–22; 9:00 by default) on the clock of the device's time
 // zone (`timeZone`, Europe/Rome when none is given): a person in London who picks 9:00 gets the reminder at 9:00 in London.
-// Calendar dates (periods, renewal dates) stay civil Rome dates, as everywhere else in the app.
+// Calendar dates (periods, renewal dates) are the device's, as everywhere else in the app.
 const repeatDays: Record<NotificationFrequency, 7 | 14 | 30> = { weekly: 7, biweekly: 14, monthly: 30 };
 export const defaultTimeZone = 'Europe/Rome';
 
@@ -63,7 +63,8 @@ export function zoneInstant(date: string, hour: number, zone: string = defaultTi
   const guess = local - zoneOffset(zone, local) * 60_000;
   return new Date(local - zoneOffset(zone, guess) * 60_000);
 }
-export const romeInstant = (date: string, hour: number): Date => zoneInstant(date, hour, defaultTimeZone);
+// The moment a civil date begins on the device.
+export const dayStart = (date: string): Date => new Date(`${date}T00:00:00`);
 // The first moment at or after `from` that falls on the whole `hour` in the zone (today's if still ahead, else tomorrow's).
 export function nextAtHour(from: Date, hour: number, zone: string = defaultTimeZone): Date {
   const day = zoneDay(zone, from);
@@ -102,8 +103,8 @@ export function summaryJob(input: { preferences: NotificationPreferences; state:
   categories: readonly Category[]; now: Date; timeZone?: string }): PushJob | null {
   const { preferences, state, expenses, categories, now, timeZone } = input;
   if (!summaryActive(preferences)) return null;
-  const since = todayInRome(new Date(later(state.startedAt, preferences.summarySince)!));
-  const ended = summaryPeriod(preferences.summaryFrequency, todayInRome(now));
+  const since = civilToday(new Date(later(state.startedAt, preferences.summarySince)!));
+  const ended = summaryPeriod(preferences.summaryFrequency, civilToday(now));
   for (const period of [ended, nextPeriod(preferences.summaryFrequency, ended)]) {
     const at = zoneInstant(addDays(period.to, 1), preferences.reminderHour, timeZone);
     if (at.getTime() <= now.getTime() || period.to < since) continue;
@@ -123,7 +124,7 @@ const renewalHorizonDays = 45;
 export function renewalJob(input: { preferences: NotificationPreferences; expenses: readonly ExpenseEntry[]; now: Date; timeZone?: string }): PushJob | null {
   const { preferences, expenses, now, timeZone } = input;
   if (!renewalActive(preferences)) return null;
-  const today = todayInRome(now);
+  const today = civilToday(now);
   let best: { date: string; at: Date } | null = null;
   for (const item of forecastOccurrences(expenses, today, addDays(today, renewalHorizonDays))) {
     const at = zoneInstant(addDays(item.date, -renewalLeadDays), preferences.reminderHour, timeZone);
@@ -141,17 +142,17 @@ type FundExpense = ExpenseEntry & { fund_id?: string | null };
 export function budgetJob(input: { preferences: NotificationPreferences; expenses: readonly FundExpense[]; funds: readonly Fund[]; now: Date; timeZone?: string }): PushJob | null {
   const { preferences, expenses, funds, now, timeZone } = input;
   if (!budgetActive(preferences)) return null;
-  const today = todayInRome(now);
+  const today = civilToday(now);
   const month = monthOf(today);
   const days = funds.filter((fund) => !fund.archived)
     .map((fund) => budgetExceededOn({ funds, movements: [], expenses }, fund, month, today))
     .filter((day): day is string => day !== null).sort();
   const over = days.filter((day) => day <= today);
-  if (over.length) return { kind: 'budget', at: romeInstant(over.at(-1)!, 0).toISOString(), key: `budget:${month}:${over.length}` };
+  if (over.length) return { kind: 'budget', at: dayStart(over.at(-1)!).toISOString(), key: `budget:${month}:${over.length}` };
   const next = days[0];
   if (!next) return null;
-  // Never before the renewal's own (Rome) day begins, whatever the zone of the chosen hour.
-  const at = Math.max(zoneInstant(next, preferences.reminderHour, timeZone).getTime(), romeInstant(next, 0).getTime());
+  // Never before the renewal's own day begins on the device, whatever the zone of the chosen hour.
+  const at = Math.max(zoneInstant(next, preferences.reminderHour, timeZone).getTime(), dayStart(next).getTime());
   return { kind: 'budget', at: new Date(at).toISOString(), key: `budget:${month}:${days.filter((day) => day === next).length}` };
 }
 

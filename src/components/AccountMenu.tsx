@@ -18,7 +18,7 @@ import { tourMark } from './tourMark';
 // `avatar`: the picture chosen in Settings at a given size, drawn instead of the person glyph and the Google photo; with it the menu says
 // nothing about the Google photo (loading, missing, "Riprova foto"). `ring`: the colour of a ring around the picture, the
 // mark of the Advanced mode (22 November; never in the Standard mode; colour chosen in Settings, the main one by default).
-type Props = { userName: string; photoURL: string | null; avatar?: (size: number) => ReactNode; ring?: string; signedIn?: boolean; onOpenSettings: () => void; onOpenNotifications: () => void; onOpenCategories: () => void; onOpenTemplates: () => void; onOpenReceipts: () => void; onOpenBackup: () => void; onOpenMerchants: () => void; onOpenInfo: () => void };
+type Props = { userName: string; photoURL: string | null; avatar?: (size: number) => ReactNode; ring?: string; signedIn?: boolean; onOpenSettings: () => void; onOpenNotifications: () => void; onOpenCategories: () => void; onOpenTrips: () => void; onOpenReceipts: () => void; onOpenBackup: () => void; onOpenMerchants: () => void; onOpenInfo: () => void };
 
 const buttonPicture = 36;
 const panelPicture = 64;
@@ -26,7 +26,7 @@ const panelPicture = 64;
 // Account avatar → panel from the top edge with who is signed in and the pages of the app that are not in the navigation (TopPanel;
 // 24 December, on request, in place of the small anchored menu). The pages are one column on phones, two from medium and four
 // from expanded, where the panel is as wide as the window.
-export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false, onOpenSettings, onOpenNotifications, onOpenCategories, onOpenTemplates, onOpenReceipts, onOpenBackup, onOpenMerchants, onOpenInfo }: Props) {
+export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false, onOpenSettings, onOpenNotifications, onOpenCategories, onOpenTrips, onOpenReceipts, onOpenBackup, onOpenMerchants, onOpenInfo }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
@@ -45,8 +45,8 @@ export function AccountMenu({ userName, photoURL, avatar, ring, signedIn = false
   const pages: readonly (readonly [icon: string, title: string, open: () => void])[] = [
     [iconShapes.settings, t("Impostazioni"), onOpenSettings],
     [iconShapes.bell, t("Notifiche"), onOpenNotifications],
-    [iconShapes.tag, t("Categorie"), onOpenCategories],
-    [iconShapes.template, t("Templates"), onOpenTemplates],
+    [iconShapes.tag, t("Categorie & templates"), onOpenCategories],
+    [iconShapes.compass, t("Viaggi"), onOpenTrips],
     // The receipts read by the scan and its settings (26 November, on request; the settings were in Impostazioni).
     [iconShapes.receipt, t("Scansioni & AI"), onOpenReceipts],
     [iconShapes.database, t("Archiviazione e backup"), onOpenBackup],

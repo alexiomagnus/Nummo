@@ -1,9 +1,11 @@
 import type { Category } from './category.ts';
-import { expensePolicy, isValidDate, todayInRome } from './policy.ts';
+import { expensePolicy, isValidDate, civilToday } from './policy.ts';
 import { changePrice, makeChange, maxPromoAfter, nextRenewal, priceAt, type PriceChange, type PriceScope } from './pricing.ts';
 import { isRecurrence, recurrenceAt, switchFrequency, type CalendarChange, type Recurrence } from './recurrence.ts';
 import { paymentStart, trialTimingError, validFirstPayment } from './trial.ts';
 import type { StatusChange } from './subscription.ts';
+import { currencyDecimals, defaultCurrency, type Currency } from './currency.ts';
+import type { OriginalAmount } from './exchange.ts';
 import { merchantNameError, resolveMerchant, type Merchant } from './merchant.ts';
 
 export type ExpenseDraft = {
@@ -27,7 +29,8 @@ export type ExpenseDraft = {
 
 export type ExpenseData = Readonly<{
   amount_minor: number;
-  currency: 'EUR';
+  // The currency of the archive when the expense was saved (currency.ts); `amount_minor` is in hundredths of it.
+  currency: Currency;
   description: string;
   category_id: string | null;
   expense_date: string;
@@ -46,6 +49,9 @@ export type ExpenseData = Readonly<{
   // Merchant paid (merchant.ts); null = none (also every expense saved before merchants existed).
   // Optional in the type (like skipped_payments) so records built before merchants existed stay valid; read back as null.
   merchant_id?: string | null;
+  // Trip it belongs to (trip.ts) and what was paid in another currency (exchange.ts); one-off only, absent = none.
+  trip_id?: string;
+  original?: OriginalAmount;
   source: 'web_app';
   // Version 2 is used only for trials: older clients reject it instead of counting phantom payments.
   first_payment_date?: string;
@@ -98,7 +104,8 @@ export function padDecimals(previous: string, next: string): { text: string; ins
 }
 
 // The part of the amount not typed yet, shown muted: "" → "0" and ",00"; "12" → ",00"; "12,5" → "0".
-export function amountRest(amount: string, separator: string): string {
+export function amountRest(amount: string, separator: string, decimals = 2): string {
+  if (decimals === 0) return '';
   const at = amount.search(/[,.]/);
   return at < 0 ? `${separator}00` : '0'.repeat(Math.max(0, 2 - (amount.length - at - 1)));
 }
@@ -111,11 +118,12 @@ export function normalizeDescription(value: string): string {
 }
 
 // `funds`: the funds that may pay a new or edited expense; a chosen fund must be one of them.
-// `merchants`: the saved ones; the merchant typed is optional and never blocks the save except for its length.
-export function validateDraft(draft: ExpenseDraft, categories: readonly Category[], now = new Date(), funds: readonly { id: string }[] = [], merchants: readonly Merchant[] = []): Validation {
+// `currency`: the one of the archive. `merchants`: the saved ones; the merchant typed is optional and never blocks the save except for its length.
+export function validateDraft(draft: ExpenseDraft, categories: readonly Category[], now = new Date(), funds: readonly { id: string }[] = [], merchants: readonly Merchant[] = [], currency: Currency = defaultCurrency): Validation {
   const errors: FieldErrors = {};
   const amount = parseAmountMinor(draft.amount);
   if (amount === null) errors.amount = draft.amount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo.';
+  else if (currencyDecimals(currency) === 0 && amount % 100 !== 0) errors.amount = 'Questa valuta non ha decimali.';
   const description = normalizeDescription(draft.description);
   if (!description) errors.description = 'Inserisci la descrizione.';
   else if (Array.from(description).length > expensePolicy.maxDescriptionLength) {
@@ -129,8 +137,8 @@ export function validateDraft(draft: ExpenseDraft, categories: readonly Category
   const merchantError = merchantNameError(draft.merchant ?? '');
   if (merchantError) errors.merchant = merchantError;
   const merchant = resolveMerchant(draft.merchant ?? '', merchants);
-  const date = draft.date || todayInRome(now);
-  if (!isValidDate(date) || date < expensePolicy.minDate || date > todayInRome(now)) {
+  const date = draft.date || civilToday(now);
+  if (!isValidDate(date) || date < expensePolicy.minDate || date > civilToday(now)) {
     errors.date = 'Inserisci una data valida dal 01/01/2000 a oggi (AAAA-MM-GG).';
   }
   if (draft.repeat && draft.trial && !validFirstPayment(date, draft.firstPaymentDate)) {
@@ -148,7 +156,7 @@ export function validateDraft(draft: ExpenseDraft, categories: readonly Category
   }
   if (amount === null || Object.keys(errors).length > 0) return { ok: false, errors };
   return { ok: true, merchant: merchant.create, data: {
-    amount_minor: amount, currency: expensePolicy.currency, description, category_id: category?.id ?? null,
+    amount_minor: amount, currency, description, category_id: category?.id ?? null,
     expense_date: date, recurrence: draft.repeat && isRecurrence(draft.recurrence) ? draft.recurrence : null, price_changes, status_changes: [],
     fund_id: fund?.id ?? null, list_id: null, list_items: [], ...(merchant.merchant_id ? { merchant_id: merchant.merchant_id } : {}), source: 'web_app',
     ...(draft.repeat && draft.trial ? { first_payment_date: draft.firstPaymentDate, schema_version: 2 as const } : { schema_version: 1 as const }),
@@ -219,7 +227,7 @@ export function dataOf(record: ExpenseData): ExpenseData {
   const list_items = record.list_items ?? [];
   return { amount_minor, currency, description, category_id, expense_date, recurrence, price_changes, status_changes, fund_id, list_id, list_items, source, schema_version,
     // Absent = no merchant (also every expense saved before merchants existed).
-    ...(record.merchant_id ? { merchant_id: record.merchant_id } : {}), ...(record.first_payment_date ? { first_payment_date: record.first_payment_date } : {}),
+    ...(record.merchant_id ? { merchant_id: record.merchant_id } : {}), ...(record.trip_id ? { trip_id: record.trip_id } : {}), ...(record.original ? { original: record.original } : {}), ...(record.first_payment_date ? { first_payment_date: record.first_payment_date } : {}),
     ...(record.calendar_changes?.length ? { calendar_changes: record.calendar_changes } : {}),
     ...(record.skipped_payments?.length ? { skipped_payments: record.skipped_payments } : {}) };
 }

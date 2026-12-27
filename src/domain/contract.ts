@@ -2,12 +2,14 @@
 // runtime checks. TypeScript types alone do not validate untrusted data.
 import { isValidDate, normalizeDescription, type ExpenseData, type ExpenseRequest } from './expense.ts';
 import { parseSkippedPayments } from './skippedPayments.ts';
-import { expensePolicy, listPolicy, todayInRome } from './policy.ts';
+import { expensePolicy, listPolicy, civilToday } from './policy.ts';
 import { validFirstPayment } from './trial.ts';
 import { parsePriceChanges } from './pricing.ts';
 import { isRecurrence, parseCalendarChanges } from './recurrence.ts';
 import { parseStatusChanges } from './subscription.ts';
 import { isMerchantId } from './merchant.ts';
+import { isCurrency } from './currency.ts';
+import { parseOriginal } from './exchange.ts';
 
 export type ExpenseRecord = Readonly<ExpenseData & { id: string; created_at: string }>;
 export type Receipt = Readonly<{ expense_id: string; created_at: string }>;
@@ -17,7 +19,7 @@ const requestKeys = [
   'recurrence', 'price_changes', 'status_changes', 'fund_id', 'list_id', 'list_items', 'source', 'schema_version',
 ] as const;
 // Optional on a request, like first_payment_date.
-const optionalRequestKeys = ['first_payment_date', 'calendar_changes', 'skipped_payments', 'merchant_id'] as const;
+const optionalRequestKeys = ['first_payment_date', 'calendar_changes', 'skipped_payments', 'merchant_id', 'trip_id', 'original'] as const;
 
 // A product name of a shopping list: one line, normalised like a description, 1..60 characters.
 export function isListItemName(value: unknown): value is string {
@@ -59,7 +61,7 @@ function readData(v: Record<string, unknown>): ExpenseData | null {
   const description = v.description;
   const valid = typeof amount === 'number' && Number.isSafeInteger(amount) && amount > 0
     && amount <= expensePolicy.maxAmountMinor
-    && v.currency === expensePolicy.currency
+    && isCurrency(v.currency)
     && typeof description === 'string' && description !== ''
     && normalizeDescription(description) === description
     && Array.from(description).length <= expensePolicy.maxDescriptionLength
@@ -72,6 +74,8 @@ function readData(v: Record<string, unknown>): ExpenseData | null {
     && (v.list_id === undefined || v.list_id === null || (typeof v.list_id === 'string' && v.list_id !== '' && v.recurrence === null))
     // Absent on records saved before merchants existed (= no merchant).
     && (v.merchant_id === undefined || v.merchant_id === null || isMerchantId(v.merchant_id))
+    // Absent on records saved before trips existed (= no trip). Only one-off expenses belong to one.
+    && (v.trip_id === undefined || v.trip_id === null || (isUuid(v.trip_id) && v.recurrence === null))
     && v.source === 'web_app' && (v.schema_version === 1 ? v.first_payment_date === undefined && v.calendar_changes === undefined
       : v.schema_version === 2 ? v.recurrence !== null && v.calendar_changes === undefined && validFirstPayment(v.expense_date as string, v.first_payment_date)
         // Schema 3 (frequency switches): a trial is optional, like on any series.
@@ -80,13 +84,16 @@ function readData(v: Record<string, unknown>): ExpenseData | null {
   const status_changes = parseStatusChanges(v.status_changes);
   const list_items = parseListItems(v.list_items);
   const skipped_payments = parseSkippedPayments(v.skipped_payments);
+  // Paid in another currency than the archive's (one-off only); absent = paid in the archive's.
+  const original = parseOriginal(v.original);
+  if (original === null || (original && (v.recurrence !== null || original.currency === v.currency))) return null;
   const calendar = valid ? parseCalendarChanges(v.calendar_changes, (typeof v.first_payment_date === 'string' ? v.first_payment_date : v.expense_date) as string, v.recurrence as ExpenseData['recurrence']) : null;
   if (!valid || !calendar || !price_changes || !status_changes || !list_items || !skipped_payments
     || (v.recurrence === null && (status_changes.length > 0 || skipped_payments.length > 0))) return null;
   const list_id = (v.list_id as string | null | undefined) ?? null;
   if (list_id === null && list_items.length > 0) return null;
   return {
-    amount_minor: amount, currency: expensePolicy.currency, description, category_id: v.category_id as string | null,
+    amount_minor: amount, currency: v.currency as ExpenseData['currency'], description, category_id: v.category_id as string | null,
     expense_date: v.expense_date as string, recurrence: v.recurrence as ExpenseData['recurrence'], price_changes, status_changes,
     fund_id: (v.fund_id as string | null | undefined) ?? null, list_id, list_items, source: 'web_app', schema_version: v.schema_version as 1 | 2 | 3,
     ...(typeof v.first_payment_date === 'string' ? { first_payment_date: v.first_payment_date } : {}),
@@ -94,6 +101,7 @@ function readData(v: Record<string, unknown>): ExpenseData | null {
     ...(skipped_payments.length ? { skipped_payments } : {}),
     // Present only when the expense has a merchant (absent and null are the same: none).
     ...(typeof v.merchant_id === 'string' ? { merchant_id: v.merchant_id } : {}),
+    ...(typeof v.trip_id === 'string' ? { trip_id: v.trip_id } : {}), ...(original ? { original } : {}),
   };
 }
 
@@ -113,7 +121,7 @@ export function parseExpenseRequest(value: unknown, now: Date): ExpenseRequest |
   if (!isUuid(v.expense_id) || (v.category_id !== null && !isUuid(v.category_id)) || (v.fund_id !== null && !isUuid(v.fund_id))
     || (v.list_id !== null && !isUuid(v.list_id))) return null;
   const data = readData(v);
-  const today = todayInRome(now);
+  const today = civilToday(now);
   if (!data || data.expense_date > today || data.status_changes.some((change) => change.date > today)) return null;
   return { ...data, expense_id: v.expense_id };
 }

@@ -17,7 +17,9 @@ import { seriesColor, type ChartColors } from './charts';
 import { seriesLabel } from './seriesLabel';
 
 type Props = { series: readonly Series[]; others: readonly Series[]; categories: readonly Category[]; total: number; colors: ChartColors;
-  active: number | null; onActive: (index: number | null) => void; onOpen: (key: string) => void; chart: ReactNode; wide: boolean };
+  active: number | null; onActive: (index: number | null) => void; onOpen: (key: string) => void; chart: ReactNode; wide: boolean;
+  // The same amount in another currency, before the share (a trip).
+  equivalent?: (key: string) => string };
 
 // From the top of a row to the next one beside the chart: the chart's height follows it (Dashboard).
 export const categoryLegendRowHeight = 56;
@@ -32,7 +34,7 @@ function columnsOf<T>(items: readonly T[], count: number): T[][] {
   return Array.from({ length: count }, (_, i) => items.slice(i * size, (i + 1) * size)).filter((column) => column.length > 0);
 }
 
-export function CategoryLegend({ series, others, categories, total, colors, active, onActive, onOpen, chart, wide }: Props) {
+export function CategoryLegend({ series, others, categories, total, colors, active, onActive, onOpen, chart, wide, equivalent }: Props) {
   const { t } = useI18n();
   const reducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
@@ -56,7 +58,7 @@ export function CategoryLegend({ series, others, categories, total, colors, acti
           const disclosure = item.key === otherCategoriesKey && others.length > 0;
           return <LegendRow key={item.key} item={item} icon={icons.get(item.key) ?? null} colors={colors} total={total}
             index={index} selected={active === index} onActive={onActive} onToggle={disclosure ? setExpanded : undefined}
-            expanded={disclosure ? showDetails : undefined} dense={wide} />;
+            expanded={disclosure ? showDetails : undefined} dense={wide} equivalent={equivalent} />;
         })}
       </View></View>
         {/* The first card of Analisi: the chart above has none (26 December, on request). */}
@@ -66,7 +68,7 @@ export function CategoryLegend({ series, others, categories, total, colors, acti
     {showDetails && <View nativeID={detailId} role="list" accessibilityLabel={t('Categorie incluse in Altre')} style={styles.table}>
       {columnsOf(others, wide && width >= twoColumnsFrom ? 2 : 1).map((column, i) => <View key={i} {...{ dataSet: { glassGroup: 'true' } }} style={styles.column}>
         {column.map((item) => <LegendRow key={item.key} item={item} icon={icons.get(item.key) ?? null}
-          colors={colors} total={total} onOpen={onOpen} dense={wide} />)}
+          colors={colors} total={total} onOpen={onOpen} dense={wide} equivalent={equivalent} />)}
       </View>)}
     </View>}
   </View>;
@@ -76,13 +78,14 @@ export function CategoryLegend({ series, others, categories, total, colors, acti
 // the chart, as a stripe on the left, the whole name, the amount over its share. `dense`: beside the chart, where ten rows align with it.
 type RowProps = { item: Series; icon: Category['icon'] | null; colors: ChartColors; total: number;
   dense: boolean; index?: number; selected?: boolean; expanded?: boolean; onActive?: (index: number | null) => void;
-  onToggle?: (expanded: boolean) => void; onOpen?: (key: string) => void };
+  onToggle?: (expanded: boolean) => void; onOpen?: (key: string) => void; equivalent?: Props['equivalent'] };
 
-const LegendRow = memo(function LegendRow({ item, icon, colors, total, dense, index, selected, expanded, onActive, onToggle, onOpen }: RowProps) {
+const LegendRow = memo(function LegendRow({ item, icon, colors, total, dense, index, selected, expanded, onActive, onToggle, onOpen, equivalent }: RowProps) {
   const { t, formatAmount } = useI18n();
   const theme = useTheme();
   const haptic = useHaptics();
   const name = seriesLabel(item, t);
+  const percent = categoryPercent(item.total, total), share = equivalent ? `${equivalent(item.key)} · ${percent}` : percent;
   return <View nativeID={selected !== undefined ? `dashboard-category-${item.key}` : undefined} role="listitem">
     <StateLayerPressable role="button" layerColor={theme.colors.onSurface} radius={0}
       onPress={() => {
@@ -95,7 +98,7 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, dense, in
         }
       }} aria-pressed={expanded === undefined ? selected : undefined}
       aria-expanded={expanded} aria-controls={expanded ? detailId : undefined}
-      accessibilityLabel={`${name}: ${formatAmount(item.total)}, ${categoryPercent(item.total, total)}`}
+      accessibilityLabel={`${name}: ${formatAmount(item.total)}, ${share}`}
       style={[styles.row, dense && styles.dense, selected && { backgroundColor: theme.colors.primaryContainer }, selectionFill]}>
       <View style={[styles.stripe, { backgroundColor: seriesColor(item, colors) }]} />
       <View style={styles.icon}>{icon && <CategoryGlyph icon={icon} size={24} color={theme.colors.onSurfaceVariant} />}</View>
@@ -103,7 +106,7 @@ const LegendRow = memo(function LegendRow({ item, icon, colors, total, dense, in
       {expanded !== undefined && <SvgIcon shape={expanded ? iconShapes.chevronUp : iconShapes.chevronDown} size={22} color={theme.colors.onSurface} />}
       <View>
         <Text variant="bodyMedium" style={[styles.number, styles.amount]}>{formatAmount(item.total)}</Text>
-        <Text variant="bodySmall" style={[styles.number, { color: selected ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant }]}>{categoryPercent(item.total, total)}</Text>
+        <Text variant="bodySmall" style={[styles.number, { color: selected ? theme.colors.onPrimaryContainer : theme.colors.onSurfaceVariant }]}>{share}</Text>
       </View>
     </StateLayerPressable>
   </View>;

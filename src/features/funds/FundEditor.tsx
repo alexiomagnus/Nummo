@@ -13,7 +13,7 @@ import type { CategoryIcon } from '../../domain/category';
 import { parseAmountMinor } from '../../domain/expense';
 import type { SyncedFund } from '../../domain/firestore';
 import { budgetFor, currentRecharge, fundFromForm, fundNameError, fundPolicy, monthOf, nextFundColor, parseMoneyMinor, type Fund, type FundData } from '../../domain/funds';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
 import { radius, spacing } from '../../theme/tokens';
@@ -35,31 +35,30 @@ type Props = {
 };
 type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmount' | 'rechargeDay' | 'form', string>>;
 
-const amountText = (minor: number) => `${Math.floor(minor / 100)},${String(minor % 100).padStart(2, '0')}`;
 
 // Create or edit a fund: name, colour, icon, an optional initial balance, an optional monthly recharge and an optional monthly
 // budget. Fields the form does not show (start date, per-month budget exceptions) are written back exactly as they were.
 // Budget and recharge change from now on only (fundFromForm); past recharges are never deleted.
 export function FundEditor({ record, funds, ready, error, onSave, close, remove }: Props) {
-  const { t } = useI18n();
+  const { t, typedAmount } = useI18n();
   const { colors, dark } = useTheme();
   const [deleting, setDeleting] = useState(false);
-  const today = todayInRome();
+  const today = civilToday();
   const recurring = record ? budgetFor({ ...record, budget_exceptions: [] }, monthOf(today)) : null;
   const [name, setName] = useState(record?.name ?? '');
   const [icon, setIcon] = useState<CategoryIcon | null>(record?.icon ?? null);
   const [choosingIcon, setChoosingIcon] = useState(false);
   const [color, setColor] = useState(record?.color ?? nextFundColor(funds));
   const [budgetOn, setBudgetOn] = useState(recurring !== null);
-  const [budgetAmount, setBudgetAmount] = useState(recurring !== null ? amountText(recurring) : '');
+  const [budgetAmount, setBudgetAmount] = useState(recurring !== null ? typedAmount(recurring) : '');
   // Only a recharge that is on fills its fields: one that is off starts empty when turned on (24 December, on request). Its entry
   // keeps the last amount, or one cent when there never was one (setRecharge), and that cent showed up here.
   const last = record ? currentRecharge(record) : null;
   const recharge = last?.active ? last : null;
   const [initialOn, setInitialOn] = useState(Boolean(record && record.initial_minor > 0));
-  const [initial, setInitial] = useState(record && record.initial_minor > 0 ? amountText(record.initial_minor) : '');
+  const [initial, setInitial] = useState(record && record.initial_minor > 0 ? typedAmount(record.initial_minor) : '');
   const [rechargeOn, setRechargeOn] = useState(recharge !== null);
-  const [rechargeAmount, setRechargeAmount] = useState(recharge ? amountText(recharge.amount_minor) : '');
+  const [rechargeAmount, setRechargeAmount] = useState(recharge ? typedAmount(recharge.amount_minor) : '');
   const [rechargeDay, setRechargeDay] = useState(String(recharge?.day ?? 1));
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);

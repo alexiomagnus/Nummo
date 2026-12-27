@@ -133,7 +133,7 @@ export const snoozeBackup = (state: NotificationState, now: Date): NotificationS
 export const recordBackup = (state: NotificationState, exportedAt: string): NotificationState =>
   ({ ...state, lastBackupAt: later(state.lastBackupAt, exportedAt), backupSnoozedUntil: null });
 
-// Summary periods are calendar-aligned civil dates (Europe/Rome): Monday–Sunday weeks, two-week blocks counted from
+// Summary periods are calendar-aligned civil dates of the device: Monday–Sunday weeks, two-week blocks counted from
 // Monday 1 January 2024, calendar months. `summaryPeriod` is the latest one that has fully ended before `today`.
 export type Period = Readonly<{ from: string; to: string }>;
 const biweeklyEpoch = '2024-01-01';

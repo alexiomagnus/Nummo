@@ -3,9 +3,11 @@
 // Archive data in both modes (Firestore `chats/{id}`, IndexedDB store `chats`), never sent to the AI and left out of the backups:
 // the expenses are the data, a chat only tells how they were written.
 import { isUtcTimestamp, isUuid } from './contract.ts';
-import { newDraft, parseAmountMinor } from './expense.ts';
-import { isValidDate, todayInRome } from './policy.ts';
-import type { QuickRow } from './quickAi.ts';
+import { defaultCurrency, isCurrency, type Currency } from './currency.ts';
+import { isRate } from './exchange.ts';
+import { newDraft } from './expense.ts';
+import { isValidDate, civilToday } from './policy.ts';
+import { rowAmount, type QuickRow } from './quickAi.ts';
 import { searchKey } from './history.ts';
 import { isRecurrence } from './recurrence.ts';
 import { parseScannedReceiptData } from './scannedReceipt.ts';
@@ -28,7 +30,9 @@ function parseRow(value: unknown): QuickRow | null {
   if (!v || !isUuid(v.id) || (v.kind !== 'expense' && v.kind !== 'subscription' && v.kind !== 'shared')) return null;
   const valid = rowFields.every((field) => typeof v[field] === typeof template[field] && (typeof v[field] !== 'string' || (v[field] as string).length <= maxField));
   if (!valid || (v.recurrence !== '' && !isRecurrence(v.recurrence)) || [v.date, v.firstPaymentDate].some((date) => date !== '' && !isValidDate(date as string))) return null;
-  const row = Object.fromEntries(rowFields.map((field) => [field, v[field]])) as QuickRow;
+  const trip = object(v.trip);
+  if (v.trip !== undefined && !(trip && isUuid(trip.id) && isCurrency(trip.currency) && isRate(trip.rate))) return null;
+  const row = { ...Object.fromEntries(rowFields.map((field) => [field, v[field]])), ...(trip ? { trip: { id: trip.id, currency: trip.currency, rate: trip.rate } } : {}) } as QuickRow;
   if (v.scan === undefined) return row;
   const scan = object(v.scan);
   const read = scan && parseScannedReceiptData(scan);
@@ -89,12 +93,12 @@ export function searchAiChats(chats: readonly AiChat[], query: string): readonly
   return key ? chats.filter((chat) => [...chat.messages, ...chat.rows.map((row) => row.description)].some((text) => searchKey(text).includes(key))) : chats;
 }
 // Day of the last change, in the app's time zone.
-export const aiChatDay = (chat: AiChat): string => todayInRome(new Date(chat.updated_at));
-// Sum of the amounts that can be read; null when an entry has none yet.
-export function aiChatTotal(rows: readonly QuickRow[]): number | null {
+export const aiChatDay = (chat: AiChat): string => civilToday(new Date(chat.updated_at));
+// Sum of the amounts that can be read, in the archive's currency; null when an entry has none yet.
+export function aiChatTotal(rows: readonly QuickRow[], home: Currency = defaultCurrency): number | null {
   let total = 0;
   for (const row of rows) {
-    const amount = parseAmountMinor(row.amount);
+    const amount = rowAmount(row, home);
     if (amount === null) return null;
     total += amount;
   }

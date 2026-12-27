@@ -273,7 +273,7 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
   const [settingsRequest, setSettingsRequest] = useState(0);
   const [notificationsRequest, setNotificationsRequest] = useState(0);
   const [categoriesRequest, setCategoriesRequest] = useState(0);
-  const [templatesRequest, setTemplatesRequest] = useState(0);
+  const [tripsRequest, setTripsRequest] = useState(0);
   const [receiptsRequest, setReceiptsRequest] = useState(0);
   const [backupRequest, setBackupRequest] = useState(0);
   const [merchantsRequest, setMerchantsRequest] = useState(0);
@@ -281,13 +281,13 @@ function StandardWorkspace({ store, themeToggle, renderSettings, onChangeMode, p
   const [released, setReleased] = useState(false);
   const openBackup = () => setBackupRequest((n) => n + 1);
   const menu = <AccountMenu userName={preferences.userName} photoURL={null} avatar={(size) => <StandardAvatar size={size} />} onOpenSettings={() => setSettingsRequest((n) => n + 1)}
-    onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTemplates={() => setTemplatesRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)} onOpenBackup={openBackup}
+    onOpenNotifications={() => setNotificationsRequest((n) => n + 1)} onOpenCategories={() => setCategoriesRequest((n) => n + 1)} onOpenTrips={() => setTripsRequest((n) => n + 1)} onOpenReceipts={() => setReceiptsRequest((n) => n + 1)} onOpenBackup={openBackup}
     onOpenMerchants={() => setMerchantsRequest((n) => n + 1)} onOpenInfo={() => setInfoRequest((n) => n + 1)} />;
   return (
     <>
       <View style={styles.fill}>
         <DataWorkspace backend={store} scope="local" storageNote={t('Spese e categorie salvate su questo dispositivo.')}
-          onReleased={() => setReleased(true)} categoriesRequest={categoriesRequest} templatesRequest={templatesRequest} receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} settingsRequest={settingsRequest}
+          onReleased={() => setReleased(true)} categoriesRequest={categoriesRequest} tripsRequest={tripsRequest} receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} settingsRequest={settingsRequest}
           notificationsRequest={notificationsRequest} localArchive={store}
           renderSettings={renderSettings}
           storage={<StandardStorage protection={protection} onChangeMode={onChangeMode} />}

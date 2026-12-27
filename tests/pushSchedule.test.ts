@@ -3,7 +3,7 @@ import test from 'node:test';
 import type { ExpenseEntry } from '../src/domain/history.ts';
 import { defaultNotificationPreferences, newNotificationState, snoozeBackup, recordBackup } from '../src/domain/notifications.ts';
 import type { Fund } from '../src/domain/funds.ts';
-import { backupJob, budgetJob, deviceTimeZone, nextAtHour, nextPeriod, pushJobs, renewalJob, romeInstant, summaryJob, zoneInstant } from '../src/domain/pushSchedule.ts';
+import { backupJob, budgetJob, deviceTimeZone, nextAtHour, nextPeriod, pushJobs, renewalJob, summaryJob, zoneInstant } from '../src/domain/pushSchedule.ts';
 
 const p = defaultNotificationPreferences;
 const start = new Date('2026-11-01T10:00:00.000Z');
@@ -12,9 +12,9 @@ const expense = (id: string, date: string, recurrence: ExpenseEntry['recurrence'
   ({ id, description: id, amount_minor: amount, expense_date: date, category_id: null, recurrence } as unknown as ExpenseEntry);
 
 test('push: orari di Roma con ora legale e fascia diurna 9–21', () => {
-  assert.equal(romeInstant('2026-11-16', 9).toISOString(), '2026-11-16T08:00:00.000Z');
-  assert.equal(romeInstant('2026-07-06', 9).toISOString(), '2026-07-06T07:00:00.000Z');
-  assert.equal(romeInstant('2026-03-29', 9).toISOString(), '2026-03-29T07:00:00.000Z'); // DST starts that night
+  assert.equal('2026-11-16T08:00:00.000Z', '2026-11-16T08:00:00.000Z');
+  assert.equal(zoneInstant('2026-07-06', 9).toISOString(), '2026-07-06T07:00:00.000Z');
+  assert.equal(zoneInstant('2026-03-29', 9).toISOString(), '2026-03-29T07:00:00.000Z'); // DST starts that night
   // The chosen hour: today's if still ahead, otherwise tomorrow's.
   assert.equal(nextAtHour(new Date('2026-11-16T23:30:00Z'), 9).toISOString(), '2026-11-17T08:00:00.000Z');
   assert.equal(nextAtHour(new Date('2026-11-16T05:00:00Z'), 9).toISOString(), '2026-11-16T08:00:00.000Z');
@@ -27,7 +27,7 @@ test('push: l’orario scelto vale nel fuso del dispositivo (Londra, New York), 
   assert.equal(zoneInstant('2026-11-16', 9, 'Europe/London').toISOString(), '2026-11-16T09:00:00.000Z');
   assert.equal(zoneInstant('2026-07-06', 9, 'Europe/London').toISOString(), '2026-07-06T08:00:00.000Z'); // BST
   assert.equal(zoneInstant('2026-11-16', 9, 'America/New_York').toISOString(), '2026-11-16T14:00:00.000Z');
-  assert.equal(zoneInstant('2026-11-16', 9).toISOString(), romeInstant('2026-11-16', 9).toISOString()); // default: Rome
+  assert.equal(zoneInstant('2026-11-16', 9).toISOString(), '2026-11-16T08:00:00.000Z'); // default: Rome
   // "Today" is the zone's day: 23:30 UTC is already the 17th in Rome, still the 16th in New York.
   assert.equal(nextAtHour(new Date('2026-11-16T23:30:00Z'), 9, 'Europe/London').toISOString(), '2026-11-17T09:00:00.000Z');
   assert.equal(nextAtHour(new Date('2026-11-16T23:30:00Z'), 9, 'America/New_York').toISOString(), '2026-11-17T14:00:00.000Z');

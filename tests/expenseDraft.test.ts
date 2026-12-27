@@ -54,3 +54,12 @@ test('bozza: conserva il gruppo di "Dividi", ignora valori non validi', () => {
   assert.equal(parseExpenseDraft(JSON.stringify({ ...base, split: 'g1' }))?.split, 'g1');
   for (const split of ['', 3, null, 'x'.repeat(1001)]) assert.equal(parseExpenseDraft(JSON.stringify({ ...base, split }))?.split, undefined);
 });
+
+test('bozza di Nuova spesa: conserva viaggio, valuta scelta e cambio; dati non validi ignorati', () => {
+  const storage = memory();
+  const trip = { id: '7d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f', home: true, rate: '1.2' };
+  writeExpenseDraft('local', { ...saved, trip }, storage);
+  assert.deepEqual(readExpenseDraft('local', storage), { ...saved, trip });
+  assert.deepEqual(parseExpenseDraft(JSON.stringify({ ...saved, trip: { id: trip.id, home: 'yes', rate: '1,2' } }))?.trip, { id: trip.id });
+  assert.equal(parseExpenseDraft(JSON.stringify({ ...saved, trip: { id: 'x' } }))?.trip, undefined);
+});

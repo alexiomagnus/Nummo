@@ -4,7 +4,7 @@ import { Disclosure } from '../../components/Disclosure';
 import { DateField } from '../../components/DateField';
 import { SwitchRow } from '../../components/SwitchRow';
 import { isValidDate } from '../../domain/expense';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { occurrenceDateAt } from '../../domain/recurrence';
 import { maxFirstPaymentDate } from '../../domain/trial';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -19,9 +19,9 @@ type Props = {
 // The date is canonical. No second persisted duration that could disagree with it.
 export function TrialField({ enabled, firstPaymentDate, startDate, error, disabled, existing, locked, onChange }: Props) {
   const { t } = useI18n();
-  const dayAfterStart = isValidDate(startDate) ? new Date(Date.parse(startDate + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) : todayInRome();
+  const dayAfterStart = isValidDate(startDate) ? new Date(Date.parse(startDate + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10) : civilToday();
   const date = <DateField name={t('Primo pagamento')} label={existing ? t('Primo pagamento') : undefined} value={firstPaymentDate} minDate={dayAfterStart} maxDate={maxFirstPaymentDate}
-    error={Boolean(error)} disabled={disabled || locked} onChange={(value) => onChange({ firstPaymentDate: value || todayInRome() })} />;
+    error={Boolean(error)} disabled={disabled || locked} onChange={(value) => onChange({ firstPaymentDate: value || civilToday() })} />;
   // Edit dialog: a saved trial cannot be removed, so a title replaces the switch and the date follows it directly.
   if (existing) return <View style={styles.group}>
     <Text variant="titleSmall">{t('Prova gratuita')}</Text>

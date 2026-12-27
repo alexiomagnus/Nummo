@@ -8,7 +8,7 @@ import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { ownShare, settlements, sharedBalances, sortSharedEntries, type SharedDebt, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { receivedTints } from '../../theme/palette';
@@ -47,7 +47,7 @@ export function SharedGroupDetail({ group, entries, categories, canWrite, error,
     setSettling(id);
     if (await onSettle(id, debt)) attempt.current = { key: '', id: '' }; else setSettling(null);
   };
-  const today = todayInRome();
+  const today = civilToday();
   // The rows shown, a block per day (26 December, on request: the date on every row was repeated).
   const days = useMemo(() => {
     const blocks: { date: string; entries: SyncedSharedEntry[] }[] = [];

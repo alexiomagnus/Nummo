@@ -19,11 +19,10 @@ import { expensePolicy } from './policy.ts';
 
 export const fundPolicy = {
   maxNameLength: 40,
-  // Balances and movements may exceed a single expense (savings): up to 9.999.999,99 €.
-  maxMoneyMinor: 999_999_999,
-  // Recharges and budgets: 99.999,99 €, the expense ceiling until 22 November. Kept when a single expense went up to
-  // 999.999.999,99 €: their compact strings in Firestore have length limits sized for 7 digits (`firestore.rules`).
-  maxMonthlyMinor: 9_999_999,
+  // The ceiling of a single expense for balances, movements, recharges and budgets too, since 27 December 2026 (9.999.999,99 and
+  // 99.999,99 before): in yen or rupiah those were small sums. The compact strings in Firestore are sized for 11 digits (`firestore.rules`).
+  maxMoneyMinor: expensePolicy.maxAmountMinor,
+  maxMonthlyMinor: expensePolicy.maxAmountMinor,
   maxNoteLength: 100,
   // Schedule entries per fund and per schedule (recharges, recurring budgets, exceptions; also the general budget): one entry
   // per month in which the schedule changes. 24 until 22 November (two years of monthly changes), then 120 on request: ten
@@ -184,7 +183,7 @@ export function decodeRecharges(value: unknown): RechargeChange[] | null {
   if (value === '') return [];
   const result: RechargeChange[] = [];
   for (const part of value.split(';')) {
-    const match = /^(\d{4}-\d{2}):(\d{1,7}):(\d{1,2}):([ap])$/.exec(part);
+    const match = /^(\d{4}-\d{2}):(\d{1,11}):(\d{1,2}):([ap])$/.exec(part);
     if (!match) return null;
     result.push({ month: match[1]!, amount_minor: Number(match[2]), day: Number(match[3]), active: match[4] === 'a' });
   }
@@ -195,7 +194,7 @@ export function decodeBudgets(value: unknown): BudgetChange[] | null {
   if (value === '') return [];
   const result: BudgetChange[] = [];
   for (const part of value.split(';')) {
-    const match = /^(\d{4}-\d{2}):(\d{1,7})$/.exec(part);
+    const match = /^(\d{4}-\d{2}):(\d{1,11})$/.exec(part);
     if (!match) return null;
     result.push({ month: match[1]!, amount_minor: Number(match[2]) });
   }
@@ -285,7 +284,7 @@ export function parseMovement(value: unknown): Movement | null {
 
 // Amounts typed by the user for balances and movements (0 allowed only where stated), digits only (no float maths).
 export function parseMoneyMinor(input: string, allowZero = false): number | null {
-  const match = /^(\d{1,7})(?:[,.](\d{1,2}))?$/.exec(input.trim().replace(/[.\s](?=\d{3}(\D|$))/g, ''));
+  const match = /^(\d{1,9})(?:[,.](\d{1,2}))?$/.exec(input.trim().replace(/[.\s](?=\d{3}(\D|$))/g, ''));
   if (!match) return null;
   const amount = Number(match[1]) * 100 + Number((match[2] ?? '').padEnd(2, '0'));
   return (allowZero ? amount >= 0 : amount > 0) && amount <= fundPolicy.maxMoneyMinor ? amount : null;

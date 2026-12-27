@@ -1,3 +1,4 @@
+import { currencyDecimals, defaultCurrency, type Currency } from '../domain/currency.ts';
 import { english } from './en.ts';
 
 export type Language = 'it' | 'en';
@@ -52,10 +53,33 @@ export function dateTimeFormat(locale: string, options: Intl.DateTimeFormatOptio
   return format;
 }
 
-export function formatCurrency(amountMinor: number, language: Language): string {
-  return numberFormat(locales[language], { style: 'currency', currency: 'EUR' }).format(amountMinor / 100);
+// One currency per archive: its short sign ("$", not "CA$"), the same beside the fields. The decimals come from the app's own table (currency.ts): browsers do not agree on every currency.
+const currencyOptions = (currency: Currency, code = false): Intl.NumberFormatOptions => ({ style: 'currency', currency, currencyDisplay: code ? 'code' : 'narrowSymbol', minimumFractionDigits: currencyDecimals(currency), maximumFractionDigits: currencyDecimals(currency) });
+// `code`: "12,50 AUD", where two currencies with the same sign stand side by side.
+export function formatCurrency(amountMinor: number, language: Language, currency: Currency = defaultCurrency, code = false): string {
+  return numberFormat(locales[language], currencyOptions(currency, code)).format(amountMinor / 100);
+}
+// The sign shown beside an amount field ("€", "$", "CHF").
+export function currencyUnit(currency: Currency, language: Language): string {
+  return numberFormat(locales[language], currencyOptions(currency)).formatToParts(0).find((part) => part.type === 'currency')?.value ?? currency;
+}
+const currencyNames = new Map<Language, Intl.DisplayNames>();
+export function currencyName(currency: Currency, language: Language): string {
+  let names = currencyNames.get(language);
+  if (!names) { names = new Intl.DisplayNames(locales[language], { type: 'currency' }); currencyNames.set(language, names); }
+  return names.of(currency) ?? currency;
 }
 
 export function formatCivilDate(date: string, language: Language, options: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short', year: 'numeric' }): string {
   return dateTimeFormat(locales[language], { ...options, timeZone: 'UTC' }).format(new Date(`${date}T00:00:00Z`));
+}
+// "24–30 dicembre", with the year only when `year` is asked.
+export function formatCivilRange(from: string, to: string, language: Language, year: boolean, month: 'long' | 'short' = 'long'): string {
+  const show = (date: string, options: Intl.DateTimeFormatOptions) => formatCivilDate(date, language, { ...options, timeZone: 'UTC' });
+  const full: Intl.DateTimeFormatOptions = { day: 'numeric', month, ...(year ? { year: 'numeric' } : {}) };
+  if (from === to) return show(from, full);
+  // Written by hand: `formatRange` gives "02 gennaio" in Italian. What the two dates share is said once.
+  const sameYear = from.slice(0, 4) === to.slice(0, 4);
+  if (sameYear && from.slice(5, 7) === to.slice(5, 7)) return `${Number(from.slice(8))}–${show(to, full)}`;
+  return `${show(from, { ...full, ...(sameYear ? { year: undefined } : {}) })} – ${show(to, full)}`;
 }

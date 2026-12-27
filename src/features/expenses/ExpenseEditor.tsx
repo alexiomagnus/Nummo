@@ -1,6 +1,14 @@
 import { paymentStart } from '../../domain/trial';
 import { TrialField } from './TrialField';
 import { useI18n } from '../../i18n/I18nProvider';
+import { currencyName } from '../../i18n/translate';
+import { AmountField } from '../../components/TextField';
+import { SelectField } from '../../components/SelectField';
+import { currencyDecimals } from '../../domain/currency';
+import { impliedRate, toHome } from '../../domain/exchange';
+import { amountText } from '../../domain/receipt';
+import type { Trip } from '../../domain/trip';
+import { moneyOf } from '../trips/tripText';
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Portal, Text, useTheme } from 'react-native-paper';
@@ -9,9 +17,8 @@ import { CancelButton, ConfirmButton, dialogActionsRow, dialogActionPair } from 
 import { DeleteAction } from '../../components/DeleteAction';
 import type { Category } from '../../domain/category';
 import type { ExpenseRecord } from '../../domain/contract';
-import { applyFrequencyChange, applyPriceEdit, currentPrice, newDraft, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
-import { todayInRome } from '../../domain/policy';
-import { amountText } from '../../domain/receipt';
+import { applyFrequencyChange, applyPriceEdit, amountInputFits, currentPrice, newDraft, parseAmountMinor, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
+import { civilToday } from '../../domain/policy';
 import { nextRenewal, type PriceChange, type PriceScope } from '../../domain/pricing';
 import { isRecurrence, recurrenceAt, type Recurrence } from '../../domain/recurrence';
 import { spacing } from '../../theme/tokens';
@@ -27,20 +34,30 @@ import type { RankedMerchant } from '../../domain/merchant';
 
 // `fundChoices` includes the record's own fund even when archived, so editing never drops it silently.
 // `listNote`: the expense registered a shopping list; 'linked' when that list still points at it (deleting it reopens the list).
+// `trips`: those not archived and the record's own. An expense paid in another currency shows that amount, and beside it what was charged.
 // `merchants`: saved merchants ranked by use; the record's own merchant is shown with its saved name and can be changed or
 // cleared (an empty field removes it from the expense; the merchant itself stays for the suggestions).
-export function ExpenseEditor({ record, categories, store, close, fundChoices = [], listNote, merchants = [], descriptions }: { record: ExpenseRecord; categories: readonly Category[]; store: ExpenseStore; close: () => void; fundChoices?: readonly FundChoice[]; listNote?: 'linked' | 'unlinked'; merchants?: readonly RankedMerchant[]; descriptions?: readonly RankedDescription[] }) {
-  const { t, locale } = useI18n();
+export function ExpenseEditor({ record, categories, store, close, fundChoices = [], listNote, merchants = [], descriptions, trips = [] }: { record: ExpenseRecord; categories: readonly Category[]; store: ExpenseStore; close: () => void; fundChoices?: readonly FundChoice[]; listNote?: 'linked' | 'unlinked'; merchants?: readonly RankedMerchant[]; descriptions?: readonly RankedDescription[]; trips?: readonly Trip[] }) {
+  const { t, language, typedAmount, currency } = useI18n();
+  const { original } = record;
   const { colors } = useTheme();
-  const today = todayInRome();
+  const today = civilToday();
   // For a series the amount field is the price of the next renewal; the first payment's price stays untouched.
   const shownAmount = useMemo(() => currentPrice(record, today), [record, today]);
-  const [draft, setDraft] = useState<ExpenseDraft>({ ...newDraft(), amount: amountText(shownAmount, locale === 'it-IT' ? ',' : '.'),
-    description: record.description, categoryId: record.category_id ?? '', date: record.expense_date === todayInRome() ? '' : record.expense_date, repeat: record.recurrence !== null, recurrence: record.recurrence ?? '',
+  const [draft, setDraft] = useState<ExpenseDraft>({ ...newDraft(), amount: original ? amountText(original.amount_minor, language === 'it' ? ',' : '.', currencyDecimals(original.currency)) : typedAmount(shownAmount),
+    description: record.description, categoryId: record.category_id ?? '', date: record.expense_date === civilToday() ? '' : record.expense_date, repeat: record.recurrence !== null, recurrence: record.recurrence ?? '',
     trial: Boolean(record.first_payment_date), firstPaymentDate: record.first_payment_date ?? '',
     fundId: record.fund_id && fundChoices.some((c) => c.fund.id === record.fund_id) ? record.fund_id : fundChoices.length ? noFund : '',
     merchant: merchants.find((m) => m.id === record.merchant_id)?.name ?? '' });
   const [opened] = useState(draft);
+  const ownTrip = trips.some((trip) => trip.id === record.trip_id) ? record.trip_id! : '';
+  const [tripId, setTripId] = useState(ownTrip);
+  // What was charged in the archive's currency: at the rate of the expense until it is written by hand.
+  const [charge, setCharge] = useState<string | null>(null);
+  const [chargeError, setChargeError] = useState<string | null>(null);
+  const local = original ? parseAmountMinor(draft.amount) : null;
+  const converted = original && local !== null ? (local === original.amount_minor ? record.amount_minor : toHome(local, original.rate, currency)) : null;
+  const chargeText = charge ?? (converted === null ? '' : typedAmount(converted));
   const fundsShown = useFundsShown();
   // A merchant not loaded (yet) shows an empty field: unless the field is edited, the expense keeps the one it has.
   const [merchantTouched, setMerchantTouched] = useState(false);
@@ -65,14 +82,27 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
   const calendar = preview.ok ? preview.calendar_changes : savedCalendar;
   const recurrence = (preview.ok ? preview.recurrence : record.recurrence) ?? (isRecurrence(draft.recurrence) ? draft.recurrence : record.recurrence);
   const next = series && draft.repeat && recurrence ? nextRenewal(draft.trial ? draft.firstPaymentDate : record.expense_date, recurrence, today, calendar) : null;
-  const unsaved = !sameDraft(draft, opened) || changes !== record.price_changes || frequencyEdit !== null;
+  const unsaved = !sameDraft(draft, opened) || tripId !== ownTrip || charge !== null || changes !== record.price_changes || frequencyEdit !== null;
+  // Trips that did not load, or one deleted since: unless another is chosen, the expense keeps the one it names.
+  const savedTrip = tripId || (tripId === ownTrip ? record.trip_id : undefined);
   const save = async () => {
     if (busy || deleting || !store.update) return;
     const funds = fundChoices.map((choice) => choice.fund);
     const freq = applyFrequencyChange(record, frequencyEdit, today);
     if (!freq.ok) { setFrequencyError(freq.error); return; }
     setFrequencyError(null);
-    const result = validateDraft({ ...draft, recurrence: freq.recurrence ?? '', fundId: draft.fundId === noFund ? '' : draft.fundId }, categories, undefined, funds, merchants);
+    const written = { ...draft };
+    let paid = original;
+    if (original) {
+      if (local === null || (currencyDecimals(original.currency) === 0 && local % 100 !== 0)) { setErrors({ amount: draft.amount.trim() ? local === null ? 'Importo non valido (es. 12,50).' : 'Questa valuta non ha decimali.' : 'Inserisci l’importo.' }); return; }
+      const charged = parseAmountMinor(chargeText);
+      const kept = charged === (local === original.amount_minor ? record.amount_minor : toHome(local, original.rate, currency));
+      const rate = charged === null ? null : kept ? original.rate : impliedRate(charged, local);
+      if (charged === null || rate === null || (currencyDecimals(currency) === 0 && charged % 100 !== 0)) { setChargeError('Importo addebitato non valido.'); return; }
+      paid = { currency: original.currency, amount_minor: local, rate };
+      written.amount = chargeText;
+    }
+    const result = validateDraft({ ...written, recurrence: freq.recurrence ?? '', fundId: draft.fundId === noFund ? '' : draft.fundId }, categories, undefined, funds, merchants, currency);
     const missing = draft.categoryId ? {} : { categoryId: "Seleziona una categoria." };
     if (!result.ok) { setErrors({ ...result.errors, ...missing }); return; }
     if (!draft.categoryId) { setErrors(missing); return; }
@@ -84,6 +114,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
     // history stay removed while the expense is still a series (occurrence numbers never change).
     const keepMerchant = !merchantTouched && !merchants.some((m) => m.id === record.merchant_id);
     const data = { ...applied.data, list_id: record.list_id ?? null, list_items: record.list_items ?? [],
+      ...(paid ? { original: paid } : {}), ...(savedTrip ? { trip_id: savedTrip } : {}),
       ...(keepMerchant && record.merchant_id ? { merchant_id: record.merchant_id } : {}),
       ...(freq.calendar_changes.length ? { calendar_changes: freq.calendar_changes } : {}), schema_version: freq.schema_version === 3 ? 3 as const : applied.data.schema_version,
       ...(applied.data.recurrence && record.skipped_payments?.length ? { skipped_payments: record.skipped_payments } : {}) };
@@ -94,10 +125,18 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
     <View style={[{ paddingHorizontal: spacing.xl }, styles.content]}>
       {/* The denser fields of the editors (as TemplateEditor): a two-line description. A description grown to fill the screen was
           tried on 24 November and withdrawn the same evening, on request ("la sezione descrizione è troppo grande"). */}
-      <ExpenseFields dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy} descriptions={descriptions}
-        extra={fundsShown && fundChoices.length > 0 ? <View style={{ gap: spacing.xs }}>
-          <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} disabled={busy}
-            onChange={(fundId) => { setDraft((d) => ({ ...d, fundId })); setErrors((e) => ({ ...e, fundId: undefined })); }} />
+      <ExpenseFields amountCurrency={original?.currency} dense editor={series ? true : 'tall'} values={draft} errors={errors} categories={categories} disabled={busy} descriptions={descriptions}
+        extra={(fundsShown && fundChoices.length > 0) || original || (!series && trips.length > 0) ? <View style={{ gap: spacing.md }}>
+          {fundsShown && fundChoices.length > 0 && <FundField choices={fundChoices} value={draft.fundId} error={errors.fundId} disabled={busy}
+            onChange={(fundId) => { setDraft((d) => ({ ...d, fundId })); setErrors((e) => ({ ...e, fundId: undefined })); }} />}
+          {!series && trips.length > 0 && <SelectField panel whole keepLabel label={t("Viaggio")} value={tripId} disabled={busy} onChange={setTripId}
+            options={[{ value: '', label: t("Nessun viaggio") }, ...trips.map((trip) => ({ value: trip.id, label: trip.name }))]} />}
+          {original && <View style={{ gap: spacing.xs }}>
+            <AmountField keepLabel label={t("Addebito in {p0}", { p0: currencyName(currency, language) })} value={chargeText} error={chargeError !== null} disabled={busy}
+              onChangeText={(value) => { if (amountInputFits(value)) { setCharge(value); setChargeError(null); } }} />
+            {chargeError ? <HelperText type="error" accessibilityRole="alert">{t(chargeError)}</HelperText>
+              : <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Convertito a {p0}. Se la banca ha addebitato altro, correggilo qui.", { p0: moneyOf(original.currency, currency, language).rate(original.rate) })}</Text>}
+          </View>}
         </View> : undefined}
         merchant={{ value: draft.merchant ?? '', merchants, error: errors.merchant,
           onChange: (merchant) => { setMerchantTouched(true); setDraft((d) => ({ ...d, merchant })); setErrors((e) => ({ ...e, merchant: undefined })); } }}

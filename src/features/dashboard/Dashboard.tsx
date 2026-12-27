@@ -20,7 +20,7 @@ import { FundFilter } from '../funds/FundFilter';
 import { FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
 import { StepBar } from '../history/MonthBar';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { BarChart } from './BarChart';
 import { dashboardInsights } from './insights';
 import { TransactionDetails } from './TransactionDetails';
@@ -28,10 +28,9 @@ import { TimeChart } from './TimeChart';
 import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
 import { BlockChart } from './BlockChart';
-import { DonutChart, type ChartColors } from './charts';
+import { DonutChart, chartColorsOf, type ChartColors } from './charts';
 import { donutMaxSize } from './donutLayout';
 import { categoryChartEntryLimit, categoryPresentation, categoryPercent as percent, compactChartMaxSize, compactChartWidth } from './categoryPresentation';
-import { chartPalette } from '../../theme/chartPalette';
 import { CategoryLegend, categoryLegendRowHeight } from './CategoryLegend';
 
 const chartLabels: Record<ChartType, string> = { donut: 'Ciambella', blocks: 'Blocchi', bars: 'Barre' };
@@ -40,7 +39,6 @@ const chartIcons: Record<ChartType, string> = { donut: iconShapes.donut, bars: i
 const periodIcons: Record<Period, string> = { week: iconShapes.calendarWeek, month: iconShapes.calendarToday, 'calendar-year': iconShapes.calendarYear, 'previous-month': iconShapes.calendarPrevious, quarter: iconShapes.calendarQuarter, year: iconShapes.calendarYear };
 
 // Existing validated 12-colour palette (shared with the funds); slots come from `categoryColorSlots` (distinct up to 12 used categories); labels disambiguate repeats beyond that.
-const palette = chartPalette;
 
 type Props = { occurrences: readonly Occurrence[]; categories: readonly Category[]; funds: readonly Fund[];
   preferences: DashboardPreferences; onChangePreferences: (change: Partial<DashboardPreferences>) => void;
@@ -73,9 +71,9 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const steppable = isSteppablePeriod(period);
   // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the reach of "Azzera filtri".
   const activeFilters = (fundFilter !== allFunds ? 1 : 0) + (period !== defaultPreferences.dashboardPeriod ? 1 : 0);
-  const source = useMemo(() => breakdown(occurrences, categories, period, todayInRome(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
+  const source = useMemo(() => breakdown(occurrences, categories, period, civilToday(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);
-  const insights = useMemo(() => dashboardInsights(source, occurrences, categories, todayInRome()), [source, occurrences, categories]);
+  const insights = useMemo(() => dashboardInsights(source, occurrences, categories, civilToday()), [source, occurrences, categories]);
   const blockCounts = useMemo(() => {
     const counts = new Map<string, number>();
     if (chart !== 'blocks' || !wide) return counts;
@@ -95,15 +93,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
     setDetail({ title: series ? seriesLabel(series, t) : t('Senza categoria'),
       items: insights.current.filter(item => keys.has(insights.keyOf(item))) });
   }, [data, source, others, insights, t]);
-  const colors: ChartColors = useMemo(() => ({
-    series: theme.dark ? palette.dark : palette.light,
-    neutral: theme.colors.outline,
-    surface: theme.colors.background,
-    text: theme.colors.onSurface,
-    muted: theme.colors.onSurfaceVariant,
-    grid: theme.colors.outlineVariant,
-    baseline: theme.colors.outline,
-  }), [theme]);
+  const colors = useMemo(() => chartColorsOf(theme), [theme]);
   const muted = { color: theme.colors.onSurfaceVariant };
 
   // A new period or fund starts without a selected category: the chart section is keyed on both (below).
@@ -256,7 +246,7 @@ const styles = StyleSheet.create({
 // never past the current one.
 function PeriodStepper({ period, offset, onOffset, occurrences }: { period: Period; offset: number; onOffset: (offset: number) => void; occurrences: readonly Occurrence[] }) {
   const { t, formatDate } = useI18n();
-  const today = todayInRome();
+  const today = civilToday();
   const buckets = bucketsFor(period, today, offset);
   const from = buckets[0]!.from;
   const to = buckets[buckets.length - 1]!.to;

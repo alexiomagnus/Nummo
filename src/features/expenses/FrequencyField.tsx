@@ -6,7 +6,7 @@ import { ConfirmButton } from '../../components/Button';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { DateField } from '../../components/DateField';
 import { Disclosure } from '../../components/Disclosure';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { occurrenceDateAt, recurrenceLabels, type CalendarChange, type Recurrence } from '../../domain/recurrence';
 import { maxFirstPaymentDate } from '../../domain/trial';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -50,7 +50,7 @@ export function FrequencyField({ value, current, next, firstDate, tomorrow, pend
         inside, taken back from the column's own, and closes with it. */}
     <Disclosure grow gentle open={dated} appear={!fromStart.current} style={styles.date}><View style={styles.dateInner}><DateField name={t("Primo rinnovo con la nuova frequenza")} label={t("Primo rinnovo")} value={firstDate}
       minDate={tomorrow} maxDate={maxFirstPaymentDate} error={Boolean(error)} disabled={disabled}
-      onChange={(date) => onChange({ firstDate: date || todayInRome() })} /></View></Disclosure>
+      onChange={(date) => onChange({ firstDate: date || civilToday() })} /></View></Disclosure>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
   </View>;
 }
@@ -93,7 +93,7 @@ function UpcomingDates(props: Props & { renewal: { date: string; amount: number 
   if (!props.next) return null;
   const start = calendarStart(props, props.renewal);
   const dates = Array.from({ length: upcomingCount }, (_, n) => occurrenceDateAt(start, props.value, n));
-  const days = Math.round((Date.parse(start) - Date.parse(todayInRome())) / 86_400_000);
+  const days = Math.round((Date.parse(start) - Date.parse(civilToday())) / 86_400_000);
   const wait = days <= 0 ? t("Prossimo") : days === 1 ? t("Prossimo, domani") : t("Prossimo, tra {p0} giorni", { p0: days });
   return <View style={styles.upcoming}><View role="list" accessibilityLabel={t("Prossimi rinnovi")} style={styles.timeline}>
     {dates.map((date, index) => <View key={index} role="listitem" style={styles.stop}>

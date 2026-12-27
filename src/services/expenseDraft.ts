@@ -2,14 +2,18 @@
 // in the background (audit of 24 December). localStorage, not sessionStorage: a WebView started again has a new session.
 // Never data: not in the archive, in backups or on the server. It goes away with "Salva" (before sending: a form brought back after
 // an interrupted save could register the expense twice), once emptied, and when the account signs out.
+import { isUuid } from '../domain/contract.ts';
+import { isRate } from '../domain/exchange.ts';
 import { newDraft, type ExpenseDraft } from '../domain/expense.ts';
 import { isValidDate } from '../domain/policy.ts';
 import { isRecurrence } from '../domain/recurrence.ts';
 import type { TemplateFill } from '../domain/template.ts';
 
 // `templateId` and `templateFill`: the template it came from; `split`: the group of
-// "Dividi", so that a form brought back is never saved whole by mistake.
-export type SavedDraft = Readonly<{ draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string }>;
+// "Dividi", so that a form brought back is never saved whole by mistake; `trip`: the trip, or none, with the currency and the rate of the amount written.
+export type SavedDraft = Readonly<{ draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string; trip?: DraftTrip }>;
+// `home`: the amount is in the archive's currency. `rate`: changed for this expense alone.
+export type DraftTrip = Readonly<{ id: string; home?: boolean; rate?: string }>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
 export const expenseDraftKey = (scope: string) => `nummo.expenseDraft.v1.${scope}`;
 
@@ -34,10 +38,12 @@ export function parseExpenseDraft(raw: string | null): SavedDraft | null {
   const draft = Object.fromEntries(fields.map((field) => [field, stored[field]])) as ExpenseDraft;
   if ((draft.recurrence !== '' && !isRecurrence(draft.recurrence)) || [draft.date, draft.firstPaymentDate].some((date) => date !== '' && !isValidDate(date)) || isEmptyDraft(draft)) return null;
   const fill = object(saved.templateFill) ?? {};
+  const trip = object(saved.trip);
   return { draft,
     templateId: typeof saved.templateId === 'string' && saved.templateId.length <= maxText ? saved.templateId : '',
     templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])),
-    ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}) };
+    ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}),
+    ...(trip && isUuid(trip.id) ? { trip: { id: trip.id, ...(trip.home === true ? { home: true } : {}), ...(isRate(trip.rate) ? { rate: trip.rate } : {}) } } : {}) };
 }
 
 export function readExpenseDraft(scope: string, storage?: Storage): SavedDraft | null {

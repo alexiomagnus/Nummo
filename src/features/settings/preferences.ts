@@ -25,12 +25,15 @@ export type ChartType = (typeof chartTypes)[number];
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour ("auto" = the device's, or an IANA name).
 // `showTips`: the informational tips (on by default); `dismissedTips` those closed with their cross, kept while the switch is off.
 // `tourSeen`: the welcome tour was skipped or finished; it opens by itself only until then (`tourAlreadySeen` for who came before it).
-// `templatesEnabled`: the Template field of "Nuova spesa" (off by default; the saved templates are archive data). Reintroduced
-// on 21 November 2026: a value saved before the 16 November removal applies again.
+// `templatesShown`: the Template button of "Nuova spesa" (on by default, 27 December, on request; the saved templates are archive data). It
+// replaces `templatesEnabled`, off by default and saved with every other preference: the old value is ignored, so the button goes on for everyone once.
+// `tripCard`: the trip under way on top of Uscite (on by default, 27 December, on request); off, the trip opens from the menu.
 // `haptics`: short vibration on the phone navigation bar, some Analisi charts, "Salva" and "Crea" (on by default; does nothing where the
 // browser cannot vibrate).
 // `sharedEnabled`: the shared expenses (on by default, 26 December, on request): off, their view and "Dividi" are hidden; the groups stay in the
 // archive and the owner's share still counts, so no total changes with the switch.
+// `subscriptionsEnabled`: the subscriptions (on by default, 27 December, on request): off, their view and "Abbonamento" in Nuova spesa are hidden; those
+// saved go on being counted and announced.
 // `fundsEnabled`: the "Fondi" destination and every fund field, filter and row (on by default, 26 December, on request): off, funds, movements and
 // the fund of each saved record stay in the archive.
 // `listsEnabled`: the "Liste" destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
@@ -42,7 +45,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced
 // mode by itself; a saved value is ignored.
 const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quarter: 'month', year: 'calendar-year' };
-export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesEnabled: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; sharedEnabled: boolean; fundsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
+export type DashboardPreferences = { dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesShown: boolean; tripCard: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; sharedEnabled: boolean; subscriptionsEnabled: boolean; fundsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle; userName: string };
 
 // `userName`: the name shown in the account menu, the same in both modes and kept on this device (25 December, on request); empty = "Utente".
@@ -57,7 +60,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // request: until then it always stopped).
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesEnabled: false, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: false, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
@@ -92,10 +95,12 @@ export function parsePreferences(raw: string | null, initialLanguage: Language =
     dismissedTips: parseDismissedTips(o.dismissedTips),
     tourSeen: typeof o.tourSeen === 'boolean' ? o.tourSeen : defaultPreferences.tourSeen,
     fastScrollbar: typeof o.fastScrollbar === 'boolean' ? o.fastScrollbar : defaultPreferences.fastScrollbar,
-    templatesEnabled: typeof o.templatesEnabled === 'boolean' ? o.templatesEnabled : defaultPreferences.templatesEnabled,
+    templatesShown: typeof o.templatesShown === 'boolean' ? o.templatesShown : defaultPreferences.templatesShown,
+    tripCard: typeof o.tripCard === 'boolean' ? o.tripCard : defaultPreferences.tripCard,
     drawerToggle: typeof o.drawerToggle === 'boolean' ? o.drawerToggle : defaultPreferences.drawerToggle,
     listsEnabled: typeof o.listsEnabled === 'boolean' ? o.listsEnabled : defaultPreferences.listsEnabled,
     fundsEnabled: typeof o.fundsEnabled === 'boolean' ? o.fundsEnabled : defaultPreferences.fundsEnabled,
+    subscriptionsEnabled: typeof o.subscriptionsEnabled === 'boolean' ? o.subscriptionsEnabled : defaultPreferences.subscriptionsEnabled,
     sharedEnabled: typeof o.sharedEnabled === 'boolean' ? o.sharedEnabled : defaultPreferences.sharedEnabled,
     startPage: oneOf(startPages, o.startPage, defaultPreferences.startPage),
     haptics: typeof o.haptics === 'boolean' ? o.haptics : defaultPreferences.haptics,

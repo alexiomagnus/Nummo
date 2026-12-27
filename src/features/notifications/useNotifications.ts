@@ -5,7 +5,7 @@ import type { ExpenseEntry } from '../../domain/history';
 import {
   backupReminderDue, closeSummary, recordBackup, snoozeBackup, spendingSummary, type Period,
 } from '../../domain/notifications';
-import { todayInRome } from '../../domain/policy';
+import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useNotificationPreferences, useNotificationState } from './storage';
 import { usePushNotifications } from './usePushNotifications';
@@ -55,7 +55,7 @@ export function useNotifications({ scope, expenses, funds, categories, ready, ar
     // The backup reminder is due now (shown with its actions in the Notifications page, where a tap on it leads).
     backupDue: Boolean(archive) && ready && backupReminderDue({ preferences, state, lastChange: archive ? lastChange : null, now }),
     // The summary of a period, computed now from the data on screen (a tapped notification only carries the dates).
-    summaryOf: useCallback((period: Period) => spendingSummary(expenses, categories, period, todayInRome()), [expenses, categories]),
+    summaryOf: useCallback((period: Period) => spendingSummary(expenses, categories, period, civilToday()), [expenses, categories]),
     // A full backup was downloaded (Settings or the reminder): it counts as the last backup, no confirmation asked.
     backupDownloaded: useCallback((at: string) => { if (archive) updateState((current) => recordBackup(current, at)); }, [archive, updateState]),
     snoozeBackup: useCallback(() => updateState((current) => snoozeBackup(current, new Date())), [updateState]),

@@ -91,7 +91,7 @@ test('backup v14: andata e ritorno, unione ripetibile, conflitto, file precedent
   const shared = { groups: [group], entries: [entry(1), settlement(2, marco, me, 1000)] };
   const file = JSON.parse(makeBackup({ expenses: [], categories, shared }, new Date(at)));
   const data = parseBackup(file);
-  assert.equal(file.version, 14);
+  assert.equal(file.version, 15);
   assert.equal(makeBackup(data, new Date(at)), makeBackup({ expenses: [], categories, shared }, new Date(at)));
   const empty = planImport(data, { expenses: [], categories: [] }, 'merge');
   assert.deepEqual([empty.addSharedGroups.length, empty.addSharedEntries.length], [1, 2]);

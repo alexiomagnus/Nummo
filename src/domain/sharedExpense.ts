@@ -5,10 +5,11 @@
 // - balance: paid − owed of each person in the group, zero when everybody is even.
 // The spending and the cash are derived from the entries, like the occurrences of a series: nothing is written twice.
 import { normalizeCategoryName } from './category.ts';
+import { currencyStep, defaultCurrency, type Currency } from './currency.ts';
 import { isUtcTimestamp, isUuid, type ExpenseRecord } from './contract.ts';
 import { isValidDate, normalizeDescription } from './expense.ts';
 import type { FundCash } from './funds.ts';
-import { expensePolicy, todayInRome } from './policy.ts';
+import { expensePolicy, civilToday } from './policy.ts';
 
 export const sharedPolicy = {
   maxNameLength: 40,
@@ -116,7 +117,7 @@ export function entryFitsGroup(entry: SharedEntryData, group: SharedGroupData & 
   return entry.group_id === group.id && known.has(entry.payer_id) && entry.shares.every((s) => known.has(s.person_id));
 }
 // Checked before a write: a valid entry of the group, not in the future.
-export function checkSharedEntry(value: unknown, group: (SharedGroupData & { id: string }) | null, today = todayInRome()): SharedEntryData {
+export function checkSharedEntry(value: unknown, group: (SharedGroupData & { id: string }) | null, today = civilToday()): SharedEntryData {
   const data = parseSharedEntryData(value);
   if (!data || data.date > today) throw new Error('Spesa condivisa non valida.');
   if (!group) throw new Error('Il gruppo non esiste più.');
@@ -160,15 +161,17 @@ export function decodeShares(value: unknown): SharedShare[] | null {
 
 // Equal parts in whole cents. The cents left over go one each to the first people, in the order given (the owner first, then
 // the group's order): the shares always add up to the amount. Null: less than a cent each, or nobody.
-export function equalShares(total: number, personIds: readonly string[]): SharedShare[] | null {
-  if (personIds.length === 0 || total < personIds.length) return null;
-  const base = Math.floor(total / personIds.length);
-  const left = total - base * personIds.length;
-  return personIds.map((person_id, index) => ({ person_id, amount_minor: base + (index < left ? 1 : 0) }));
+export function equalShares(total: number, personIds: readonly string[], step: 1 | 100 = 1): SharedShare[] | null {
+  const units = Math.floor(total / step);
+  if (personIds.length === 0 || units < personIds.length) return null;
+  const base = Math.floor(units / personIds.length);
+  const left = units - base * personIds.length;
+  // `step` 100: a currency without decimals. What is below one unit (never typed) stays with the first.
+  return personIds.map((person_id, index) => ({ person_id, amount_minor: (base + (index < left ? 1 : 0)) * step + (index === 0 ? total - units * step : 0) }));
 }
 // Whether an entry was split in equal parts among the people it names (the editor opens on the matching choice).
-export function isEqualSplit(entry: Pick<SharedEntryData, 'amount_minor' | 'shares'>): boolean {
-  const parts = equalShares(entry.amount_minor, entry.shares.map((s) => s.person_id));
+export function isEqualSplit(entry: Pick<SharedEntryData, 'amount_minor' | 'shares'>, step: 1 | 100 = 1): boolean {
+  const parts = equalShares(entry.amount_minor, entry.shares.map((s) => s.person_id), step);
   // The same cents to the same people: an amount typed one cent apart stays custom, or saving again would move that cent.
   return parts !== null && parts.every((part, index) => part.amount_minor === entry.shares[index]!.amount_minor);
 }
@@ -240,12 +243,12 @@ export const ownShare = (group: SharedGroupData, entry: SharedEntryData): number
 
 // The owner's share of each expense, in the shape of a one-off expense: what Uscite, Analisi, budgets and the CSV add up. The
 // ID is the entry's; the records are never saved. The fund only when the owner paid (otherwise nothing has left it yet).
-export function sharedSpending(archive: SharedArchive): ExpenseRecord[] {
+export function sharedSpending(archive: SharedArchive, currency: Currency = defaultCurrency): ExpenseRecord[] {
   const spending: ExpenseRecord[] = [];
   for (const [group, entry] of known(archive)) {
     const share = ownShare(group, entry);
     if (entry.kind !== 'expense' || share === 0) continue;
-    spending.push({ id: entry.id, created_at: entry.created_at, amount_minor: share, currency: expensePolicy.currency, description: entry.description,
+    spending.push({ id: entry.id, created_at: entry.created_at, amount_minor: share, currency, description: entry.description,
       category_id: entry.category_id, expense_date: entry.date, recurrence: null, price_changes: [], status_changes: [],
       fund_id: entry.payer_id === group.self_id ? entry.fund_id : null, list_id: null, list_items: [], source: 'web_app', schema_version: 1 });
   }

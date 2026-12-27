@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import ts from 'typescript';
 import { english } from '../src/i18n/en.ts';
-import { dateTimeFormat, formatCivilDate, formatCurrency, numberFormat, translate } from '../src/i18n/translate.ts';
+import { dateTimeFormat, formatCivilDate, formatCivilRange, formatCurrency, numberFormat, translate } from '../src/i18n/translate.ts';
 import { seriesLabel } from '../src/features/dashboard/seriesLabel.ts';
 import { otherCategoriesKey, uncategorizedKey, periodLabels, sortLabels } from '../src/domain/history.ts';
 import { categoryIconLabels, defaultCategories, categoryNameError } from '../src/domain/category.ts';
@@ -64,6 +64,14 @@ test('date e importi: lingua di visualizzazione, valuta e data civile invariate'
   assert.equal(formatCivilDate('2026-11-08', 'it'), '8 nov 2026');
   assert.equal(formatCivilDate('2026-11-08', 'en'), '8 Nov 2026');
   assert.equal(formatCivilDate('2026-01-01', 'en', { month: 'long', year: 'numeric', timeZone: 'America/Los_Angeles' }), 'January 2026');
+});
+
+test('date di un viaggio: giorno senza zero, mese e anno in comune scritti una volta', () => {
+  assert.equal(formatCivilRange('2026-12-24', '2026-12-30', 'it', false), '24–30 dicembre');
+  assert.equal(formatCivilRange('2026-11-28', '2026-12-02', 'it', true), '28 novembre – 2 dicembre 2026');
+  assert.equal(formatCivilRange('2026-12-27', '2027-01-02', 'it', true), '27 dicembre 2026 – 2 gennaio 2027');
+  assert.equal(formatCivilRange('2026-12-27', '2026-12-27', 'en', false), '27 December');
+  assert.equal(formatCivilRange('2026-12-27', '2027-01-02', 'it', false, 'short'), '27 dic – 2 gen');
 });
 
 test('grafici: tradurre solo aggregati sintetici, mai categorie dell’utente', () => {

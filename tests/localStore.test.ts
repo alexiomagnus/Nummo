@@ -5,13 +5,14 @@ import { alignCategoriesByName, archiveAsImport, makeBackup, parseBackup } from 
 import { aiChatData } from '../src/domain/aiChat.ts';
 import { newDraft } from '../src/domain/expense.ts';
 import { newMerchant, type Merchant } from '../src/domain/merchant.ts';
+import { currencyLocked } from '../src/domain/currency.ts';
 import { emptyFund } from '../src/domain/funds.ts';
-import { todayInRome } from '../src/domain/policy.ts';
+import { civilToday } from '../src/domain/policy.ts';
 import type { DataStore, SnapshotState } from '../src/services/dataStore.ts';
 import { createMemoryDatabase, localMigrations, localSchemaVersion, localStoreNames, newerDatabase, pendingMigrations, type LocalDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore, patchRecords, type ChangeChannel } from '../src/services/localStore.ts';
 
-const today = todayInRome();
+const today = civilToday();
 const expense = (extra: Record<string, unknown> = {}) => ({ expense_id: randomUUID(), amount_minor: 1250, currency: 'EUR' as const, description: 'Caffè', category_id: null,
   expense_date: today, recurrence: null, price_changes: [], status_changes: [], fund_id: null, list_id: null, list_items: [], source: 'web_app' as const, schema_version: 1 as const, ...extra });
 const open = (db: LocalDatabase = createMemoryDatabase()) => ({ db, store: createLocalStore(db, null) });
@@ -24,7 +25,7 @@ function latest<T>(subscribe: (next: (value: T) => void, error: (reason: Error) 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 const restore = (store: DataStore, json: string, mode: 'merge' | 'replace') => {
   const data = parseBackup(JSON.parse(json));
-  return store.importRecords(data.expenses, data.categories, mode, data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts, undefined, data.shared);
+  return store.importRecords(data.expenses, data.categories, mode, data.funds, data.movements, data.lists, data.budget, data.merchants, data.templates, data.receipts, undefined, data.shared, data.currency, data.trips);
 };
 
 test('schema locale: versione = numero di migrazioni, passi mancanti in ordine, versione futura rifiutata', () => {
@@ -34,17 +35,18 @@ test('schema locale: versione = numero di migrazioni, passi mancanti in ordine, 
   const steps = [() => {}, () => {}, () => {}];
   assert.deepEqual(pendingMigrations(1, steps), steps.slice(1));
   assert.throws(() => pendingMigrations(steps.length + 1, steps), new RegExp(newerDatabase.slice(0, 20)));
-  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts, step 5 the shared expenses, step 6 the chats; together
+  // Step 1 creates the original object stores, step 2 the templates, step 3 the merchants, step 4 the scanned receipts, step 5 the shared expenses, step 6 the chats, step 7 the trips; together
   // every store, keyed by `id`.
   const created: [string, unknown][] = [];
   const fake = { createObjectStore: (name: string, options: unknown) => { created.push([name, options]); } } as unknown as IDBDatabase;
   localMigrations[0]!(fake, {} as IDBTransaction);
-  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts' && name !== 'chats' && !name.startsWith('shared')));
+  assert.deepEqual(created.map(([name]) => name), localStoreNames.filter((name) => name !== 'templates' && name !== 'merchants' && name !== 'receipts' && name !== 'chats' && name !== 'trips' && !name.startsWith('shared')));
   localMigrations[1]!(fake, {} as IDBTransaction);
   localMigrations[2]!(fake, {} as IDBTransaction);
   localMigrations[3]!(fake, {} as IDBTransaction);
   localMigrations[4]!(fake, {} as IDBTransaction);
   localMigrations[5]!(fake, {} as IDBTransaction);
+  localMigrations[6]!(fake, {} as IDBTransaction);
   assert.deepEqual(created, localStoreNames.map((name) => [name, { keyPath: 'id' }]));
 });
 
@@ -664,7 +666,7 @@ test('template nel backup: v11 completo e ripetibile, unione con conflitto, sost
   await tick();
   const json = makeBackup(await first.store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 14);
+  assert.equal(file.version, 15);
   assert.equal(file.templates.length, 2);
   // Sorted by description; the merchant only when there is one.
   assert.deepEqual(Object.keys(file.templates[0]).sort(), ['amount_minor', 'category_id', 'created_at', 'date', 'description', 'fund_id', 'id']);
@@ -894,7 +896,7 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   // Backup v12: round trip byte for byte, then the receipt alone, then with its expense.
   const json = makeBackup(await store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 14);
+  assert.equal(file.version, 15);
   assert.deepEqual(Object.keys(file.receipts[0]).sort(), ['created_at', 'date', 'discount_minor', 'id', 'items', 'merchant', 'provider', 'total_minor']);
   const other = open();
   await restore(other.store, json, 'merge');
@@ -923,7 +925,7 @@ test('inserimento rapido: operazione mista atomica e idempotente', async () => {
   const group_id = randomUUID(), self_id = randomUUID(), person = randomUUID(), category_id = randomUUID();
   await store.saveSharedGroup(group_id, { name: 'Rapido', self_id, people: [{ id: person, name: 'Alex' }] });
   const request = { ...expense(), category_id, recurrence: 'monthly' as const };
-  const shared = { kind: 'expense' as const, category_id, group_id, description: 'Cena', date: todayInRome(), amount_minor: 504,
+  const shared = { kind: 'expense' as const, category_id, group_id, description: 'Cena', date: civilToday(), amount_minor: 504,
     fund_id: null, payer_id: self_id, shares: [self_id, person].map(person_id => ({ person_id, amount_minor: 252 })) };
   const entry = { id: randomUUID(), shared };
   const first = { id: request.expense_id, request };
@@ -979,4 +981,36 @@ test('chat: bozza salvata e ripresa, registrata con le spese in una transazione,
   await tick();
   assert.deepEqual(chats.state.value!.records, []);
   chats.stop();
+});
+
+test('valuta in locale: scelta solo senza importi, nei backup, unione con un’altra valuta rifiutata senza scritture', async () => {
+  const { store } = open();
+  const watched = latest(store.watchCurrency);
+  await tick();
+  assert.deepEqual(watched.state.value, { saved: null, confirmed: true });
+  await store.saveCurrency('CHF');
+  await tick();
+  assert.deepEqual(watched.state.value, { saved: 'CHF', confirmed: true });
+  await store.createExpense(expense({ currency: 'CHF' }));
+  await assert.rejects(store.saveCurrency('EUR'), new RegExp(currencyLocked.slice(0, 30)));
+  await store.saveCurrency('CHF');
+  const json = makeBackup(await store.exportSnapshot());
+  assert.equal(JSON.parse(json).currency, 'CHF');
+
+  // An archive without amounts takes the currency of the file; one with euros refuses it and stays as it was.
+  const empty = open().store;
+  await restore(empty, json, 'merge');
+  assert.equal((await empty.exportSnapshot()).currency, 'CHF');
+  const euros = open().store;
+  await euros.createExpense(expense());
+  await assert.rejects(restore(euros, json, 'merge'));
+  const kept = await euros.exportSnapshot();
+  assert.deepEqual([kept.currency, kept.expenses.length], ['EUR', 1]);
+  await restore(euros, json, 'replace');
+  const replaced = await euros.exportSnapshot();
+  assert.deepEqual([replaced.currency, replaced.expenses.map((e) => e.currency)], ['CHF', ['CHF']]);
+  // Categories alone belong to no currency.
+  await empty.importRecords([], []);
+  assert.equal((await empty.exportSnapshot()).currency, 'CHF');
+  watched.stop();
 });

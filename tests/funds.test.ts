@@ -290,9 +290,9 @@ test('piani dei fondi: 120 voci per piano (24 fino al 22 novembre), 121 rifiutat
   const month = (i: number) => `${2016 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`;
   const recharges = (count: number) => Array.from({ length: count }, (_, i) => ({ month: month(i), amount_minor: fundPolicy.maxMonthlyMinor, day: 31, active: i % 2 === 0 }));
   const budgets = (count: number) => Array.from({ length: count }, (_, i) => ({ month: month(i), amount_minor: fundPolicy.maxMonthlyMinor }));
-  // Longest stored forms: exactly the 2519 and 1919 characters the Rules allow.
-  assert.equal(encodeRecharges(recharges(120)).length, 2519);
-  assert.equal(encodeBudgets(budgets(120)).length, 1919);
+  // Longest stored forms: exactly the 2999 and 2399 characters the Rules allow.
+  assert.equal(encodeRecharges(recharges(120)).length, 2999);
+  assert.equal(encodeBudgets(budgets(120)).length, 2399);
   assert.deepEqual(decodeRecharges(encodeRecharges(recharges(120))), recharges(120));
   assert.deepEqual(decodeBudgets(encodeBudgets(budgets(120))), budgets(120));
   assert.equal(decodeRecharges(encodeRecharges(recharges(121))), null);
