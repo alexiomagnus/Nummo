@@ -48,10 +48,11 @@ export function sharedNameError(name: string): string | null {
   return Array.from(label).length > sharedPolicy.maxNameLength ? `Usa al massimo ${sharedPolicy.maxNameLength} caratteri.` : null;
 }
 
-export function parseSharedGroupData(value: unknown): SharedGroupData | null {
+// `alone`: a synced group starts with its host only and the others come in by invitation; a personal one always has somebody else.
+export function parseSharedGroupData(value: unknown, alone = false): SharedGroupData | null {
   const v = value as Partial<SharedGroupData> | null;
   if (!v || typeof v !== 'object' || !oneLine(v.name, sharedPolicy.maxNameLength) || !isUuid(v.self_id)
-    || !Array.isArray(v.people) || v.people.length < 1 || v.people.length > sharedPolicy.maxPeople) return null;
+    || !Array.isArray(v.people) || v.people.length < (alone ? 0 : 1) || v.people.length > sharedPolicy.maxPeople) return null;
   const ids = new Set<string>([v.self_id]);
   const names = new Set<string>();
   const people: SharedPerson[] = [];
@@ -90,8 +91,8 @@ const identified = (value: unknown): { id: string; created_at: string } | null =
   const v = value as { id?: unknown; created_at?: unknown } | null;
   return v && typeof v === 'object' && isUuid(v.id) && isUtcTimestamp(v.created_at) ? { id: v.id, created_at: v.created_at } : null;
 };
-export function parseSharedGroup(value: unknown): SharedGroup | null {
-  const base = identified(value), data = parseSharedGroupData(value);
+export function parseSharedGroup(value: unknown, alone = false): SharedGroup | null {
+  const base = identified(value), data = parseSharedGroupData(value, alone);
   return base && data && { ...data, ...base };
 }
 export function parseSharedEntry(value: unknown): SharedEntry | null {
@@ -102,13 +103,24 @@ const synced = (value: unknown): { revision: number; updated_at: string } | null
   const v = value as { revision?: unknown; updated_at?: unknown } | null;
   return v && Number.isSafeInteger(v.revision) && (v.revision as number) >= 1 && isUtcTimestamp(v.updated_at) ? { revision: v.revision as number, updated_at: v.updated_at } : null;
 };
-export function parseSyncedSharedGroup(value: unknown): SyncedSharedGroup | null {
-  const record = parseSharedGroup(value), sync = synced(value);
+export function parseSyncedSharedGroup(value: unknown, alone = false): SyncedSharedGroup | null {
+  const record = parseSharedGroup(value, alone), sync = synced(value);
   return record && sync && { ...record, ...sync };
 }
 export function parseSyncedSharedEntry(value: unknown): SyncedSharedEntry | null {
   const record = parseSharedEntry(value), sync = synced(value);
   return record && sync && { ...record, ...sync };
+}
+
+// The name a new member takes: the one they sent, cleaned, with a number when somebody in the group already has it ("Maria 2").
+export function memberName(wanted: unknown, taken: readonly string[]): string {
+  const clip = (text: string, max: number) => Array.from(text).slice(0, max).join('').trim();
+  const name = clip(normalizeCategoryName(typeof wanted === 'string' ? wanted : ''), sharedPolicy.maxNameLength);
+  if (!name) throw new Error('Inserisci un nome.');
+  const used = new Set(taken.map(nameKey));
+  let result = name;
+  for (let n = 2; used.has(nameKey(result)); n++) result = `${clip(name, sharedPolicy.maxNameLength - String(n).length - 1)} ${n}`;
+  return result;
 }
 
 // Everybody an entry names belongs to its group.

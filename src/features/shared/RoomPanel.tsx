@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { getAuth } from 'firebase/auth';
-import { collection, deleteDoc, doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Portal } from '../../components/Portal';
@@ -10,17 +10,18 @@ import { TextField } from '../../components/TextField';
 import { SelectField } from '../../components/SelectField';
 import { civilToday } from '../../domain/policy';
 import { proposedCategory } from '../../domain/roomLedger';
-import { categoryNameError, findCategoryByName, normalizeCategoryName, type Category } from '../../domain/category';
-import { sharedBalances, type SyncedSharedEntry } from '../../domain/sharedExpense';
+import { categoryNameError, findCategoryByName, type Category } from '../../domain/category';
+import { sharedBalances, sharedPolicy, type SyncedSharedEntry } from '../../domain/sharedExpense';
 import { currentOwner, getDatabase } from '../../services/firebase';
-import { invitation, invite } from '../../services/roomInvitation';
+import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { activeFirebaseConfig } from '../../services/backendConfig';
 import { cancel, offer, removeOriginalEntries, transferRoom } from '../../services/roomTransfer';
-import { approve, changeEntry, disconnectGuests, hostRoom } from '../../services/rooms';
+import { approve, changeEntry, decline, disconnectGuests, hostRoom, revoke } from '../../services/rooms';
+import { signInError } from '../session/signInError';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { FundField, noFund, type FundChoice } from '../funds/FundField';
-import { SharedGroupEditor } from './SharedGroupEditor';
+import { RoomCreator, RoomInvite, useProfileName } from './RoomInvite';
 import { SharedEntryEditor } from './SharedEntryEditor';
 import { SettlementEditor } from './SettlementEditor';
 import { SharedGroupDetail } from './SharedGroupDetail';
@@ -28,16 +29,29 @@ import { personName } from './sharedText';
 import type { Room, Rooms } from './useRooms';
 
 const stack = { gap: spacing.md };
+// The body of a panel, inside its edges.
+const body = { gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm };
 const failed = 'Operazione non riuscita. Verifica accesso, connessione e dati aggiornati.';
 type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; categories: readonly Category[]; funds: readonly FundChoice[] };
-export function RoomPanel({ state, categories, funds, createCategory }: Props) {
+// Once used or given up, the invitation leaves the address: a reload must not propose it again.
+const leaveInvitation = () => { if (invitation(location.href)) history.replaceState(history.state, '', '/'); };
+// Why joining failed, in words: only bounded codes are shown, never the message of the SDK.
+function joinError(reason: unknown): string {
+  const code = (reason as { code?: unknown } | null)?.code;
+  if (typeof code !== 'string') return failed;
+  if (code.startsWith('auth/')) return signInError(code) ?? 'Accesso con Google non completato: la finestra è stata chiusa. Riprova.';
+  if (code === 'permission-denied') return 'Richiesta rifiutata: il link è scaduto, sostituito o sospeso. Chiedi un nuovo link a chi ospita il gruppo.';
+  if (code === 'unavailable') return 'Il progetto di chi ospita non risponde. Controlla la connessione e riprova.';
+  return failed;
+}
+export function RoomPanel({ profile, saveProfile, state, categories, funds, createCategory }: Props & { profile: string; saveProfile: (name: string) => void }) {
   const { t, currency, formatAmount } = useI18n();
-  const [name, setName] = useState('');
   const [url, setUrl] = useState(() => invitation(location.href) ? location.href : '');
   const [showJoin, setShowJoin] = useState(Boolean(url));
   const [creating, create] = useState(false);
   const [selected, select] = useState('');
   const [error, fail] = useState('');
+  const joining = useProfileName(profile, saveProfile);
   const [purge, setPurge] = useState('');
   const [busy, wait] = useState(false);
   useEffect(() => {
@@ -55,7 +69,7 @@ export function RoomPanel({ state, categories, funds, createCategory }: Props) {
       <Text>{t("Il gruppo è stato trasferito al progetto {p0}. Continua con lo stesso account Google.", { p0: invitation(url)!.config.projectId })}</Text>
       <Button mode="contained" disabled={busy} onPress={async () => {
         wait(true); fail('');
-        try { await state.saveLink(url, id); } catch { fail(failed); } finally { wait(false); }
+        try { await state.saveLink(url, '', id); } catch { fail(failed); } finally { wait(false); }
       }}>{t("Continua con Google")}</Button>
     </View>)}
     {Object.values(state.rooms).map(({ group, host, transfer, uid }) => {
@@ -91,23 +105,26 @@ export function RoomPanel({ state, categories, funds, createCategory }: Props) {
       <TextField label={t("Link di invito")} value={url} onChangeText={setUrl} disabled={busy} />
       {input?.recover && <Text>{t("Progetto {p0}. Usa lo stesso account Google già autorizzato nel gruppo.", { p0: input.config.projectId })}</Text>}
       {input && !input.recover && <Text>{t("Progetto Firebase di destinazione: {p0}. Continua solo se conosci chi ti invita. Il proprietario vedrà la tua email Google e dovrà approvare la richiesta.", { p0: input.config.projectId })}</Text>}
+      {input && !input.recover && joining.field}
       {input && <Text>{t("L’accesso resta attivo su questo dispositivo finché non ti disconnetti o scade la sessione.")}</Text>}
       {input && input.currency !== currency && <Text accessibilityRole="alert">{t("La valuta del gruppo è diversa da quella del tuo archivio.")} ({input.currency})</Text>}
       <Button mode="contained" disabled={busy || !input || input.currency !== currency} loading={busy} onPress={async () => {
+        const name = input?.recover ? '' : joining.confirm();
+        if (name === null) return;
         wait(true); fail('');
         try {
-          await state.saveLink(url);
-          if (invitation(location.href)) history.replaceState(null, '', location.pathname);
+          await state.saveLink(url, name);
+          leaveInvitation();
           setUrl(''); setShowJoin(false);
-        } catch { fail(failed); } finally { wait(false); }
+        } catch (reason) { fail(joinError(reason)); } finally { wait(false); }
       }}>{input?.recover ? t("Continua con Google") : t("Accedi e chiedi accesso")}</Button>
-      <Button disabled={busy} onPress={() => setShowJoin(false)}>{t("Annulla")}</Button>
+      <Button disabled={busy} onPress={() => { leaveInvitation(); setShowJoin(false); }}>{t("Annulla")}</Button>
     </View>}
     {error && !creating && <Text accessibilityRole="alert">{t(error)}</Text>}
-    {creating && <SharedGroupEditor identity={{ name, set: setName }} entries={[]} ready error={error || null} close={() => { create(false); fail(''); }}
-      onSave={async (id, data) => {
-        try { await hostRoom(getDatabase(), id, data, currency, normalizeCategoryName(name)); select(id); return true; }
-        catch { fail('Verifica che i nomi siano distinti e che le regole Firebase siano aggiornate.'); return false; }
+    {creating && <RoomCreator profile={profile} saveProfile={saveProfile} error={error || null} close={() => { create(false); fail(''); }}
+      onSave={async (id, self, name, host) => {
+        try { await hostRoom(getDatabase(), id, self, name, currency, host); select(id); return true; }
+        catch { fail('Gruppo non creato. Controlla la connessione e che le regole Firebase siano aggiornate.'); return false; }
       }} />}
     {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} categories={categories} funds={funds} close={() => select('')} />}
   </View>;
@@ -125,6 +142,13 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
     fail(null);
     try { await action(); return true; } catch { fail(failed); return false; }
   }
+  // A hundred at a time, whatever arrives: declining them brings the next ones.
+  const [requests, setRequests] = useState<Request[]>([]);
+  useEffect(() => {
+    if (!room.host) return;
+    return onSnapshot(query(collection(db, 'rooms', group.id, 'requests'), limit(100)), snap =>
+      setRequests(snap.docs.map(row => ({ uid: row.id, email: String(row.data().email), name: String(row.data().name ?? '') }))), () => fail(failed));
+  }, [db, group.id, room.host]);
   const locked = room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
   const base = { ready: !locked, error, close: dismiss, fundChoices: [],
     onSave: (id: string, data: Parameters<typeof changeEntry>[4], suggestion?: string) => run(() => changeEntry(db, uid, group, id, data, record, [], suggestion)) };
@@ -135,12 +159,12 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
   };
   return <>
     <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error} onClose={close}
-      manageLabel={room.host ? t("Inviti") : t("Accesso")} onEdit={() => setManage(true)}
+      manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
       onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={(id, debt) => run(() => changeEntry(db, uid, group, id, {
         group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
         payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: null,
       }))} />
-    {manage && <Access state={state} room={room} close={() => setManage(false)} />}
+    {manage && <Access requests={requests} state={state} room={room} close={() => setManage(false)} />}
     {!editing && record && <Personal createCategory={createCategory} room={room} state={state} funds={funds} categories={categories} entry={record} edit={() => edit(true)} close={dismiss} />}
     {editing && (record?.kind === 'settlement'
       ? <SettlementEditor {...base} group={group} record={record} onDelete={remove} />
@@ -164,7 +188,7 @@ function Personal({ createCategory, state, room, entry, categories, funds, edit,
   const mine = entry.payer_id === group.self_id || entry.kind === 'settlement';
   return <Portal><Dialog visible onDismiss={close}>
     <Dialog.Title>{entry.description || t("Rimborso")}</Dialog.Title>
-    <View style={stack}>
+    <View style={body}>
       <Text>{t("Ha pagato {p0}", { p0: personName(group, entry.payer_id, t) })} · {formatAmount(entry.amount_minor)}</Text>
       {entry.shares.map(s => <Text key={s.person_id}>{personName(group, s.person_id, t)} · {formatAmount(s.amount_minor)}</Text>)}
       {line && <><Text>{t("Scelte personali su questo dispositivo")}</Text>
@@ -188,20 +212,21 @@ function Personal({ createCategory, state, room, entry, categories, funds, edit,
 }
 
 type Account = { advanced: boolean; google?: string; uid: string; email: string; person: string };
-function Access({ room, close, state }: { state: Rooms; room: Room; close: () => void }) {
+type Request = { uid: string; email: string; name: string };
+function Access({ room, close, state, requests }: { requests: readonly Request[]; state: Rooms; room: Room; close: () => void }) {
   const { t, currency } = useI18n();
   const { db, group, host, uid } = room;
   const [working, setWorking] = useState(false);
   const [grants, setGrants] = useState<Account[]>([]);
   const [accounts, setAccounts] = useState<Account[]>([]);
-  const [requests, setRequests] = useState<Account[]>([]);
+  const [loaded, setLoaded] = useState(false);
   const [message, show] = useState('');
   const [confirm, ask] = useState('');
   useEffect(() => {
     if (!host) return;
-    const stops = ['members', 'requests', 'grants'].map(path => onSnapshot(collection(db, 'rooms', group.id, path), snap => {
+    const stops = ['members', 'grants'].map(path => onSnapshot(collection(db, 'rooms', group.id, path), snap => {
       const rows = snap.docs.map(row => ({ uid: row.id, google: row.data().google, advanced: row.data().advanced === true, email: String(row.data().email), person: String(row.data().person) }));
-      if (path === 'members') setAccounts(rows); else if (path === 'requests') setRequests(rows); else setGrants(rows);
+      if (path === 'members') { setAccounts(rows); setLoaded(true); } else setGrants(rows);
     }, () => show(failed)));
     return () => stops.forEach(stop => stop());
   }, [db, group.id, host]);
@@ -213,13 +238,30 @@ function Access({ room, close, state }: { state: Rooms; room: Room; close: () =>
   const move = room.transfer;
   const recipient = move?.target === uid;
   const locked = move && move.phase !== 'offer';
+  const full = group.people.length >= sharedPolicy.maxPeople;
   const remove = (account: string) => <Button onPress={() => {
     if (confirm !== account) ask(account);
-    else void act(() => deleteDoc(doc(db, 'rooms', group.id, 'members', account)));
+    else void act(() => host ? revoke(db, group.id, 'members', account) : deleteDoc(doc(db, 'rooms', group.id, 'members', account)));
   }}>{confirm === account ? t("Conferma") : host ? t("Revoca accesso") : t("Abbandona gruppo")}</Button>;
   return <Portal><Dialog visible onDismiss={close}>
     <Dialog.Title>{group.name}</Dialog.Title>
-    <View style={stack}>
+    <View style={body}>
+      {host && requests.length > 0 && <View style={stack}>
+        <Text variant="titleMedium">{t("Richieste di accesso")}</Text>
+        <Text>{t("Chi approvi vedrà tutto il gruppo, comprese le spese già registrate. Controlla l’email: il nome lo sceglie chi chiede.")}</Text>
+        {requests.map(({ uid: asking, email, name }) => <View key={asking}>
+          <Text variant="titleSmall">{name}</Text>
+          <Text selectable>{email}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+            <Button disabled={working || locked} accessibilityLabel={t("Rifiuta {p0}", { p0: email })} onPress={() => void act(() => decline(db, group.id, [asking]))}>{t("Rifiuta")}</Button>
+            <ConfirmButton disabled={working || locked} accessibilityLabel={t("Approva {p0}", { p0: email })} onPress={() => void act(() => approve(db, group.id, asking))}>{t("Approva")}</ConfirmButton>
+          </View>
+        </View>)}
+        {requests.length > 1 && <Button disabled={working} onPress={() => {
+          if (confirm !== 'decline') ask('decline'); else void act(() => decline(db, group.id, requests.map(r => r.uid)));
+        }}>{confirm === 'decline' ? t("Conferma") : t("Rifiuta tutte")}</Button>}
+      </View>}
+      {host && !locked && <RoomInvite room={room} full={full} disabled={working} act={act} />}
       <Text>{t("Dopo la revoca restano le quote e i movimenti personali già sincronizzati.")}</Text>
       {host && accounts.some(a => !a.google) && <Text>{t("Prima del trasferimento, i membri con la versione precedente devono riaprire il gruppo e accedere con Google.")}</Text>}
       {move && <View style={stack}>
@@ -240,8 +282,8 @@ function Access({ room, close, state }: { state: Rooms; room: Room; close: () =>
         const grant = grants.find(a => a.person === p.id);
         return <View key={p.id}><Text variant="titleMedium">{p.name}</Text>
           {grant ? <><Text selectable>{grant.email}</Text>
-            <Button onPress={() => void act(() => navigator.clipboard.writeText(invite(group.id, p.id, currency, undefined, true)), "Link copiato.")}>{t("Copia link di recupero")}</Button>
-            <Button onPress={() => confirm === grant.uid ? void act(() => deleteDoc(doc(db, 'rooms', group.id, 'grants', grant.uid))) : ask(grant.uid)}>
+            <Button onPress={() => void act(() => navigator.clipboard.writeText(recoveryLink(group.id, p.id, currency)), "Link copiato.")}>{t("Copia link di recupero")}</Button>
+            <Button onPress={() => confirm === grant.uid ? void act(() => revoke(db, group.id, 'grants', grant.uid)) : ask(grant.uid)}>
               {confirm === grant.uid ? t("Conferma") : t("Revoca accesso")}</Button></> :
           member ? <><Text selectable>{member.email}</Text>{move?.target !== member.uid && remove(member.uid)}
             {confirm === 'offer:' + member.uid && <Text>{t("Il nuovo proprietario riceverà lo storico, le email e gli identificativi Google dei membri autorizzati. Durante la copia le modifiche saranno sospese.")}</Text>}
@@ -249,14 +291,9 @@ function Access({ room, close, state }: { state: Rooms; room: Room; close: () =>
               if (confirm !== 'offer:' + member.uid) ask('offer:' + member.uid);
               else void act(() => offer(db, group.id, currentOwner(), member.uid));
             }}>{confirm === 'offer:' + member.uid ? t("Conferma trasferimento a {p0}", { p0: p.name }) : t("Trasferisci proprietà")}</Button>}
-            {member.google && <Button onPress={() => void act(() => navigator.clipboard.writeText(invite(group.id, p.id, currency, undefined, true)), "Link copiato.")}>{t("Copia link di recupero")}</Button>}
+            {member.google && <Button onPress={() => void act(() => navigator.clipboard.writeText(recoveryLink(group.id, p.id, currency)), "Link copiato.")}>{t("Copia link di recupero")}</Button>}
             {!member.advanced && <Text>{t("Per ospitare serve la modalità Avanzata.")}</Text>}</>
-            : <Button mode="outlined" onPress={() => void act(() => navigator.clipboard.writeText(invite(group.id, p.id, currency)), "Link copiato.")}>{t("Copia invito")}</Button>}
-          {requests.filter(a => a.person === p.id).map(a => <View key={a.uid}>
-            <Text selectable>{a.email}</Text>
-            {!member && !grant && <ConfirmButton onPress={() => void act(() => approve(db, group.id, a.uid, p.id))}>{t("Approva accesso")}</ConfirmButton>}
-            <Button onPress={() => void act(() => deleteDoc(doc(db, 'rooms', group.id, 'requests', a.uid)))}>{t("Rifiuta")}</Button>
-          </View>)}
+            : loaded && <Text>{t("Non ha più accesso. Se rientra con lo stesso account ritrova le sue quote.")}</Text>}
         </View>;
       }) : !recipient && remove(uid))}
       {host && !move && <Button onPress={() => {

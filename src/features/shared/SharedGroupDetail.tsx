@@ -48,6 +48,8 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
     if (await onSettle(id, debt)) attempt.current = { key: '', id: '' }; else setSettling(null);
   };
   const today = civilToday();
+  // A synced group just created: nothing to split until somebody accepts the invitation.
+  const alone = group.people.length === 0;
   // The rows shown, a block per day (26 December, on request: the date on every row was repeated).
   const days = useMemo(() => {
     const blocks: { date: string; entries: SyncedSharedEntry[] }[] = [];
@@ -61,9 +63,9 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
   const muted = { color: colors.onSurfaceVariant };
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
-      <PrimaryAction label={t("Aggiungi")} accessibilityLabel={t("Aggiungi spesa")} icon={iconShapes.plus} onPress={onAdd} style={detailActions.part} />
+      {!alone && <PrimaryAction label={t("Aggiungi")} accessibilityLabel={t("Aggiungi spesa")} icon={iconShapes.plus} onPress={onAdd} style={detailActions.part} />}
       <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={onEdit} accessibilityLabel={manageLabel ?? t("Modifica {p0}", { p0: group.name })}
-        icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />}>{manageLabel ?? t("Modifica")}</Button></View>
+        icon={({ size, color }) => <SvgIcon shape={manageLabel ? iconShapes.users : iconShapes.pencil} size={size} color={color} />}>{manageLabel ?? t("Modifica")}</Button></View>
     </View>
     {!canWrite && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View></ScreenActionsContext.Provider>;
@@ -72,13 +74,14 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{group.name}</Text>
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[t("Tu"), ...group.people.map((p) => p.name)].join(', ')}</Text>
     </View>
-    {debts.length === 0 ? <View role="status" style={[styles.even, { backgroundColor: colors.secondaryContainer }]}>
+    {alone ? <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Per ora ci sei solo tu. Invita qualcuno per iniziare a dividere le spese.")}</Text>
+      : debts.length === 0 ? <View role="status" style={[styles.even, { backgroundColor: colors.secondaryContainer }]}>
       <SvgIcon shape={iconShapes.checkCircle} size={20} color={colors.onSecondaryContainer} />
       <Text variant="labelLarge" style={{ color: colors.onSecondaryContainer }}>{t("Siete in pari")}</Text>
     </View>
       : <View role="list" style={styles.debts}>{debts.map((debt) => <DebtCard key={`${debt.from}:${debt.to}`} group={group} debt={debt} disabled={!canWrite || settling !== null} onSettle={() => void settle(debt)} />)}</View>}
     {error && <Text variant="bodyMedium" accessibilityRole="alert" style={{ color: colors.error }}>{t(error)}</Text>}
-    {own.length === 0 && <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Nessuna spesa in questo gruppo.")}</Text>}
+    {!alone && own.length === 0 && <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Nessuna spesa in questo gruppo.")}</Text>}
     {days.map(({ date, entries: rows }) => <View key={date} style={styles.day}>
         <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[styles.dayName, muted]}>{dayName(date)}</Text>
         <View role="list" accessibilityLabel={t("Spese del gruppo, {p0}", { p0: dayName(date) })}>{rows.map((entry) => {

@@ -346,8 +346,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listView: ListView = (chosenView === 'shared' && !sharedEnabled) || (chosenView === 'subscriptions' && !subscriptionsEnabled) ? 'expenses' : chosenView;
   const lastInvitation = useRef('');
   useEffect(() => {
-    const open = () => {
-      if (starting || !sharedEnabled || !invitation(location.href) || lastInvitation.current === location.href) return;
+    const open = (event?: Event) => {
+      // The same link opened again (the Android app) counts: only the effect running again does not.
+      if (starting || !sharedEnabled || !invitation(location.href) || (!event && lastInvitation.current === location.href)) return;
       lastInvitation.current = location.href;
       setListView('shared');
       onNavigate('list');
@@ -637,9 +638,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage hasRooms={Object.keys(sharedState.rooms.rooms).length > 0} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />
-        <Suspense fallback={null}><RoomPanel createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => onChangeDashboardPreferences({ userName })} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, fundChoices, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, fundChoices, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;

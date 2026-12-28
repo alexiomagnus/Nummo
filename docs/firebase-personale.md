@@ -176,7 +176,7 @@ L'override `EXPO_PUBLIC_FIRESTORE_EMULATOR` deve essere `localhost:porta` o
 `npm run check:hybrid` rimane un controllo TCP manuale (1,5 s), non certifica progetto,
 proprietario o Rules. `npm run emulators:personal -- --project ID_PROGETTO` e
 `emulators:real` restano disponibili per gestire il database separatamente.
-Per provare gli inviti con `npm run dev`, apri Uscite → Condivise → Gruppi sincronizzati in Avanzata come proprietario. Crea un gruppo e copia l’invito. In un secondo profilo dello stesso browser apri lo stesso indirizzo locale in Standard e partecipa con un altro account Google. Approva dal primo profilo. Gli inviti hybrid valgono solo per quel progetto di sviluppo. Google è reale, Firestore è locale. Il cambio host richiede due progetti e si prova con gli emulatori demo.
+Per provare gli inviti con `npm run dev`, apri Uscite → Condivise → Gruppi sincronizzati in Avanzata come proprietario. Crea un gruppo, apri Partecipanti, crea il link di invito e copialo. In un secondo profilo dello stesso browser apri lo stesso indirizzo locale in Standard e partecipa con un altro account Google. Approva dal primo profilo. Gli inviti hybrid valgono solo per quel progetto di sviluppo. Google è reale, Firestore è locale. Il cambio host richiede due progetti e si prova con gli emulatori demo.
 
 Non avviare Auth Emulator in hybrid; non esporre porte in rete. Se Firestore cade
 dopo l'avvio, l'avviso UI dopo 10 s resta informativo, senza reinviare le spese.

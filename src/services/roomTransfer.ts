@@ -73,7 +73,7 @@ export async function transferRoom(source: Firestore, room: string, attempt: str
     getDocsFromServer(collection(origin, 'members')), getDocsFromServer(collection(origin, 'grants')),
     getDocFromServer(doc(origin, 'handoffs', attempt)), getDocsFromServer(collection(origin, 'entries')),
   ]);
-  const group = parseSharedGroupData(data);
+  const group = parseSharedGroupData(data, true);
   const recipient = accounts.docs.find(r => r.id === sourceUser.uid)?.data();
   const next = group?.people.find(p => p.id === recipient?.person);
   if (!group || !next || !isCurrency(data.currency) || recipient?.google !== googleId(sourceUser)) throw Error();

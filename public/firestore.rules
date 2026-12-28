@@ -419,7 +419,7 @@ service cloud.firestore {
         && request.resource.data.created_at == resource.data.created_at;
       allow delete: if owner(uid);
     }
-    // Collaborative groups have no access path into users/{uid}. The roster stays fixed.
+    // Collaborative groups have no access path into users/{uid}. The roster only grows, when the host approves a request.
     match /rooms/{room} {
       function google() {
         return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
@@ -460,8 +460,25 @@ service cloud.firestore {
           || (resource.data.get('stage',false) && request.resource.data.stage == false
             && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage'])))) || move();
       allow create: if host() && uuid(room) && request.resource.data.closed == false && request.resource.data.ids is list
-        && request.resource.data.ids.size() >= 2 && request.resource.data.ids.size() <= 10
+        && request.resource.data.ids.size() >= 1 && request.resource.data.ids.size() <= 10
         && request.resource.data.created_at == request.time;
+      // One more person, at the end of both lists: nobody is renamed or removed.
+      function grows(old, next) {
+        let n = old.people.size();
+        return next.diff(old).affectedKeys().hasOnly(['ids','people'])
+          && next.ids.size() == old.ids.size() + 1 && next.ids.size() <= 10 && next.ids.toSet().size() == next.ids.size()
+          && next.ids.hasAll(old.ids) && next.people.size() == n + 1 && (n == 0 || next.people[0:n] == old.people)
+          && next.people[n].keys().hasOnly(['id','name']) && uuid(next.people[n].id) && !(next.people[n].id in old.ids)
+          && next.people[n].id in next.ids && personName(next.people[n].name);
+      }
+      function personName(name) { return name is string && name.size() > 0 && name.size() <= 40 && name == name.trim() && !name.matches('.*[\\t\\r\\n].*'); }
+      allow update: if host() && writable() && grows(resource.data, request.resource.data);
+      // The code of the common invitation. Only the host reads it: a request is compared with it here.
+      match /invites/{invite} {
+        allow read, delete: if host();
+        allow create, update: if host() && writable() && invite == 'current' && request.resource.data.keys().hasOnly(['code','created_at'])
+          && uuid(request.resource.data.code) && request.resource.data.created_at == request.time;
+      }
       match /handoffs/{attempt} {
         allow create: if host() && uuid(attempt) && request.resource.data.google == gid()
           && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email;
@@ -473,11 +490,13 @@ service cloud.firestore {
       }
       function self(uid) { return google() && request.auth.uid == uid; }
       match /requests/{uid} {
+        function invited(code) {
+          let current = get(/databases/$(database)/documents/rooms/$(room)/invites/current).data;
+          return current.code == code && request.time < current.created_at + duration.value(7, 'd');
+        }
         allow read: if host() || self(uid);
-        allow create: if self(uid) && writable() && request.auth.token.email_verified == true
-          && request.resource.data.keys().hasOnly(['email','person','google','advanced'])
-          && verified(request.resource.data)
-          && request.resource.data.person in roomData().ids && request.resource.data.person != roomData().self_id
+        allow create, update: if self(uid) && writable() && request.resource.data.keys().hasOnly(['email','name','code','google','advanced'])
+          && verified(request.resource.data) && personName(request.resource.data.name) && invited(request.resource.data.code)
           && !exists(/databases/$(database)/documents/rooms/$(room)/members/$(uid));
         allow delete: if host() || self(uid);
       }
@@ -494,8 +513,14 @@ service cloud.firestore {
           return self(uid) && verified(d) && d.keys().hasOnly(['person','email','google','advanced','inherited'])
             && d.inherited == true && get(path).data.person == d.person && !existsAfter(path);
         }
+        function approved(d) {
+          let asked = get(/databases/$(database)/documents/rooms/$(room)/requests/$(uid)).data;
+          return d.keys().hasOnly(['person','email','google','advanced']) && d.email == asked.email && d.google == asked.google
+            && d.advanced == asked.advanced && d.person != roomData().self_id
+            && d.person in getAfter(/databases/$(database)/documents/rooms/$(room)).data.ids;
+        }
         allow read: if host() || self(uid) || (recipient() && phase() == 'copying');
-        allow create: if writable() && ((host() && request.resource.data == get(/databases/$(database)/documents/rooms/$(room)/requests/$(uid)).data)
+        allow create: if writable() && ((host() && approved(request.resource.data))
           || claim(request.resource.data));
         allow update: if writable() && self(uid) && verified(request.resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['google','advanced','email']);

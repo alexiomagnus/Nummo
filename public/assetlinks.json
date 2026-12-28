@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.nummo.android",
+      "sha256_cert_fingerprints": [
+        "00:B1:C8:5C:7F:11:CD:FB:55:11:53:6E:A5:72:A6:12:2A:16:A9:76:35:CD:D9:FE:90:A1:F8:C9:1C:6B:0F:CF"
+      ]
+    }
+  }
+]

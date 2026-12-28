@@ -64,6 +64,8 @@ class MainActivity : Activity() {
     private var installPermissionRequest: String? = null
     // A tapped notification the page has not received yet (sendOpenedNotification).
     private var openedNotification: String? = null
+    // An invitation opened while the page was not ready (sendOpenedInvitation).
+    private var openedInvitation: String? = null
     // The page has drawn its first frame (onPageCommitVisible): until then the system splash stays (see holdSplash).
     private var pageVisible = false
 
@@ -495,6 +497,7 @@ class MainActivity : Activity() {
 
             override fun onPageFinished(view: WebView, url: String?) {
                 sendOpenedNotification()
+                sendOpenedInvitation()
             }
 
             override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
@@ -568,6 +571,7 @@ class MainActivity : Activity() {
     // A notification tapped with the app closed: the page starts on that reminder (`?notifica=…&dal=…&al=…`, read by
     // src/services/pushNotifications.ts as for the service worker's new window).
     private fun startUrl(intent: Intent?): String {
+        invitation(intent)?.let { return home.buildUpon().path("/join").encodedFragment(it).build().toString() }
         val kind = intent?.getStringExtra("notifica") ?: return home.toString()
         val builder = home.buildUpon().appendQueryParameter("notifica", kind)
         val from = intent.getStringExtra("dal")
@@ -576,10 +580,24 @@ class MainActivity : Activity() {
         return builder.build().toString()
     }
 
+    // The invitation of a synced group, from a link or a QR code (the intent filter of the manifest). Any app can send an intent here: only
+    // the part after `#` is taken, and only from this site's `/join`; the page checks it and asks before doing anything. Reopened from the
+    // recent apps, Android repeats the old intent: that one is not an invitation again.
+    private fun invitation(intent: Intent?): String? {
+        if (intent?.action != Intent.ACTION_VIEW || intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return null
+        val uri = intent.data ?: return null
+        return uri.encodedFragment?.takeIf { isOurs(uri) && uri.path == "/join" && it.startsWith("join=") && it.length <= 2000 }
+    }
+
     // …and with the app open: the page is told directly (as the service worker's message to an open window).
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        invitation(intent)?.let {
+            openedInvitation = it
+            sendOpenedInvitation()
+            return
+        }
         val kind = intent.getStringExtra("notifica") ?: return
         val args = listOf(kind, intent.getStringExtra("dal"), intent.getStringExtra("al"))
             .joinToString(", ") { if (it == null) "null" else JSONObject.quote(it) }
@@ -595,6 +613,15 @@ class MainActivity : Activity() {
         webView.evaluateJavascript("!!window.nummoNotificationOpened&&(window.nummoNotificationOpened($args),true)") {
             if (it == "true" && openedNotification == args) openedNotification = null
         }
+    }
+
+    // The same wait for an invitation. The page only changes its hash: no reload, so drafts stay. Emptied first, or the same link opened
+    // twice would change nothing.
+    private fun sendOpenedInvitation() {
+        val fragment = openedInvitation ?: return
+        if (isDestroyed || !hasTrustedPage()) return
+        openedInvitation = null
+        webView.evaluateJavascript("location.hash='';location.hash=${JSONObject.quote(fragment)}", null)
     }
 
     fun notificationStatus(): String {

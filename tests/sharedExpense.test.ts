@@ -4,7 +4,7 @@ import test from 'node:test';
 import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
 import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
 import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
-import { checkSharedEntry, checkSharedGroup, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
+import { checkSharedEntry, checkSharedGroup, memberName, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
   settlements, sharedBalances, sharedCash, sharedSpending, tapPerson, type SharedEntry, type SharedGroup, type SplitChoice } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
@@ -78,6 +78,12 @@ test('validazione: quote che non tornano, persone estranee, nomi doppi e codific
   assert.throws(() => checkSharedEntry(entry(1), null, '2026-12-26'), /non esiste più/);
   assert.throws(() => checkSharedEntry(entry(1), group, '2026-12-04'), /non valida/);
   assert.equal(parseSharedGroupData({ ...group, people: [{ id: marco, name: 'Marco' }, { id: sara, name: 'marco' }] }), null);
+  assert.equal(parseSharedGroupData({ ...group, people: [] }), null);
+  assert.ok(parseSharedGroupData({ ...group, people: [] }, true));
+  assert.equal(memberName('  Maria ', ['Emma']), 'Maria');
+  assert.equal(memberName('maria', ['Maria', 'Maria 2']), 'maria 3');
+  assert.equal(memberName('a'.repeat(50), ['a'.repeat(40)]), 'a'.repeat(38) + ' 2');
+  assert.throws(() => memberName(' ', []));
   assert.throws(() => checkSharedGroup({ ...group, people: [group.people[0]] }, group, [entry(1)]), /non si può togliere/);
   assert.ok(checkSharedGroup({ ...group, people: [group.people[0]] }, group, []));
   const people = [{ id: marco, name: 'Marco: "B"; x' }, { id: sara, name: 'Zoë' }];

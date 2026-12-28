@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { initializeApp, deleteApp, type FirebaseApp } from 'firebase/app';
 import { initializeAuth, connectAuthEmulator, GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
 import { WriteBatch, deleteField, connectFirestoreEmulator, initializeFirestore, getDocFromServer, getDocsFromServer, collection, doc, deleteDoc, updateDoc } from 'firebase/firestore';
-import { hostRoom, accessRoom, approve, changeEntry } from '../../src/services/rooms.ts';
+import { hostRoom, accessRoom, approve, changeEntry, inviteRef, renewInvite, revoke } from '../../src/services/rooms.ts';
 import { offer, cancel, removeOriginalEntries, transferRoom } from '../../src/services/roomTransfer.ts';
 
 const apps: FirebaseApp[] = [];
@@ -35,15 +35,20 @@ test('migration across independent projects preserves authorship and rejects a d
   t.after(async () => { await Promise.all(apps.map(deleteApp)); });
   const emma = await account(false, 'emma'), fernando = await account(false, 'fernando'), maria = await account(false, 'maria');
   const next = await account(true, 'fernando'), returning = await account(true, 'maria'), stranger = await account(true, 'stranger');
-  const id = random(), a = random(), b = random(), c = random();
+  const id = random(), a = random();
   const time = new Date().toISOString();
-  const group = { name: 'Casa', self_id: a, people: [{ id: b, name: 'Fernando' }, { id: c, name: 'Maria' }] };
-  await hostRoom(emma.db, id, group, 'EUR', 'Emma');
-  for (const [member, person] of [[fernando, b], [maria, c]] as const) {
-    await accessRoom(member.db, member.user, id, person, person === b, false);
-    await approve(emma.db, id, member.user.uid, person);
+  await hostRoom(emma.db, id, a, 'Casa', 'EUR', 'Emma');
+  await renewInvite(emma.db, id);
+  const { code } = (await getDocFromServer(inviteRef(emma.db, id))).data()!;
+  for (const [member, name] of [[fernando, 'Fernando'], [maria, 'Maria']] as const) {
+    await accessRoom(member.db, member.user, { room: id, code, recover: false }, member === fernando, name);
+    await approve(emma.db, id, member.user.uid);
   }
   const old = doc(emma.db, 'rooms', id);
+  const people = (await getDocFromServer(old)).data()!.people as { id: string; name: string }[];
+  assert.deepEqual(people.map(p => p.name), ['Fernando', 'Maria']);
+  const c = people[1]!.id;
+  const group = { name: 'Casa', self_id: a, people };
   const request = async () => {
     await offer(emma.db, id, emma.user, fernando.user.uid);
     return (await getDocFromServer(old)).data()!.transfer.attempt as string;
@@ -79,14 +84,21 @@ test('migration across independent projects preserves authorship and rejects a d
   assert.equal((await getDocFromServer(doc(maria.db, 'rooms', id))).data()?.transfer.attempt, attempt);
   await assert.rejects(cancel(emma.db, id, attempt));
   await denied(updateDoc(old, { transfer: deleteField() }));
-  await assert.rejects(accessRoom(stranger.db, stranger.user, attempt, c, false, true));
-  await accessRoom(returning.db, returning.user, attempt, c, false, true);
+  const recovery = { room: attempt, person: c, recover: true };
+  await assert.rejects(accessRoom(stranger.db, stranger.user, recovery, false, ''));
+  await accessRoom(returning.db, returning.user, recovery, false, '');
   const entries = collection(returning.db, 'rooms', attempt, 'entries');
   const all = await getDocsFromServer(entries);
   assert.equal(all.size, 1);
   assert.deepEqual(all.docs[0]?.data(), { ...before, author: 'person:' + c });
   await denied(updateDoc(doc(returning.db, 'rooms', attempt), { closed: true }));
   await deleteDoc(doc(entries, entry));
-  await deleteDoc(doc(next.db, 'rooms', attempt, 'members', returning.user.uid));
-  await assert.rejects(accessRoom(returning.db, returning.user, attempt, c, false, true));
+  await revoke(next.db, attempt, 'members', returning.user.uid);
+  await assert.rejects(accessRoom(returning.db, returning.user, recovery, false, ''));
+  // Invited again by the new host: the same person as before the transfer.
+  await renewInvite(next.db, attempt);
+  const again = (await getDocFromServer(inviteRef(next.db, attempt))).data()!.code;
+  await accessRoom(returning.db, returning.user, { room: attempt, code: again, recover: false }, false, 'Maria');
+  await approve(next.db, attempt, returning.user.uid);
+  assert.equal((await getDocFromServer(doc(next.db, 'rooms', attempt, 'members', returning.user.uid))).data()!.person, c);
 });

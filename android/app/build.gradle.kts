@@ -1,3 +1,4 @@
+import java.net.URI
 import java.util.Properties
 
 // Nummo's Android app: a WebView around the published site with a small native bridge (MainActivity, NummoBridge).
@@ -26,6 +27,9 @@ val firebaseProject = local.getProperty("nummo.firebaseProject") ?: ""
 val googleClientId = local.getProperty("nummo.googleClientId") ?: ""
 val debugFirebaseProject = local.getProperty("nummo.debugFirebaseProject") ?: "demo-nummo"
 val debugGoogleClientId = local.getProperty("nummo.debugGoogleClientId") ?: ""
+
+// The host of the invitations the app opens (AndroidManifest.xml).
+fun hostOf(url: String) = runCatching { URI(url).host }.getOrNull() ?: "localhost"
 
 fun quoted(value: String) = "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
 
@@ -57,12 +61,14 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
+            manifestPlaceholders["siteHost"] = hostOf(debugUrl)
             buildConfigField("String", "NUMMO_URL", quoted(debugUrl))
             buildConfigField("String", "FIREBASE_PROJECT", quoted(debugFirebaseProject))
             buildConfigField("String", "GOOGLE_CLIENT_ID", quoted(debugGoogleClientId))
         }
         release {
             isMinifyEnabled = false
+            manifestPlaceholders["siteHost"] = hostOf(releaseUrl)
             buildConfigField("String", "NUMMO_URL", quoted(releaseUrl))
             buildConfigField("String", "FIREBASE_PROJECT", quoted(firebaseProject))
             buildConfigField("String", "GOOGLE_CLIENT_ID", quoted(googleClientId))

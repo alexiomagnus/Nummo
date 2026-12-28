@@ -21,6 +21,15 @@ altro progetto deve autorizzare questo client ([Firebase personale](firebase-per
 La chiave si indica in `android/keystore.properties` (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`, ignorato da
 Git). **Conservane una copia**: senza la stessa chiave l'app installata non si può aggiornare.
 
+## Inviti aperti dall'app
+
+L'app apre da sé solo `/join` del sito (`nummo.url`), l'indirizzo degli inviti ai gruppi sincronizzati. All'installazione Android
+controlla `/.well-known/assetlinks.json`, che Hosting serve da `public/assetlinks.json` (le cartelle nascoste non vengono caricate). Il
+file contiene l'impronta SHA-256 pubblica della chiave di rilascio: con un'altra chiave va sostituita (`apksigner verify --print-certs`).
+Pubblica quindi **prima il sito**, controlla che quell'indirizzo mostri l'impronta e poi l'APK. Verifica sul telefono con
+`adb shell pm get-app-links app.nummo.android`: il sito deve risultare `verified`. Le build debug si provano indicando il componente:
+`adb shell am start -a android.intent.action.VIEW -d 'http://localhost:8095/join#join=…' -n app.nummo.android.debug/app.nummo.android.MainActivity`.
+
 ## Compilazione
 
 ```sh

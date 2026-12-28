@@ -7,7 +7,7 @@
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
-- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati e tre decisioni aperte](docs/gruppi-sincronizzati.md). Riprendere il confronto prima del codice.
+- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): link, QR e apertura dall’app in locale. Poi pubblicazione, avatar.
 - **Online** (27): AI, ricerca, scansioni, Frequenza. Restano Avanzata e telefono.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.

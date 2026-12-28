@@ -1,5 +1,5 @@
 import { googleId } from '../../src/services/roomTransfer.ts';
-import { approve, hostRoom, changeEntry } from '../../src/services/rooms.ts';
+import { accessRoom, approve, changeEntry, hostRoom, inviteRef, renewInvite, revoke, suspendInvite } from '../../src/services/rooms.ts';
 import { encodeTrialPrices } from '../../src/domain/pricing.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -70,23 +70,65 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
 
   try {
     await t.test('gruppo collaborativo: richiesta, approvazione, dati privati e revoca', async () => {
-      const room = randomUUID(), person = randomUUID(), self = randomUUID();
+      const room = randomUUID(), self = randomUUID();
       const guest = intruder.auth.currentUser!;
       const group = doc(owner.db, 'rooms', room);
       const remote = doc(intruder.db, 'rooms', room);
       const request = doc(remote, 'requests', guest.uid);
       const member = doc(group, 'members', guest.uid);
-      const data = { person, email: guest.email, google: googleId(guest), advanced: false };
-      const people = [{ id: person, name: 'Maria' }];
+      const account = { email: guest.email, google: googleId(guest), advanced: false };
+      const code = async () => (await getDocFromServer(inviteRef(owner.db, room))).data()!.code as string;
+      const ask = async (value: string, name = ' emma ') => accessRoom(intruder.db, guest, { room, code: value, recover: false }, false, name);
+      await hostRoom(owner.db, room, self, 'Casa', 'EUR', 'Emma');
+      await hostRoom(owner.db, room, self, 'Casa', 'EUR', 'Emma');
+      await denied(getDocFromServer(remote));
+      // No invitation yet, a wrong code, a replaced one, an expired one, a suspended one.
+      await denied(ask(randomUUID()));
+      await renewInvite(owner.db, room);
+      const first = await code();
+      await denied(getDocFromServer(inviteRef(intruder.db, room)));
+      await denied(renewInvite(intruder.db, room));
+      await denied(setDoc(inviteRef(owner.db, room), { code: first, created_at: Timestamp.fromMillis(Date.now() + 1e9) }));
+      await denied(ask(randomUUID()));
+      await renewInvite(owner.db, room);
+      await denied(ask(first));
+      const base = `http://127.0.0.1:${process.env.FIRESTORE_PORT ?? 8180}/v1/projects/${projectId}/databases/(default)/documents/rooms/${room}/invites/current`;
+      const age = async (days: number) => assert.ok((await fetch(base, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { code: { stringValue: await code() }, created_at: { timestampValue: new Date(Date.now() - days * 86_400_000).toISOString() } } }) })).ok);
+      await age(7.01);
+      await denied(ask(await code()));
+      await age(6.9);
+      const link = await code();
+      await suspendInvite(owner.db, room);
+      await denied(ask(link));
+      await renewInvite(owner.db, room);
+      const current = await code();
+      const valid = { ...account, name: 'Maria', code: current };
+      await denied(setDoc(request, { ...valid, email: 'fake@example.com' }));
+      await denied(setDoc(request, { ...valid, name: '' }));
+      await denied(setDoc(request, { ...valid, name: 'a'.repeat(41) }));
+      await denied(setDoc(request, { ...valid, person: self }));
+      await denied(setDoc(doc(remote, 'requests', 'someone-else'), valid));
+      await ask(current);
+      await suspendInvite(owner.db, room);
+      await ask(current);
+      await denied(setDoc(doc(remote, 'members', guest.uid), { ...account, person: self }));
+      await denied(getDocFromServer(remote));
+      // The host cannot let in an account that did not ask, nor put a member in their own seat.
+      await denied(setDoc(doc(group, 'members', 'someone-else'), { ...account, person: self }));
+      await denied(setDoc(member, { ...account, person: self }));
+      await approve(owner.db, room, guest.uid);
+      const roster = (await getDocFromServer(remote)).data()!;
+      const people = roster.people as { id: string; name: string }[];
+      assert.deepEqual(people.map((p) => p.name), ['emma 2']);
+      const person = people[0]!.id;
+      assert.deepEqual(roster.ids, [self, person]);
+      await denied(updateDoc(group, { people: [], ids: [self] }));
+      await denied(updateDoc(group, { people: [{ id: person, name: 'Altro' }] }));
+      await denied(updateDoc(group, { people: [{ id: person, name: 'Altro' }, { id: self, name: 'X' }], ids: [self, person, randomUUID()] }));
+      const extra = randomUUID();
+      await denied(updateDoc(remote, { people: [...people, { id: extra, name: 'X' }], ids: [self, person, extra] }));
       const groupData = { name: 'Casa', self_id: self, people };
-      await hostRoom(owner.db, room, groupData, 'EUR', 'Emma');
-      await denied(getDocFromServer(remote));
-      await denied(setDoc(request, { person, email: 'fake@example.com' }));
-      await setDoc(request, data);
-      await denied(setDoc(doc(remote, 'members', guest.uid), data));
-      await denied(getDocFromServer(remote));
-      await approve(owner.db, room, guest.uid, person);
-      assert.ok((await getDocFromServer(remote)).exists());
       await denied(getDocsFromServer(collection(intruder.db, 'users', uid, 'sharedEntries')));
       const entry = doc(remote, 'entries', randomUUID());
       const fields = { author: guest.uid, participants: [person], description: 'Cena', date: civilToday(), amount_minor: 500,
@@ -101,11 +143,16 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const stored = (await getDocFromServer(entry)).data()!;
       assert.ok(!('category_id' in stored) && !('fund_id' in stored));
       await denied(updateDoc(entry, { revision: 3, updated_at: serverTimestamp() }));
-      await deleteDoc(member);
+      await revoke(owner.db, room, 'members', guest.uid);
       await denied(getDocFromServer(entry));
       await denied(deleteDoc(entry));
-      await setDoc(request, data);
-      await approve(owner.db, room, guest.uid, person);
+      // Back in the group: the same person, not a second one.
+      await renewInvite(owner.db, room);
+      await ask(await code(), 'Altro nome');
+      await approve(owner.db, room, guest.uid);
+      assert.deepEqual((await getDocFromServer(remote)).data()!.people, people);
+      assert.equal((await getDocFromServer(member)).data()!.person, person);
+      await ask(randomUUID());
       await denied(updateDoc(remote, { closed: true }));
       await updateDoc(group, { closed: true });
       await denied(getDocFromServer(entry));
@@ -1660,13 +1707,16 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       // The reset: categories, their names and the currency too; the owner stays.
       archiveMoney = 'CHF';
       await seed();
-      const room = randomUUID(), person = randomUUID(), self = randomUUID();
-      const group = { name: 'Casa', self_id: self, people: [{ id: person, name: 'Maria' }] };
-      await hostRoom(owner.db, room, group, 'CHF', 'Emma');
+      const room = randomUUID(), self = randomUUID();
+      await hostRoom(owner.db, room, self, 'Casa', 'CHF', 'Emma');
+      await renewInvite(owner.db, room);
       const guest = intruder.auth.currentUser!;
       const remote = doc(intruder.db, 'rooms', room);
-      await setDoc(doc(remote, 'requests', guest.uid), { person, email: guest.email, google: googleId(guest), advanced: false });
-      await approve(owner.db, room, guest.uid, person);
+      await accessRoom(intruder.db, guest, { room, code: (await getDocFromServer(inviteRef(owner.db, room))).data()!.code, recover: false }, false, 'Maria');
+      await approve(owner.db, room, guest.uid);
+      const people = (await getDocFromServer(remote)).data()!.people as { id: string; name: string }[];
+      const person = people[0]!.id;
+      const group = { name: 'Casa', self_id: self, people };
       const add = async () => {
         const id = randomUUID(), now = new Date().toISOString();
         await changeEntry(owner.db, uid, { ...group, id: room, revision: 1, created_at: now, updated_at: now }, id,

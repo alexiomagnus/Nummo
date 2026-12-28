@@ -10,7 +10,12 @@
       "**/node_modules/**"
     ],
     "cleanUrls": false,
+    "appAssociation": "NONE",
     "rewrites": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "destination": "/assetlinks.json"
+      },
       {
         "source": "!/@(_expo|fonts|icons)/**",
         "destination": "/index.html"

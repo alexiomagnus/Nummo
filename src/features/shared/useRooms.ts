@@ -5,7 +5,7 @@ import { personalArchive, personalLines, type PersonalLine } from '../../domain/
 import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
-import { invitation, invite } from '../../services/roomInvitation';
+import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { localRoomResetKey } from '../../services/deviceReset';
 import { ledger } from '../../services/roomCache';
 
@@ -69,14 +69,15 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
     return () => { active = false; stop?.(); };
   }, [host, uid, resetKey, retry]);
 
-  const saveLink = async (url: string, from?: string, silent = false) => {
+  // `name`: for a new request; an account already in the group keeps the name it has there.
+  const saveLink = async (url: string, name: string, from?: string, silent = false) => {
     const input = invitation(url);
     if (storageError || !input || input.currency !== currency) throw Error();
     if (host && activeFirebaseConfig?.projectId === input.config.projectId) throw Error();
     const previous = links.find(l => invitation(l.url)?.room === input.room);
     if (previous && invitation(previous.url)?.config.projectId !== input.config.projectId) throw Error();
     const { join } = await import('../../services/rooms');
-    const account = await join(input, identity, host, silent);
+    const account = await join(input, identity, host, name, silent);
     const current: Link[] = JSON.parse(localStorage.getItem(storage) ?? '[]');
     const next = [...current.filter(l => {
       const room = invitation(l.url)?.room;
@@ -121,10 +122,10 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
       const redirect = (id: string, data: DocumentData, person: string) => {
         const { destination, attempt } = data.transfer;
         if (links.some(link => invitation(link.url)?.room === attempt)) return;
-        const url = invite(attempt, person, currency, destination, true);
+        const url = recoveryLink(attempt, person, currency, destination);
         const input = invitation(url);
         if (!input || (host && input.config.projectId === activeFirebaseConfig?.projectId)) return;
-        void saveLink(url, id, true).catch(() => {
+        void saveLink(url, '', id, true).catch(() => {
           if (active) setRedirects(old => ({ ...old, [id]: url }));
         });
       };
@@ -159,7 +160,7 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
         }
         if (data.currency !== currency) { status(id, 'La valuta del gruppo è diversa da quella del tuo archivio.'); return; }
         const time = data.created_at?.toDate?.().toISOString();
-        const group = parseSyncedSharedGroup({ ...data, id, created_at: time, updated_at: time, revision: 1 });
+        const group = parseSyncedSharedGroup({ ...data, id, created_at: time, updated_at: time, revision: 1 }, true);
         if (!group || (person && !group.people.some(p => p.id === person))) throw Error();
         const mine = person ? parseSyncedSharedGroup({ ...group, self_id: person,
           people: [{ id: group.self_id, name: data.hostName }, ...group.people.filter(p => p.id !== person)] }) : group;
@@ -225,16 +226,18 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
           membership = onSnapshot(doc(ref, 'members', link.uid), { includeMetadataChanges: true }, snap => {
             if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return;
             clear();
-            if (snap.data()?.person !== person) return denied();
+            // A common invitation does not say who: the host gave the person with the approval.
+            const seat: unknown = snap.data()?.person;
+            if (typeof seat !== 'string' || (person && seat !== person)) return denied();
             const inherited = snap.data()?.inherited === true;
             if (!snap.data()?.google) {
-              void import('../../services/rooms').then(s => s.accessRoom(db, user, id, person, host, false))
+              void import('../../services/rooms').then(s => s.accessRoom(db, user, { room: id, recover: false }, host, ''))
                 .catch(() => status(id, failure));
             }
             group = onSnapshot(ref, { includeMetadataChanges: true }, row => {
               if (row.metadata.fromCache || row.metadata.hasPendingWrites) return;
               entries?.();
-              try { entries = listen(db, link.uid, id, row.data()!, person, inherited); } catch { status(id, failure); }
+              try { entries = listen(db, link.uid, id, row.data()!, seat, inherited); } catch { status(id, failure); }
             }, denied);
           }, denied);
         }), () => { membership?.(); clear(); });
