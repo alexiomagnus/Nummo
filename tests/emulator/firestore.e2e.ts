@@ -1,3 +1,4 @@
+import { googleId } from '../../src/services/roomTransfer.ts';
 import { approve, hostRoom, changeEntry } from '../../src/services/rooms.ts';
 import { encodeTrialPrices } from '../../src/domain/pricing.ts';
 import assert from 'node:assert/strict';
@@ -75,7 +76,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const remote = doc(intruder.db, 'rooms', room);
       const request = doc(remote, 'requests', guest.uid);
       const member = doc(group, 'members', guest.uid);
-      const data = { person, email: guest.email };
+      const data = { person, email: guest.email, google: googleId(guest), advanced: false };
       const people = [{ id: person, name: 'Maria' }];
       const groupData = { name: 'Casa', self_id: self, people };
       await hostRoom(owner.db, room, groupData, 'EUR', 'Emma');
@@ -1664,7 +1665,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await hostRoom(owner.db, room, group, 'CHF', 'Emma');
       const guest = intruder.auth.currentUser!;
       const remote = doc(intruder.db, 'rooms', room);
-      await setDoc(doc(remote, 'requests', guest.uid), { person, email: guest.email });
+      await setDoc(doc(remote, 'requests', guest.uid), { person, email: guest.email, google: googleId(guest), advanced: false });
       await approve(owner.db, room, guest.uid, person);
       const add = async () => {
         const id = randomUUID(), now = new Date().toISOString();

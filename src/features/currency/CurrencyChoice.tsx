@@ -10,7 +10,7 @@ import { SelectField } from '../../components/SelectField';
 import { Spinner } from '../../components/Spinner';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { currencies, currencyLocked, mainCurrencies, suggestedCurrency, type Currency } from '../../domain/currency';
+import { currencies, currencyLocked, defaultCurrency, mainCurrencies, type Currency } from '../../domain/currency';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Language } from '../../i18n/translate';
 import { currencyName, currencyUnit } from '../../i18n/translate';
@@ -38,7 +38,7 @@ export function CurrencyField({ value, disabled, error, trip = false, onChange }
 // Only a save that failed can be put off (the archive then stays in euros and the question comes back at the next start).
 export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean; onSave: (currency: Currency) => Promise<void>; onClose: () => void }) {
   const { t } = useI18n();
-  const [value, setValue] = useState<Currency>(() => suggestedCurrency(navigator.languages));
+  const [value, setValue] = useState<Currency>(defaultCurrency);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {

@@ -14,7 +14,7 @@ valori. Nell’APK con supporto al collegamento personale si segue la stessa pro
 alla pagina, premi "Collega" e accedi con lo stesso account Google. Solo al primo uso da un nuovo indirizzo o dall'app Android
 controlla anche il passaggio 3.
 
-Per [ospitare un gruppo sincronizzato](funzionalita.md#gruppi-sincronizzati) aggiorna le Rules del tuo progetto prima di creare il gruppo e autorizza i domini e i client Android usati dai partecipanti. Non modificare `config/owner` per gli invitati. L’accesso Google degli invitati, le letture e le scritture del gruppo usano il progetto di chi ospita. Gli invitati possono restare in Standard.
+Per [ospitare un gruppo sincronizzato](funzionalita.md#gruppi-sincronizzati) aggiorna le Rules del tuo progetto prima di creare il gruppo e autorizza i domini e i client Android usati dai partecipanti. Non modificare `config/owner` per gli invitati. L’accesso Google degli invitati, le letture e le scritture del gruppo usano il progetto di chi ospita. Gli invitati possono restare in Standard. Per [trasferire la proprietà](funzionalita.md#trasferimento-di-proprietà) occorrono le Rules aggiornate su entrambi i progetti. Il destinatario deve usare lo stesso account Google quando accede come invitato e quando apre il suo archivio personale. Prima di dismettere il vecchio progetto verifica la copia e l’accesso dei partecipanti.
 
 **È la prima volta?** Servono un account Google e circa 10 minuti; basta il piano gratuito di Firebase ("Spark"), senza carta
 di credito. Le spese della modalità Standard restano sul dispositivo: dopo il collegamento si portano nel proprio Firebase da
@@ -176,6 +176,8 @@ L'override `EXPO_PUBLIC_FIRESTORE_EMULATOR` deve essere `localhost:porta` o
 `npm run check:hybrid` rimane un controllo TCP manuale (1,5 s), non certifica progetto,
 proprietario o Rules. `npm run emulators:personal -- --project ID_PROGETTO` e
 `emulators:real` restano disponibili per gestire il database separatamente.
+Per provare gli inviti con `npm run dev`, apri Uscite → Condivise → Gruppi sincronizzati in Avanzata come proprietario. Crea un gruppo e copia l’invito. In un secondo profilo dello stesso browser apri lo stesso indirizzo locale in Standard e partecipa con un altro account Google. Approva dal primo profilo. Gli inviti hybrid valgono solo per quel progetto di sviluppo. Google è reale, Firestore è locale. Il cambio host richiede due progetti e si prova con gli emulatori demo.
+
 Non avviare Auth Emulator in hybrid; non esporre porte in rete. Se Firestore cade
 dopo l'avvio, l'avviso UI dopo 10 s resta informativo, senza reinviare le spese.
 

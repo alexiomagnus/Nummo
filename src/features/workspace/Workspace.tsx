@@ -637,7 +637,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage hasRooms={Object.keys(sharedState.rooms.rooms).length > 0} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />
-        <Suspense fallback={null}><RoomPanel state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
     </View>
   ), [t, sharedState.rooms, fundChoices, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,

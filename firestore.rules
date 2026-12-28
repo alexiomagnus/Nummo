@@ -426,30 +426,80 @@ service cloud.firestore {
       }
       function host() { return google() && owner(request.auth.uid); }
       function roomData() { return get(/databases/$(database)/documents/rooms/$(room)).data; }
+      function gid() { return request.auth.token.firebase.identities['google.com'][0]; }
+      function phase() { return roomData().get('transfer', {}).get('phase', 'active'); }
+      function open() { return roomData().closed == false && !roomData().get('stage', false); }
+      function writable() { return open() && phase() in ['active','offer']; }
+      function recipient() {
+        return google() && roomData().get('transfer', {}).get('target','') == request.auth.uid;
+      }
       function member() {
-        return roomData().closed == false && (host() || (google() && exists(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid))));
+        return open() && (host() || (google() && exists(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid))));
+      }
+      function move() {
+        let old = resource.data.get('transfer', {});
+        let next = request.resource.data.get('transfer', {});
+        let state = old.get('phase','active');
+        let to = next.get('phase','active');
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['transfer'])
+          && open() && (
+            (host() && state == 'active' && to == 'offer' && uuid(next.attempt)
+              && get(/databases/$(database)/documents/rooms/$(room)/members/$(next.target)).data.advanced == true)
+            || ((host() || recipient()) && state in ['offer','copying'] && !('transfer' in request.resource.data))
+            || (recipient() && member() && old.target == next.target && old.attempt == next.attempt
+              && ((state == 'offer' && to == 'copying' && next.destination is string && next.destination.size() <= 2000)
+                || (state == 'moved' && next.confirmed == true && next.diff(old).affectedKeys().hasOnly(['confirmed']))
+                || (state == 'copying' && to == 'moved' && next.diff(old).affectedKeys().hasOnly(['phase'])))));
       }
       allow get: if host() || member();
       allow list: if host();
-      allow update: if host() && resource.data.closed == false && request.resource.data.closed == true
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed']);
+      allow update: if host() && phase() == 'moved' && resource.data.transfer.confirmed && request.resource.data.purged == true
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['purged']);
+      allow update: if (host() && resource.data.closed == false && phase() == 'active' &&
+        ((request.resource.data.closed == true && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['closed']))
+          || (resource.data.get('stage',false) && request.resource.data.stage == false
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['stage'])))) || move();
       allow create: if host() && uuid(room) && request.resource.data.closed == false && request.resource.data.ids is list
         && request.resource.data.ids.size() >= 2 && request.resource.data.ids.size() <= 10
         && request.resource.data.created_at == request.time;
+      match /handoffs/{attempt} {
+        allow create: if host() && uuid(attempt) && request.resource.data.google == gid()
+          && request.resource.data.uid == request.auth.uid && request.resource.data.email == request.auth.token.email;
+        allow get: if host() || (recipient() && roomData().transfer.attempt == attempt);
+      }
       match /seats/{person} { allow read, write: if host(); }
+      function verified(d) {
+        return d.google == gid() && d.advanced is bool && d.email == request.auth.token.email && request.auth.token.email_verified == true;
+      }
+      function self(uid) { return google() && request.auth.uid == uid; }
       match /requests/{uid} {
-        allow read: if host() || (google() && request.auth.uid == uid);
-        allow create: if google() && request.auth.uid == uid && request.auth.token.email_verified == true
-          && request.resource.data.keys().hasOnly(['email','person'])
-          && request.resource.data.email == request.auth.token.email
-          && roomData().closed == false && request.resource.data.person in roomData().ids && request.resource.data.person != roomData().self_id
+        allow read: if host() || self(uid);
+        allow create: if self(uid) && writable() && request.auth.token.email_verified == true
+          && request.resource.data.keys().hasOnly(['email','person','google','advanced'])
+          && verified(request.resource.data)
+          && request.resource.data.person in roomData().ids && request.resource.data.person != roomData().self_id
           && !exists(/databases/$(database)/documents/rooms/$(room)/members/$(uid));
-        allow delete: if host() || (google() && request.auth.uid == uid);
+        allow delete: if host() || self(uid);
+      }
+      match /grants/{googleId} {
+        allow get: if host() || (google() && googleId == gid());
+        allow list: if host() || (recipient() && phase() == 'copying');
+        allow create: if host() && roomData().get('stage',false) && request.resource.data.google == googleId;
+        allow delete: if writable() && (host() || (google() && googleId == gid()
+          && getAfter(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid)).data.person == resource.data.person));
       }
       match /members/{uid} {
-        allow read: if host() || (google() && request.auth.uid == uid);
-        allow create: if host() && roomData().closed == false && request.resource.data == get(/databases/$(database)/documents/rooms/$(room)/requests/$(uid)).data;
-        allow delete: if host() || (google() && request.auth.uid == uid);
+        function claim(d) {
+          let path = /databases/$(database)/documents/rooms/$(room)/grants/$(d.google);
+          return self(uid) && verified(d) && d.keys().hasOnly(['person','email','google','advanced','inherited'])
+            && d.inherited == true && get(path).data.person == d.person && !existsAfter(path);
+        }
+        allow read: if host() || self(uid) || (recipient() && phase() == 'copying');
+        allow create: if writable() && ((host() && request.resource.data == get(/databases/$(database)/documents/rooms/$(room)/requests/$(uid)).data)
+          || claim(request.resource.data));
+        allow update: if writable() && self(uid) && verified(request.resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['google','advanced','email']);
+        allow delete: if writable() && (host() || self(uid)) && roomData().get('transfer',{}).get('target','') != uid;
       }
       match /entries/{entry} {
         function part(s,i,ids) {
@@ -457,11 +507,13 @@ service cloud.firestore {
             && s[i].amount_minor is int && s[i].amount_minor > 0 && s[i].amount_minor <= 99999999999 ? s[i].amount_minor : -1000000000000);
         }
         function valid(d,ids,s) {
-          return d.keys().hasOnly(['author','participants','kind','amount_minor','date','description','payer_id','shares','created_at','updated_at','revision'])
+          return d.keys().hasOnly(['author','suggestion','participants','kind','amount_minor','date','description','payer_id','shares','created_at','updated_at','revision'])
+            && (!('suggestion' in d) || (d.kind == 'expense' && d.suggestion is string && d.suggestion.size() <= 40
+              && d.suggestion.size() > 0 && d.suggestion == d.suggestion.trim() && !d.suggestion.matches('.*[\\t\\r\\n].*')))
             && d.payer_id in ids && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
             && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && validDate(d.date)
             && d.description is string && d.description.size() <= 100 && d.description == d.description.trim()
-            && !d.description.matches('.*[\\t\\r\\n].*') && d.updated_at == request.time && d.revision is int
+            && !d.description.matches('.*[\\t\\r\\n].*') && d.revision is int
             && s is list && s.size() >= 1 && s.size() <= ids.size()
             && d.participants is list && d.participants.size() == s.size()
             && d.participants.toSet().size() == s.size() && ids.hasAll(d.participants)
@@ -470,15 +522,21 @@ service cloud.firestore {
             && d.amount_minor == part(s,0,d.participants)+part(s,1,d.participants)+part(s,2,d.participants)+part(s,3,d.participants)+part(s,4,d.participants)
               +part(s,5,d.participants)+part(s,6,d.participants)+part(s,7,d.participants)+part(s,8,d.participants)+part(s,9,d.participants);
         }
-        function editable() { return member() && (host() || resource.data.author == request.auth.uid); }
-        allow read: if member();
-        allow create: if member() && uuid(entry) && request.resource.data.author == request.auth.uid
-          && request.resource.data.created_at == request.time && request.resource.data.revision == 1
+        function inherited() {
+          let m = get(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid)).data;
+          return m.get('inherited', false) && resource.data.author == 'person:' + m.person;
+        }
+        function editable() { return writable() && member() && (host() || resource.data.author == request.auth.uid || inherited()); }
+        allow read: if host() || (member() && (phase() != 'moved' || recipient()));
+        allow create: if uuid(entry) && ((writable() && member() && request.resource.data.author == request.auth.uid
+          && request.resource.data.created_at == request.time && request.resource.data.updated_at == request.time && request.resource.data.revision == 1)
+          || (host() && roomData().get('stage',false) && request.resource.data.created_at is timestamp
+            && request.resource.data.updated_at is timestamp && request.resource.data.revision >= 1))
           && valid(request.resource.data,roomData().ids,request.resource.data.shares);
-        allow update: if editable() && request.resource.data.author == resource.data.author
+        allow update: if editable() && request.resource.data.author == resource.data.author && request.resource.data.updated_at == request.time
           && request.resource.data.created_at == resource.data.created_at && request.resource.data.revision == resource.data.revision + 1
           && valid(request.resource.data,roomData().ids,request.resource.data.shares);
-        allow delete: if editable();
+        allow delete: if editable() || (host() && phase() == 'moved' && roomData().transfer.confirmed);
       }
     }
     match /users/{uid}/sharedGroups/{id} {

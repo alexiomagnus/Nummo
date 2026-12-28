@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { personalArchive, personalLines, readLines } from '../src/domain/roomLedger.ts';
+import { proposedCategory, personalArchive, personalLines, readLines } from '../src/domain/roomLedger.ts';
 import { sharedCash, sharedSpending, type SyncedSharedEntry } from '../src/domain/sharedExpense.ts';
 
 const id = () => crypto.randomUUID();
@@ -48,4 +48,22 @@ test('reset counts only newly recorded entries, regardless of edits and civil da
   assert.deepEqual(sharedCash(personalArchive(lines)), []);
   assert.equal(sharedSpending(personalArchive(lines))[0]?.amount_minor, 3000);
   assert.equal(personalLines(group, live, []).length, 2);
+});
+
+
+test('a category suggestion matches translations, respects a personal choice and leaves unknown names unassigned', () => {
+  const personal = [{ id: id(), label: 'Groceries', icon: null }, { id: id(), label: 'Casa', icon: null }];
+  assert.equal(proposedCategory(personal, null, 'Alimentari'), personal[0]!.id);
+  assert.equal(proposedCategory(personal, personal[1]!.id, 'Groceries'), personal[1]!.id);
+  assert.equal(proposedCategory(personal, null, 'Fuori casa'), '');
+  assert.equal(personal.length, 2);
+});
+
+test('moving an expense preserves personal IDs, cash and category even when the host changes', () => {
+  const category = id();
+  const prior = personalLines(group, [dinner], []).map(l => ({ ...l, entry: { ...l.entry, fund_id: fund, category_id: category } }));
+  const next = { ...group, id: id(), people: [...group.people].reverse() };
+  const migrated = personalLines(next, [{ ...dinner, group_id: next.id }], prior);
+  assert.deepEqual(migrated, prior.map(l => ({ ...l, entry: { ...l.entry, group_id: next.id } })));
+  assert.deepEqual(personalLines(next, [{ ...dinner, group_id: next.id }], prior, Date.parse(dinner.created_at)), []);
 });

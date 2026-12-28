@@ -1,6 +1,6 @@
 # Test di integrità dei dati
 
-Cercano perdite, duplicati, alterazioni e file non ripristinabili. Usano solo dati sintetici con seme fisso, database temporanei ed emulatori con progetto `demo-nummo`. Il [rapporto del 27 dicembre 2026](../reports/qa/integrita-2026-12-27.md) contiene difetti, esiti e limiti.
+Cercano perdite, duplicati, alterazioni e file non ripristinabili. Usano solo dati sintetici con seme fisso, database temporanei ed emulatori con progetti `demo-*`. Il [rapporto del 27 dicembre 2026](../reports/qa/integrita-2026-12-27.md) contiene difetti, esiti e limiti.
 
 ## Livelli
 
@@ -12,6 +12,8 @@ Cercano perdite, duplicati, alterazioni e file non ripristinabili. Usano solo da
 | Prima di un rilascio | `npm run test:stress` (circa 30 s) e `NUMMO_INTEGRITY_VOLUME=100000 npm run test:integrity` | Da 100 a 100.000 spese |
 
 Con le porte degli emulatori già occupate: `TZ=Europe/Rome node tests/audit/emulator.mjs`, con `--integrity` per la sola suite di integrità. Senza `dist-demo` i test dell'interfaccia risultano saltati, non superati.
+
+Per il passaggio di proprietà esegui `node tests/emulator/roomTransfer.mjs` dalla radice. Avvia `demo-first` e `demo-second` isolati su loopback (Auth 19099 e 19100, Firestore 18180 e 18181, hub 14500 e 14501, log 14600 e 14601). Usa account sintetici, simula un’interruzione, riprende la copia e verifica autorizzazioni, revoca e rimozione della copia originale. Richiede porte libere.
 
 ## Invarianti
 

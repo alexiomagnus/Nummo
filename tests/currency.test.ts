@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process';
 import { test } from 'node:test';
 import { exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
 import { csvAmountMinor } from '../src/domain/csvImport.ts';
-import { currencies, currencyDecimals, currencySign, hasAmounts, parseCurrencySetting, suggestedCurrency } from '../src/domain/currency.ts';
+import { currencies, currencyDecimals, currencySign, hasAmounts, parseCurrencySetting, defaultCurrency } from '../src/domain/currency.ts';
 import { newDraft, validateDraft } from '../src/domain/expense.ts';
 import { normalizeAmount } from '../src/domain/prefillLink.ts';
 import { amountText, parseAiReceipt } from '../src/domain/receipt.ts';
@@ -15,13 +15,8 @@ const none = { expenses: [], categories: [], funds: [], movements: [], lists: []
 const record = { id: '11111111-1111-4111-8111-111111111111', amount_minor: 1250, currency: 'CHF' as const, description: 'Caffè', category_id: null, expense_date: '2026-01-31', recurrence: null,
   price_changes: [], status_changes: [], fund_id: null, list_id: null, list_items: [], source: 'web_app' as const, schema_version: 1 as const, created_at: '2026-01-31T12:00:00.000Z' };
 
-test('valute: proposta dalla regione del dispositivo, euro se non si capisce', () => {
-  assert.equal(suggestedCurrency(['it-CH', 'it']), 'CHF');
-  assert.equal(suggestedCurrency(['en-US']), 'USD');
-  assert.equal(suggestedCurrency(['ja-JP']), 'JPY');
-  assert.equal(suggestedCurrency(['it-IT']), 'EUR');
-  assert.equal(suggestedCurrency(['bg-BG']), 'EUR'); // in the euro since 1 January 2026
-  assert.equal(suggestedCurrency([]), 'EUR');
+test('valute: euro come scelta iniziale per i nuovi archivi', () => {
+  assert.equal(defaultCurrency, 'EUR');
   assert.equal(new Set(currencies).size, currencies.length);
   assert.throws(() => parseCurrencySetting({ currency: 'XXX' }), /aggiorna Nummo/);
 });

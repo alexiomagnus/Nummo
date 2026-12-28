@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { countries, countryChoices, currencyOfCountry } from '../src/domain/country.ts';
-import { currencies, currencyOfRegion, isCurrency, mainCurrencies, suggestedCurrency, twoDecimals } from '../src/domain/currency.ts';
+import { currencies, currencyOfRegion, isCurrency, mainCurrencies, twoDecimals } from '../src/domain/currency.ts';
 import { tripNameError } from '../src/domain/trip.ts';
 
 test('Paesi: codici unici, nomi in due lingue validi per un viaggio, ogni valuta raggiungibile', () => {
@@ -28,6 +28,6 @@ test('Paesi: valuta proposta e altri nomi per la ricerca', () => {
 
 test('valute con tre decimali: solo nei viaggi, scritte con due', () => {
   assert.ok(currencies.includes('TND') && !mainCurrencies.includes('TND') && mainCurrencies.includes('EUR'));
-  assert.equal(suggestedCurrency(['ar-KW']), 'EUR');
+  assert.ok(!mainCurrencies.includes('KWD'));
   assert.deepEqual([twoDecimals('12.750', 'TND'), twoDecimals('0,999', 'TND'), twoDecimals('12.75', 'TND'), twoDecimals('12.750', 'EUR')], ['12.75', '1,00', '12.75', '12.750']);
 });

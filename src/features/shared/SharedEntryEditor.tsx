@@ -27,16 +27,17 @@ import { personName, removalText } from './sharedText';
 type Errors = Partial<Record<BaseField | 'shares', string>>;
 
 // A shared expense: the fields of a normal one, then who paid and how it is split. The fund is asked only when the owner paid.
-export function SharedEntryEditor({ collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
-  collaborative?: boolean; groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
+export function SharedEntryEditor({ initialSuggestion, collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
+  initialSuggestion?: string; collaborative?: boolean; groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
-  ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
+  ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData, suggestion?: string) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
 }) {
   const { t, formatAmount, typedAmount, currency } = useI18n();
   const step = currencyStep(currency);
   const { colors } = useTheme();
   const id = useRef(record?.id ?? crypto.randomUUID()).current;
   const fundsShown = useFundsShown();
+  const [suggestion, suggest] = useState(initialSuggestion ?? '');
   const [groupChoice, setGroupChoice] = useState(groupId);
   const group = groups.find((g) => g.id === groupChoice) ?? groups[0]!;
   const everybody = [group.self_id, ...group.people.map((p) => p.id)];
@@ -116,7 +117,7 @@ export function SharedEntryEditor({ collaborative, groups, groupId, record, entr
     setBusy(true);
     try {
       if (await onSave(id, { group_id: group.id, kind: 'expense', amount_minor: total, date, description, payer_id: payer, shares,
-        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null })) close();
+        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null }, suggestion || undefined)) close();
     } finally { setBusy(false); }
   };
 
@@ -148,6 +149,9 @@ export function SharedEntryEditor({ collaborative, groups, groupId, record, entr
         <ExpenseFields hideCategory={collaborative} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
           fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
           hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
+        {collaborative && <SelectField label={t("Suggerisci una categoria al gruppo")} value={suggestion}
+          options={[{ value: '', label: t("Nessun suggerimento") }, ...[...new Set([...categories.map(c => c.label), ...(initialSuggestion ? [initialSuggestion] : [])])].map(label => ({ label, value: label }))]}
+          disabled={blocked} onChange={value => { suggest(value); setTouched(true); }} />}
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {record && onDelete ? <Dialog.Actions style={dialogActionsRow}>

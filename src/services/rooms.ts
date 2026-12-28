@@ -1,6 +1,7 @@
 import { getApps, initializeApp } from 'firebase/app';
-import { browserPopupRedirectResolver, browserSessionPersistence, connectAuthEmulator, GoogleAuthProvider, initializeAuth, signInWithCredential, signInWithPopup, signOut } from 'firebase/auth';
+import { browserPopupRedirectResolver, browserLocalPersistence, connectAuthEmulator, GoogleAuthProvider, initializeAuth, signInWithCredential, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { collection, connectFirestoreEmulator, doc, initializeFirestore, runTransaction, serverTimestamp, type Firestore } from 'firebase/firestore';
+import { googleId } from './roomTransfer.ts';
 import type { Invitation } from './roomInvitation.ts';
 import { checkSharedEntry, checkSharedGroup, type SharedGroupData, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { authEmulator, backendMode, firestoreEmulator, type FirebaseWebConfig } from './backendConfig.ts';
@@ -8,7 +9,7 @@ import { androidGoogleSignIn, googleSignInOnDevice, inAndroidApp } from './andro
 
 function connect(config: FirebaseWebConfig, name: string) {
   const app = getApps().find(a => a.name === name) ?? initializeApp(config, name);
-  const auth = initializeAuth(app, { persistence: browserSessionPersistence });
+  const auth = initializeAuth(app, { persistence: browserLocalPersistence });
   const db = initializeFirestore(app, {});
   if (authEmulator) connectAuthEmulator(auth, `http://${authEmulator.host}:${authEmulator.port}`, { disableWarnings: true });
   if (firestoreEmulator) connectFirestoreEmulator(db, firestoreEmulator.host, firestoreEmulator.port);
@@ -20,27 +21,53 @@ export function guest(config: FirebaseWebConfig, scope: string) {
   if (!connections.has(name)) connections.set(name, connect(config, name));
   return connections.get(name)!;
 }
-export async function join(input: Invitation, scope: string) {
+export async function join(input: Invitation, scope: string, advanced: boolean, silent = false) {
   const { auth, db } = guest(input.config, scope);
-  const native = androidGoogleSignIn(input.config.projectId, globalThis, backendMode === 'cloud');
-  if (native) {
-    const result = await googleSignInOnDevice(native);
-    if (result.outcome !== 'ok') throw Error();
-    await signInWithCredential(auth, GoogleAuthProvider.credential(result.idToken));
+  if (silent) {
+    await auth.authStateReady();
+    if (!auth.currentUser || !input.recover) throw Error();
   } else {
-    if (inAndroidApp()) throw Error();
-    await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+    const native = androidGoogleSignIn(input.config.projectId, globalThis, backendMode === 'cloud');
+    if (native) {
+      const result = await googleSignInOnDevice(native);
+      if (result.outcome !== 'ok') throw Error();
+      await signInWithCredential(auth, GoogleAuthProvider.credential(result.idToken));
+    } else {
+      if (inAndroidApp()) throw Error();
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+    }
   }
   const user = auth.currentUser!;
-  const ref = doc(db, 'rooms', input.room);
-  await runTransaction(db, async tx => {
-    const member = await tx.get(doc(ref, 'members', user.uid));
-    const request = doc(ref, 'requests', user.uid);
-    const previous = member.exists() ? member : await tx.get(request);
-    if (!previous.exists()) tx.set(request, { person: input.person, email: user.email });
-    else if (previous.data()!.person !== input.person) throw Error();
-  });
+  await accessRoom(db, user, input.room, input.person, advanced, input.recover);
   return user.uid;
+}
+
+export async function accessRoom(db: Firestore, user: User, room: string, person: string, advanced: boolean, recover: boolean) {
+  const ref = doc(db, 'rooms', room);
+  const identity = { person, google: googleId(user), advanced, email: user.email };
+
+  await runTransaction(db, async tx => {
+    const refMember = doc(ref, 'members', user.uid);
+    const member = await tx.get(refMember);
+    if (member.exists()) {
+      if (member.data().person !== person) throw Error();
+      if (member.data().google !== identity.google || member.data().advanced !== advanced) tx.update(refMember, identity);
+      return;
+    }
+    const grant = doc(ref, 'grants', identity.google);
+    const allowed = await tx.get(grant);
+    if (allowed.exists()) {
+      if (allowed.data().person !== person) throw Error();
+      tx.set(refMember, { ...identity, inherited: true });
+      tx.delete(grant);
+      return;
+    }
+    if (recover) throw Error();
+    const request = doc(ref, 'requests', user.uid);
+    const previous = await tx.get(request);
+    if (!previous.exists()) tx.set(request, identity);
+    else if (previous.data().person !== person) throw Error();
+  });
 }
 export async function disconnectGuests() {
   await Promise.all([...connections.values()].map(({ auth }) => signOut(auth)));
@@ -78,7 +105,7 @@ export async function approve(db: Firestore, room: string, uid: string, person: 
 }
 
 export async function changeEntry(db: Firestore, uid: string, group: SyncedSharedGroup, id: string,
-  input: SharedEntryData | null, previous?: SyncedSharedEntry, repayments: readonly SyncedSharedEntry[] = []) {
+  input: SharedEntryData | null, previous?: SyncedSharedEntry, repayments: readonly SyncedSharedEntry[] = [], suggestion?: string) {
   const ref = collection(db, 'rooms', group.id, 'entries');
   await runTransaction(db, async tx => {
     const target = doc(ref, id);
@@ -94,7 +121,7 @@ export async function changeEntry(db: Firestore, uid: string, group: SyncedShare
       return;
     }
     const { kind, amount_minor, date, description, payer_id, shares } = checkSharedEntry(input, group);
-    tx.set(target, { kind, amount_minor, date, description, payer_id, shares, participants: shares.map(s => s.person_id), author: old?.author ?? uid,
+    tx.set(target, { ...(suggestion && kind === 'expense' ? { suggestion } : {}), kind, amount_minor, date, description, payer_id, shares, participants: shares.map(s => s.person_id), author: old?.author ?? uid,
       created_at: old?.created_at ?? serverTimestamp(), updated_at: serverTimestamp(), revision: (previous?.revision ?? 0) + 1 });
   });
 }

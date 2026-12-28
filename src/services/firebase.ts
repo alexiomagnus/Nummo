@@ -38,6 +38,7 @@ function getServices() {
   services = { auth, db, persistent };
   return services;
 }
+export const currentOwner = () => getServices().auth.currentUser!;
 export const getDatabase = (): Firestore => getServices().db;
 // Starts the SDK at import time: restoring the saved session waits for a network round trip, which then overlaps
 // the first render instead of starting after it. Initialisation errors are reported by useSession, as before.

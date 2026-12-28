@@ -71,7 +71,7 @@ export function hasAmounts(archive: Amounts): boolean {
     || (archive.lists ?? []).some((list) => list.total_minor !== null || list.items.some((item) => (item.price_minor ?? null) !== null));
 }
 
-// Currency proposed at the first start, from the region of the browser's languages ("it-CH" → CHF). Only a proposal.
+// Regional currencies for travel destinations.
 const regions: Partial<Record<Currency, string>> = {
   EUR: 'AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK SM VA MC AD ME XK', USD: 'US EC SV PR', GBP: 'GB', CHF: 'CH LI', JPY: 'JP', CAD: 'CA', AUD: 'AU',
   NZD: 'NZ', SEK: 'SE', NOK: 'NO', DKK: 'DK GL FO', ISK: 'IS', PLN: 'PL', CZK: 'CZ', HUF: 'HU', RON: 'RO', RSD: 'RS', ALL: 'AL', MKD: 'MK', BAM: 'BA', MDL: 'MD',
@@ -88,11 +88,3 @@ const regions: Partial<Record<Currency, string>> = {
   VES: 'VE', VUV: 'VU', WST: 'WS', YER: 'YE', ZMW: 'ZM',
 };
 export const currencyOfRegion = (region: string): Currency | null => currencies.find((currency) => regions[currency]?.split(' ').includes(region)) ?? null;
-export function suggestedCurrency(languages: readonly string[]): Currency {
-  for (const language of languages) {
-    const region = /[-_]([A-Za-z]{2})(?:[-_]|$)/.exec(language)?.[1]?.toUpperCase();
-    const found = region && currencyOfRegion(region);
-    if (found && mainCurrencies.includes(found)) return found;
-  }
-  return defaultCurrency;
-}

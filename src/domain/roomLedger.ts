@@ -1,3 +1,4 @@
+import { findCategoryByName, type Category } from './category.ts';
 import { isUuid } from './contract.ts';
 import { ownShare, parseSyncedSharedEntry, type SyncedSharedEntry, type SyncedSharedGroup } from './sharedExpense.ts';
 
@@ -47,4 +48,10 @@ export function readLines(value: unknown): PersonalLine[] {
     if (!entry || !isUuid(line.source)) throw Error();
     return { source: line.source, entry };
   });
+}
+
+// A proposal is never a write. An existing personal assignment always wins.
+export function proposedCategory(categories: readonly Category[], existing: string | null, suggestion?: string) {
+  if (existing && categories.some(c => c.id === existing)) return existing;
+  return suggestion ? findCategoryByName(categories, suggestion)?.id ?? '' : '';
 }
