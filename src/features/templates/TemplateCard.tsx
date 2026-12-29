@@ -23,7 +23,7 @@ export function TemplateCard({ template, details, compact, chosen, onPress }: { 
         accessibilityLabel={[chosen === undefined ? t("Modifica {p0}", { p0: template.description }) : template.description, amount, details].filter(Boolean).join(', ')}>
         <View style={styles.bottom}>
           <Text variant="titleMedium" numberOfLines={3} style={[styles.wrap, ink]}>{template.description}</Text>
-          {amount !== null && <Text style={[styles.amount, priceSize(amount, compact ? 26 : 32), compact && styles.amountCompact, ink]}>{amount}</Text>}
+          {amount !== null && <Text style={[styles.amount, priceSize(amount, compact ? 26 : 28), compact && styles.amountCompact, ink]}>{amount}</Text>}
           <Text variant="bodyMedium" style={[styles.wrap, { color: colors.onSurfaceVariant }]}>{details}</Text>
         </View>
         {chosen === undefined && <View aria-hidden style={styles.pencil}><SvgIcon shape={iconShapes.pencil} size={20} color={tint.label} /></View>}
@@ -49,10 +49,11 @@ export function NewTemplateCard({ compact, disabled, onPress }: { compact: boole
   );
 }
 
-// 32 dp (26 on the small card), less only when the figure would not fit the width of the card (`cqi`): a price is read on one line.
+// 28 dp (26 on the small card), less only when the figure would not fit the width of the card (`cqi`): a price is read on one line.
 const priceSize = (amount: string, most: number) => ({ fontSize: `min(${most}px, ${(100 / (amount.length * 0.58)).toFixed(2)}cqi)` }) as object;
 
-const cardHeight = 216;
+// 176 on a phone (29 December, on request; it was 216): room for a name on two lines below the pencil.
+const cardHeight = 176;
 const styles = StyleSheet.create({
   cell: { minWidth: 0 },
   card: { minWidth: 0, borderRadius: radius.large },
@@ -60,7 +61,7 @@ const styles = StyleSheet.create({
   press: { flexGrow: 1, minHeight: cardHeight, justifyContent: 'flex-end', padding: spacing.lg, paddingTop: spacing.lg + 20 + spacing.md },
   bottom: { gap: spacing.xs, containerType: 'inline-size' } as unknown as ViewStyle,
   wrap: { overflowWrap: 'anywhere' } as object,
-  amount: { fontWeight: '700', lineHeight: 40, letterSpacing: -0.5, overflowWrap: 'anywhere' } as object,
+  amount: { fontWeight: '700', lineHeight: 36, letterSpacing: -0.5, overflowWrap: 'anywhere' } as object,
   pencil: { position: 'absolute', top: spacing.lg, right: spacing.lg },
   check: { position: 'absolute', top: spacing.md, right: spacing.md, width: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 3, borderRadius: radius.large },

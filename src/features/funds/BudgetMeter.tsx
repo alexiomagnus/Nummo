@@ -9,31 +9,44 @@ import { radius, spacing } from '../../theme/tokens';
 
 const fillTransition = transition(['transform', 'background-color'], 400);
 
-// Budget usage: spent against the month's limit. The state is always written (never colour alone); over the limit the
-// bar turns to the error colour, amber close to it, but nothing is blocked. The fill scales with transform (no layout animation).
+// Budget usage: spent against the month's limit. The state is always written (never colour alone); amber close to the limit. Over it
+// the bar is everything spent, cut where the budget ends: only what is beyond takes the error colour (29 December, on request, chosen
+// among six drawings). Nothing is blocked. The fill scales with transform (no layout animation).
 export function BudgetMeter({ spent, budget, state, forecast, label }: { spent: number; budget: number; state: BudgetState; forecast?: boolean; label: string }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const share = budget > 0 ? Math.min(spent / budget, 1) : 1;
   const remaining = budget - spent;
-  const color = state === 'over' ? colors.error : state === 'near' || state === 'reached' ? warningColor(colors) : colors.primary;
+  const color = state === 'near' || state === 'reached' ? warningColor(colors) : colors.primary;
   const status = state === 'over' ? t("Budget superato di {p0}", { p0: formatAmount(-remaining) })
     : state === 'reached' ? t("Budget raggiunto")
     : state === 'near' ? t("Vicino al limite: restano {p0}", { p0: formatAmount(remaining) })
     : t("Restano {p0}", { p0: formatAmount(remaining) });
   const summary = forecast ? t("Previsti {p0} di {p1}", { p0: formatAmount(spent), p1: formatAmount(budget) })
     : t("Spesi {p0} di {p1}", { p0: formatAmount(spent), p1: formatAmount(budget) });
+  const meter = { role: 'progressbar', 'aria-label': `${label}: ${summary}. ${status}`, 'aria-valuemin': 0, 'aria-valuemax': budget, 'aria-valuenow': Math.min(spent, budget) } as const;
+  if (state === 'over') return (
+    <View style={styles.root}>
+      <View {...meter} style={styles.cut}>
+        <View style={[styles.within, { flexGrow: budget, backgroundColor: colors.primary }]} />
+        <View style={[styles.beyond, { flexGrow: -remaining, backgroundColor: colors.error }]} />
+      </View>
+      <View style={styles.text} aria-hidden>
+        <Text variant="bodyMedium" style={[styles.number, { color: colors.onSurfaceVariant }]}>{t("Budget {p0}", { p0: formatAmount(budget) })}</Text>
+        <Text variant="labelLarge" style={[styles.number, styles.excess, { color: colors.error }]}>{t("+{p0} oltre", { p0: formatAmount(-remaining) })}</Text>
+      </View>
+    </View>
+  );
   return (
     <View style={styles.root}>
-      <View role="progressbar" aria-label={`${label}: ${summary}. ${status}`} aria-valuemin={0} aria-valuemax={budget} aria-valuenow={Math.min(spent, budget)}
-        style={[styles.track, { backgroundColor: colors.surfaceVariant }]}>
+      <View {...meter} style={[styles.track, { backgroundColor: colors.surfaceVariant }]}>
         <View style={[styles.fill, { backgroundColor: color, transform: [{ scaleX: share }] } as ViewStyle, fillTransition]} />
       </View>
       <View style={styles.text} aria-hidden>
         <Text variant="bodyMedium" style={[styles.number, { color: colors.onSurfaceVariant }]}>{summary}</Text>
         <View style={styles.status}>
           {state !== 'ok' && <SvgIcon shape={iconShapes.alert} size={16} color={color} />}
-          <Text variant="labelLarge" style={[styles.number, { color: state === 'over' ? colors.error : colors.onSurface }]}>{status}</Text>
+          <Text variant="labelLarge" style={[styles.number, { color: colors.onSurface }]}>{status}</Text>
         </View>
       </View>
     </View>
@@ -44,6 +57,12 @@ const styles = StyleSheet.create({
   root: { gap: spacing.xs },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
+  // As tall as the part beyond the limit. Outer corners at half the height: with `pill` the browser scales the inner ones to nothing.
+  cut: { height: 12, flexDirection: 'row', alignItems: 'center', gap: 3 },
+  within: { height: 8, flexBasis: 0, borderRadius: 3, borderTopLeftRadius: 4, borderBottomLeftRadius: 4 },
+  // Seen however small.
+  beyond: { height: 12, flexBasis: 0, minWidth: 8, borderRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 6 },
+  excess: { fontWeight: '700', marginLeft: 'auto' },
   text: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
   status: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   number: { fontVariant: ['tabular-nums'] },

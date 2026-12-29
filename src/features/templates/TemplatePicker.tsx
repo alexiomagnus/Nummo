@@ -3,6 +3,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { ScreenLayer } from '../../components/ScreenLayer';
+import { ShortcutTile } from '../../components/ShortcutTile';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
@@ -26,6 +27,8 @@ type Props = {
   // Little room: without the leading icon, and without the arrow when even that does not fit.
   plain?: boolean;
   chevron?: boolean;
+  // Four shortcuts on a phone (ShortcutTile).
+  tile?: boolean;
 };
 
 // "Template" of Nuova spesa (user's request, 21 November): a button beside "Scansiona acquisto" (or in its place when the
@@ -34,24 +37,26 @@ type Props = {
 // fills the form (not the tertiary container: in mono mode it is the neutral surface variant, which looks disabled). The
 // button never changes once a template is chosen (user's request, 21 November): always the template icon and "Template";
 // the choice shows in the filled fields and as the selected entry of the list.
-export function TemplatePicker({ templates, categories, fundNames, value, onChange, disabled, style, plain = false, chevron = true }: Props) {
+export function TemplatePicker({ templates, categories, fundNames, value, onChange, disabled, style, plain = false, chevron = true, tile = false }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const color = colors.primary;
   const chosen = templates.find((item) => item.id === value);
+  const label = `${t("Template")}${chosen ? `: ${chosen.description}` : ''}`;
   const choose = (id: string) => { setOpen(false); onChange(id); };
   return (
     <View style={style}>
-      <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
+      {tile ? <ShortcutTile tone="outlined" icon={iconShapes.template} label={t("Template")} dialog disabled={disabled} accessibilityLabel={label} onPress={() => setOpen(true)} />
+        : <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
         style={[styles.button, { borderColor: color, backgroundColor: colors.background }, plain && styles.plain, disabled && { opacity: stateOpacity.disabled }]}
         accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled}
-        accessibilityLabel={`${t("Template")}${chosen ? `: ${chosen.description}` : ''}`}>
+        accessibilityLabel={label}>
         {!plain && <View style={styles.lead}><SvgIcon shape={iconShapes.template} size={20} color={color} /></View>}
         <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color }]}>{t("Template")}</Text>
         {/* The arrow says it is a choice, not an action. */}
         {chevron && <SvgIcon shape={iconShapes.chevronDown} size={20} color={color} />}
-      </StateLayerPressable>
+      </StateLayerPressable>}
       {open && <TemplateChoice templates={templates} categories={categories} fundNames={fundNames} chosen={chosen?.id ?? ''} onChoose={choose} onClose={() => setOpen(false)} />}
     </View>
   );

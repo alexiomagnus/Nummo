@@ -137,6 +137,9 @@ function useVirtualKeyboard() {
 // Room left between the focused field and the virtual keyboard when the field is brought into view.
 const keyboardFieldMargin = spacing.xl;
 
+// Entrance of a page visited for the first time: a gap between frames longer than `pauseMs` is the pause it waits for.
+const pauseMs = 40, firstVisitMs = 100;
+
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
 export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
@@ -163,10 +166,13 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   }, [keyboardConfirmed]);
   const page = useRef<ComponentRef<typeof View>>(null);
   const previousSection = useRef(selected);
+  const visited = useRef(new Set([selected]));
   // Animate the existing DOM container: no per-frame React/JS updates or remount of drafts.
   useLayoutEffect(() => {
     const changed = previousSection.current !== selected;
     previousSection.current = selected;
+    const first = !visited.current.has(selected);
+    visited.current.add(selected);
     // Every page opens at its top, however it was reached (navigation, a page of the account menu, "Fatto", Back, the brand): the
     // page scroller is shared, and it was reset only by a tap on the navigation, so a page opened from the account menu or with
     // "Fatto" started where the previous one had been scrolled (user's report, 26 November). Before the paint, in the same commit.
@@ -185,9 +191,25 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
       node.animate([{ transform: `translateY(${spacing.xl}px) scale(0.97)` }, { transform: 'translateY(0) scale(1)' }], { duration: spring.duration, easing, fill: 'both' }),
       node.animate([{ opacity: 0.5 }, { opacity: 1 }], { duration: motion.short, easing: 'linear', fill: 'both' }),
     ];
+    // First visit on a phone: the graphics stop for up to 150 ms a few frames after the page appears (shaders compiled on the spot), and the
+    // page jumped to where the animation had got meanwhile (29 December, user's video; docs/avvio-prestazioni.md, "Cambio pagina").
+    // It starts when that pause is over, or after `firstVisitMs` without one.
+    let frame = 0;
+    if (size === 'compact' && first) {
+      moves.forEach((animation) => animation.pause());
+      const start = performance.now();
+      let last = start;
+      const wait = () => {
+        const now = performance.now();
+        if (now - last > pauseMs || now - start > firstVisitMs) { moves.forEach((animation) => animation.play()); return; }
+        last = now;
+        frame = requestAnimationFrame(wait);
+      };
+      frame = requestAnimationFrame(() => { last = performance.now(); frame = requestAnimationFrame(wait); });
+    }
     void Promise.all(moves.map((animation) => animation.finished)).then(() => moves.forEach((animation) => animation.cancel()), () => undefined)
       .finally(resume);
-    return () => { moves.forEach((animation) => animation.cancel()); resume(); };
+    return () => { cancelAnimationFrame(frame); moves.forEach((animation) => animation.cancel()); resume(); };
   }, [selected, reduceMotion, theme.animation.scale]);
   const insets = useInsets();
   const scroller = useRef<ScrollViewInstance>(null);

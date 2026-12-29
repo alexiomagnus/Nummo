@@ -817,7 +817,9 @@ function SharedEditors({ editor, remote, ready, notify, close, onCreated, ...for
 
 // Once the first page is in use, the destinations are drawn hidden one at a time while the browser is idle: the first visit of a page
 // took several times as long as the next ones (docs/avvio-prestazioni.md, "Cambio pagina"). Never during startup.
-const prepareAfterMs = 1500, prepareGapMs = 400, preparedPages = 4;
+// Soon after the form is on screen (29 December, user's video): with the 1.5 s of before, a tap on Uscite within the first second found
+// nothing ready and the page stuttered in.
+const prepareAfterMs = 150, prepareGapMs = 50, preparedPages = 4;
 function usePreparedPages(started: boolean): number {
   const [count, setCount] = useState(0);
   useEffect(() => {

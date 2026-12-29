@@ -30,6 +30,7 @@ import { civilToday } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
 import { SnowPile } from '../../components/SnowPile';
+import { ShortcutTile } from '../../components/ShortcutTile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { DataStore } from '../../services/dataStore';
 import type { SavedEntries } from '../receipts/RegisteredReceipt';
@@ -287,16 +288,20 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
-  // Four on a phone stand two by two. Three: less padding, and no template icon where a third of the row cannot hold it.
-  const paired = size === 'compact' && shortcuts === 4;
+  // Four on a phone: tiles, icon above and label below, still in one row. Three: less padding, and no template icon where a third of the row cannot hold it.
   const crowded = size === 'compact' && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
-  const shortcut = [styles.shortcut, paired && styles.paired, enlarged && styles.natural];
+  const tiles = size === 'compact' && shortcuts === 4 && !enlarged;
+  const shortcut = [styles.shortcut, enlarged && styles.natural];
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = (split?.groups.length ?? 0) > 1;
+  const splitName = severalGroups && splitGroup ? splitGroup.name : t("Dividi");
+  const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo");
+  const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready);
+  const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); };
   const startDate = draft.date || civilToday();
   const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
@@ -339,18 +344,18 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
         </Disclosure>
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, (paired || enlarged) && styles.pairs, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {aiShown && <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
+          style={[styles.shortcuts, enlarged && styles.wrap, tiles && styles.tiles, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+          {aiShown && (tiles ? <ShortcutTile tone="tertiary" icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
-            onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>}
-          {templateShown && <TemplatePicker style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
+            onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>)}
+          {templateShown && <TemplatePicker tile={tiles} style={tiles ? undefined : shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={!enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready)} compact={crowded} style={shortcut}
-            accessibilityLabel={splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo")}
+          {splitShown && (tiles ? <ShortcutTile tone={splitOn ? 'filled' : 'tonal'} icon={splitOn ? iconShapes.check : iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />
+            : <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={splitOff} compact={crowded} style={shortcut} accessibilityLabel={splitLabel}
             icon={({ size: iconSize, color }) => <SvgIcon shape={splitOn ? iconShapes.check : iconShapes.users} size={iconSize} color={color} />}
-            onPress={() => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); }}>{severalGroups && splitGroup ? splitGroup.name : t("Dividi")}</Button>}
-          {tripShown && <TripPicker trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} compact={crowded} style={shortcut} />}
+            onPress={pressSplit}>{splitName}</Button>)}
+          {tripShown && <TripPicker tile={tiles} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} compact={crowded} style={shortcut} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
             options={[{ value: '', label: t("Non dividere") }, ...split.groups.map((group) => ({ value: group.id, label: group.name }))]} />}
         </View>}
@@ -414,9 +419,8 @@ const styles = StyleSheet.create({
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill, ...transition(['background-color', 'border-color'], motion.long) },
-  pairs: { flexWrap: 'wrap' },
-  // More than a third of the row, less than half with the gap.
-  paired: { flexBasis: '40%', maxWidth: undefined },
+  wrap: { flexWrap: 'wrap' },
+  tiles: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' } as object,
   natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },

@@ -793,6 +793,8 @@ export const english: Readonly<Record<string, string>> = {
   "Abbonamento riattivato.": "Subscription resumed.",
   "Inizio": "Start",
   "Budget superato di {p0}": "Budget exceeded by {p0}",
+  "Budget {p0}": "Budget {p0}",
+  "+{p0} oltre": "{p0} over",
   "Budget raggiunto": "Budget reached",
   "Vicino al limite: restano {p0}": "Close to the limit: {p0} left",
   "Restano {p0}": "{p0} left",
