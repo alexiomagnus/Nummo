@@ -10,6 +10,8 @@ export const tourSteps: readonly TourStep[] = [
   { id: 'funds', targets: ['funds'], title: 'Fondi', text: 'Dividi il denaro in fondi, ad esempio casa o vacanze, e segui saldo e budget di ognuno.' },
   { id: 'lists', targets: ['lists'], title: 'Liste', text: 'Prepara la spesa, spunta i prodotti e registra il totale come spesa.' },
   { id: 'menu', targets: ['menu'], title: 'Menu', text: 'Da qui apri Impostazioni, Notifiche, Categorie e Archiviazione e backup.' },
+  // The same button again: the name and the picture are one page away, and the synced groups show them.
+  { id: 'profile', targets: ['menu'], title: 'Il tuo profilo', text: 'In Menu → Impostazioni → Profilo scegli nome e avatar. Li vedrà anche chi è nei tuoi gruppi sincronizzati.' },
 ];
 
 // The step to show going forward (1) or back (-1) from `from` (-1: the welcome slide), skipping those with nothing to point at.

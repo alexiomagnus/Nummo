@@ -202,6 +202,8 @@ export const english: Readonly<Record<string, string>> = {
   "I grafici mostrano dove vanno i tuoi soldi per settimana, mese o anno.": "Charts show where your money goes by week, month or year.",
   "Dividi il denaro in fondi, ad esempio casa o vacanze, e segui saldo e budget di ognuno.": "Split your money into funds, such as home or holidays, and follow the balance and budget of each.",
   "Prepara la spesa, spunta i prodotti e registra il totale come spesa.": "Plan your shopping, tick off the products and record the total as an expense.",
+  "Il tuo profilo": "Your profile",
+  "In Menu → Impostazioni → Profilo scegli nome e avatar. Li vedrà anche chi è nei tuoi gruppi sincronizzati.": "In Menu → Settings → Profile, choose your name and avatar. People in your synced groups will see them too.",
   "Da qui apri Impostazioni, Notifiche, Categorie e Archiviazione e backup.": "Open Settings, Notifications, Categories and Storage and backup from here.",
   "Notifiche e tour": "Notifications and tour",
   "Promemoria e riepiloghi su questo dispositivo.": "Reminders and summaries on this device.",
