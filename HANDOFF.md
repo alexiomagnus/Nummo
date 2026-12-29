@@ -2,12 +2,12 @@
 
 ## Stato al 29 dicembre 2026
 
-- **Produzione** (`nummo-6b6e2`): Hosting e Rules `4fa81f8` del 29, verificati online. Rules da incollare negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `2769116` e Rules `4fa81f8` del 29, verificati online. Rules da incollare negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.23` (62) del 29 dicembre. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
-- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): link, QR, nome e avatar online. Da provare. Avviso richieste: da pubblicare.
+- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): link, QR, nome, avatar e avviso richieste online. Da provare.
 - **Online** (27): AI, ricerca, scansioni, Frequenza. Restano Avanzata e telefono.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, "Salva spesa" sopra la barra, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
