@@ -9,6 +9,7 @@ import { layerTransition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
 import { pauseBackground } from '../theme/background';
+import { graphicsWarm } from '../theme/pageWarmup';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, indicatorShift, indicatorWidth, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
 import { glassOf, panelColor } from '../theme/theme';
@@ -193,9 +194,10 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     ];
     // First visit on a phone: the graphics stop for up to 150 ms a few frames after the page appears (shaders compiled on the spot), and the
     // page jumped to where the animation had got meanwhile (29 December, user's video; docs/avvio-prestazioni.md, "Cambio pagina").
-    // It starts when that pause is over, or after `firstVisitMs` without one.
+    // It starts when that pause is over, or after `firstVisitMs` without one. Only for a tap that comes before the shaders are ready
+    // (theme/pageWarmup.ts): afterwards there is no such pause.
     let frame = 0;
-    if (size === 'compact' && first) {
+    if (size === 'compact' && first && !graphicsWarm()) {
       moves.forEach((animation) => animation.pause());
       const start = performance.now();
       let last = start;

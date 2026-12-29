@@ -82,6 +82,8 @@ import { ListsPage } from '../lists/ListsPage';
 import { useBackLayer } from '../../components/BackNavigation';
 import { closeAllScreens } from '../../components/ScreenLayer';
 import { backLevels } from '../../theme/backStack';
+import { usePageWarmup, warmPage } from '../../theme/pageWarmup';
+import { useSizeClass } from '../../theme/useSizeClass';
 import { useRemoteLists, type RemoteLists } from '../lists/useRemoteLists';
 import { TemplatesPage } from '../templates/TemplatesPage';
 import { useRemoteTemplates, type RemoteTemplates } from '../templates/useRemoteTemplates';
@@ -520,6 +522,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     return saved;
   };
   const prepared = usePreparedPages(!starting);
+  const phone = useSizeClass() === 'compact';
+  usePageWarmup(phone && prepared > 0);
   const heading = t(headings[section]);
   // Expenses and subscriptions per category, once they are loaded: a category in use is not deleted (22 November).
   // Every shared expense counts, also one the owner has no share of.
@@ -630,7 +634,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     [fundFilterShown, fundState.funds, fundFilter]);
   const { requestCount } = sharedState.rooms;
   const outgoings = useMemo(() => (
-    <View style={styles.list}>
+    <View {...warmPage(0)} style={styles.list}>
       {(sharedEnabled || subscriptionsEnabled) && <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
         options={listViews.filter((view) => (sharedEnabled || view.value !== 'shared') && (subscriptionsEnabled || view.value !== 'subscriptions')).map((view) => {
           const label = t(view.label);

@@ -1,3 +1,4 @@
+import { warmPage } from '../../theme/pageWarmup';
 import { useI18n } from '../../i18n/I18nProvider';
 import { memo, useCallback, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -125,7 +126,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // What the total refers to: the chosen fund, otherwise everything.
   const totalLabel = fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? t("Totale");
   return (
-    <View style={styles.layout}>
+    <View {...warmPage(1)} style={styles.layout}>
       {/* No card and no written total (26 December, on request, chosen among six drawings): only the period and the controls, so the
           chart rises; the total is in the hole of the donut, or above the bars and the blocks. */}
       <View onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
