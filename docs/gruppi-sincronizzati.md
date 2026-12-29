@@ -1,6 +1,6 @@
 # Gruppi sincronizzati — stato al 29 dicembre 2026
 
-Comportamento in [Regole funzionali](funzionalita.md#gruppi-sincronizzati), struttura in [Architettura](architecture.md). Online dal 29 dicembre su `nummo-6b6e2` (Hosting `2769116`, Rules `4fa81f8`). L’APK 1.0.23, che apre gli inviti, è pubblicato.
+Comportamento in [Regole funzionali](funzionalita.md#gruppi-sincronizzati), struttura in [Architettura](architecture.md). Online dal 29 dicembre su `nummo-6b6e2` (Hosting `4b21d2c`, Rules `4fa81f8`). L’APK 1.0.23, che apre gli inviti, è pubblicato.
 
 ## Decisioni dell’utente (28 dicembre)
 
