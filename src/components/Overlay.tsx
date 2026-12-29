@@ -1,5 +1,5 @@
 import { useI18n } from '../i18n/I18nProvider';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Activity, startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { Surface, Text, useTheme } from 'react-native-paper';
 import { Portal } from './Portal';
@@ -255,6 +255,10 @@ const topExit = transitions([['transform', motion.exit, motion.exitEasing]]);
 
 // Panel of the top bar (the account menu, 24 December, on request): it comes down from the top edge over a scrim, the whole width of
 // the window on every size, and goes back up with a tap outside, Escape, Back, or its handle dragged up.
+// On a phone it is drawn hidden once the app is still, and stays there when closed (29 December, on request): built on every tap, its
+// first opening stopped twice on a Pixel 8 (docs/avvio-prestazioni.md). Not on wider windows: there it also opens over a screen
+// (ScreenLayer), and a layer made earlier would be under it.
+const prepareMs = 900;
 export function TopPanel({ visible, onDismiss, label, children }: { visible: boolean; onDismiss: () => void; label: string; children: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -270,16 +274,24 @@ export function TopPanel({ visible, onDismiss, label, children }: { visible: boo
   useEscape(visible, onDismiss);
   useFocusHandoff(visible, shown, container);
   useSheetDrag(visible, nodes, onDismiss, -1);
-  if (!mounted) return null;
+  const [prepared, setPrepared] = useState(false);
+  useEffect(() => {
+    if (!compact || prepared) return undefined;
+    const timer = setTimeout(() => startTransition(() => setPrepared(true)), prepareMs);
+    return () => clearTimeout(timer);
+  }, [compact, prepared]);
+  if (!mounted && !(compact && prepared)) return null;
   return (
     <Portal>
+      <Activity mode={mounted ? 'visible' : 'hidden'}>
       <Scrim ref={scrimRef} visible={visible} shown={shown} color={colors.backdrop} label={t('Chiudi menu')} onPress={onDismiss} />
-      <View ref={panelRef} role="dialog" aria-modal aria-label={label} pointerEvents={visible ? 'auto' : 'none'}
+      <View ref={panelRef} role={mounted ? 'dialog' : undefined} aria-modal={mounted} aria-label={label} pointerEvents={visible ? 'auto' : 'none'}
         style={[styles.topPanel, { backgroundColor: colors.elevation.level1, paddingTop: insets.top, transform: [{ translateY: shown ? 0 : '-100%' }],
           maxHeight: `max(0px, 100% - ${insets.bottom + spacing.xxxl}px)` as DimensionValue }, shown ? topEnter : topExit]}>
         <ScrollView style={styles.topPanelScroll} contentContainerStyle={[styles.topPanelContent, !compact && styles.topPanelContentWide]}>{children}</ScrollView>
         <View ref={handleRef} style={styles.topPanelHandle}><View style={[styles.handle, { backgroundColor: colors.onSurfaceVariant }]} /></View>
       </View>
+      </Activity>
     </Portal>
   );
 }
