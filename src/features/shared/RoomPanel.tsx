@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Text } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { getAuth } from 'firebase/auth';
-import { collection, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, onSnapshot, updateDoc } from 'firebase/firestore';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Portal } from '../../components/Portal';
@@ -28,8 +28,8 @@ import { SharedGroupDetail } from './SharedGroupDetail';
 import { personTints } from '../../theme/palette';
 import { PersonCircle } from './PersonTile';
 import { PicturesContext } from './pictures';
-import { personName } from './sharedText';
-import type { Room, Rooms } from './useRooms';
+import { pendingRequests, personName } from './sharedText';
+import type { AccessRequest, Room, Rooms } from './useRooms';
 
 const stack = { gap: spacing.md };
 // The body of a panel, inside its edges.
@@ -49,6 +49,7 @@ function joinError(reason: unknown): string {
 }
 export function RoomPanel({ profile, saveProfile, state, categories, funds, createCategory }: Props & { profile: string; saveProfile: (name: string) => void }) {
   const { t, currency, formatAmount } = useI18n();
+  const { colors } = useTheme();
   const [url, setUrl] = useState(() => invitation(location.href) ? location.href : '');
   const [showJoin, setShowJoin] = useState(Boolean(url));
   const [creating, create] = useState(false);
@@ -75,10 +76,11 @@ export function RoomPanel({ profile, saveProfile, state, categories, funds, crea
         try { await state.saveLink(url, '', id); } catch { fail(failed); } finally { wait(false); }
       }}>{t("Continua con Google")}</Button>
     </View>)}
-    {Object.values(state.rooms).map(({ group, host, transfer, uid }) => {
+    {Object.values(state.rooms).map(({ group, host, transfer, uid, requests }) => {
       const balance = sharedBalances(group, state.rooms[group.id]!.entries).get(group.self_id)!;
-      return <View key={group.id}>
+      return <View key={group.id} style={{ gap: spacing.xs }}>
         {transfer?.target === uid && <Text role="status">{t("Apri Accesso per gestire il trasferimento.")}</Text>}
+        {!!requests?.length && <Text role="status" style={{ color: colors.primary, fontWeight: '600' }}>{pendingRequests(requests.length, t)}</Text>}
         <Button mode="outlined" onPress={() => select(group.id)}>
         {group.name} · {host ? t("Ospiti tu") : t("Partecipante")} · {formatAmount(balance)}
       </Button></View>;
@@ -145,13 +147,7 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
     fail(null);
     try { await action(); return true; } catch { fail(failed); return false; }
   }
-  // A hundred at a time, whatever arrives: declining them brings the next ones.
-  const [requests, setRequests] = useState<Request[]>([]);
-  useEffect(() => {
-    if (!room.host) return;
-    return onSnapshot(query(collection(db, 'rooms', group.id, 'requests'), limit(100)), snap =>
-      setRequests(snap.docs.map(row => ({ uid: row.id, email: String(row.data().email), name: String(row.data().name ?? '') }))), () => fail(failed));
-  }, [db, group.id, room.host]);
+  const requests = room.requests ?? [];
   const locked = room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
   const base = { ready: !locked, error, close: dismiss, fundChoices: [],
     onSave: (id: string, data: Parameters<typeof changeEntry>[4], suggestion?: string) => run(() => changeEntry(db, uid, group, id, data, record, [], suggestion)) };
@@ -161,7 +157,7 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
     return ok;
   };
   return <PicturesContext.Provider value={room.pictures}>
-    <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error} onClose={close}
+    <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error ?? (room.requests ? null : failed)} onClose={close}
       manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
       onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={(id, debt) => run(() => changeEntry(db, uid, group, id, {
         group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
@@ -215,8 +211,7 @@ function Personal({ createCategory, state, room, entry, categories, funds, edit,
 }
 
 type Account = { advanced: boolean; google?: string; uid: string; email: string; person: string };
-type Request = { uid: string; email: string; name: string };
-function Access({ room, close, state, requests }: { requests: readonly Request[]; state: Rooms; room: Room; close: () => void }) {
+function Access({ room, close, state, requests }: { requests: readonly AccessRequest[]; state: Rooms; room: Room; close: () => void }) {
   const { t, currency } = useI18n();
   const { db, group, host, uid } = room;
   const [working, setWorking] = useState(false);

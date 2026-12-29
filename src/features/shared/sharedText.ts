@@ -7,6 +7,10 @@ type FormatAmount = ReturnType<typeof useI18n>['formatAmount'];
 export const personName = (group: SharedGroupData, id: string, t: Translate): string =>
   id === group.self_id ? t("Tu") : group.people.find((p) => p.id === id)?.name ?? t("Persona rimossa");
 
+// Who asks to join a synced group, on its card and on "Condivise".
+export const pendingRequests = (count: number, t: Translate): string =>
+  count === 1 ? t("1 richiesta di accesso in attesa") : t("{p0} richieste di accesso in attesa", { p0: count });
+
 export function debtText(group: SharedGroupData, debt: SharedDebt, t: Translate, formatAmount: FormatAmount): string {
   const amount = formatAmount(debt.amount_minor);
   if (debt.to === group.self_id) return t("{p0} ti deve {p1}", { p0: personName(group, debt.from, t), p1: amount });

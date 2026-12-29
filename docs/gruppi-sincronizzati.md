@@ -16,6 +16,6 @@ I link per persona della prima versione, usati solo nelle prove, si leggono anco
 ## Da fare
 
 - Nome, avatar e foto Google: da riprovare con account reali e due dispositivi.
-- Avviso a chi ospita quando arriva una richiesta: oggi il numero si vede aprendo il gruppo.
+- Avviso a chi ospita quando arriva una richiesta: dentro l’app è fatto, da pubblicare e provare con account reali. La notifica ad app chiusa è in [TODO](../TODO.md).
 - Ingresso con due account Google reali provato dall’utente in Hybrid. Apertura degli inviti nell’app provata su emulatore Android. Prova online riuscita. Restano il QR letto da un telefono e Android fisico.
 - Sul telefono con la 1.0.23 verificare che Android [associ il sito all’app](android-rilascio.md#inviti-aperti-dallapp). Le Rules vanno aggiornate in ogni altro progetto che ospita.

@@ -87,6 +87,7 @@ import { TemplatesPage } from '../templates/TemplatesPage';
 import { useRemoteTemplates, type RemoteTemplates } from '../templates/useRemoteTemplates';
 import { invitation } from '../../services/roomInvitation';
 import { SharedPage } from '../shared/SharedPage';
+import { pendingRequests } from '../shared/sharedText';
 import { SharedGroupDetail } from '../shared/SharedGroupDetail';
 import { SharedGroupEditor } from '../shared/SharedGroupEditor';
 import { SharedEntryEditor } from '../shared/SharedEntryEditor';
@@ -627,10 +628,16 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const resetFund = useCallback(() => setFundChoice(allFunds), []);
   const fundFilterRow = useMemo(() => fundFilterShown ? <FundFilter funds={fundState.funds} value={fundFilter} onChange={setFundChoice} style={styles.fundFilter} large={false} grouped /> : undefined,
     [fundFilterShown, fundState.funds, fundFilter]);
+  const { requestCount } = sharedState.rooms;
   const outgoings = useMemo(() => (
     <View style={styles.list}>
       {(sharedEnabled || subscriptionsEnabled) && <SegmentedButtons label={t("Vista della pagina Uscite")} value={listView} onChange={setListView}
-        options={listViews.filter((view) => (sharedEnabled || view.value !== 'shared') && (subscriptionsEnabled || view.value !== 'subscriptions')).map((view) => ({ value: view.value, label: t(view.label) }))} />}
+        options={listViews.filter((view) => (sharedEnabled || view.value !== 'shared') && (subscriptionsEnabled || view.value !== 'subscriptions')).map((view) => {
+          const label = t(view.label);
+          // Requests to join the groups hosted here, seen without opening them.
+          return view.value === 'shared' && requestCount > 0
+            ? { value: view.value, label: `${label} (${requestCount})`, accessibilityLabel: `${label}, ${pendingRequests(requestCount, t)}` } : { value: view.value, label };
+        })} />}
       {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
       {listView === 'expenses' && <ExpenseList summaryPart={dashboardPreferences.tripCard && underway.length ? <TripRows trips={underway} expenses={tripExpenses} today={today} onOpen={openFromOutgoings} onOpenAll={onTrips} /> : undefined} onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
         fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds} tripNotes={tripNotes}

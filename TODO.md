@@ -17,6 +17,14 @@ ogni voce si implementa solo su richiesta, una alla volta.
   la scelta BYOF ([migrazione](docs/migrazione-byof.md), [architettura](docs/architecture.md)) da aggiornare.
 - Pubblicazione delle Rules sempre separata e autorizzata.
 
+### Notifica di sistema per le richieste di accesso ai gruppi sincronizzati (29 dicembre 2026)
+
+- Oggi chi ospita vede il numero delle richieste solo dentro l'app, in Uscite → Condivise. Ad app chiusa non arriva nulla.
+- L'evento nasce sul dispositivo di chi chiede, mentre il servizio push conosce solo i promemoria programmati dal dispositivo
+  che li riceve. Da decidere come avvisare chi ospita senza esporre il suo endpoint e senza permettere abusi.
+- L'app Android usa solo notifiche locali: ad app chiusa serve una soluzione a parte.
+- Da aggiornare insieme: Worker prima del client, informativa, pagina Notifiche e [guida](docs/notifiche-push.md).
+
 ## Valutati, non pianificati
 
 - **Collegamento diretto alla banca (open banking PSD2):** richiede un aggregatore autorizzato, un backend per le chiavi,
