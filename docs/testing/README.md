@@ -9,7 +9,7 @@ tra file, come "Esselunga" o "Q8", hanno lo stesso nome e si riconoscono come lo
 ## Casi limite (backup v5)
 
 File: [`nummo-test-casi-limite-2026-11-08.json`](nummo-test-casi-limite-2026-11-08.json).
-Dati interamente fittizi, formato storico `nummo-backup` **v5**, leggibile dal client corrente (backup v14):
+Dati interamente fittizi, formato storico `nummo-backup` **v5**, leggibile dal client corrente (backup v15):
 89 spese/serie, 15 categorie, 6 fondi, 2 movimenti, 4 liste con 112 prodotti. Circa 76 kB.
 Non è compatibile con versioni dell’app che leggono solo backup v1/v2/v3.
 
@@ -316,7 +316,7 @@ Valori calcolati con il dominio al **26 novembre 2026**, su archivio contenente 
 3. **Elimina scansione e spesa** su `V12 Carburante`: spariscono entrambe; unire di nuovo il file le riporta.
 4. Eliminare la spesa `V12 Ferramenta` da Spese: sparisce anche il suo scontrino. "Elimina tutte le spese" (dopo la proposta del
    backup) svuota anche AI & Lista scansioni; categorie, fondo ed esercenti restano.
-5. Esportare il JSON: v14 con gli stessi 5 scontrini, identico al file a parte `version` ed `exported_at` (se nulla è stato cambiato); il CSV non
+5. Esportare il JSON: v15 con gli stessi 5 scontrini, identico al file a parte `version`, `exported_at` e il campo `currency` aggiunto (se nulla è stato cambiato); il CSV non
    contiene scontrini.
 6. In Avanzata (demo/emulatore, Rules del checkout): l'unione deve essere accettata, compresi i 500 prodotti e i valori `null`;
    sul server `receipts/{id spesa}` con i prodotti uniti da `\n`.

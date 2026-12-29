@@ -181,8 +181,9 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
           setProfiles(old => ({ ...old, [id]: new Map(snapshot.docs.map(row => [row.id, parseMemberProfile(row.data())])) }));
         }, () => undefined);
         // A hundred at a time, whatever arrives: declining them brings the next ones.
-        const stopRequests = person ? undefined : onSnapshot(query(collection(db, 'rooms', id, 'requests'), limit(100)), snapshot => {
-          if (active) setRequests(old => ({ ...old, [id]: snapshot.docs.map(row => ({ uid: row.id, email: String(row.data().email), name: String(row.data().name ?? '') })) }));
+        const stopRequests = person ? undefined : onSnapshot(query(collection(db, 'rooms', id, 'requests'), limit(100)), { includeMetadataChanges: true }, snapshot => {
+          if (!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+          setRequests(old => ({ ...old, [id]: snapshot.docs.map(row => ({ uid: row.id, email: String(row.data().email), name: String(row.data().name ?? '') })) }));
         }, () => { if (active) setRequests(old => ({ ...old, [id]: null })); });
         const stopEntries = onSnapshot(collection(db, 'rooms', id, 'entries'), { includeMetadataChanges: true }, snapshot => {
           if (!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
