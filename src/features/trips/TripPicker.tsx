@@ -30,7 +30,7 @@ export function TripPicker({ trips, value, onChange, disabled, compact, tile = f
   const icon = only && chosen ? iconShapes.check : iconShapes.compass;
   const press = () => { if (only) onChange(chosen ? '' : only.id); else setOpen(true); };
   return <>
-    {tile ? <ShortcutTile tone={chosen ? 'filled' : 'tonal'} icon={icon} label={name} dialog={!only} disabled={disabled} accessibilityLabel={label} onPress={press} />
+    {tile ? <ShortcutTile selected={chosen !== undefined} icon={iconShapes.compass} label={name} dialog={!only} disabled={disabled} accessibilityLabel={label} onPress={press} />
       : <Button mode={chosen ? 'contained' : 'contained-tonal'} disabled={disabled} compact={compact} style={style} aria-haspopup={only ? undefined : 'dialog'}
       onPress={press} accessibilityLabel={label}
       icon={({ size, color }) => <SvgIcon shape={icon} size={size} color={color} />}>{name}</Button>}

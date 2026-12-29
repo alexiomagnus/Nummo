@@ -1,33 +1,38 @@
 import { StyleSheet } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { transition } from '../theme/motion';
-import { motion, radius, spacing, stateOpacity } from '../theme/tokens';
+import { glassSurface } from '../theme/theme';
+import { motion, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
-import { SvgIcon } from './SvgIcon';
+import { SvgIcon, iconShapes } from './SvgIcon';
 
-// A shortcut of Nuova spesa when there are four on a phone: icon above, label below, all in one row of equal columns (29 December, on request, chosen
-// among six drawings; on two rows they pushed "Salva spesa" under the navigation). The colours are those of the pills they replace.
-export function ShortcutTile({ icon, label, tone, disabled, dialog, accessibilityLabel, onPress }: {
-  icon: string; label: string; tone: 'tonal' | 'filled' | 'tertiary' | 'outlined'; disabled?: boolean; dialog?: boolean; accessibilityLabel?: string; onPress: () => void;
+// A shortcut of Nuova spesa when there are four on a phone (29 December, on request, chosen among six drawings): only its icon, on the surface
+// of the fields. What is on (`selected`: a trip, a group) widens, in the main colour, with its name and what a tap does: takes it off,
+// or opens the choice (`dialog`). As four tiles, each with the colours of the pill it replaced, they looked unrelated.
+export function ShortcutTile({ icon, label, selected = false, disabled, dialog, accessibilityLabel, onPress }: {
+  icon: string; label: string; selected?: boolean; disabled?: boolean; dialog?: boolean; accessibilityLabel?: string; onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const [fill, ink] = tone === 'outlined' ? [colors.background, colors.primary]
-    : disabled ? [colors.surfaceDisabled, colors.onSurfaceDisabled]
-    : tone === 'filled' ? [colors.primary, colors.onPrimary] : tone === 'tertiary' ? [colors.tertiaryContainer, colors.onTertiaryContainer]
-    : [colors.secondaryContainer, colors.onSecondaryContainer];
+  const ink = selected ? colors.onPrimary : colors.onSurface;
   return (
-    <StateLayerPressable layerColor={ink} radius={radius.input} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} aria-haspopup={dialog ? 'dialog' : undefined}
+    <StateLayerPressable layerColor={ink} radius={radius.pill} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} aria-haspopup={dialog ? 'dialog' : undefined}
       disabled={disabled} onPress={onPress}
-      style={[styles.tile, { backgroundColor: fill, borderColor: tone === 'outlined' ? ink : 'transparent' }, tone === 'outlined' && disabled && styles.off]}>
+      style={[styles.tile, glassSurface(colors), selected && [styles.wide, { backgroundColor: colors.primary, borderColor: colors.primary }], disabled && styles.off]}>
       <SvgIcon shape={icon} size={20} color={ink} />
-      <Text variant="labelMedium" numberOfLines={1} style={[styles.label, { color: ink }]}>{label}</Text>
+      {selected && <>
+        <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color: ink }]}>{label}</Text>
+        <SvgIcon shape={dialog ? iconShapes.chevronDown : iconShapes.close} size={18} color={ink} />
+      </>}
     </StateLayerPressable>
   );
 }
 
 const styles = StyleSheet.create({
-  tile: { minWidth: 0, minHeight: 56, alignItems: 'center', justifyContent: 'center', gap: 2, paddingHorizontal: spacing.xs, borderRadius: radius.input, borderWidth: 1,
-    ...transition(['background-color', 'border-color'], motion.long) },
-  label: { maxWidth: '100%', textAlign: 'center' },
-  off: { opacity: stateOpacity.disabled },
+  tile: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
+    ...transition(['flex-grow', 'background-color', 'border-color', 'opacity'], motion.long) },
+  // The others keep at least 48 dp at 360.
+  wide: { flexGrow: 2.7, paddingHorizontal: spacing.md },
+  label: { flex: 1, minWidth: 0 },
+  // Off but still visible ("Dividi" while a trip is chosen).
+  off: { opacity: 0.5 },
 });

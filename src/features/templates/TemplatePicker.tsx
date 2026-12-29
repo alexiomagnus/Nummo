@@ -47,7 +47,7 @@ export function TemplatePicker({ templates, categories, fundNames, value, onChan
   const choose = (id: string) => { setOpen(false); onChange(id); };
   return (
     <View style={style}>
-      {tile ? <ShortcutTile tone="outlined" icon={iconShapes.template} label={t("Template")} dialog disabled={disabled} accessibilityLabel={label} onPress={() => setOpen(true)} />
+      {tile ? <ShortcutTile icon={iconShapes.template} label={t("Template")} dialog disabled={disabled} accessibilityLabel={label} onPress={() => setOpen(true)} />
         : <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
         style={[styles.button, { borderColor: color, backgroundColor: colors.background }, plain && styles.plain, disabled && { opacity: stateOpacity.disabled }]}
         accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled}

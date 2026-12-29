@@ -288,7 +288,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
-  // Four on a phone: tiles, icon above and label below, still in one row. Three: less padding, and no template icon where a third of the row cannot hold it.
+  // Four on a phone: icons only, and the one that is on widens with its name (ShortcutTile). Three: less padding, and no template icon where a third of the row cannot hold it.
   const crowded = size === 'compact' && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
@@ -344,14 +344,14 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
         </Disclosure>
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, enlarged && styles.wrap, tiles && styles.tiles, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {aiShown && (tiles ? <ShortcutTile tone="tertiary" icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
+          style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+          {aiShown && (tiles ? <ShortcutTile icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
             onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>)}
-          {templateShown && <TemplatePicker tile={tiles} style={tiles ? undefined : shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
+          {templateShown && <TemplatePicker tile={tiles} style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && (tiles ? <ShortcutTile tone={splitOn ? 'filled' : 'tonal'} icon={splitOn ? iconShapes.check : iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />
+          {splitShown && (tiles ? <ShortcutTile selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />
             : <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={splitOff} compact={crowded} style={shortcut} accessibilityLabel={splitLabel}
             icon={({ size: iconSize, color }) => <SvgIcon shape={splitOn ? iconShapes.check : iconShapes.users} size={iconSize} color={color} />}
             onPress={pressSplit}>{splitName}</Button>)}
@@ -420,7 +420,6 @@ const styles = StyleSheet.create({
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill, ...transition(['background-color', 'border-color'], motion.long) },
   wrap: { flexWrap: 'wrap' },
-  tiles: { display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))' } as object,
   natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
