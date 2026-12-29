@@ -3,6 +3,7 @@ import { browserPopupRedirectResolver, browserLocalPersistence, connectAuthEmula
 import { collection, connectFirestoreEmulator, deleteDoc, doc, initializeFirestore, runTransaction, serverTimestamp, setDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { googleId } from './roomTransfer.ts';
 import type { Invitation } from './roomInvitation.ts';
+import type { MemberProfile } from '../domain/memberProfile.ts';
 import { checkSharedEntry, memberName, parseSharedGroupData, sharedPolicy, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { authEmulator, backendMode, firestoreEmulator, type FirebaseWebConfig } from './backendConfig.ts';
 import { androidGoogleSignIn, googleSignInOnDevice, inAndroidApp } from './androidApp.ts';
@@ -133,13 +134,23 @@ export async function approve(db: Firestore, room: string, uid: string) {
 // Members, or accounts authorised by a transfer that have not come in yet. The seat remembers whose it was.
 export async function revoke(db: Firestore, room: string, path: 'members' | 'grants', id: string) {
   const ref = doc(db, 'rooms', room);
-  await runTransaction(db, async tx => {
+  const person = await runTransaction(db, async tx => {
     const target = doc(ref, path, id);
     const data = (await tx.get(target)).data();
-    if (!data) return;
+    if (!data) return null;
     if (data.google) tx.set(doc(ref, 'seats', data.person), { uid: id, google: data.google });
     tx.delete(target);
+    return data.person as string;
   });
+  if (person) await removeMemberProfile(db, room, person);
+}
+const profileOf = (db: Firestore, room: string, person: string) => doc(db, 'rooms', room, 'profiles', person);
+export const saveMemberProfile = (db: Firestore, room: string, person: string, { name, picture }: MemberProfile) => setDoc(profileOf(db, room, person), { name, picture });
+// Whoever leaves takes the picture away, and the name of the roster stays. Never the reason a removal fails: older Rules refuse it.
+const removeMemberProfile = (db: Firestore, room: string, person: string) => deleteDoc(profileOf(db, room, person)).catch(() => undefined);
+export async function leave(db: Firestore, room: string, uid: string, person: string) {
+  await removeMemberProfile(db, room, person);
+  await deleteDoc(doc(db, 'rooms', room, 'members', uid));
 }
 export async function decline(db: Firestore, room: string, uids: readonly string[]) {
   const batch = writeBatch(db);

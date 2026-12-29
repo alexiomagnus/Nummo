@@ -29,6 +29,7 @@ import { PublicPageView, SignIn, goHome, usePublicPage } from '../session/SignIn
 import { useSession } from '../session/useSession';
 import { ProfileAvatar } from '../settings/ProfileImageCard';
 import { useProfileImage } from '../settings/useProfileImage';
+import { useProfileSync } from '../settings/useProfileSync';
 import { DataWorkspace, startSection, type StorageSlot } from '../workspace/Workspace';
 import { SettingsButton, StartupCover, type ModeProps } from './ModeChrome';
 import { ModeTransfer } from './ModeTransfer';
@@ -104,6 +105,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
       connected={customFirebaseConfig !== null} onDisconnect={() => switchFirebase(null, true)} />
     <ModeTransfer backend={backend} enabled={enabled} shown={shown} archive={archive} />
   </>;
+  useProfileSync(session.status === 'signed-in' ? session.user.uid : null, preferences.userName, (userName) => onChangePreferences({ userName }));
   // The picture chosen for this account in Settings (since 22 November); nothing chosen: the Google photo, as before.
   const chosenAvatar = useProfileImage(session.status === 'signed-in' ? session.user.uid : 'local');
   // The ring marks the Advanced mode, always in the app's colour (the choice of another one went on 27 November, on request).
@@ -168,7 +170,7 @@ export default function AdvancedRoot({ themeToggle, renderSettings, onChangeMode
       ) : null}
       {signedIn && !denied ? (
         <View style={styles.fill} pointerEvents={session.busy ? 'none' : 'auto'}>
-          <AdvancedWorkspace key={session.user.uid} uid={session.user.uid} storageNote={storageNote}
+          <AdvancedWorkspace key={session.user.uid} uid={session.user.uid} googlePhoto={session.user.photoURL} storageNote={storageNote}
             onReleased={() => setReleasedUid(session.user.uid)} categoriesRequest={categoriesRequest} tripsRequest={tripsRequest} receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest}
             settingsRequest={settingsRequest} notificationsRequest={notificationsRequest} renderSettings={advancedSettings}
             storage={storage()}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Image, StyleSheet, View, type ViewStyle } from 'react-native';
 import { HelperText, useTheme } from 'react-native-paper';
 import { TextField } from '../../components/TextField';
@@ -34,8 +34,8 @@ const imageKey = (image: ProfileImage) =>
 
 // The round picture of the account button: the person glyph, one of the five avatars (light or dark drawing) or the
 // photo. `googlePhoto` (Advanced mode): shown instead of the person glyph when nothing is chosen; if it does not load,
-// the person glyph again. Decorative: the button and the choices carry their own labels.
-export function ProfileAvatar({ image, size, googlePhoto = null }: { image: ProfileImage; size: number; googlePhoto?: string | null }) {
+// the person glyph again, or `fallback`. Decorative: the button and the choices carry their own labels.
+export function ProfileAvatar({ image, size, googlePhoto = null, fallback }: { image: ProfileImage; size: number; googlePhoto?: string | null; fallback?: ReactNode }) {
   const { colors, dark } = useTheme();
   const [failed, setFailed] = useState<string | null>(null);
   const google = image.kind === 'none' && googlePhoto && failed !== googlePhoto ? googlePhoto : null;
@@ -50,7 +50,7 @@ export function ProfileAvatar({ image, size, googlePhoto = null }: { image: Prof
             style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
             : google ? <img src={google} alt="" draggable={false} width={size} height={size} referrerPolicy="no-referrer"
               onError={() => setFailed(google)} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-            : <SvgIcon shape={iconShapes.user} size={Math.round(size * 0.61)} color={colors.onPrimaryContainer} />}
+            : fallback ?? <SvgIcon shape={iconShapes.user} size={Math.round(size * 0.61)} color={colors.onPrimaryContainer} />}
       </View>
     </View>
   );

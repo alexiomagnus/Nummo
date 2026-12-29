@@ -2,7 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Firestore, DocumentData } from 'firebase/firestore';
 import type { Currency } from '../../domain/currency';
 import { personalArchive, personalLines, type PersonalLine } from '../../domain/roomLedger';
-import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { currentNames, parseMemberProfile, type MemberProfile } from '../../domain/memberProfile';
+import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
@@ -12,7 +13,10 @@ import { ledger } from '../../services/roomCache';
 const emptyLines: Record<string, PersonalLine[]> = {};
 const emptyLinks: Link[] = [];
 type Link = { url: string; uid: string };
-export type Room = { transfer?: Transfer; suggestions: Map<string,string>; db: Firestore; uid: string; host: boolean; cacheKey: string; group: SyncedSharedGroup; entries: SyncedSharedEntry[]; authors: Map<string,string> };
+// `roster`: everybody with the name given at the entrance, in that order.
+type LoadedRoom = { roster: readonly SharedPerson[]; transfer?: Transfer; suggestions: Map<string,string>; db: Firestore; uid: string; host: boolean; cacheKey: string; group: SyncedSharedGroup; entries: SyncedSharedEntry[]; authors: Map<string,string> };
+// With the current names. `profiles` undefined: not received yet, or refused by older Rules.
+export type Room = LoadedRoom & { profiles?: ReadonlyMap<string, MemberProfile>; pictures: ReadonlyMap<string, string> };
 const failure = 'Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.';
 const cacheError = 'Non riesco ad aggiornare lo storico personale su questo dispositivo.';
 export function useRooms(uid: string, local: boolean, currency: Currency) {
@@ -32,7 +36,8 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   const links = saved?.storage === storage ? saved.links : emptyLinks;
   const [originals, setOriginals] = useState<Record<string,string>>({});
   const [redirects, setRedirects] = useState<Record<string,string>>({});
-  const [rooms, setRooms] = useState<Record<string, Room>>({});
+  const [rooms, setRooms] = useState<Record<string, LoadedRoom>>({});
+  const [profiles, setProfiles] = useState<Record<string, ReadonlyMap<string, MemberProfile>>>({});
   const [messages, setMessages] = useState<Record<string, string>>({});
   const [cache, setCache] = useState<{ scope: string; lines: Record<string, PersonalLine[]> }>();
   const generation = scope + '/' + resetAt;
@@ -106,7 +111,7 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
     if (resetAt === null) return;
     const cutoff = resetAt;
     const stops: (() => void)[] = [];
-    setRooms({}); setMessages({}); setLines({}); setRedirects({}); setOriginals({});
+    setRooms({}); setMessages({}); setLines({}); setRedirects({}); setOriginals({}); setProfiles({});
     const status = (key: string, text: string) => {
       if (!active) return;
       setMessages(old => ({ ...old, [key]: text }));
@@ -165,7 +170,13 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
         const mine = person ? parseSyncedSharedGroup({ ...group, self_id: person,
           people: [{ id: group.self_id, name: data.hostName }, ...group.people.filter(p => p.id !== person)] }) : group;
         if (!mine) throw Error();
-        return onSnapshot(collection(db, 'rooms', id, 'entries'), { includeMetadataChanges: true }, snapshot => {
+        const first: readonly string[] = Array.isArray(data.ids) ? data.ids : [];
+        const roster = [{ id: group.self_id, name: String(data.hostName) }, ...group.people].sort((a, b) => first.indexOf(a.id) - first.indexOf(b.id));
+        const stopProfiles = onSnapshot(collection(db, 'rooms', id, 'profiles'), { includeMetadataChanges: true }, snapshot => {
+          if (!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
+          setProfiles(old => ({ ...old, [id]: new Map(snapshot.docs.map(row => [row.id, parseMemberProfile(row.data())])) }));
+        }, () => undefined);
+        const stopEntries = onSnapshot(collection(db, 'rooms', id, 'entries'), { includeMetadataChanges: true }, snapshot => {
           if (!active || snapshot.metadata.fromCache || snapshot.metadata.hasPendingWrites) return;
           try {
             const suggestions = new Map<string,string>();
@@ -181,13 +192,14 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
             });
             const cacheKey = JSON.stringify([db.app.options.projectId, id, account, mine.self_id]);
             status(id, '');
-            setRooms(old => ({ ...old, [id]: { db, transfer: data.transfer, suggestions, cacheKey, uid: account, host: !person, group: mine, entries, authors } }));
+            setRooms(old => ({ ...old, [id]: { roster, db, transfer: data.transfer, suggestions, cacheKey, uid: account, host: !person, group: mine, entries, authors } }));
             if (data.transfer?.phase === 'moved') return;
             const prior = data.previous && { project: data.previous.project, room: data.previous.room, person: mine.self_id };
             void ledger(scope, cutoff, cacheKey, old => personalLines(mine, entries, old, cutoff), prior).then(v => { if (active) setLines(v); })
               .catch(() => status('cache', cacheError));
           } catch { status(id, failure); }
         }, () => status(id, failure));
+        return () => { stopProfiles(); stopEntries(); };
       };
       if (host) {
         const db = getDatabase();
@@ -247,6 +259,12 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
     return () => { active = false; stops.forEach(stop => stop()); };
   }, [links, host, uid, identity, scope, currency, retry, resetAt]);
 
+  const shown = useMemo(() => Object.fromEntries(Object.entries(rooms).map(([id, room]): [string, Room] => {
+    const known = profiles[id];
+    const names = currentNames(room.roster, known ?? new Map());
+    return [id, { ...room, profiles: known, pictures: new Map([...known ?? []].map(([person, { picture }]) => [person, picture])),
+      group: { ...room.group, people: room.group.people.map(p => ({ ...p, name: names.get(p.id) ?? p.name })) } }];
+  })), [rooms, profiles]);
   const archive = useMemo(() => personalArchive(Object.values(lines).flat()), [lines]);
   const spending = useMemo(() => sharedSpending(archive, currency), [archive, currency]);
   const cash = useMemo(() => sharedCash(archive), [archive]);
@@ -257,6 +275,6 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
       return old.map(l => l.source !== entry.id ? l : { ...l, entry: { ...l.entry, fund_id, category_id } });
     }));
   }
-  return { rooms, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
+  return { rooms: shown, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
 }
 export type Rooms = ReturnType<typeof useRooms>;

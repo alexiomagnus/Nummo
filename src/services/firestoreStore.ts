@@ -2,6 +2,7 @@ import { decodeOriginal, encodeOriginal } from '../domain/exchange.ts';
 import { checkTrip, parseSyncedTrip, sameTrip, sameTripData, tripFields, type SyncedTrip, type Trip, type TripData } from '../domain/trip.ts';
 import { checkBatch } from './quickBatch.ts';
 import { aiChatData, chatAlreadyRegistered, decodeAiChatField, parseAiChat, storedAiChat, type AiChat } from '../domain/aiChat.ts';
+import { emptyProfile, profileRef } from './profile.ts';
 import { emptyPreferredDefaults, parsePreferredDefaults } from '../domain/preferredDefaults.ts';
 import { encodeTrialPrices, decodeTrialPrices } from '../domain/pricing.ts';
 import { decodeCalendarChanges, encodeCalendarChanges } from '../domain/recurrence.ts';
@@ -559,6 +560,8 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
       await emptyArchive(async () => {
         await deleteDoc(currencyRef).catch(unknownToRules);
         await runTransaction(db, async (tx) => { if ((await tx.get(preferredDefaultsRef)).exists()) tx.set(preferredDefaultsRef, emptyPreferredDefaults); });
+        // Emptied, not deleted: a missing profile would be filled again by another device that still has one.
+        await setDoc(profileRef(db, uid), emptyProfile).catch(unknownToRules);
         // Last: an archive without categories and expenses is given the default ones.
         const [savedCategories, savedNames] = await Promise.all([getDocsFromServer(categories), getDocsFromServer(names)]);
         // Each lock goes with its category (Rules: one existsAfter per category, at most 20 for a group).

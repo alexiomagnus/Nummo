@@ -254,6 +254,13 @@ service cloud.firestore {
         && (request.resource.data.fund == '' || uuid(request.resource.data.fund))
         && (!('listFund' in request.resource.data) || request.resource.data.listFund == '' || uuid(request.resource.data.listFund));
     }
+    match /users/{uid}/settings/profile {
+      // Name and picture of the owner's profile (src/services/profile.ts), the same on all their devices. The client checks the picture.
+      allow get, delete: if owner(uid);
+      allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['name', 'image'])
+        && request.resource.data.get('name', '') is string && request.resource.data.get('name', '').size() <= 40
+        && request.resource.data.get('image', '') is string && request.resource.data.get('image', '').size() <= 200100;
+    }
     match /users/{uid}/settings/roomReset {
       allow get: if owner(uid);
       allow create, update: if owner(uid) && request.resource.data.keys().hasOnly(['at'])
@@ -485,6 +492,23 @@ service cloud.firestore {
         allow get: if host() || (recipient() && roomData().transfer.attempt == attempt);
       }
       match /seats/{person} { allow read, write: if host(); }
+      // How each person presents themselves (mirrors src/domain/memberProfile.ts): written only by them, seen by the group.
+      match /profiles/{person} {
+        function mine() {
+          return host() ? person == roomData().self_id
+            : get(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid)).data.person == person;
+        }
+        function profile(d) {
+          return d.keys().hasOnly(['name','picture']) && d.keys().hasAll(['name','picture'])
+            && (d.name == '' || personName(d.name)) && d.picture is string && d.picture.size() <= 30000
+            && (d.picture == '' || d.picture.matches('avatar:[a-z]{1,20}')
+              || d.picture.matches('https://lh3[.]googleusercontent[.]com/[A-Za-z0-9_=/.-]{1,400}')
+              || d.picture.matches('data:image/jpeg;base64,[A-Za-z0-9+/]+={0,2}'));
+        }
+        allow read: if host() || (member() && (phase() != 'moved' || recipient()));
+        allow create, update: if writable() && member() && mine() && profile(request.resource.data);
+        allow delete: if host() || (member() && mine());
+      }
       function verified(d) {
         return d.google == gid() && d.advanced is bool && d.email == request.auth.token.email && request.auth.token.email_verified == true;
       }

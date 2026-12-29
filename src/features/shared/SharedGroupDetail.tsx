@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
@@ -11,11 +11,13 @@ import type { Category } from '../../domain/category';
 import { civilToday } from '../../domain/policy';
 import { ownShare, settlements, sharedBalances, sortSharedEntries, type SharedDebt, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
-import { receivedTints } from '../../theme/palette';
+import { personTints, receivedTints } from '../../theme/palette';
 import { radius, spacing } from '../../theme/tokens';
 import { PrimaryAction, detailActions, outlinedActionContent, primaryActionLabel } from '../history/DetailScreen';
 import { useDayName } from '../history/useDayName';
 import { DebtCard } from './DebtCard';
+import { PersonCircle } from './PersonTile';
+import { PicturesContext } from './pictures';
 import { personName, repaymentText } from './sharedText';
 
 const pageSize = 50;
@@ -28,6 +30,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors, dark } = useTheme();
+  const pictures = useContext(PicturesContext);
   const [visible, setVisible] = useState(pageSize);
   const own = useMemo(() => sortSharedEntries(entries.filter((e) => e.group_id === group.id)), [entries, group.id]);
   const debts = useMemo(() => settlements(sharedBalances(group, own)), [group, own]);
@@ -71,6 +74,10 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
   </View></ScreenActionsContext.Provider>;
   return <Portal><ScreenLayer key={group.id} label={t("Dettagli di {p0}", { p0: group.name })} backLabel={t("Torna alle uscite")} onBack={onClose} onEscape={onClose} footer={footer}>
     <View style={styles.head}>
+      {pictures && <View style={styles.faces}>{[group.self_id, ...group.people.map((p) => p.id)].map((id, index) => {
+        const tint = personTints[Math.max(0, index - 1) % personTints.length]!;
+        return <PersonCircle key={id} small person={id} name={personName(group, id, t)} background={index === 0 ? colors.primary : tint.background} label={index === 0 ? colors.onPrimary : tint.label} />;
+      })}</View>}
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{group.name}</Text>
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[t("Tu"), ...group.people.map((p) => p.name)].join(', ')}</Text>
     </View>
@@ -110,6 +117,8 @@ const styles = StyleSheet.create({
   // The direction of a repayment, a small pill under the person's name.
   repayment: { flexShrink: 1, minWidth: 0, marginVertical: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
   head: { gap: spacing.xs },
+  // Synced groups: everybody's picture above the names.
+  faces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, marginBottom: spacing.sm },
   center: { textAlign: 'center' },
   // Settled: a small pill under the names, apart from the wide card of the month (26 December, on request).
   even: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', gap: spacing.sm, minHeight: 40, paddingVertical: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.lg, borderRadius: radius.pill },

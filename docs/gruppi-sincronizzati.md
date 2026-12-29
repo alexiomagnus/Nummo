@@ -1,6 +1,6 @@
-# Gruppi sincronizzati — stato al 28 dicembre 2026
+# Gruppi sincronizzati — stato al 29 dicembre 2026
 
-Comportamento in [Regole funzionali](funzionalita.md#gruppi-sincronizzati), struttura in [Architettura](architecture.md). Tutto locale: nessun deploy di Hosting o Rules. I gruppi sincronizzati non sono mai stati pubblicati.
+Comportamento in [Regole funzionali](funzionalita.md#gruppi-sincronizzati), struttura in [Architettura](architecture.md). Online dal 29 dicembre su `nummo-6b6e2` (Hosting e Rules `64144a6`). L’APK che apre gli inviti non è ancora pubblicato.
 
 ## Decisioni dell’utente (28 dicembre)
 
@@ -15,7 +15,7 @@ I link per persona della prima versione, usati solo nelle prove, si leggono anco
 
 ## Da fare
 
-- Seconda parte: avatar compresso o foto Google con informativa, iniziale di riserva, nome e avatar aggiornati automaticamente senza sovrascritture tra dispositivi, conservando gli ID.
+- Nome e avatar (29 dicembre) sono completi in locale: da pubblicare Rules e poi Hosting, da riprovare con account reali.
 - Avviso a chi ospita quando arriva una richiesta: oggi il numero si vede aprendo il gruppo.
-- Ingresso con due account Google reali provato dall’utente in Hybrid. Apertura degli inviti nell’app provata su emulatore Android. Restano QR letto da un telefono e Android fisico, possibili solo dopo la pubblicazione.
-- Per pubblicare: autorizzazioni distinte per Hosting e Rules, da aggiornare in ogni progetto che ospita. Poi un nuovo APK, sempre [dopo il sito](android-rilascio.md#inviti-aperti-dallapp).
+- Ingresso con due account Google reali provato dall’utente in Hybrid. Apertura degli inviti nell’app provata su emulatore Android. Prova online riuscita. Restano il QR letto da un telefono e Android fisico.
+- APK 1.0.23 pronto, da pubblicare: il sito [mostra già l’impronta](android-rilascio.md#inviti-aperti-dallapp). Le Rules vanno aggiornate in ogni altro progetto che ospita.

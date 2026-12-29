@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Text } from 'react-native-paper';
 import { getAuth } from 'firebase/auth';
-import { collection, deleteDoc, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
+import { collection, doc, limit, onSnapshot, query, updateDoc } from 'firebase/firestore';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Portal } from '../../components/Portal';
@@ -16,7 +16,7 @@ import { currentOwner, getDatabase } from '../../services/firebase';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { activeFirebaseConfig } from '../../services/backendConfig';
 import { cancel, offer, removeOriginalEntries, transferRoom } from '../../services/roomTransfer';
-import { approve, changeEntry, decline, disconnectGuests, hostRoom, revoke } from '../../services/rooms';
+import { approve, changeEntry, decline, disconnectGuests, hostRoom, leave, revoke } from '../../services/rooms';
 import { signInError } from '../session/signInError';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
@@ -25,6 +25,9 @@ import { RoomCreator, RoomInvite, useProfileName } from './RoomInvite';
 import { SharedEntryEditor } from './SharedEntryEditor';
 import { SettlementEditor } from './SettlementEditor';
 import { SharedGroupDetail } from './SharedGroupDetail';
+import { personTints } from '../../theme/palette';
+import { PersonCircle } from './PersonTile';
+import { PicturesContext } from './pictures';
 import { personName } from './sharedText';
 import type { Room, Rooms } from './useRooms';
 
@@ -157,7 +160,7 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
     if (ok) dismiss();
     return ok;
   };
-  return <>
+  return <PicturesContext.Provider value={room.pictures}>
     <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error} onClose={close}
       manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
       onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={(id, debt) => run(() => changeEntry(db, uid, group, id, {
@@ -170,7 +173,7 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
       ? <SettlementEditor {...base} group={group} record={record} onDelete={remove} />
       : <SharedEntryEditor {...base} collaborative initialSuggestion={record && room.suggestions.get(record.id)} groups={[group]} groupId={group.id} entries={entries} record={record} categories={categories}
           defaultCategoryId="" defaultFundId={noFund} descriptions={[]} onDelete={record && remove} />)}
-  </>;
+  </PicturesContext.Provider>;
 }
 
 function Personal({ createCategory, state, room, entry, categories, funds, edit, close }: Props & { room: Room; entry: SyncedSharedEntry; edit: () => void; close: () => void }) {
@@ -241,7 +244,7 @@ function Access({ room, close, state, requests }: { requests: readonly Request[]
   const full = group.people.length >= sharedPolicy.maxPeople;
   const remove = (account: string) => <Button onPress={() => {
     if (confirm !== account) ask(account);
-    else void act(() => host ? revoke(db, group.id, 'members', account) : deleteDoc(doc(db, 'rooms', group.id, 'members', account)));
+    else void act(() => host ? revoke(db, group.id, 'members', account) : leave(db, group.id, account, group.self_id));
   }}>{confirm === account ? t("Conferma") : host ? t("Revoca accesso") : t("Abbandona gruppo")}</Button>;
   return <Portal><Dialog visible onDismiss={close}>
     <Dialog.Title>{group.name}</Dialog.Title>
@@ -277,10 +280,13 @@ function Access({ room, close, state, requests }: { requests: readonly Request[]
           {recipient && !locked ? t("Rifiuta") : t("Annulla trasferimento")}
         </Button>}
       </View>}
-      {!locked && (host ? group.people.map(p => {
+      {!locked && (host ? group.people.map((p, index) => {
+        const tint = personTints[index % personTints.length]!;
         const member = accounts.find(a => a.person === p.id);
         const grant = grants.find(a => a.person === p.id);
-        return <View key={p.id}><Text variant="titleMedium">{p.name}</Text>
+        return <View key={p.id}><View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
+            <PersonCircle small person={p.id} name={p.name} background={tint.background} label={tint.label} />
+            <Text variant="titleMedium" style={{ flexShrink: 1 }}>{p.name}</Text></View>
           {grant ? <><Text selectable>{grant.email}</Text>
             <Button onPress={() => void act(() => navigator.clipboard.writeText(recoveryLink(group.id, p.id, currency)), "Link copiato.")}>{t("Copia link di recupero")}</Button>
             <Button onPress={() => confirm === grant.uid ? void act(() => revoke(db, group.id, 'grants', grant.uid)) : ask(grant.uid)}>

@@ -1,5 +1,6 @@
 import { googleId } from '../../src/services/roomTransfer.ts';
-import { accessRoom, approve, changeEntry, hostRoom, inviteRef, renewInvite, revoke, suspendInvite } from '../../src/services/rooms.ts';
+import { emptyProfile, profileRef, saveProfile, seedProfile } from '../../src/services/profile.ts';
+import { accessRoom, approve, changeEntry, hostRoom, inviteRef, renewInvite, revoke, saveMemberProfile, suspendInvite } from '../../src/services/rooms.ts';
 import { encodeTrialPrices } from '../../src/domain/pricing.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -143,7 +144,23 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const stored = (await getDocFromServer(entry)).data()!;
       assert.ok(!('category_id' in stored) && !('fund_id' in stored));
       await denied(updateDoc(entry, { revision: 3, updated_at: serverTimestamp() }));
+      // Each one writes only their own name and picture; the roster and its IDs stay.
+      const card = { name: 'Maria', picture: 'avatar:orbits' };
+      const profile = (c: typeof owner, who: string) => doc(c.db, 'rooms', room, 'profiles', who);
+      await saveMemberProfile(intruder.db, room, person, card);
+      await saveMemberProfile(owner.db, room, self, { name: 'Emma B', picture: `data:image/jpeg;base64,${'A'.repeat(20_000)}` });
+      assert.equal((await getDocsFromServer(collection(intruder.db, 'rooms', room, 'profiles'))).size, 2);
+      await saveMemberProfile(intruder.db, room, person, { name: '', picture: 'https://lh3.googleusercontent.com/a/ACg8oc_x-y=s96-c' });
+      await denied(saveMemberProfile(intruder.db, room, self, card));
+      await denied(saveMemberProfile(owner.db, room, person, card));
+      await denied(deleteDoc(profile(intruder, self)));
+      await denied(getDocFromServer(profile(anonymous, person)));
+      for (const bad of [{ ...card, name: 'a'.repeat(41) }, { ...card, name: ' Maria' }, { ...card, picture: 'https://example.com/x.png' }, { ...card, picture: 'data:image/svg+xml,<svg/>' },
+        { ...card, picture: `data:image/jpeg;base64,${'A'.repeat(30_000)}` }, { ...card, person: self }, { name: 'Maria' }]) await denied(setDoc(profile(intruder, person), bad));
+      assert.deepEqual((await getDocFromServer(remote)).data()!.people, people);
       await revoke(owner.db, room, 'members', guest.uid);
+      assert.equal((await getDocFromServer(profile(owner, person))).exists(), false);
+      await denied(saveMemberProfile(intruder.db, room, person, card));
       await denied(getDocFromServer(entry));
       await denied(deleteDoc(entry));
       // Back in the group: the same person, not a second one.
@@ -157,6 +174,23 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await updateDoc(group, { closed: true });
       await denied(getDocFromServer(entry));
       await denied(updateDoc(group, { closed: false }));
+    });
+    await t.test('profilo: i campi di due dispositivi non si sovrascrivono, estranei esclusi', async () => {
+      const read = async () => (await getDocFromServer(profileRef(owner.db, uid))).data();
+      await deleteDoc(profileRef(owner.db, uid));
+      await seedProfile(owner.db, uid, { name: 'Emma', image: '' });
+      assert.deepEqual(await read(), { name: 'Emma' });
+      await seedProfile(second.db, uid, { name: 'Vecchio', image: '{"kind":"avatar","avatar":"drop"}' });
+      assert.deepEqual(await read(), { name: 'Emma', image: '{"kind":"avatar","avatar":"drop"}' });
+      await Promise.all([saveProfile(owner.db, uid, { name: 'Emma B' }), saveProfile(second.db, uid, { image: '' })]);
+      assert.deepEqual(await read(), { name: 'Emma B', image: '' });
+      await denied(saveProfile(owner.db, uid, { name: 'a'.repeat(41) }));
+      await denied(saveProfile(owner.db, uid, { image: 'a'.repeat(200_101) }));
+      await denied(setDoc(profileRef(owner.db, uid), { name: 'Emma', email: 'x' }));
+      for (const c of [anonymous, intruder]) {
+        await denied(getDocFromServer(profileRef(c.db, uid)));
+        await denied(saveProfile(c.db, uid, { name: 'X' }));
+      }
     });
     await t.test('non autenticati, estranei, altri namespace e autopromozione negati', async () => {
       for (const c of [anonymous, intruder]) {
@@ -1725,11 +1759,14 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         return (await getDocFromServer(doc(remote, 'entries', id))).data()!.created_at.toMillis();
       };
       const before = await add();
+      await saveProfile(owner.db, uid, { name: 'Emma' });
       let cleared = false;
       await assert.rejects(intruder.store.erase(() => { cleared = true; }));
       assert.equal(cleared, false);
       await owner.store.erase(() => { cleared = true; });
       assert.equal(cleared, true);
+      // Emptied for every device, not missing: a missing one would be filled again.
+      assert.deepEqual((await getDocFromServer(profileRef(second.db, uid))).data(), emptyProfile);
       const marker = doc(second.db, 'users', uid, 'settings', 'roomReset');
       const at = (await getDocFromServer(marker)).data()!.at.toMillis();
       assert.ok(before < at && at < await add());

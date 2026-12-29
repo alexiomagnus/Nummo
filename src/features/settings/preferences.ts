@@ -48,7 +48,7 @@ const legacyPeriods: Record<string, string> = { 'previous-month': 'month', quart
 export type DashboardPreferences = { userName: string; dashboardChart: ChartType; dashboardPeriod: Period; dashboardTrend: boolean; showArchivedLists: boolean; listUnchecked: UncheckedMode; listTotalMode: ListTotalMode; showArchivedFunds: boolean; showCancelledSubscriptions: boolean; showTips: boolean; dismissedTips: readonly TipId[]; tourSeen: boolean; templatesShown: boolean; tripCard: boolean; tripPreselected: boolean; haptics: boolean; drawerToggle: boolean; listsEnabled: boolean; sharedEnabled: boolean; subscriptionsEnabled: boolean; fundsEnabled: boolean; fastScrollbar: boolean; startPage: StartPage; timeFormat: TimeFormat; timeZone: string };
 export type Preferences = DashboardPreferences & { theme: ThemeChoice; colorMode: ColorMode; accent: Accent; amoled: boolean; uiScale: number; background: Background; backgroundIntensity: number; backgroundIdleStop: boolean; font: FontChoice; language: Language; iconStyle: IconStyle };
 
-// `userName`: the name shown in the account menu, the same in both modes and kept on this device (25 December, on request); empty = "Utente".
+// `userName`: the name shown in the account menu, the same in both modes (25 December, on request), in Advanced also in the owner's Firebase (useProfileSync); empty = "Utente".
 export const maxUserNameLength = 40;
 
 export const preferencesKey = 'nummo.preferences.v1';

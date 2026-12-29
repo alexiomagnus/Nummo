@@ -37,6 +37,7 @@ import { ProfileImageCard, type ProfileScope } from './ProfileImageCard';
 import { AppLockCard } from '../lock/AppLock';
 import { resetAppLockDelay } from '../lock/appLockStore';
 import { noProfileImage } from './profileImage';
+import { announceProfile } from './profileEdits';
 import { saveProfileImage } from './useProfileImage';
 
 // Read once: only in the Android app (23 November, on request), where the vibration is Android's touch feedback.
@@ -102,7 +103,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
   // The background intensity and the icon style wait for "Applica" too (user's request, 29 November).
   const [intensityPending, setIntensityPending] = useState<number | null>(null);
   const [stylePending, setStylePending] = useState<typeof preferences.iconStyle | null>(null);
-  const resetAll = () => { onReset(); resetAppLockDelay(); if (profile) saveProfileImage(noProfileImage, profile.scope); onResetArchive?.(); };
+  const resetAll = () => { onReset(); resetAppLockDelay(); if (profile) { announceProfile({ scope: profile.scope, name: '' }); saveProfileImage(noProfileImage, profile.scope); } onResetArchive?.(); };
   const notify = useSnackbar();
   const restoreTips = () => {
     if (preferences.dismissedTips.length === 0) { notify("Nessun suggerimento da ripristinare", 'info'); return; }
@@ -123,7 +124,7 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
       <PageHeader title={t("Impostazioni")} action={<DoneButton onPress={onDone} />} />
       {/* The grouped rows of "Scansioni & AI" and "Info" (user's request, 27 November), one column at every size: each setting is a
           row with a tonal tile and its choices under it. */}
-      {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} name={preferences.userName} onName={(userName) => onChange({ userName })} />}
+      {profile && <ProfileImageCard scope={profile.scope} googlePhoto={profile.googlePhoto} name={preferences.userName} onName={(userName) => { onChange({ userName }); announceProfile({ scope: profile.scope, name: userName }); }} />}
       <ListGroup icon={iconShapes.globe} label={t("Lingua e ora")}>
         <OptionRow icon={iconShapes.globe} title={t("Lingua")}>
           <ChoiceChips label={t("Lingua")} options={[{ value: 'en', label: 'English' }, { value: 'it', label: 'Italiano' }]}

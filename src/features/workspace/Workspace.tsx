@@ -58,6 +58,8 @@ import { NotificationsPage } from '../notifications/NotificationsPage';
 import { TourSettings } from '../tour/TourSettings';
 import { WelcomeTour } from '../tour/WelcomeTour';
 import { ProfileOffer } from '../settings/ProfileOffer';
+import { announceProfile } from '../settings/profileEdits';
+import { useOwnProfile } from '../shared/useOwnProfile';
 import { useNotifications } from '../notifications/useNotifications';
 import { onNotificationOpened, type OpenedNotification } from '../../services/pushNotifications';
 import { onPrefillLink } from '../../services/prefillLink';
@@ -145,7 +147,7 @@ type WorkspaceProps = { storageNote: string; topActions?: ReactNode; onReleased?
 
 // The workspace on any store (Firestore or this device). `scope` names the archive for the few browser-side
 // identifiers kept per archive (default fund, one-time default categories): the UID, or `local`.
-export function DataWorkspace({ backend, scope: uid, storageNote, topActions, onReleased, localArchive, dashboardPreferences, onChangeDashboardPreferences, categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, renderSettings, storage }: { backend: DataStore; scope: string } & WorkspaceProps) {
+export function DataWorkspace({ backend, scope: uid, storageNote, topActions, onReleased, localArchive, dashboardPreferences, onChangeDashboardPreferences, categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, renderSettings, storage, googlePhoto = null }: { backend: DataStore; scope: string; googlePhoto?: string | null } & WorkspaceProps) {
   const local = backend.kind === 'local';
   const store = useRemoteExpenses(backend, storageNote);
   const categoryState = useRemoteCategories(backend);
@@ -157,6 +159,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   const currencyState = useArchiveCurrency(backend, store.expenses);
   const { currency } = currencyState;
   const sharedState = useRemoteShared(backend, currency, uid);
+  useOwnProfile(uid, sharedState.rooms.rooms, dashboardPreferences.userName, googlePhoto);
   const tripState = useRemoteTrips(backend);
   // The device archive needs no network: "online" only gates what waits for a server.
   const [browserOnline, setOnline] = useState(navigator.onLine);
@@ -638,7 +641,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage hasRooms={Object.keys(sharedState.rooms.rooms).length > 0} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />
-        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => onChangeDashboardPreferences({ userName })} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
     </View>
   ), [t, sharedState.rooms, fundChoices, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,

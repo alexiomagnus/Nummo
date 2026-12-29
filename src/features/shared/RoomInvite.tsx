@@ -86,8 +86,8 @@ export function useProfileName(profile: string, save: (name: string) => void) {
   const [error, setError] = useState<string | null>(null);
   const field = ask ? <View>
     <TextField label={t("Il tuo nome")} value={typed} error={Boolean(error)} onChangeText={(value) => { type(clipToLength(value, sharedPolicy.maxNameLength)); setError(null); }} />
-    <HelperText type={error ? 'error' : 'info'} accessibilityRole={error ? 'alert' : undefined}>{error ? t(error) : t("Lo vedranno gli altri membri. Lo trovi anche nelle Impostazioni.")}</HelperText>
-  </View> : <Text>{t("Gli altri ti vedranno come {p0}.", { p0: saved })}</Text>;
+    <HelperText type={error ? 'error' : 'info'} accessibilityRole={error ? 'alert' : undefined}>{error ? t(error) : t("Lo vedranno gli altri membri, con l’immagine del tuo profilo. Li cambi dalle Impostazioni.")}</HelperText>
+  </View> : <Text>{t("Gli altri ti vedranno come {p0}, con l’immagine del tuo profilo.", { p0: saved })}</Text>;
   // Null: something to correct, shown under the field.
   const confirm = (): string | null => {
     const name = ask ? normalizeCategoryName(typed) : saved;

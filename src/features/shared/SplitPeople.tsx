@@ -4,6 +4,7 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useSizeClass } from '../../theme/useSizeClass';
+import { PersonPicture } from './PersonTile';
 import { dashedOutline, radius, spacing, stateOpacity } from '../../theme/tokens';
 
 type MD3Colors = MD3Theme['colors'];
@@ -36,7 +37,8 @@ export function SplitPeople({ people, hint, disabled, onPress }: {
             <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => onPress(id)} style={disabled && styles.disabled}
               accessibilityRole="button" aria-disabled={disabled} accessibilityLabel={t("{p0}: {p1}. Premi per cambiare", { p0: name, p1: [state, part].filter(Boolean).join(', ') })}>
               <View style={[styles.face, roomy && styles.faceRoomy, { backgroundColor: fill, borderColor: included ? fill : colors.outline }, !included && styles.out]}>
-                <Text style={[styles.initial, { color: ink }]}>{Array.from(name)[0]?.toLocaleUpperCase()}</Text>
+                <View style={!included && styles.faded}><PersonPicture person={id} size={roomy ? 80 : 68}
+                  initial={<Text style={[styles.initial, { color: ink }]}>{Array.from(name)[0]?.toLocaleUpperCase()}</Text>} /></View>
               </View>
             </StateLayerPressable>
             <View aria-hidden style={[styles.badge, { backgroundColor: payer ? colors.primary : included ? colors.surfaceVariant : colors.outline, borderColor: colors.background }]}>
@@ -61,6 +63,7 @@ const styles = StyleSheet.create({
   faceRoomy: { width: 84, height: 84 },
   face: { width: 72, height: 72, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   out: dashedOutline,
+  faded: { opacity: 0.55 },
   initial: { fontSize: 28, lineHeight: 34, fontWeight: '700' },
   badge: { position: 'absolute', right: -2, bottom: -2, width: 30, height: 30, borderWidth: 2, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', pointerEvents: 'none' },
   euro: { fontSize: 17, lineHeight: 22, fontWeight: '700' },

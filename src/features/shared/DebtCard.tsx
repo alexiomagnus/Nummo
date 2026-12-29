@@ -22,7 +22,7 @@ export function DebtCard({ group, debt, disabled, onSettle }: { group: SyncedSha
   const circle = (id: string) => {
     // The colours of the group's editor, by position; the owner's takes the accent.
     const tint = personTints[Math.max(0, group.people.findIndex((p) => p.id === id)) % personTints.length]!;
-    return <PersonCircle small name={personName(group, id, t)} background={id === group.self_id ? colors.primary : tint.background} label={id === group.self_id ? colors.onPrimary : tint.label} />;
+    return <PersonCircle small person={id} name={personName(group, id, t)} background={id === group.self_id ? colors.primary : tint.background} label={id === group.self_id ? colors.onPrimary : tint.label} />;
   };
   const name = (id: string) => <Text variant="titleMedium" numberOfLines={2} style={styles.name}>{personName(group, id, t)}</Text>;
   const amount = <Text variant="titleLarge" numberOfLines={1} style={styles.amount}>{formatAmount(debt.amount_minor)}</Text>;

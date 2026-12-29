@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -6,6 +6,10 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { personTints } from '../../theme/palette';
 import { glassSurface } from '../../theme/theme';
+import { ProfileAvatar } from '../settings/ProfileImageCard';
+import { noProfileImage, type ProfileImage } from '../settings/profileImage';
+import { profileAvatars, type ProfileAvatarId } from '../settings/profileAvatars';
+import { PicturesContext } from './pictures';
 import { dashedOutline, layout, radius, spacing } from '../../theme/tokens';
 
 // The people of a group as tiles, two to a row on phones (26 December, on request, chosen among six drawings): the initial in a
@@ -14,8 +18,22 @@ export const personGrid = { display: 'grid', gridTemplateColumns: 'repeat(auto-f
 
 const initialOf = (name: string) => Array.from(name.trim())[0]?.toLocaleUpperCase('it') ?? '';
 
-// `small`: beside a name on one line (DebtCard).
-export function PersonCircle({ name, background, label, small = false }: { name: string; background: string; label: string; small?: boolean }) {
+// The picture of a member of a synced group; `initial` without one, or when it does not load.
+export function PersonPicture({ person, size, initial }: { person: string; size: number; initial: ReactNode }) {
+  const picture = useContext(PicturesContext)?.get(person) ?? '';
+  const avatar = picture.startsWith('avatar:') ? picture.slice(7) : null;
+  const known = (profileAvatars as readonly (string | null)[]).includes(avatar);
+  if (!picture || (avatar !== null && !known)) return initial;
+  const image: ProfileImage = avatar !== null ? { kind: 'avatar', avatar: avatar as ProfileAvatarId } : picture.startsWith('data:') ? { kind: 'photo', photo: picture } : noProfileImage;
+  return <ProfileAvatar image={image} size={size} googlePhoto={picture} fallback={initial} />;
+}
+
+// `small`: beside a name on one line (DebtCard). `person`: whose picture to show, in a synced group.
+export function PersonCircle({ person, ...circle }: { person?: string; name: string; background: string; label: string; small?: boolean }) {
+  return person === undefined ? <InitialCircle {...circle} /> : <PersonPicture person={person} size={circle.small ? 40 : 60} initial={<InitialCircle {...circle} />} />;
+}
+
+function InitialCircle({ name, background, label, small = false }: { name: string; background: string; label: string; small?: boolean }) {
   const { colors } = useTheme();
   const initial = initialOf(name);
   return <View aria-hidden style={[styles.circle, small && styles.smallCircle, { backgroundColor: initial ? background : colors.surfaceVariant }]}>
