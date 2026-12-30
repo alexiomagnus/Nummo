@@ -23,7 +23,7 @@
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
-- Telefono: ricerca scansioni, barra rapida, filtri, barra fissa di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
+- Telefono: ricerca scansioni, barra rapida, filtri, barra fissa e ricerca di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
 
 ## Attività aperte

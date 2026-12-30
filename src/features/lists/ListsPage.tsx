@@ -1,6 +1,6 @@
-import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { AmountField, TextField } from '../../components/TextField';
+import { AmountField, SearchField, TextField } from '../../components/TextField';
 import { useAmountText } from '../../components/amountText';
 import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
@@ -21,11 +21,11 @@ import type { Notify } from '../../components/SnackbarHost';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
-import { clipToLength, listPolicy } from '../../domain/policy';
+import { clipToLength, listPolicy, searchPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
 import { amountInputFits, newDraft, parseAmountMinor, parseNonnegativeAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
-import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
+import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, searchItems, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
@@ -209,6 +209,11 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   // "Aggiungi prodotto", the last card, becomes the fields in the same place and stays so: several products are written in a row.
   const [adding, setAdding] = useState(false);
   const addForm = useRef<ComponentRef<typeof View>>(null);
+  const [query, setQuery] = useState('');
+  const searched = useDeferredValue(query);
+  const searching = searched.trim() !== '';
+  // The fields of "Aggiungi prodotto" close: mounted again after the search, they would take the focus.
+  const search = (value: string) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setAdding(false); };
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
   const [copyWithoutCategory, setCopyWithoutCategory] = useState<boolean | null>(null);
   const [registering, setRegistering] = useState(false);
@@ -286,13 +291,16 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   // A long list is drawn progressively: the first rows at once, the rest in chunks, each in an interruptible transition after
   // the previous one has been painted. 500 rows in one go blocked a mid-range phone for about 4 s (CPU slowed 4×); lists up to
   // `firstRows` products are drawn whole, as before. The component is keyed by list, so each list starts again.
+  const matches = useMemo(() => new Set(searchItems(items, searched)), [items, searched]);
+  // A row with an invalid price stays during a search: hidden, it would lose what was typed and still stop the registration.
+  const found = searching ? items.filter((item) => matches.has(item) || invalidPrices.current.has(item.id)) : items;
   const [shownRows, setShownRows] = useState(firstRows);
   useEffect(() => {
     if (shownRows >= items.length) return;
     const timer = setTimeout(() => startTransition(() => setShownRows((rows) => rows + rowsPerChunk)), 0);
     return () => clearTimeout(timer);
   }, [shownRows, items.length]);
-  const shownItems = shownRows >= items.length ? items : items.slice(0, shownRows);
+  const shownItems = shownRows >= found.length ? found : found.slice(0, shownRows);
   const copy = (onlyUnchecked: boolean, selection?: {
     name: string; category_id: string; fund_id: string | null; unchecked: UncheckedMode; total_mode: ListTotalMode;
   }) => {
@@ -325,6 +333,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       return;
     }
     if (checkout && (checkout.missing > 0 || checkout.included === 0)) {
+      // The products to complete may be outside the search.
+      setQuery('');
       setRegisterError(checkout.included === 0 ? "Spunta almeno un prodotto da registrare." : "Completa i prezzi dei prodotti da registrare.");
       return;
     }
@@ -402,17 +412,19 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       </View>}
 
       {items.length === 0 && <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>}
+      {(items.length >= searchFrom || query !== '') && <SearchField label={t("Cerca prodotto")} value={query} onChange={search} />}
+      {searching && found.length === 0 && items.length > 0 && <EmptyNote icon={iconShapes.search} title={t("Nessun risultato.")} />}
       <View style={styles.products}>
         {/* The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart. */}
-        {items.length > 0 && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
+        {found.length > 0 && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item) => (
             <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
           ))}
         </View>
           {/* Last card of the group. Mounted within the tap so the browser can open the on-screen keyboard. */}
-          {editable && !adding && <View role="list"><AddCard inline label={t("Aggiungi prodotto")} onPress={() => flushSync(() => setAdding(true))} /></View>}
+          {editable && !adding && !searching && <View role="list"><AddCard inline label={t("Aggiungi prodotto")} onPress={() => flushSync(() => setAdding(true))} /></View>}
         </View>}
-        {editable && (adding || items.length === 0) && <View ref={addForm} style={styles.addForm}>
+        {editable && ((adding && !searching) || items.length === 0) && <View ref={addForm} style={styles.addForm}>
           <KeepInView form={addForm} count={items.length} />
           <View style={styles.addRow}>
             <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow} autoFocus={adding}
@@ -460,6 +472,8 @@ function KeepInView({ form, count }: { form: RefObject<ComponentRef<typeof View>
   return null;
 }
 
+// A shorter list is seen at a glance: no search.
+const searchFrom = 6;
 const firstRows = 50;
 const rowsPerChunk = 100;
 

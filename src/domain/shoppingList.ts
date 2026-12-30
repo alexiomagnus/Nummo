@@ -8,6 +8,7 @@
 // a list carries its items as an array.
 import { isListItemName, isUtcTimestamp, isUuid } from './contract.ts';
 import { normalizeDescription } from './expense.ts';
+import { searchKey } from './history.ts';
 import { expensePolicy, listPolicy } from './policy.ts';
 
 // `include`: the unticked products go into the expense too; `move`: they go to a new list (and stay out of the expense).
@@ -173,6 +174,11 @@ export function sortItems<T extends { id: string; position: number }>(items: rea
 }
 export function itemsOf<T extends { list_id: string; id: string; position: number }>(listId: string, items: readonly T[]): T[] {
   return sortItems(items.filter((item) => item.list_id === listId));
+}
+// Search among the products of a list, as in Uscite: every word of the query, whatever the case and the accents. Empty: all of them.
+export function searchItems<T extends { name: string }>(items: readonly T[], query: string): readonly T[] {
+  const words = searchKey(query).split(' ').filter(Boolean);
+  return words.length ? items.filter((item) => { const name = searchKey(item.name); return words.every((word) => name.includes(word)); }) : items;
 }
 export function nextPosition(items: readonly { position: number }[]): number {
   return Math.min(listPolicy.maxPosition, items.reduce((max, item) => Math.max(max, item.position + 1), 0));

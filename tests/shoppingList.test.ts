@@ -8,7 +8,7 @@ import { parseSyncedExpense, parseSyncedList } from '../src/domain/firestore.ts'
 import { monthOverview, type Fund } from '../src/domain/funds.ts';
 import {
   checkAutomaticListTotal, sumListPrices, copyItems, decodeListItems, duplicateItemNameError, encodeListItems, itemNameError, itemsOf, listNameError, listState, nextPosition, parseListItem,
-  parseListRecord, parseShoppingList, progress, purchasedNames, sameListRecord, type ListItem, type ShoppingListRecord,
+  parseListRecord, parseShoppingList, progress, purchasedNames, sameListRecord, searchItems, type ListItem, type ShoppingListRecord,
 } from '../src/domain/shoppingList.ts';
 import { translate } from '../src/i18n/translate.ts';
 
@@ -202,4 +202,13 @@ test('liste automatiche: somme parziali, registrazione, copia e backup dei prezz
   assert.equal(file.lists[0].total_mode, 'automatic');
   assert.equal(file.lists[0].items[1].price_minor, 0);
   assert.ok(sameListRecord(parseBackup(file).lists[0]!, priced));
+});
+
+test('ricerca nella lista: ogni parola, senza maiuscole e accenti, nell’ordine della lista', () => {
+  const products = ['Caffè in grani', 'Latte intero', 'Caffè d’orzo'].map((name, index) => item(index + 1, { name }));
+  const names = (query: string) => searchItems(products, query).map((product) => product.name);
+  assert.deepEqual(names('CAFFE'), ['Caffè in grani', 'Caffè d’orzo']);
+  assert.deepEqual(names(' grani  caffè '), ['Caffè in grani']);
+  assert.deepEqual(names('latte orzo'), []);
+  assert.equal(searchItems(products, '  '), products);
 });
