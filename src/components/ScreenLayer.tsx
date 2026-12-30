@@ -36,6 +36,8 @@ export type ScreenLayerProps = {
   title?: ReactNode;
   // Buttons at the end of the top bar (the chat: its history and a new one). Not on sheets.
   headerActions?: ReactNode;
+  // A short line under the title (full screens only), read out when it changes.
+  subtitle?: string;
   backLabel: string;
   onBack: () => void;
   // Back disabled while an operation runs (Escape and the system Back are refused too, through `onEscape`).
@@ -78,7 +80,7 @@ export type ScreenLayerProps = {
 
 export type ScreenTone = { background: string; content: string; button: string; onButton: string };
 
-export function ScreenLayer({ label, title, headerActions, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
+export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, onBack, backDisabled = false, onEscape, scroll = true, textEntry = false, tone, sheet = false, detents = false, opensHalf = false, fitPeek = false, footer, children }: ScreenLayerProps) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors } = theme;
@@ -516,7 +518,11 @@ export function ScreenLayer({ label, title, headerActions, backLabel, onBack, ba
               layerColor={button.color} radius={radius.pill} style={[styles.back, { backgroundColor: button.background, borderColor: button.border }]}>
               <SvgIcon shape={iconShapes.chevronLeft} size={28} color={button.color} />
             </StateLayerPressable>}
-            {title !== undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
+            {title !== undefined && subtitle === undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
+            {title !== undefined && subtitle !== undefined && <View style={styles.titleBlock}>
+              <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={tone && { color: tone.content }}>{title}</Text>
+              <Text variant="bodySmall" aria-live="polite" style={{ color: tone?.content ?? colors.onSurfaceVariant }}>{subtitle}</Text>
+            </View>}
             {headerActions !== undefined && <View style={styles.headerActions}>{headerActions}</View>}
           </View></>}
           {scroll ? <>
@@ -896,6 +902,7 @@ const styles = StyleSheet.create({
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.sm },
   back: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderWidth: 1 },
   title: { flex: 1, minWidth: 0 },
+  titleBlock: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: 'row', gap: spacing.sm, marginLeft: 'auto' },
   scroll: { flexGrow: 1, gap: spacing.xl, paddingTop: spacing.sm },
   sheetScrim: { cursor: 'auto' } as object,

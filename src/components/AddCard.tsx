@@ -9,13 +9,15 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 // The dashed card that creates a new item, last of the cards of a list (Fondi and Liste, 25 December, on request: it replaces the
 // button on the title row). It belongs in the same `role="list"` as those cards: as a `data-glass-item` it takes the corners of the
 // last card of the group, or of the only one (GlobalStyle).
-export function AddCard({ label, disabled, onPress }: { label: string; disabled?: boolean; onPress: () => void }) {
+// `inline`: it opens fields in its own place, not a dialog, and sits in a `data-glass-group` (the products of a list), which sets its
+// corners; the group's own fill and outline are taken off, the dashes replace them.
+export function AddCard({ label, disabled, inline, onPress }: { label: string; disabled?: boolean; inline?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   // Opaque like the cards, halfway between them and the page (`background` is the panel's colour on desktop, see AppShell).
   const fill = mixColors(glassOf(colors).glassSolid, colors.background, 0.5);
   return (
-    <View role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={styles.item}>
-      <StateLayerPressable layerColor={colors.primary} accessibilityRole="button" accessibilityLabel={label} aria-haspopup="dialog" disabled={disabled} onPress={onPress}
+    <View role="listitem" {...(inline ? {} : { dataSet: { glassItem: 'true' } })} style={[styles.item, inline && { backgroundColor: 'transparent', borderWidth: 0 }]}>
+      <StateLayerPressable layerColor={colors.primary} accessibilityRole="button" accessibilityLabel={label} aria-haspopup={inline ? undefined : 'dialog'} disabled={disabled} onPress={onPress}
         style={[styles.press, { backgroundColor: fill, borderColor: colors.outline }]}>
         <SvgIcon shape={iconShapes.plus} size={24} color={colors.primary} />
         <Text variant="titleMedium" style={[styles.label, { color: colors.primary }]}>{label}</Text>

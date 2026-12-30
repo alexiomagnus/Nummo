@@ -1,4 +1,4 @@
-import { memo, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { AmountField, TextField } from '../../components/TextField';
 import { useAmountText } from '../../components/amountText';
@@ -6,12 +6,13 @@ import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, type ViewStyle, TextInput as NativeInput } from 'react-native';
-import { ActivityIndicator, HelperText, IconButton, Text, useTheme } from 'react-native-paper';
+import { ActivityIndicator, HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { Button, DangerButton } from '../../components/Button';
 import { screenActionStyles } from '../../components/screenActions';
+import { MoreMenu } from '../../components/MoreMenu';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
-import { DeleteAction, DeleteDialog } from '../../components/DeleteAction';
+import { DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
 import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
@@ -162,13 +163,10 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
         }} />
       {editor}
           {/* The open list, as a screen sliding up from the bottom; the overview stays under it, untouched. */}
-      {open && <Portal><ScreenLayer key={open.id} label={open.name} title={open.name}
-        backLabel={t("Torna alle liste")} onBack={() => setOpenId(null)} onEscape={() => setOpenId(null)}>
-        <ListDetail key={open.id} list={open} items={openItems} state={listState(open, expenseIds)} remote={remote} categories={categories}
-          expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
-          fundChoices={fundChoices} canRegister={canRegister} notify={notify} defaultUnchecked={defaultUnchecked}
-          onBack={() => setOpenId(null)} onEdit={() => setEditing(open)} onOpen={setOpenId} />
-      </ScreenLayer></Portal>}
+      {open && <ListDetail key={open.id} list={open} items={openItems} state={listState(open, expenseIds)} remote={remote} categories={categories}
+        expense={open.expense_id ? expenses.find((e) => e.id === open.expense_id) : undefined}
+        fundChoices={fundChoices} canRegister={canRegister} notify={notify} defaultUnchecked={defaultUnchecked}
+        onBack={() => setOpenId(null)} onEdit={() => setEditing(open)} onOpen={setOpenId} />}
 </View>
   );
 }
@@ -202,13 +200,15 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const fundsShown = useFundsShown();
   const { t, formatAmount, formatDate, typedAmount, currency, currencyUnit } = useI18n();
   const { colors } = useTheme();
-  const sizeClass = useSizeClass();
-  const compact = sizeClass === 'compact';
   const editable = state === 'active';
   const { done, total } = progress(items);
   const remaining = total - done;
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  // "Aggiungi prodotto", the last card, becomes the fields in the same place and stays so: several products are written in a row.
+  const [adding, setAdding] = useState(false);
+  const addForm = useRef<ComponentRef<typeof View>>(null);
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
   const [copyWithoutCategory, setCopyWithoutCategory] = useState<boolean | null>(null);
   const [registering, setRegistering] = useState(false);
@@ -218,6 +218,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const automatic = list.total_mode === 'automatic';
   const [priceText, setPriceText] = useState('');
   const checkout = useMemo(() => automatic ? sumListPrices(items, unchecked) : null, [automatic, items, unchecked]);
+  // With "In una nuova lista" only the ticked products are registered: the prices of the others would seem ignored (30 December,
+  // on report), so the bar says how much the whole list is too, until everything is ticked.
+  const whole = useMemo(() => automatic && unchecked === 'move' && remaining > 0 ? sumListPrices(items, 'include') : null, [automatic, items, unchecked, remaining]);
   // Blur queues the price write before a checkout click. Wait for the item snapshot
   // so registration uses the updated amount, including in Standard with IndexedDB.
   const invalidPrices = useRef(new Set<string>());
@@ -248,12 +251,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     if (!problem && remote.addItem(list.id, name, price)) {
       setName('');
       setPriceText('');
+      setAdding(true);
+      (addForm.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
     }
   };
-  const addButton = <Button mode="contained-tonal" compact={sizeClass === 'medium'}
-    style={compact ? styles.fullWidthAction : styles.addInlineButton} contentStyle={styles.addContent}
-    icon={compact ? undefined : ({ size, color }) => <SvgIcon shape={iconShapes.plus} size={size} color={color} />}
-    onPress={add}>{t("Aggiungi")}</Button>;
   // Save drafts on blur; registration stores the final total with the expense.
   const updateList = remote.updateList;
   const saveTotal = useCallback(() => {
@@ -269,9 +270,6 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const updateItem = useRef(remote.updateItem);
   updateItem.current = remote.updateItem;
   const toggleItem = useCallback((item: SyncedListItem, checked: boolean) => updateItem.current(item, { checked }), []);
-  const removeItem = useRef(remote.removeItem);
-  removeItem.current = remote.removeItem;
-  const deleteItem = useCallback((item: SyncedListItem) => { removeItem.current(item); }, []);
   const saveItemPrice = useCallback((item: SyncedListItem, price: number | null, invalid: boolean) => {
     if (invalid) {
       invalidPrices.current.add(item.id);
@@ -365,26 +363,31 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     return done;
   };
 
+  const footer = editable && total > 0 && <View style={styles.checkout}>
+    {(registerError ?? totalError) && <HelperText type="error" accessibilityRole="alert">{t((registerError ?? totalError)!)}</HelperText>}
+    <View style={[styles.bar, { backgroundColor: colors.elevation.level3, borderColor: colors.outlineVariant }]}>
+      {checkout ? <View aria-live="polite" style={styles.barTotal}>
+        <Text variant="titleLarge" style={styles.barAmount}>{formatAmount(checkout.total)}</Text>
+        <Text variant="bodySmall" style={muted}>
+          {whole ? t(checkout.missing > 0 ? "Parziale, di {p0} in lista" : "di {p0} in lista", { p0: formatAmount(whole.total) })
+            : t(checkout.missing > 0 ? "Totale parziale" : "Totale spesa")}</Text>
+      </View> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
+      <Button mode="contained" style={styles.barButton} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
+        loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
+    </View>
+  </View>;
+
   return (
+    <Portal><ScreenLayer label={list.name} title={list.name} backLabel={t("Torna alle liste")} onBack={onBack} onEscape={onBack} footer={footer}
+      subtitle={total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total })}
+      headerActions={<MoreMenu title={list.name} actions={[
+        ...(editable ? [{ icon: iconShapes.pencil, label: t("Modifica lista"), onPress: onEdit }] : []),
+        { icon: iconShapes.copy, label: t("Duplica lista"), onPress: () => { copy(false); } },
+        { icon: iconShapes.trash, label: t("Elimina lista"), danger: true, onPress: () => setConfirmDelete(true) },
+      ]} />}>
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-
-      {/* Progress and list actions share one row, so a long name never pushes the actions off a phone screen. */}
-      <View style={styles.summary}>
-        <View style={styles.summaryRow}>
-          <Text variant="titleSmall" aria-live="polite" style={styles.grow}>{total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total })}</Text>
-          <View style={styles.headerActions}>
-            {editable && <IconButton style={styles.iconButton} accessibilityLabel={t("Modifica {p0}", { p0: list.name })} onPress={onEdit}
-              icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />} />}
-            <IconButton style={styles.iconButton} accessibilityLabel={t("Duplica {p0}", { p0: list.name })} onPress={() => copy(false)}
-              icon={({ size, color }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />} />
-            <DeleteAction name={list.name} title={t("Eliminare la lista {p0}?", { p0: list.name })}
-              description={state === 'registered' ? t("La spesa già registrata resta nella sezione Uscite con i suoi prodotti. L’operazione non può essere annullata.") : undefined}
-              onDelete={remove} />
-          </View>
-        </View>
-        <ProgressBar done={done} total={total} />
-      </View>
+      <ProgressBar done={done} total={total} />
 
       {state !== 'active' && <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
         <SvgIcon shape={state === 'registered' ? iconShapes.checkCircle : iconShapes.alert} size={20} color={colors.onSecondaryContainer} />
@@ -398,37 +401,33 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
 
       </View>}
 
-      {editable && <View style={styles.addForm}>
-        <View style={styles.addRow}>
-          <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow}
-            onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
-            error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} icon={iconShapes.plus} />
-          {automatic && <AmountField label={t("Prezzo ({p0})", { p0: currencyUnit })} accessibilityLabel={t("Prezzo ({p0})", { p0: currencyUnit })} value={priceText} style={styles.priceInput}
-            onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
-          {!compact && addButton}
-        </View>
-        {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
-        {compact && addButton}
-      </View>}
-
-      {items.length === 0 ? <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>
-        // The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart.
-        : <View {...{ dataSet: { glassGroup: 'true' } }}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
+      {items.length === 0 && <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>}
+      <View style={styles.products}>
+        {/* The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart. */}
+        {items.length > 0 && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
           {shownItems.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} onDelete={deleteItem} />
+            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
           ))}
-        </View></View>}
-
-      {editable && total > 0 && <View style={styles.checkout}>
-        {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
-        {checkout ? <Text variant="titleMedium" aria-live="polite">
-          {t(checkout.missing > 0 ? "Totale spesa parziale: {p0}" : "Totale spesa: {p0}", { p0: formatAmount(checkout.total) })}
-        </Text> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
-        <View {...{ dataSet: { formActions: 'true' } }}>
-          <Button mode="contained" style={screenActionStyles.button} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
-            loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
         </View>
-      </View>}
+          {/* Last card of the group. Mounted within the tap so the browser can open the on-screen keyboard. */}
+          {editable && !adding && <View role="list"><AddCard inline label={t("Aggiungi prodotto")} onPress={() => flushSync(() => setAdding(true))} /></View>}
+        </View>}
+        {editable && (adding || items.length === 0) && <View ref={addForm} style={styles.addForm}>
+          <KeepInView form={addForm} count={items.length} />
+          <View style={styles.addRow}>
+            <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow} autoFocus={adding}
+              onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
+              error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} />
+            {automatic && <AmountField label={t("Prezzo")} accessibilityLabel={t("Prezzo ({p0})", { p0: currencyUnit })} value={priceText} style={styles.priceInput}
+              onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
+            <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.input} accessibilityRole="button" accessibilityLabel={t("Aggiungi")} onPress={add}
+              style={[styles.addButton, { backgroundColor: colors.secondaryContainer }]}>
+              <SvgIcon shape={iconShapes.plus} size={24} color={colors.onSecondaryContainer} />
+            </StateLayerPressable>
+          </View>
+          {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
+        </View>}
+      </View>
 
       {!editable && remaining > 0 && <View style={styles.start}>
         <Button mode="contained-tonal" onPress={() => copy(true)} icon={({ size, color }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />}>
@@ -441,10 +440,24 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         onSave={(name, category_id, fund_id, unchecked, total_mode) =>
           copy(copyWithoutCategory, { name, category_id, fund_id, unchecked, total_mode })} />}
       {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
-        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })} />}
-
+        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })}
+        onDelete={() => remote.removeItem(editingItem)} />}
+      <DeleteDialog visible={confirmDelete} name={list.name} title={t("Eliminare la lista {p0}?", { p0: list.name })}
+        description={state === 'registered' ? t("La spesa già registrata resta nella sezione Uscite con i suoi prodotti. L’operazione non può essere annullata.") : undefined}
+        onDismiss={() => setConfirmDelete(false)} onConfirm={remove} />
     </View>
+    </ScreenLayer></Portal>
   );
+}
+
+// The product just added pushes the fields down: they stay in view above the bar while writing. A component of its own, inside the
+// screen: the Portal draws it after the effects of ListDetail have run, so there the new row would not be measured yet.
+function KeepInView({ form, count }: { form: RefObject<ComponentRef<typeof View> | null>; count: number }) {
+  useLayoutEffect(() => {
+    const node = form.current as unknown as HTMLElement | null;
+    if (node?.contains(document.activeElement)) node.scrollIntoView({ block: 'nearest' });
+  }, [form, count]);
+  return null;
 }
 
 const firstRows = 50;
@@ -452,9 +465,9 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit, onDelete }: {
+const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit }: {
   item: SyncedListItem; editable: boolean; automatic: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
-  onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean; onDelete: (item: SyncedListItem) => void;
+  onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -466,30 +479,27 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
   const checked = pending ?? item.checked;
   const toggle = () => { const next = !checked; setPending(next); if (!onToggle(item, next)) setPending(null); };
   return (
-    <View role="listitem" style={[styles.itemRow, automatic && styles.itemRowPriced]}>
+    <View role="listitem" style={styles.itemRow}>
       <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole="checkbox" aria-checked={checked}
-        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={[styles.check, automatic && styles.checkPriced]} onPress={toggle}>
+        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.check} onPress={toggle}>
         <View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
           {checked && <SvgIcon shape={iconShapes.check} size={16} color={colors.onPrimary} />}
         </View>
-        <Text variant="bodyLarge" style={[styles.grow, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
-      <View style={[styles.itemEnd, !editable && styles.itemEndReadOnly]}>
-        {automatic && editable ? <InlineItemPrice item={item} onSave={onSavePrice} /> : automatic && item.price_minor != null && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{formatAmount(item.price_minor)}</Text>}
-        {/* Deletes at once, without a confirmation, as "Elimina" did in the product's dialog (23 December, on request: trash beside the pencil). */}
-        {editable && <View style={styles.itemActions}>
-          <IconButton style={styles.itemAction} accessibilityLabel={t("Modifica {p0}", { p0: item.name })} onPress={() => onEdit(item)} icon={pencilIcon} />
-          <IconButton style={styles.itemAction} accessibilityLabel={t("Elimina {p0}", { p0: item.name })} onPress={() => onDelete(item)} icon={trashIcon} />
-        </View>}
-      </View>
+      {/* The name opens "Modifica prodotto", with Elimina (30 December, on request: no pencil and trash in every row). */}
+      <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole={editable ? 'button' : undefined}
+        accessibilityLabel={editable ? t("Modifica {p0}", { p0: item.name }) : undefined} style={styles.itemName} onPress={() => onEdit(item)}>
+        <Text variant="bodyLarge" style={checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }}>{item.name}</Text>
+      </StateLayerPressable>
+      {automatic && (editable ? <InlineItemPrice item={item} onSave={onSavePrice} />
+        : item.price_minor != null && <Text variant="bodyMedium" style={[styles.readOnlyPrice, { color: colors.onSurfaceVariant }]}>{formatAmount(item.price_minor)}</Text>)}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onDelete === b.onDelete && a.onSavePrice === b.onSavePrice
+}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onSavePrice === b.onSavePrice
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
-const pencilIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />;
-const trashIcon = ({ size, color }: { size: number; color: string }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />;
-
+// The price as a chip: filled once there is one, dashed with its name while it is missing. The field is taller than the chip drawn
+// under it, so it stays comfortable to touch.
 function InlineItemPrice({ item, onSave }: {
   item: SyncedListItem; onSave: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
@@ -497,7 +507,9 @@ function InlineItemPrice({ item, onSave }: {
   const price = item.price_minor ?? null;
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
+  const [focused, setFocused] = useState(false);
   const save = () => {
+    setFocused(false);
     if (draft === null) return;
     const minor = draft.trim() ? parseNonnegativeAmountMinor(draft) : null;
     const invalid = draft.trim() !== '' && minor === null;
@@ -505,14 +517,22 @@ function InlineItemPrice({ item, onSave }: {
     if (onSave(item, minor, invalid)) setDraft(null);
   };
   const { colors, fonts } = useTheme();
-  const type = useAmountText(draft ?? (price === null ? '' : typedAmount(price)), (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
+  const text = draft ?? (price === null ? '' : typedAmount(price));
+  const empty = text === '' && !focused;
+  const ink = error ? colors.error : empty ? colors.onSurfaceVariant : colors.onSecondaryContainer;
+  const type = useAmountText(text, (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
   return <View style={styles.inlinePrice}>
     <View style={styles.inlineAmountRow}>
-      <NativeInput value={draft ?? (price === null ? '' : typedAmount(price))} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off" placeholder="—" placeholderTextColor={colors.onSurfaceVariant}
+      <View aria-hidden pointerEvents="none" style={[styles.chip, empty ? { borderColor: colors.outline, borderStyle: 'dashed' }
+        : { backgroundColor: colors.secondaryContainer, borderColor: error ? colors.error : focused ? colors.primary : colors.secondaryContainer }]} />
+      {empty && <View aria-hidden pointerEvents="none" style={styles.chipEmpty}>
+        <SvgIcon shape={iconShapes.plus} size={14} color={ink} /><Text variant="bodyMedium" style={{ color: ink }}>{t("Prezzo")}</Text>
+      </View>}
+      <NativeInput value={text} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off"
         accessibilityLabel={t("Prezzo di {p0} ({p1})", { p0: item.name, p1: currencyUnit })} aria-invalid={error} onChangeText={type}
-        style={[fonts.bodyLarge as object, styles.inlineAmount, { color: error ? colors.error : colors.onSurface, caretColor: colors.primary } as object]}
-        onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
-      <Text variant="bodyMedium" aria-hidden style={{ color: colors.onSurfaceVariant }}>{currencyUnit}</Text>
+        style={[fonts.bodyLarge as object, styles.inlineAmount, { color: ink, caretColor: colors.primary } as object]}
+        onFocus={() => setFocused(true)} onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
+      {!empty && <Text variant="bodyMedium" aria-hidden style={[styles.chipUnit, { color: ink }]}>{currencyUnit}</Text>}
     </View>
     {error && <HelperText type="error" accessibilityRole="alert">{t("Importo non valido (es. 12,50).")}</HelperText>}
   </View>;
@@ -522,18 +542,17 @@ function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
   value: string; error: string | null; onChange: (value: string) => void; onSave: () => void; onSubmit: () => Promise<void>;
 }) {
   const { t, currencyName } = useI18n();
-  return <View>
-    <AmountField keepLabel label={t("Totale spesa")} value={value}
-      error={Boolean(error)} accessibilityLabel={t("Totale spesa in {p0}, facoltativo", { p0: currencyName })}
-      onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />
-    {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-  </View>;
+  // In the bar, which is its box; the error is written above the bar.
+  return <AmountField plain label={t("Totale spesa")} shortLabel={t("Totale")} value={value} style={styles.grow}
+    error={Boolean(error)} accessibilityLabel={t("Totale spesa in {p0}, facoltativo", { p0: currencyName })}
+    onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />;
 }
 
 const styles = StyleSheet.create({
   // Same rhythm as Fondi.
   overview: { width: '100%', gap: spacing.lg },
-  root: { width: '100%', gap: layout.sectionGap },
+  root: { width: '100%', gap: spacing.lg },
+  products: { gap: groupGap },
   // List cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
   loading: { alignItems: 'center', padding: spacing.xxl },
@@ -550,38 +569,30 @@ const styles = StyleSheet.create({
   archivedDelete: { marginTop: spacing.md },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginRight: -spacing.xs },
-  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  summary: { gap: spacing.sm },
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
-  addForm: { gap: spacing.sm },
-  fullWidthAction: { alignSelf: 'stretch', height: layout.fieldBoxHeight },
-  addInlineButton: { height: layout.fieldBoxHeight, flexShrink: 0 },
+  // Apart from the rows above: fields, no longer the last card of the group.
+  addForm: { gap: spacing.sm, paddingTop: spacing.md },
+  addButton: { width: layout.fieldBoxHeight, height: layout.fieldBoxHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.input },
   priceInput: { flex: 0.6, minWidth: 0 },
-  inlinePrice: { width: 104 },
-  inlineAmountRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  // Bare in its row: the cursor says enough (25 December, on request).
-  inlineAmount: { flex: 1, minWidth: 0, height: layout.minTouch, paddingVertical: 0, paddingHorizontal: spacing.xs, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] } as object,
+  inlinePrice: { width: 104, marginRight: spacing.md },
+  inlineAmountRow: { flexDirection: 'row', alignItems: 'center' },
+  chip: { position: 'absolute', left: 0, right: 0, top: 6, bottom: 6, borderWidth: 1, borderRadius: radius.tile },
+  chipEmpty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
+  chipUnit: { paddingRight: spacing.md, paddingLeft: spacing.xs },
+  // `relative`: over the chip, which is positioned.
+  inlineAmount: { position: 'relative', flex: 1, minWidth: 0, height: layout.minTouch, paddingVertical: 0, paddingHorizontal: spacing.xs, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] } as object,
   addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
-  addContent: { height: '100%' },
-  itemRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 56 },
-  // Flush with its card on the left, top and bottom (the card clips the hover layer to its own corners: 26 November, on request,
-  // a rounded pill a few pixels inside the card did not follow its outline); the pencil button closes it on the right.
-  check: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: layout.minTouch, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm },
+  itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
+  // Flush with the card on every side: the card clips the hover layer to its own corners (26 November, on request).
+  check: { alignSelf: 'stretch', width: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 0 },
+  itemName: { flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: 'center', paddingVertical: spacing.sm, paddingRight: spacing.sm, borderRadius: 0 },
+  readOnlyPrice: { paddingRight: spacing.lg },
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.6 },
-  iconButton: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: 8 },
-  // The pencil and the trash of a product row, like its check on the left: flush with the card on the right, top and bottom, square, so the card's
-  // own corners clip the mouse's hover layer and it follows the outline (27 November, on request; it was a rounded square inside).
-  // Price and actions stay together. In a detailed list on a narrow phone they go under the name, which would otherwise break
-  // letter by letter (from 390 dp everything fits on one line).
-  itemEnd: { flexDirection: 'row', alignItems: 'center', alignSelf: 'stretch', gap: spacing.xs, marginLeft: 'auto' },
-  // Without the actions the price ends the row: as far from the edge as the box on the left (24 December, on report).
-  itemEndReadOnly: { paddingRight: spacing.lg },
-  // `stretch`: a wrapping row otherwise keeps its line at the top of the minimum height, above the centre.
-  itemRowPriced: { flexWrap: 'wrap', alignContent: 'stretch' },
-  checkPriced: { minWidth: 140 },
-  itemActions: { flexDirection: 'row', alignSelf: 'stretch', flexShrink: 0 },
-  itemAction: { margin: 0, width: layout.minTouch, height: 'auto', alignSelf: 'stretch', borderRadius: 0 },
-  checkout: { gap: spacing.sm },
+  checkout: { gap: spacing.xs },
+  // The total and "Registra spesa", always in view (30 December, on request). The corner follows the button's pill, 8 inside.
+  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: 36, padding: spacing.sm },
+  barTotal: { flex: 1, minWidth: 0, paddingLeft: spacing.lg },
+  barAmount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  barButton: { borderRadius: radius.pill, flexShrink: 0 },
 });
