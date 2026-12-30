@@ -6,7 +6,7 @@ import { motion, radius, spacing } from '../theme/tokens';
 import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
-// A shortcut of Nuova spesa when there are four on a phone (29 December, on request, chosen among six drawings): only its icon, on the surface
+// A shortcut of Nuova spesa when there are three or four on a phone (29 and 30 December, on request, chosen among six drawings): only its icon, on the surface
 // of the fields. What is on (`selected`: a trip, a group) widens, in the main colour, with its name and what a tap does: takes it off,
 // or opens the choice (`dialog`). As four tiles, each with the colours of the pill it replaced, they looked unrelated.
 export function ShortcutTile({ icon, label, selected = false, disabled, dialog, accessibilityLabel, onPress }: {

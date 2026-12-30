@@ -27,7 +27,7 @@ type Props = {
   // Little room: without the leading icon, and without the arrow when even that does not fit.
   plain?: boolean;
   chevron?: boolean;
-  // Four shortcuts on a phone (ShortcutTile).
+  // Three or four shortcuts on a phone (ShortcutTile).
   tile?: boolean;
 };
 

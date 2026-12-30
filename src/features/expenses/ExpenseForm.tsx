@@ -288,11 +288,12 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
-  // Four on a phone: icons only, and the one that is on widens with its name (ShortcutTile). Three: less padding, and no template icon where a third of the row cannot hold it.
+  // Three with large system text: less padding, and no template icon.
   const crowded = size === 'compact' && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
-  const tiles = size === 'compact' && shortcuts === 4 && !enlarged;
+  // Three or four on a phone: icons only, and the one that is on widens with its name (ShortcutTile).
+  const tiles = size === 'compact' && shortcuts >= 3 && !enlarged;
   const shortcut = [styles.shortcut, enlarged && styles.natural];
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
