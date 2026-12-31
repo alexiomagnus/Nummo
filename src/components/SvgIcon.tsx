@@ -32,6 +32,7 @@ export const iconShapes = {
   moon: '<path d="M20.8 13A9 9 0 0 1 11 3.2 9 9 0 1 0 20.8 13Z"/>',
   trash: '<path d="M4 7h16M10 11v6m4-6v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/>',
   check: '<path d="M5 12.5 10 17.5 19 7"/>',
+  enter: '<path d="M19 6v6a2 2 0 0 1-2 2H5M9 10l-4 4 4 4"/>',
   minus: '<path d="M5 12h14"/>',
   play: '<path d="M8 5.5v13l10.5-6.5L8 5.5Z"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',

@@ -1,7 +1,6 @@
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
-import { AmountField, SearchField, TextField } from '../../components/TextField';
-import { useAmountText } from '../../components/amountText';
+import { SearchField } from '../../components/TextField';
 import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
@@ -23,7 +22,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy, searchPolicy } from '../../domain/policy';
 import type { ExpenseRecord } from '../../domain/contract';
-import { amountInputFits, newDraft, parseAmountMinor, parseNonnegativeAmountMinor, validateDraft } from '../../domain/expense';
+import { newDraft, parseAmountMinor, parseNonnegativeAmountMinor, validateDraft } from '../../domain/expense';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
 import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, searchItems, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -35,6 +34,8 @@ import type { FundChoice } from '../funds/FundField';
 import { useFundsShown } from '../funds/fundsShown';
 import { ItemEditor, ListEditor } from './ListDialogs';
 import { ListTotal, TotalField, TotalFigure } from './ListTotal';
+import { NewItemRow } from './NewItemRow';
+import { PriceChip } from './PriceChip';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -210,13 +211,13 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // "+ Prodotto" opens the fields after the last product and they stay: several products are written in a row.
+  // "+ Prodotto" opens a row after the last product and it stays while it is used: several products are written one after the other.
   const [adding, setAdding] = useState(false);
-  const addForm = useRef<ComponentRef<typeof View>>(null);
+  const newRow = useRef<ComponentRef<typeof View>>(null);
   const [query, setQuery] = useState('');
   const searched = useDeferredValue(query);
   const searching = searched.trim() !== '';
-  // The fields of "Aggiungi prodotto" close: mounted again after the search, they would take the focus.
+  // The new row closes: mounted again after the search, it would take the focus.
   const search = (value: string) => { setQuery(clipToLength(value, searchPolicy.maxQueryLength)); setAdding(false); };
   const [editingItem, setEditingItem] = useState<SyncedListItem | null>(null);
   const [copyWithoutCategory, setCopyWithoutCategory] = useState<boolean | null>(null);
@@ -263,7 +264,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       setName('');
       setPriceText('');
       setAdding(true);
-      (addForm.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
+      (newRow.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
     }
   };
   // Save drafts on blur; registration stores the final total with the expense.
@@ -384,9 +385,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   // Rendered within the tap, so the browser can open the on-screen keyboard. The search closes: it would hide the new product.
   const openAdd = () => {
     flushSync(() => { setQuery(''); setAdding(true); });
-    (addForm.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
+    (newRow.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
   };
   const bought = total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total });
+  const writing = editable && (adding || items.length === 0);
   const priced = editable && total > 0;
   // The figure scrolled away: the top bar keeps the total in view.
   const typedTotal = parseAmountMinor(totalText);
@@ -439,27 +441,18 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       {searching && found.length === 0 && items.length > 0 && <EmptyNote icon={iconShapes.search} title={t("Nessun risultato.")} />}
       <View style={styles.products}>
         {/* The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart. */}
-        {found.length > 0 && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}><View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
-          {shownItems.map((item) => (
-            <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
-          ))}
-        </View>
+        {(found.length > 0 || writing) && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}>
+          {found.length > 0 && <View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
+            {shownItems.map((item) => (
+              <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
+            ))}
+          </View>}
+          {writing && <NewItemRow row={newRow} name={name} price={automatic ? priceText : null} error={nameError} autoFocus={adding} onAdd={add}
+            onName={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }}
+            onPrice={(value) => { setPriceText(value); setNameError(null); }}
+            onLeave={() => { if (name.trim() === '' && priceText === '') { setAdding(false); setNameError(null); } }} />}
         </View>}
-        {editable && (adding || items.length === 0) && <View ref={addForm} style={styles.addForm}>
-          <KeepInView form={addForm} count={shownItems.length} />
-          <View style={styles.addRow}>
-            <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow} autoFocus={adding}
-              onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
-              error={Boolean(nameError)} accessibilityLabel={t("Nome del prodotto da aggiungere")} />
-            {automatic && <AmountField label={t("Prezzo")} accessibilityLabel={t("Prezzo ({p0})", { p0: currencyUnit })} value={priceText} style={styles.priceInput}
-              onChangeText={(value) => { if (amountInputFits(value)) { setPriceText(value); setNameError(null); } }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />}
-            <StateLayerPressable layerColor={colors.onSecondaryContainer} radius={radius.input} accessibilityRole="button" accessibilityLabel={t("Aggiungi")} onPress={add}
-              style={[styles.addButton, { backgroundColor: colors.secondaryContainer }]}>
-              <SvgIcon shape={iconShapes.plus} size={24} color={colors.onSecondaryContainer} />
-            </StateLayerPressable>
-          </View>
-          {nameError && <HelperText type="error" accessibilityRole="alert">{t(nameError)}</HelperText>}
-        </View>}
+        {writing && <KeepInView row={newRow} count={shownItems.length} error={nameError} />}
       </View>
 
       {!editable && remaining > 0 && <View style={styles.start}>
@@ -483,13 +476,13 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   );
 }
 
-// The product just added, or the rows back after a search, push the fields down: they stay in view above the actions while writing. A component of its own, inside the
+// The product just added, or the rows back after a search, push the new row down: it stays in view above the actions while writing. A component of its own, inside the
 // screen: the Portal draws it after the effects of ListDetail have run, so there the new row would not be measured yet.
-function KeepInView({ form, count }: { form: RefObject<ComponentRef<typeof View> | null>; count: number }) {
+function KeepInView({ row, count, error }: { row: RefObject<ComponentRef<typeof View> | null>; count: number; error: string | null }) {
   useLayoutEffect(() => {
-    const node = form.current as unknown as HTMLElement | null;
+    const node = row.current as unknown as HTMLElement | null;
     if (node?.contains(document.activeElement)) node.scrollIntoView({ block: 'nearest' });
-  }, [form, count]);
+  }, [row, count, error]);
   return null;
 }
 
@@ -533,42 +526,24 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
 }, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onSavePrice === b.onSavePrice
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
-// The price as a chip: filled once there is one, dashed with its name while it is missing. The field is taller than the chip drawn
-// under it, so it stays comfortable to touch.
 function InlineItemPrice({ item, onSave }: {
   item: SyncedListItem; onSave: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
-  const { t, typedAmount, currencyUnit, currencyDecimals } = useI18n();
+  const { t, typedAmount, currencyUnit } = useI18n();
   const price = item.price_minor ?? null;
   const [draft, setDraft] = useState<string | null>(null);
   const [error, setError] = useState(false);
-  const [focused, setFocused] = useState(false);
   const save = () => {
-    setFocused(false);
     if (draft === null) return;
     const minor = draft.trim() ? parseNonnegativeAmountMinor(draft) : null;
     const invalid = draft.trim() !== '' && minor === null;
     setError(invalid);
     if (onSave(item, minor, invalid)) setDraft(null);
   };
-  const { colors, fonts } = useTheme();
   const text = draft ?? (price === null ? '' : typedAmount(price));
-  const empty = text === '' && !focused;
-  const ink = error ? colors.error : empty ? colors.onSurfaceVariant : colors.onSecondaryContainer;
-  const type = useAmountText(text, (value) => { if (amountInputFits(value)) { setDraft(value); setError(false); } });
   return <View style={styles.inlinePrice}>
-    <View style={styles.inlineAmountRow}>
-      <View aria-hidden pointerEvents="none" style={[styles.chip, empty ? { borderColor: colors.outline, borderStyle: 'dashed' }
-        : { backgroundColor: colors.secondaryContainer, borderColor: error ? colors.error : focused ? colors.primary : colors.secondaryContainer }]} />
-      {empty && <View aria-hidden pointerEvents="none" style={styles.chipEmpty}>
-        <SvgIcon shape={iconShapes.plus} size={14} color={ink} /><Text variant="bodyMedium" style={{ color: ink }}>{t("Prezzo")}</Text>
-      </View>}
-      <NativeInput value={text} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off"
-        accessibilityLabel={t("Prezzo di {p0} ({p1})", { p0: item.name, p1: currencyUnit })} aria-invalid={error} onChangeText={type}
-        style={[fonts.bodyLarge as object, styles.inlineAmount, { color: ink, caretColor: colors.primary } as object]}
-        onFocus={() => setFocused(true)} onBlur={save} blurOnSubmit returnKeyType="done" enterKeyHint="done" />
-      {!empty && <Text variant="bodyMedium" aria-hidden style={[styles.chipUnit, { color: ink }]}>{currencyUnit}</Text>}
-    </View>
+    <PriceChip value={text} error={error} label={t("Prezzo di {p0} ({p1})", { p0: item.name, p1: currencyUnit })}
+      onChange={(value) => { setDraft(value); setError(false); }} onBlur={save} />
     {error && <HelperText type="error" accessibilityRole="alert">{t("Importo non valido (es. 12,50).")}</HelperText>}
   </View>;
 }
@@ -595,18 +570,7 @@ const styles = StyleSheet.create({
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
-  // Apart from the rows above: fields, no longer the last card of the group.
-  addForm: { gap: spacing.sm, paddingTop: spacing.md },
-  addButton: { width: layout.fieldBoxHeight, height: layout.fieldBoxHeight, alignItems: 'center', justifyContent: 'center', borderRadius: radius.input },
-  priceInput: { flex: 0.6, minWidth: 0 },
-  inlinePrice: { width: 104, marginRight: spacing.md },
-  inlineAmountRow: { flexDirection: 'row', alignItems: 'center' },
-  chip: { position: 'absolute', left: 0, right: 0, top: 6, bottom: 6, borderWidth: 1, borderRadius: radius.tile },
-  chipEmpty: { position: 'absolute', left: 0, right: 0, top: 0, bottom: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  chipUnit: { paddingRight: spacing.md, paddingLeft: spacing.xs },
-  // `relative`: over the chip, which is positioned.
-  inlineAmount: { position: 'relative', flex: 1, minWidth: 0, height: layout.minTouch, paddingVertical: 0, paddingHorizontal: spacing.xs, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', fontSize: 14, textAlign: 'right', fontVariant: ['tabular-nums'] } as object,
-  addRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  inlinePrice: { width: 104 + spacing.md },
   itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   // Flush with the card on every side: the card clips the hover layer to its own corners (26 November, on request).
   check: { alignSelf: 'stretch', width: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 0 },

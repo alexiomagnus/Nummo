@@ -986,6 +986,8 @@ export const english: Readonly<Record<string, string>> = {
   "Scegli una categoria in Modifica lista prima di registrare la spesa.": "Choose a category in Edit list before recording the expense.",
   "Scegli un fondo disponibile in Modifica lista.": "Choose an available fund in Edit list.",
   "Aggiungi prodotto": "Add product",
+  "Nuovo prodotto": "New product",
+  "Invio": "Enter",
   "Nome del prodotto da aggiungere": "Name of the product to add",
   "La lista è vuota: aggiungi il primo prodotto.": "The list is empty: add the first product.",
   "Nessun prodotto.": "No products.",
