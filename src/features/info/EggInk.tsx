@@ -2,9 +2,10 @@ import { useLayoutEffect, useRef, type ComponentRef, type ReactNode, type RefObj
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from 'react-native-paper';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { eggCard } from '../../theme/themeTransition';
 import { radius, spacing } from '../../theme/tokens';
 import { eggChip } from './openEggs';
-import { holdDuration, openDuration, unlockedPause, type EggPhase } from './useEasterEgg';
+import { holdDuration, type EggPhase } from './useEasterEgg';
 
 const dryDuration = 320;
 
@@ -37,6 +38,7 @@ export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPh
     const { left, top, width, height } = cardNode.getBoundingClientRect();
     const x = point.current.x - left, y = point.current.y - top;
     const far = Math.hypot(Math.max(x, width - x), Math.max(y, height - y));
+    const beyond = Math.ceil(far * 2 + 100);
     const started = performance.now(), from = phase === 'holding' ? 0 : spread.current;
     let request = 0;
     const draw = (time: number) => {
@@ -45,16 +47,18 @@ export function EggInk({ phase, point, ink, inkStyle, children }: { phase: EggPh
       spread.current = now;
       inkNode.style.clipPath = now === 0 ? 'circle(0)' : now === 1 ? 'none'
         : `path("${blot(x, y, now ** 1.35 * (far + 16), 16 * Math.sin(now * Math.PI) + 3 * now, time)}")`;
-      const open = done ? Math.min(1, Math.max(0, elapsed - (phase === 'unlocked' ? unlockedPause : 0)) / openDuration) : 0;
+      const open = done ? Math.min(1, Math.max(0, elapsed - (phase === 'unlocked' ? eggCard.pause : 0)) / eggCard.duration) : 0;
       // Still fast when it leaves the card: slowing down at the end read as a stop before the choice.
-      if (open > 0) cardNode.style.clipPath = `path(evenodd, "M0 0H${width}V${height}H0Z${blot(x, y, open ** 1.8 * (far + 20), 14, time)}")`;
+      // The outer edge stays beyond the blot: drawn on the card's own, it left a thin line where the size is not a whole pixel.
+      if (open > 0) cardNode.style.clipPath = `path(evenodd, "M${-beyond} ${-beyond}H${width + beyond}V${height + beyond}H${-beyond}Z${blot(x, y, open ** 1.8 * (far + 20), 14, time)}")`;
       if (done ? open < 1 : phase === 'holding' ? now < 1 : now > 0) request = requestAnimationFrame(draw);
     };
     draw(started);
     return () => cancelAnimationFrame(request);
   }, [phase, done, point]);
   return (
-    <View>
+    // While the card opens the rest of the page leaves (GlobalStyle), so that only the icons are left when the choice comes in.
+    <View {...(done ? { dataSet: { eggOpen: phase === 'unlocked' ? 'late' : 'now' } } as object : null)}>
       {done && <View aria-hidden style={[StyleSheet.absoluteFill, styles.eggs]}>
         {/* The same tiles as in the strips, where they go next (openEggs). */}
         {([['minesweeper', iconShapes.mine], ['snake', iconShapes.snake], ['spectrum', iconShapes.spectrum]] as const).map(([egg, icon]) =>

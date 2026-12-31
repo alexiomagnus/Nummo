@@ -10,7 +10,7 @@ import { glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { EggArt } from './EggArt';
-import { eggChip } from './openEggs';
+import { eggChip, eggWords } from './openEggs';
 import { gameStyles, useGameRoom } from './gameParts';
 
 export type Egg = 'minesweeper' | 'snake' | 'spectrum';
@@ -43,7 +43,7 @@ export function EasterEggs({ onOpen, onBack }: { onOpen: (egg: Egg) => void; onB
             <div aria-hidden style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: wide ? '45%' : wordsEnd, pointerEvents: 'none',
               maskImage: `linear-gradient(90deg, transparent, black ${wide ? 45 : 35}%)` }}><EggArt egg={egg} wide={wide} /></div>
             <View {...eggChip(egg)} style={[styles.icon, wide && styles.iconWide, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={icon} size={wide ? 32 : 24} color={colors.onPrimaryContainer} /></View>
-            <View style={wide ? styles.wordsWide : styles.words}>
+            <View {...eggWords} style={wide ? styles.wordsWide : styles.words}>
               <Text variant={wide ? 'titleLarge' : 'titleMedium'} style={styles.title}>{title}</Text>
               <Text variant={wide ? 'bodyLarge' : 'bodyMedium'} style={{ color: colors.onSurfaceVariant }}>{text}</Text>
             </View>

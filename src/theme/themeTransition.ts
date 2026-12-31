@@ -47,6 +47,8 @@ export const themeRevealAttribute = 'data-theme-revealing';
 
 // Set while the choice of the easter eggs opens (openEggs, in features/info), another view transition.
 export const eggOpeningAttribute = 'data-egg-opening';
+// Before it, the Nummo card opens on the easter eggs; the first time it waits, for its words to be read.
+export const eggCard = { duration: 700, pause: 1400 } as const;
 
 // A fade in progress: the look it leads to, and the last change of the device's theme that arrived meanwhile, applied when it has finished.
 type Fade = { aim: boolean; request: (() => void) | null };

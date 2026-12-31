@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { GestureResponderEvent } from 'react-native';
 import { useHaptics } from '../../components/Haptics';
+import { eggCard } from '../../theme/themeTransition';
 import { useReducedMotion } from '../../theme/useSizeClass';
 
 // The easter egg of the Info page (24 December, on request): the Nummo card held for two seconds (27 December; three before) opens the
 // choice of EasterEggs. The first time in this browser it also says "Easter egg sbloccato!".
 export const holdDuration = 2000;
-// The card opens on the easter eggs; the first time it waits, for its words to be read.
-export const openDuration = 700;
-export const unlockedPause = 1400;
 const moveSlop = 12;
 const unlockedKey = 'nummo.easterEgg.v1';
 
@@ -58,7 +56,7 @@ export function useEasterEgg(onOpen: () => void) {
     const first = !isUnlocked();
     remember();
     setPhase(first ? 'unlocked' : 'burst');
-    timer.current = setTimeout(() => latest.current(), first ? unlockedPause + (reduced ? 0 : openDuration) : reduced ? 0 : openDuration);
+    timer.current = setTimeout(() => latest.current(), (first ? eggCard.pause : 0) + (reduced ? 0 : eggCard.duration));
   };
   type Pointer = { clientX: number; clientY: number; button: number; isPrimary: boolean };
   const pointer = (event: unknown) => (event as { nativeEvent: Pointer }).nativeEvent;

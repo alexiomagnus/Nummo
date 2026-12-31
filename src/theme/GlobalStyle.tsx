@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useTheme } from 'react-native-paper';
 import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from './bootTheme';
 import type { Accent, ColorMode } from './palette';
-import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute, eggOpeningAttribute } from './themeTransition';
+import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute, eggCard, eggOpeningAttribute } from './themeTransition';
 import { handleControlKey } from '../components/controlKeys';
 import { backgroundIdleAttribute, backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
@@ -45,8 +45,13 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
       [data-theme-row='out'] { position: absolute !important; left: 0; right: 0; visibility: hidden; }
       /* From the opened Nummo card to its easter eggs (openEggs): the page fades, the icons travel to their strips. */
       ${['minesweeper', 'snake', 'spectrum'].map((egg) => `[${eggOpeningAttribute}] [data-egg-chip='${egg}'] { view-transition-name: egg-${egg}; }`).join(' ')}
-      [${eggOpeningAttribute}]::view-transition-group(*), [${eggOpeningAttribute}]::view-transition-old(*), [${eggOpeningAttribute}]::view-transition-new(*) { animation-duration: 480ms; animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
-      [${eggOpeningAttribute}]::view-transition-old(root) { animation-duration: 160ms; }
+      [${eggOpeningAttribute}]::view-transition-group(*), [${eggOpeningAttribute}]::view-transition-old(*), [${eggOpeningAttribute}]::view-transition-new(*) { animation-duration: 420ms; animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1); }
+      [${eggOpeningAttribute}]::view-transition-old(root) { animation-duration: 200ms; }
+      [${eggOpeningAttribute}] [data-egg-words] { animation: nummo-egg-words 160ms cubic-bezier(0.2, 0, 0.4, 1) 260ms both; }
+      @keyframes nummo-egg-words { from { opacity: 0; transform: translateX(-8px); } to { opacity: 1; transform: none; } }
+      /* Before that, while the card opens (EggInk): the title and what is below the card leave. */
+      [data-egg-open] ~ *, [data-page-scroll]:has([data-egg-open]) h1 { animation: nummo-theme-fade 320ms linear ${eggCard.duration - 400}ms both !important; }
+      [data-egg-open='late'] ~ *, [data-page-scroll]:has([data-egg-open='late']) h1 { animation-delay: ${eggCard.pause + eggCard.duration - 400}ms !important; }
       @keyframes nummo-theme-fade { from { opacity: 1; } to { opacity: 0; } }
       /* Two keyframes, not one reversed: the pictures inside inherit the direction, and their colours would run backwards. */
       @keyframes nummo-theme-row-out { from { clip-path: inset(0 0 0 0); } to { clip-path: inset(0 0 100% 0); } }
