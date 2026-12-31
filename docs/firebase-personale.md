@@ -63,6 +63,7 @@ Il collegamento vale **solo per quel browser o quella app**: su un’altra insta
 
 Servono Node conforme a `package.json`, npm e Java 25 o successivo per gli emulatori della CLI Firebase 16.
 Gli script npm degli emulatori e di hybrid usano `~/.local/share/nummo/java-25/bin/java` se presente, altrimenti il Java del PATH.
+Su Windows la cartella può essere una giunzione al Java 25 di Android Studio (`C:\Program Files\Android\Android Studio\jbr`), e `script-shell` di npm deve puntare a Git Bash.
 La scelta vale solo per questi processi e non cambia la versione usata per la build Android.
 
 ```sh

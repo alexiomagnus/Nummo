@@ -32,9 +32,9 @@ async function assertRestorable(store: Store, note = '') {
   return data;
 }
 const inZone = async (zone: string, work: () => unknown) => {
-  const before = process.env.TZ;
+  const before = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
   process.env.TZ = zone;
-  try { await work(); } finally { if (before === undefined) delete process.env.TZ; else process.env.TZ = before; }
+  try { await work(); } finally { process.env.TZ = before; }
 };
 
 // ---- Defects found, one test each ----
