@@ -23,6 +23,18 @@ export function stepBack<T>(trail: Trail<T>, current: T, start: T): { to: T; tra
   return current === start ? null : { to: start, trail };
 }
 
+// With Nuova spesa open beside the page, the page is the last step of the trail (`start` when it is empty): going elsewhere adds the new page
+// there, and the form stays (31 December, on request). Closing the form is then a step back to the page in view.
+export function visitBeside<T>(trail: Trail<T>, start: T, to: T): Trail<T> {
+  const page = trail[trail.length - 1] ?? start;
+  return page === to ? trail : [...visit(trail.slice(0, -1), page, to), to].slice(-maxTrail);
+}
+
+export function doneBeside<T>(trail: Trail<T>, start: T, returnTo: T): Trail<T> {
+  const step = done(trail.slice(0, -1), trail[trail.length - 1] ?? start, returnTo);
+  return [...step.trail, step.to].slice(-maxTrail);
+}
+
 // "Fatto" of an account page: back to the page it was opened from, dropping the account pages visited since (Impostazioni →
 // Categorie → Fatto: Back afterwards must not reopen them). A plain visit when that page is no longer in the trail.
 export function done<T>(trail: Trail<T>, current: T, returnTo: T): { to: T; trail: Trail<T> } {

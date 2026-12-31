@@ -167,12 +167,16 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
   useEffect(() => {
     const panel = size === 'compact' ? null : document.querySelector(area);
     if (!panel || typeof ResizeObserver === 'undefined') return undefined;
-    const observer = new ResizeObserver(() => setFrame((now) => {
+    const update = () => setFrame((now) => {
       const next = measureFrame(size, area);
       return next.left === now.left && next.top === now.top && next.width === now.width && next.bottom === now.bottom ? now : next;
-    }));
+    });
+    const observer = new ResizeObserver(update);
     observer.observe(panel);
-    return () => observer.disconnect();
+    // Nuova spesa beside the page slides in without changing size: a screen opened on it meanwhile takes its final place.
+    const settled = (event: Event) => { if (event.target === panel) update(); };
+    panel.addEventListener('transitionend', settled);
+    return () => { observer.disconnect(); panel.removeEventListener('transitionend', settled); };
   }, [size, area]);
 
   // A coloured screen covering the whole phone screen colours the system bars too (bootTheme.ts), until it closes.
@@ -712,15 +716,15 @@ function naturalHeight(inner: HTMLElement): number {
 // first (user's report, 23 November: the date picker stayed above Settings opened from the account menu on desktop). Each
 // closes as its own Back/Escape would; one that refuses (an operation running) stays, and then the navigation does not happen
 // (false): the page would change unseen under the screen (user's report, 25 November).
-// Each with whether it is in the panel beside the page: `sideOnly` closes just those.
+// Each with whether it is in the panel beside the page: `where` closes just those, or just the others.
 const openScreens = new Map<() => boolean, boolean>();
 const retiringScreens = new Map<() => void, HTMLElement>();
 let screensClosedForNavigation = -Infinity;
-export function closeAllScreens(sideOnly = false): boolean {
+export function closeAllScreens(where: 'all' | 'side' | 'page' = 'all'): boolean {
   if (openScreens.size) screensClosedForNavigation = performance.now();
   let closed = true;
   for (const [close, inSide] of [...openScreens].reverse()) {
-    if (sideOnly && !inSide) continue;
+    if (where !== 'all' && inSide !== (where === 'side')) continue;
     if (!close()) { closed = false; break; }
   }
   return closed;

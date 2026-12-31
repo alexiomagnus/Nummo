@@ -32,7 +32,7 @@ import { applyReactivation } from '../../domain/reactivation';
 import { setStatus, statusChangeProblem, type SubscriptionStatus } from '../../domain/subscription';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { civilToday } from '../../domain/policy';
-import { done, stepBack, visit, type Trail } from './pageTrail';
+import { done, doneBeside, stepBack, visit, visitBeside, type Trail } from './pageTrail';
 import type { ExpenseRecord } from '../../domain/contract';
 import type { Category } from '../../domain/category';
 import { categoryUsage, missingDefaultCategories } from '../../domain/category';
@@ -257,12 +257,17 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
-    // Nuova spesa beside the page leaves it, and what is open on it, as they are.
-    if (!(beside && next === 'expense') && !closeAllScreens()) return;
+    // Nuova spesa beside the page leaves it, and what is open on it, as they are; another page leaves Nuova spesa and its screens open.
+    if (!(beside && next === 'expense') && !closeAllScreens(beside ? 'page' : 'all')) return;
     // Let React yield during a first, expensive page render so touch feedback can keep running.
-    startTransition(() => setNavigation((previous) => previous.section === next ? previous : { section: next,
-      returnTo: accountPages.has(next) && !accountPages.has(previous.section) ? previous.section : previous.returnTo,
-      trail: visit(previous.trail, previous.section, next) }));
+    startTransition(() => setNavigation((previous) => {
+      if (previous.section === next) return previous;
+      const formStays = beside && previous.section === 'expense';
+      const from = formStays ? previous.trail.at(-1) ?? 'list' : previous.section;
+      return { section: formStays ? 'expense' : next,
+        returnTo: accountPages.has(next) && !accountPages.has(from) ? from : previous.returnTo,
+        trail: formStays ? visitBeside(previous.trail, 'list', next) : visit(previous.trail, previous.section, next) };
+    }));
   }, [beside]);
   // The open trip lasts while "Nuova spesa" is visited, so Back returns to it. `direct`: opened from Uscite, where its Back returns.
   const [trip, setTrip] = useState<OpenTrip | null>(null);
@@ -272,10 +277,13 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   const [tripRequest, setTripRequest] = useState<{ id: string } | null>(null);
   // "Fatto" of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
   const finish = useCallback(() => {
-    if (!closeAllScreens()) return;
-    startTransition(() => setNavigation((previous) => { const step = done(previous.trail, previous.section, previous.returnTo);
-      return { section: step.to, returnTo: previous.returnTo, trail: step.trail }; }));
-  }, []);
+    if (!closeAllScreens(beside ? 'page' : 'all')) return;
+    startTransition(() => setNavigation((previous) => {
+      if (beside && previous.section === 'expense') return { ...previous, trail: doneBeside(previous.trail, 'list', previous.returnTo) };
+      const step = done(previous.trail, previous.section, previous.returnTo);
+      return { section: step.to, returnTo: previous.returnTo, trail: step.trail };
+    }));
+  }, [beside]);
   // Back (Android, browser): exactly one step, to the page visited before (user's request, 22 November; before, every
   // destination went back to "Nuova spesa"). With nothing before it, to "Nuova spesa"; from there Back leaves the app.
   // The layer registers again after each step (`key`), since Back has already removed it from the stack.
@@ -295,7 +303,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   };
   // "Nuova spesa" pressed again closes the panel (31 December, on request), with the screens open in it; one that cannot close keeps it.
   const select = (next: Section) => {
-    if (next === 'expense' && formBeside) { if (closeAllScreens(true)) closeForm(); return; }
+    if (next === 'expense' && formBeside) { if (closeAllScreens('side')) closeForm(); return; }
     if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id });
     navigate(next);
   };
@@ -317,7 +325,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={page} onSelect={select}
     side={beside ? { open: formBeside, title: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), onClose: closeForm, content: <FormSlot host={formHost} /> } : undefined}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
-    actions={<><SyncChip status={status} />{topActions}</>}>
+    brand={{ label: t("Info"), onPress: () => navigate('info') }} actions={<><SyncChip status={status} />{topActions}</>}>
     <Sections {...props} section={page} formOpen={section === 'expense'} formHost={formHost} beside={beside} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
   </AppShell>;
 }

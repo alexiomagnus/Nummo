@@ -26,7 +26,7 @@ export function EasterEggs({ onOpen, onBack }: { onOpen: (egg: Egg) => void; onB
   const { colors } = useTheme();
   const wide = useSizeClass() !== 'compact';
   const frame = useRef<HTMLDivElement>(null);
-  const room = useGameRoom(frame);
+  const room = useGameRoom(frame, null);
   const height = Math.max(112, Math.min(190, Math.floor(((room ?? 0) - gap * 2) / 3)));
   const eggs = [
     { egg: 'minesweeper', icon: iconShapes.mine, title: t("Campo minato"), text: t("Scopri le caselle ed evita le mine") },

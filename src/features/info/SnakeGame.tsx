@@ -6,14 +6,14 @@ import { useHiddenNavigation } from '../../components/AppShell';
 import { BackHeader } from '../../components/BackHeader';
 import { ConfirmButton } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
-import { iconShapes } from '../../components/SvgIcon';
+import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { newSnake, snakePace, step, togglePause, turn, type Heading, type Snake } from '../../domain/snake';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { spacing } from '../../theme/tokens';
 import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { EggIntro } from './EggIntro';
-import { Figure, gameStyles, useGameRoom } from './gameParts';
+import { BigFigure, Figure, GameSide, fieldBox, gameStyles, placeStyle, useGameRoom, useGameStage } from './gameParts';
 
 const maxCell = 30;
 const minCell = 12;
@@ -23,7 +23,8 @@ const swipe = 18;
 const keys: Record<string, Heading> = {
   arrowup: 'up', arrowdown: 'down', arrowleft: 'left', arrowright: 'right', w: 'up', s: 'down', a: 'left', d: 'right',
 };
-const newGame = (wide: boolean) => (wide ? newSnake(22, 15) : newSnake(15, 19));
+type Shape = 'tall' | 'wide' | 'large';
+const newGame = (shape: Shape) => (shape === 'large' ? newSnake(26, 15) : shape === 'wide' ? newSnake(22, 15) : newSnake(15, 19));
 
 // Nothing is saved: leaving the page ends the game.
 export function SnakeGame({ onBack }: { onBack: () => void }) {
@@ -33,10 +34,15 @@ export function SnakeGame({ onBack }: { onBack: () => void }) {
   useHiddenNavigation();
   const wide = useSizeClass() !== 'compact';
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
-  const [game, setGame] = useState<Snake>(() => newGame(wide));
+  const [game, setGame] = useState<Snake>(() => newGame(wide ? 'wide' : 'tall'));
   const frame = useRef<HTMLDivElement>(null);
-  const room = useGameRoom(frame);
-  const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor(room / game.rows)));
+  const place = useRef<HTMLDivElement>(null);
+  const stage = useGameStage(place);
+  const room = useGameRoom(frame, stage);
+  const shape: Shape = stage ? 'large' : wide ? 'wide' : 'tall';
+  // The window changed size: a field not yet started takes the new shape, a game in progress keeps its own.
+  useLayoutEffect(() => { setGame((now) => (now.status === 'ready' ? newGame(shape) : now)); }, [shape]);
+  const cell = stage ? null : room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor(room / game.rows)));
   const { status, coins } = game;
   const ended = status === 'won' || status === 'lost';
 
@@ -72,30 +78,55 @@ export function SnakeGame({ onBack }: { onBack: () => void }) {
   const message = status === 'won' ? t("Hai vinto: campo pieno!") : status === 'lost' ? t("Partita finita!")
     : status === 'paused' ? (touch ? t("In pausa. Tocca il campo per riprendere") : t("In pausa. Premi spazio per riprendere"))
       : touch ? t("Scorri per girare, tocca per la pausa") : t("Frecce per girare, spazio per la pausa");
-  const again = <ConfirmButton style={gameStyles.again} onPress={() => setGame(newGame(wide))}>{t("Nuova partita")}</ConfirmButton>;
+  const again = <ConfirmButton style={stage ? undefined : gameStyles.again} onPress={() => setGame(newGame(shape))}>{t("Nuova partita")}</ConfirmButton>;
+  const hint = <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[stage ? gameStyles.sideHint : gameStyles.message, ended && gameStyles.number,
+    { color: status === 'won' ? colors.primary : status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>;
+  const collected = t("Monete raccolte: {p0}", { p0: coins });
+  const field = <div ref={frame} style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+    <Field game={game} cell={cell} pace={snakePace(coins)} onStep={advance} onTurn={(to) => setGame((now) => turn(now, to))} onTap={() => setGame(togglePause)} />
+  </div>;
   return (
     <View role="article" aria-label={t("Snake")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <BackHeader title={t("Snake")} onBack={onBack} />
       <EggIntro egg="snake" touch={touch} />
-      <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, game.cols * cell + spacing.lg * 2 + 2) }]}>
-        <View style={gameStyles.status}>
-          <Figure icon={iconShapes.rings} value={String(coins)} label={t("Monete raccolte: {p0}", { p0: coins })} />
-          <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[gameStyles.message, ended && gameStyles.number,
-            { color: status === 'won' ? colors.primary : status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
-          {wide && again}
-        </View>
-        <div ref={frame} style={{ display: 'flex', justifyContent: 'center' }}>
-          <Field game={game} cell={cell} pace={snakePace(coins)} onStep={advance} onTurn={(to) => setGame((now) => turn(now, to))} onTap={() => setGame(togglePause)} />
-        </div>
-        {!wide && again}
-      </View>
+      <div ref={place} style={placeStyle}>
+        {stage ? <View style={[gameStyles.stage, { height: stage.height }]}>
+          <GameSide action={again}>
+            <View style={gameStyles.figures}><BigFigure value={String(coins)} name={t("Monete")} label={collected} /></View>
+            {!touch && <ArrowKeys />}
+            {hint}
+          </GameSide>
+          <div style={fieldBox}>{field}</div>
+        </View> : <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, game.cols * (cell ?? maxCell) + spacing.lg * 2 + 2) }]}>
+          <View style={gameStyles.status}>
+            <Figure icon={iconShapes.rings} value={String(coins)} label={collected} />
+            {hint}
+            {wide && again}
+          </View>
+          {field}
+          {!wide && again}
+        </View>}
+      </div>
     </View>
   );
 }
 
+// The keys that turn the snake, as they lie on a keyboard. Only a picture: the hint under it says it in words.
+const caps = [[2, 1, 90], [1, 2, 0], [2, 2, -90], [3, 2, 180]] as const;
+function ArrowKeys() {
+  const { colors } = useTheme();
+  return <div aria-hidden style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 44px)', gap: 6, justifyContent: 'center' }}>
+    {caps.map(([column, row, angle]) => <div key={angle} style={{ gridColumn: column, gridRow: row, height: 44, borderRadius: 12, border: `1px solid ${glassOf(colors).glassBorder}`,
+      background: glassOf(colors).glass, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ display: 'flex', transform: `rotate(${angle}deg)` }}><SvgIcon shape={iconShapes.chevronLeft} size={22} color={colors.onSurfaceVariant} /></div>
+    </div>)}
+  </div>;
+}
+
 // The rules move by whole cells, once every `pace` ms; the drawing glides between them (27 December, on request). One clock for
 // both, on the frames, so that a step never comes early or late for the movement. With reduced motion the snake moves by cells.
-function Field({ game, cell, pace, onStep, onTurn, onTap }: { game: Snake; cell: number; pace: number; onStep: () => void; onTurn: (to: Heading) => void; onTap: () => void }) {
+// `cell`: the size of a cell, or null to fill the box around (fieldBox; 2 is the outline).
+function Field({ game, cell, pace, onStep, onTurn, onTap }: { game: Snake; cell: number | null; pace: number; onStep: () => void; onTurn: (to: Heading) => void; onTap: () => void }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const reduced = useReducedMotion();
@@ -179,7 +210,7 @@ function Field({ game, cell, pace, onStep, onTurn, onTap }: { game: Snake; cell:
   return (
     <svg viewBox={`0 0 ${cols} ${rows}`} role="img" aria-label={t("Campo di Snake")} data-status={status}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { from.current = null; }}
-      style={{ display: 'block', width: '100%', maxWidth: cols * cell, aspectRatio: `${cols} / ${rows}`, borderRadius: 12, background: glassOf(colors).glass,
+      style={{ display: 'block', ...(cell === null ? { width: `min(100cqw - 2px, (100cqh - 2px) * ${cols / rows})` } : { width: '100%', maxWidth: cols * cell }), aspectRatio: `${cols} / ${rows}`, borderRadius: 12, background: glassOf(colors).glass,
         boxShadow: `0 0 0 1px ${colors.outline}`, touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
       {coin !== null && <g ref={fresh} fill="none" stroke={colors.tertiary} style={{ transformBox: 'fill-box', transformOrigin: 'center' }}>{coinAt(coin)}</g>}
       <g ref={eaten} fill="none" stroke={colors.tertiary} opacity={0}>{coinAt(body[0]!)}</g>

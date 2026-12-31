@@ -9,20 +9,20 @@
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): online. Accesso da Home e avviso QR da provare su iPhone.
 - **Online** (27): AI, ricerca, scansioni, Frequenza.
-- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
+- **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Integrità](reports/qa/integrita-2026-12-27.md): arresto forzato
 - **Online**: tour, firma, Elimina, Invio: telefono
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
 - **Online**, [AI](docs/funzionalita.md#scontrini) e storico: restano Avanzata, telefono, API reali e termini Gemini.
-- **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Resta il telefono: voce, onda, permesso.
+- **Online**: scansione in "Compila con AI", schede di Scansioni & AI, `DebtCard`, tastiera, calendario, dettatura fino a "Fine" (1.0.20). Telefono: voce, onda, permesso.
 
 ## Funzioni da ricollaudare
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
-- Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- **Online**: Nuova spesa laterale: Avanzata, tour.
+- Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
+- **Online**: Nuova spesa laterale: Avanzata, tour. Locali: animazione, logo, easter egg.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.

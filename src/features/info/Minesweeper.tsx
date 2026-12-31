@@ -9,14 +9,14 @@ import { useHaptics } from '../../components/Haptics';
 import { useOverlayMotion } from '../../components/Overlay';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefield, type MinefieldLevel } from '../../domain/minesweeper';
+import { minefieldLevels, minesAround, minesLeft, newMinefield, reveal, toggleFlag, type Minefield, type MinefieldLevel, type MinefieldShape } from '../../domain/minesweeper';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { bezier, transitions } from '../../theme/motion';
-import { motion, spacing } from '../../theme/tokens';
+import { iconStroke, motion, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { EggIntro } from './EggIntro';
-import { Figure, gameStyles, numberColors, useGameRoom } from './gameParts';
+import { BigFigure, Figure, GameSide, appear, fieldBox, fieldRoom, gameStyles, numberColors, placeStyle, useGameRoom, useGameStage, widthSettled, type Stage } from './gameParts';
 
 const holdToFlag = 400;
 const moveSlop = 10;
@@ -24,6 +24,7 @@ const maxCell = 44;
 const cellGap = 3;
 const minCard = 480;
 const minCell = 22;
+const minLargeCell = 28;
 const boardWidth = (cols: number, cell: number) => cols * (cell + cellGap) - cellGap;
 
 // The first game of the easter egg. Nothing is saved: leaving the page ends it.
@@ -36,17 +37,38 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const touch = useMemo(() => window.matchMedia('(pointer: coarse)').matches, []);
   const [level, setLevel] = useState<MinefieldLevel>('easy');
   const [mode, setMode] = useState<'open' | 'flag'>('open');
-  const [field, setField] = useState<Minefield>(() => newMinefield('easy', wide));
+  const [field, setField] = useState<Minefield>(() => newMinefield('easy', wide ? 'wide' : 'tall'));
   const [seconds, setSeconds] = useState(0);
   const frame = useRef<HTMLDivElement>(null);
   // The cells shrink so that the whole game fits the page without scrolling (24 December, on request).
-  const room = useGameRoom(frame);
+  const place = useRef<HTMLDivElement>(null);
+  const measured = useGameStage(place);
+  const cellIn = (space: Stage, { cols, rows }: { cols: number; rows: number }) => Math.floor(Math.min((space.width + cellGap) / cols, (space.height + cellGap) / rows)) - cellGap;
+  // Not where a game in progress would get cells too small to hit: the other layout has the whole width for them.
+  const stage = measured && cellIn(fieldRoom(measured), field.status === 'ready' ? minefieldLevels[level].wide : field) >= minCell ? measured : null;
+  const room = useGameRoom(frame, stage);
+  const area = stage && fieldRoom(stage);
+  // The bigger field only while its cells stay easy to hit: Difficile on a small laptop keeps the smaller one, with larger cells.
+  const shapeOf = (next: MinefieldLevel): MinefieldShape => (area && cellIn(area, minefieldLevels[next].large) >= minLargeCell ? 'large' : wide ? 'wide' : 'tall');
+  const shape = shapeOf(level);
+  // The window changed size: a field not yet touched takes the new shape, a game in progress keeps its own.
+  // The bigger one stays while its cells can still be hit: opening Nuova spesa beside it only makes it smaller.
+  useLayoutEffect(() => {
+    if (field.status !== 'ready' || leaving.current !== null) return;
+    const next = newMinefield(level, shape);
+    if (next.cols === field.cols && next.rows === field.rows) return;
+    if (area && field.cols === minefieldLevels[level].large.cols && cellIn(area, field) >= minCell) return;
+    setField(next);
+    if (drawn.current) appear(frame.current);
+  }, [shape, area?.width]); // eslint-disable-line react-hooks/exhaustive-deps
+  const drawn = useRef(false);
+  useEffect(() => { drawn.current = true; }, []);
   const cell = room === null ? maxCell : Math.max(minCell, Math.min(maxCell, Math.floor((room + cellGap) / field.rows) - cellGap));
   const outgoing = useRef<Size | null>(null);
   const animate = useOverlayMotion();
   // The difficulty the field leaves for, while it does.
   const leaving = useRef<MinefieldLevel | null>(null);
-  const deal = (next: MinefieldLevel) => { setField(newMinefield(next, wide)); setSeconds(0); setMode('open'); };
+  const deal = (next: MinefieldLevel) => { setField(newMinefield(next, shapeOf(next))); setSeconds(0); setMode('open'); };
   const start = (next: MinefieldLevel) => {
     const board = frame.current?.querySelector('[role=grid]');
     setLevel(next);
@@ -75,31 +97,49 @@ export function Minesweeper({ onBack }: { onBack: () => void }) {
   const message = field.status === 'won' ? t("Hai vinto in {p0}!", { p0: time }) : field.status === 'lost' ? t("Boom! Hai trovato una mina.")
     : mode === 'flag' ? t("Tocca per la bandierina") : touch ? t("Tieni premuto per la bandierina") : t("Clic destro per la bandierina");
   // Beside the difficulty on wide windows and beside the touch choice on phones: height is what the field needs. On the narrowest it wraps.
-  const again = <ConfirmButton style={gameStyles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
+  const again = <ConfirmButton style={stage ? undefined : gameStyles.again} onPress={() => start(level)}>{t("Nuova partita")}</ConfirmButton>;
+  const left = minesLeft(field);
+  const hint = <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[stage ? gameStyles.sideHint : gameStyles.message, ended && gameStyles.number,
+    { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>;
+  const touchChoice = touch && <View style={!stage && gameStyles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
+    { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} /></View>;
+  const levels = <SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} vertical={stage !== null} options={[
+    { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} />;
+  const board = <Board cell={stage ? null : cell} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />;
   return (
     <View role="article" aria-label={t("Campo minato")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
       <BackHeader title={t("Campo minato")} onBack={onBack} />
       <EggIntro egg="minesweeper" touch={touch} />
-      <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
-        <View style={gameStyles.levels}>
-          <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Difficoltà")} value={level} onChange={start} options={[
-            { value: 'easy', label: t("Facile") }, { value: 'medium', label: t("Medio") }, { value: 'hard', label: t("Difficile") }]} /></View>
-          {wide && again}
-        </View>
-        <View style={gameStyles.status}>
-          <Figure icon={iconShapes.flag} value={String(minesLeft(field))} label={t("Mine rimaste: {p0}", { p0: minesLeft(field) })} />
-          <Text variant={ended ? 'titleMedium' : 'bodyMedium'} role="status" style={[gameStyles.message, ended && gameStyles.number,
-            { color: field.status === 'won' ? colors.primary : field.status === 'lost' ? colors.error : colors.onSurfaceVariant }]}>{message}</Text>
-          <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
-        </View>
-        <Board cell={cell} frame={frame} outgoing={outgoing} field={field} onAct={act} onFlag={flag} />
-        {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
-        {(touch || !wide) && <View style={gameStyles.levels}>
-          {touch && <View style={gameStyles.levelChoice}><SegmentedButtons label={t("Cosa fa un tocco")} value={mode} onChange={setMode} options={[
-            { value: 'open', label: t("Scopri") }, { value: 'flag', label: t("Bandierina") }]} /></View>}
-          {!wide && again}
+      <div ref={place} style={placeStyle}>
+        {stage ? <View style={[gameStyles.stage, { height: stage.height }]}>
+          <GameSide action={again}>
+            <View style={gameStyles.figures}>
+              <BigFigure value={String(left)} name={t("Mine rimaste")} label={t("Mine rimaste: {p0}", { p0: left })} />
+              <BigFigure value={time} name={t("Tempo")} label={t("Tempo: {p0}", { p0: time })} />
+            </View>
+            {levels}
+            {touchChoice}
+            {hint}
+          </GameSide>
+          <div style={fieldBox}>{board}</div>
+        </View> : <View style={[gameStyles.card, !wide && gameStyles.cardCompact, glassSurface(colors), { maxWidth: Math.max(minCard, boardWidth(field.cols, cell) + spacing.lg * 2 + 2) }, cardTransition]}>
+          <View style={gameStyles.levels}>
+            <View style={gameStyles.levelChoice}>{levels}</View>
+            {wide && again}
+          </View>
+          <View style={gameStyles.status}>
+            <Figure icon={iconShapes.flag} value={String(left)} label={t("Mine rimaste: {p0}", { p0: left })} />
+            {hint}
+            <Figure icon={iconShapes.clock} value={time} label={t("Tempo: {p0}", { p0: time })} />
+          </View>
+          {board}
+          {/* A mouse has its right button: the choice is only for touch, under the field, near the thumb. */}
+          {(touch || !wide) && <View style={gameStyles.levels}>
+            {touchChoice}
+            {!wide && again}
+          </View>}
         </View>}
-      </View>
+      </div>
     </View>
   );
 }
@@ -119,7 +159,8 @@ const cardTransition = transitions([['max-width', resizeMs, resizeEasing]]);
 // The cells are real buttons in one grid, with a single tab stop: arrows move, Enter or Space open, F places a flag.
 // `outgoing`: the size of the field before a change of difficulty.
 type Size = Readonly<{ width: number; height: number }>;
-function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Size | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
+// `cell`: the size of the cells, or null to fill the box around (fieldBox).
+function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number | null; frame: RefObject<HTMLDivElement | null>; outgoing: RefObject<Size | null>; field: Minefield; onAct: (index: number) => void; onFlag: (index: number) => void }) {
   const { t } = useI18n();
   const theme = useTheme();
   const { colors, dark } = theme;
@@ -137,6 +178,8 @@ function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; 
     const node = frame.current, board = grid.current, before = outgoing.current;
     outgoing.current = null;
     if (!node || !board || before === null || !animate) return undefined;
+    const enter = (delay: number) => board.animate([{ opacity: 0, transform: `scale(${fieldScale})` }, { opacity: 1, transform: 'none' }], { duration: enterMs, delay, easing: bezier(motion.enter), fill: 'backwards' });
+    if (cell === null) { const running = enter(0); return () => running.cancel(); }
     // The final size, whatever the width of the card is during its transition.
     const width = Math.min(boardWidth(cols, cell), (node.closest('[data-game-page]')?.clientWidth ?? node.clientWidth) - spacing.lg * 2 - 2);
     const height = ((width - cellGap * (cols - 1)) / cols + cellGap) * rows - cellGap;
@@ -145,10 +188,36 @@ function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; 
     const running = [
       node.animate([{ height: `${before.height}px` }, { height: `${height}px` }], { duration: resizeMs, easing: bezier(resizeEasing) }),
       board.animate([size, size], { duration: resizeMs }),
-      board.animate([{ opacity: 0, transform: `scale(${fieldScale})` }, { opacity: 1, transform: 'none' }], { duration: enterMs, delay: resized ? enterDelay : 0, easing: bezier(motion.enter), fill: 'backwards' }),
+      enter(resized ? enterDelay : 0),
     ];
     return () => running.forEach((animation) => animation.cancel());
   }, [cols, rows, cell, animate, frame, outgoing]);
+  // In the box of the desktop layout. While the box changes size the field is scaled as one picture, on the compositor: laying out up to 448
+  // cells at every frame was too slow (31 December). It takes its real size, sharp, once the box is still.
+  const fluid = cell === null;
+  useLayoutEffect(() => {
+    const board = grid.current, box = frame.current?.parentElement;
+    if (!fluid || !board || !box) return undefined;
+    let size = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    const ideal = () => Math.max(1, Math.min((box.clientWidth + cellGap) / cols, (box.clientHeight + cellGap) / rows) - cellGap);
+    const settle = () => {
+      size = ideal();
+      board.style.setProperty('--cell', `${size}px`);
+      board.style.scale = '';
+      board.style.willChange = '';
+    };
+    settle();
+    const observer = new ResizeObserver(() => {
+      const next = ideal();
+      if (Math.abs(next - size) < 0.01 && !board.style.scale) return;
+      board.style.willChange = 'scale';
+      board.style.scale = String((boardWidth(cols, next)) / boardWidth(cols, size));
+      clearTimeout(timer);
+      timer = setTimeout(settle, widthSettled);
+    });
+    observer.observe(box);
+    return () => { clearTimeout(timer); observer.disconnect(); board.style.removeProperty('--cell'); board.style.scale = ''; board.style.willChange = ''; };
+  }, [fluid, cols, rows, frame]);
   const current = Math.min(cursor, cols * rows - 1);
   const indexOf = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-cell]') : null;
@@ -192,7 +261,9 @@ function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; 
         if (consumed.current) { consumed.current = false; return; }
         onAct(index);
       }}
-      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap, width: '100%', maxWidth: boardWidth(cols, cell),
+      style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))`, gap: cellGap,
+        ...(cell === null ? { width: `calc(var(--cell) * ${cols} + ${cellGap * (cols - 1)}px)`, flexShrink: 0 }
+          : { width: '100%', maxWidth: boardWidth(cols, cell) }),
         alignSelf: 'center', touchAction: 'manipulation', userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none', fontFamily: theme.fonts.titleMedium.fontFamily } as CSSProperties}>
       {Array.from({ length: rows }, (_, row) => <div key={row} role="row" style={{ display: 'contents' }}>
         {Array.from({ length: cols }, (_unused, col) => {
@@ -202,7 +273,7 @@ function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; 
           const count = kind === 'open' ? minesAround(field, index) : 0;
           const label = kind === 'exploded' || kind === 'mine' ? t("mina") : kind === 'wrong' ? t("bandierina sbagliata") : kind === 'flag' ? t("bandierina")
             : kind === 'closed' ? t("coperta") : count ? String(count) : t("vuota");
-          return <Cell key={col} small={cell < 32} index={index} kind={kind} count={count} tabbable={index === current}
+          return <Cell key={col} small={cell !== null && cell < 32} fluid={cell === null} index={index} kind={kind} count={count} tabbable={index === current}
             label={t("Riga {p0}, colonna {p1}: {p2}", { p0: row + 1, p1: col + 1, p2: label })}
             fill={kind === 'exploded' ? colors.errorContainer : kind === 'open' ? 'transparent' : kind === 'closed' || kind === 'flag' ? colors.primaryContainer : glass.glass}
             border={kind === 'open' ? glass.glassBorder : 'transparent'}
@@ -215,17 +286,18 @@ function Board({ cell, frame, outgoing, field, onAct, onFlag }: { cell: number; 
   );
 }
 
-type CellProps = { index: number; small: boolean; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
+type CellProps = { index: number; small: boolean; fluid: boolean; kind: 'closed' | 'open' | 'flag' | 'mine' | 'exploded' | 'wrong'; count: number; tabbable: boolean; label: string; fill: string; border: string; ink: string };
 // Covered cells look like keys: a light upper edge and a darker lower one.
 const raised = 'inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18)';
-const Cell = memo(function Cell({ index, small, kind, count, tabbable, label, fill, border, ink }: CellProps) {
+const Cell = memo(function Cell({ index, small, fluid, kind, count, tabbable, label, fill, border, ink }: CellProps) {
   const shape = kind === 'flag' || kind === 'wrong' ? iconShapes.flag : kind === 'mine' || kind === 'exploded' ? iconShapes.mine : null;
   return (
     <button type="button" role="gridcell" data-cell={index} data-kind={kind} aria-label={label} tabIndex={tabbable ? 0 : -1} draggable={false}
-      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: small ? 15 : 18, fontWeight: 700, lineHeight: 1,
+      style={{ aspectRatio: '1', minWidth: 0, padding: 0, margin: 0, border: `1px solid ${border}`, borderRadius: fluid ? 'calc(var(--cell) * 0.18)' : small ? 6 : 8, boxShadow: kind === 'closed' || kind === 'flag' ? raised : 'none', background: fill, color: ink, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center', font: 'inherit', fontSize: fluid ? 'calc(var(--cell) * 0.42)' : small ? 15 : 18, fontWeight: 700, lineHeight: 1,
         transition: 'background-color 150ms cubic-bezier(0.2, 0, 0, 1)' }}>
-      {shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}
+      {shape && fluid ? <svg aria-hidden viewBox="0 0 24 24" width="48%" height="48%" fill="none" stroke="currentColor" strokeWidth={iconStroke} strokeLinecap="round" strokeLinejoin="round" dangerouslySetInnerHTML={{ __html: shape }} />
+        : shape ? <SvgIcon shape={shape} size={small ? 15 : 20} color={ink} /> : count > 0 ? count : null}
     </button>
   );
 });

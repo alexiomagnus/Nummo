@@ -88,7 +88,7 @@ type Props<T extends string> = {
   fab?: { label: string; icon: string; target: T };
   // Desktop drawer: offer the "Comprimi" row (default). Off, the drawer is always open, whatever was saved.
   drawerToggle?: boolean;
-  // Without navigation (sign-in, guide): makes the brand a button, e.g. back to the sign-in.
+  // Makes the brand a button: Info inside the app (31 December, on request), back to the start before the access.
   brand?: { label: string; onPress: () => void };
   // A panel beside the page, on wide windows (Nuova spesa). Closed it stays mounted: the form keeps what was written.
   side?: { open: boolean; title: string; closeLabel: string; onClose: () => void; content: ReactNode };
@@ -177,7 +177,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
     previousSection.current = selected;
     const first = !visited.current.has(selected);
     visited.current.add(selected);
-    // Every page opens at its top, however it was reached (navigation, a page of the account menu, "Fatto", Back, the brand): the
+    // Every page opens at its top, however it was reached (navigation, a page of the account menu, "Fatto", Back): the
     // page scroller is shared, and it was reset only by a tap on the navigation, so a page opened from the account menu or with
     // "Fatto" started where the previous one had been scrolled (user's report, 26 November). Before the paint, in the same commit.
     if (changed) scroller.current?.scrollTo({ y: 0, animated: false });
@@ -310,14 +310,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
         style={[styles.topBar, overlayBars ? [styles.overlayTop, { backgroundColor: colors.background, left: insets.left, right: insets.right }] : null,
           { paddingTop: insets.top, paddingHorizontal: padding, height: topRoom }, barAway && styles.barAway]}
         {...(barAway ? { inert: true } : null)}>
-        {fab && hasNav ? (
-          // The brand leads to the primary screen (new expense); on it, it does nothing.
-          <StateLayerPressable layerColor="transparent" accessibilityRole="button" accessibilityLabel={`Nummo, ${fab.label}`}
-            onPress={() => { if (selected !== fab.target && !side?.open) select(fab.target); }} style={[styles.brand, styles.noRing]}>
-            <Logo size={32} color={colors.primary} />
-            <Text variant="titleLarge" style={[styles.brandName, { color: colors.primary }]}>Nummo</Text>
-          </StateLayerPressable>
-        ) : brand ? (
+        {brand ? (
           <StateLayerPressable layerColor="transparent" accessibilityRole="button" accessibilityLabel={`Nummo, ${brand.label}`}
             onPress={brand.onPress} style={[styles.brand, styles.noRing]}>
             <Logo size={32} color={colors.primary} />
@@ -363,23 +356,15 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
   );
 }
 
-// Beside the page and as tall, not over it: both stay in use. It comes in from its side; the page gives it the room at once.
+// Beside the page and as tall, not over it: both stay in use. Closed it waits past the right edge of the window, taking no room. Its
+// margins move, so that it slides in and out while the page narrows and widens with it, as one piece (31 December, on request: the page
+// used to jump to its new width, and the panel to vanish). A press halfway turns it back from where it is.
+const sideMotion = { transitionProperty: 'margin-left, margin-right, visibility', transitionDuration: '480ms', transitionTimingFunction: 'cubic-bezier(0.4, 0, 0.2, 1)' } as object;
 function SidePanel({ open, title, closeLabel, onClose, content }: NonNullable<Props<string>['side']>) {
-  const { colors, animation } = useTheme();
-  const reduceMotion = useReducedMotion();
-  const panel = useRef<ComponentRef<typeof View>>(null);
-  const wasOpen = useRef(open);
-  useLayoutEffect(() => {
-    const opening = open && !wasOpen.current;
-    wasOpen.current = open;
-    const node = panel.current as unknown as HTMLElement | null;
-    if (!opening || reduceMotion || animation.scale === 0 || !node?.animate) return undefined;
-    const move = node.animate([{ transform: `translateX(${spacing.xxxl}px)`, opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: motion.medium, easing: `cubic-bezier(${motion.enter.join(',')})` });
-    return () => move.cancel();
-  }, [open, reduceMotion, animation.scale]);
+  const { colors } = useTheme();
   return (
-    <View ref={panel} role="region" aria-label={title} {...{ dataSet: { sidePanel: 'true' } }}
-      style={[styles.side, { backgroundColor: colors.background, borderColor: glassOf(colors).glassBorder }, !open && styles.hidden]}>
+    <View role="region" aria-label={title} {...{ dataSet: { sidePanel: 'true' } }} {...(open ? null : { inert: true })}
+      style={[styles.side, { backgroundColor: colors.background, borderColor: glassOf(colors).glassBorder }, !open && styles.sideAway, sideMotion]}>
       <View style={styles.sideTop}>
         <Text variant="headlineSmall" accessibilityRole="header" aria-level={2} style={styles.sideTitle}>{title}</Text>
         <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.sideClose}>
@@ -584,7 +569,7 @@ function useSlidingIndicator<T extends string>(destinations: readonly Destinatio
     else Animated.spring(lift, { toValue: value, ...spatialSpring, useNativeDriver: false }).start();
   }, [lift]);
 
-  // Selection changed from outside (tap, brand, primary action): slide there. Coming back from a screen without an active
+  // Selection changed from outside (tap, primary action): slide there. Coming back from a screen without an active
   // destination (new expense) the indicator appears in place instead of travelling from the old one.
   const wasShown = useRef(index >= 0);
   useEffect(() => {
@@ -797,6 +782,8 @@ const styles = StyleSheet.create({
   scroll: { flex: 1, minWidth: 0 },
   panelClip: { overflow: 'hidden' },
   side: { width: sideWidth as unknown as number, flexShrink: 0, marginTop: spacing.md, marginRight: spacing.lg, marginBottom: spacing.lg, marginLeft: -spacing.xs, borderRadius: radius.dialog, borderWidth: 1, overflow: 'hidden' },
+  // Out of sight, and out of the Tab order and the accessibility tree, only once it has left.
+  sideAway: { marginLeft: 0, marginRight: `calc(-1 * ${sideWidth})` as unknown as number, visibility: 'hidden' } as object,
   sideTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.xl, paddingLeft: spacing.xxl, paddingRight: spacing.xl },
   sideTitle: { fontWeight: '700', flexShrink: 1 },
   sideClose: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },

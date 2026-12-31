@@ -9,14 +9,21 @@ const small = (extra: Partial<Minefield> = {}): Minefield => ({ cols: 3, rows: 3
   open: Array(9).fill(false), flags: Array(9).fill(false), exploded: null, ...extra });
 
 test('campo minato: la prima casella apre sempre una zona, con il numero giusto di mine', () => {
-  for (const level of Object.keys(minefieldLevels) as MinefieldLevel[]) for (const wide of [false, true]) for (let seed = 1; seed <= 40; seed++) {
-    const start = newMinefield(level, wide);
+  for (const level of Object.keys(minefieldLevels) as MinefieldLevel[]) for (const shape of ['tall', 'wide', 'large'] as const) for (let seed = 1; seed <= 40; seed++) {
+    const start = newMinefield(level, shape);
     const first = (seed * 7) % start.open.length;
     const field = reveal(start, first, seeded(seed));
-    assert.equal(field.mined.filter(Boolean).length, minefieldLevels[level].mines);
+    assert.equal(field.mined.filter(Boolean).length, shape === 'large' ? minefieldLevels[level].large.mines : minefieldLevels[level].mines);
     assert.equal(minesAround(field, first), 0);
     assert.ok([first, ...neighbours(field, first)].every((i) => field.open[i]));
     assert.ok(field.open.every((open, i) => !open || !field.mined[i]));
+  }
+});
+
+test('campo minato: il campo grande ha le stesse proporzioni a ogni difficoltà e la stessa densità di mine', () => {
+  for (const { cols, rows, mines, large } of Object.values(minefieldLevels)) {
+    assert.equal(large.cols / large.rows, 1.75);
+    assert.ok(Math.abs(large.mines / (large.cols * large.rows) - mines / (cols * rows)) < 0.005);
   }
 });
 

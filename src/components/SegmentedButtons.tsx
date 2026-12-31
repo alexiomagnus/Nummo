@@ -20,6 +20,8 @@ type Props<T extends string> = {
   disabled?: boolean;
   // A tap vibration when the choice changes. Off by default.
   haptic?: boolean;
+  // One tile per row, in a narrow column.
+  vertical?: boolean;
 };
 
 // Horizontal padding, from the comfortable measure to the narrowest that still looks balanced.
@@ -32,7 +34,7 @@ const paddings = [spacing.md, spacing.sm, spacing.xs] as const;
 // label bold. The shape and the fill mark the selection (no check). Always one line, 44 dp: labels never wrap; when one does not
 // fit, the whole group narrows its padding (the same for every tile, so a new selection never moves the labels), then the tiles
 // stop being equal.
-export function SegmentedButtons<T extends string>({ options, value, onChange, label, error, disabled, haptic = false }: Props<T>) {
+export function SegmentedButtons<T extends string>({ options, value, onChange, label, error, disabled, haptic = false, vertical = false }: Props<T>) {
   const { colors } = useTheme();
   const glass = glassOf(colors);
   const vibrate = useHaptics();
@@ -54,19 +56,19 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
   const last = options.length - 1;
   const chosen = options.some((option) => option.value === value);
   return (
-    <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={vertical ? styles.column : styles.row} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option, index) => {
         const selected = option.value === value;
         const color = selected ? colors.onPrimaryContainer : colors.onSurface;
         const corners = selected ? { borderRadius: radius.group } : {
-          borderTopLeftRadius: index === 0 ? radius.group : radius.groupInner, borderBottomLeftRadius: index === 0 ? radius.group : radius.groupInner,
-          borderTopRightRadius: index === last ? radius.group : radius.groupInner, borderBottomRightRadius: index === last ? radius.group : radius.groupInner,
+          borderTopLeftRadius: index === 0 ? radius.group : radius.groupInner, borderBottomLeftRadius: index === (vertical ? last : 0) ? radius.group : radius.groupInner,
+          borderTopRightRadius: index === (vertical ? 0 : last) ? radius.group : radius.groupInner, borderBottomRightRadius: index === last ? radius.group : radius.groupInner,
         };
         return (
           <StateLayerPressable key={option.value} disabled={disabled} layerColor={color} onPress={() => { if (haptic && option.value !== value) vibrate(); onChange(option.value); }}
             accessibilityRole="radio" tabIndex={disabled ? undefined : radioTabIndex(selected, chosen, index)} aria-checked={selected} aria-disabled={disabled} accessibilityLabel={option.accessibilityLabel ?? option.label}
             onLayout={(event) => measure(option.value, 'segment', event.nativeEvent.layout.width)}
-            style={[styles.segment, corners, { paddingHorizontal: padding }, basis(option.value),
+            style={[styles.segment, vertical && styles.segmentRow, corners, { paddingHorizontal: padding }, !vertical && basis(option.value),
               selected ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
                 : { backgroundColor: glass.glass, borderColor: error ? colors.error : glass.glassBorder }, shapeMorph]}>
             {option.icon && <SvgIcon shape={option.icon} size={iconSize} color={color} />}
@@ -85,6 +87,8 @@ export function SegmentedButtons<T extends string>({ options, value, onChange, l
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: groupGap, minHeight: 44 },
+  column: { gap: groupGap },
+  segmentRow: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', minHeight: 44 },
   segment: { flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm,
     paddingVertical: spacing.sm, borderWidth: 1 },
   label: { flexShrink: 1, minWidth: 0, textAlign: 'center' },
