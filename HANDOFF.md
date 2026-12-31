@@ -32,7 +32,7 @@
 - Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
-- [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 0. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
+- [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Contatto email in informativa
 - Impostazioni tra schede e chiave AI: locali. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
