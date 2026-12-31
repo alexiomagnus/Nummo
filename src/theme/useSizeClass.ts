@@ -1,5 +1,6 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { Dimensions } from 'react-native';
+import { sideFrom } from '../components/sidePanel';
 import { sizeClassOf, type SizeClass } from './tokens';
 
 const widthSnapshot = () => Dimensions.get('window').width;
@@ -30,6 +31,11 @@ function useMediaQuery(query: string): boolean {
 // Window shorter than `height`, read from the layout viewport: a virtual keyboard that only covers the page does not change it.
 export function useShortWindow(height: number): boolean {
   return useMediaQuery(`(max-height: ${height - 1}px)`);
+}
+
+// Window wide enough for Nuova spesa beside the page.
+export function useRoomBeside(): boolean {
+  return useMediaQuery(`(min-width: ${sideFrom}px)`);
 }
 
 // Not React Native Web's AccessibilityInfo: it files its listeners under the text of the handler, the same for every state setter, so

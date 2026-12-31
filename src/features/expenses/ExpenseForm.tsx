@@ -6,7 +6,8 @@ import { RateLine, TripPicker } from '../trips/TripPicker';
 import { useMoney } from '../trips/tripText';
 import { useDayRate } from '../trips/useDayRate';
 import { existingCategory } from '../categories/preferredCategories';
-import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { InSidePanel } from '../../components/sidePanel';
+import { memo, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button } from '../../components/Button';
@@ -88,11 +89,14 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
-  const size = useSizeClass();
+  // Beside the page (wide windows): as on a tablet, in one column, with the amount in the height left.
+  const beside = useContext(InSidePanel);
+  const windowSize = useSizeClass();
+  const size = beside ? 'medium' : windowSize;
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
   // Laptop windows (23 December, on request): tighter sections, so "Salva spesa" stays inside the panel.
-  const shortWindow = useShortWindow(comfortableHeight);
+  const shortWindow = useShortWindow(beside ? oneColumnHeight : comfortableHeight);
   const roomy = desktop && !shortWindow;
   // Narrow phones: short labels in the row of shortcuts.
   const narrow = size === 'compact' && windowWidth < 380;
@@ -289,11 +293,11 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
   // Three with large system text: less padding, and no template icon.
-  const crowded = size === 'compact' && shortcuts === 3;
+  const crowded = (size === 'compact' || beside) && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
   // Three or four on a phone: icons only, and the one that is on widens with its name (ShortcutTile).
-  const tiles = size === 'compact' && shortcuts >= 3 && !enlarged;
+  const tiles = beside ? shortcuts > 3 : size === 'compact' && shortcuts >= 3 && !enlarged;
   const shortcut = [styles.shortcut, enlarged && styles.natural];
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
@@ -337,13 +341,15 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)}
         merchants={merchants} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
       {/* The amount first, large, with the shortcuts that fill the form under it. */}
-      <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy]}>
-        <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} value={draft.amount} error={errors.amount} disabled={!enabled} room={Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+      <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy, beside && styles.grow]}>
+        {beside && <View style={styles.grow} />}
+        <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} largest={beside && !shortWindow ? 88 : undefined} value={draft.amount} error={errors.amount} disabled={!enabled} room={beside ? Math.min(600, Math.max(480, windowWidth * 0.3)) - spacing.xxl * 2 - 2 : Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
           onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} onSubmit={pressSave} /></ArchiveCurrency>
         {/* Opens while Abbonamento closes, with the same curve, and the other way round (27 December, on request). The gap above moves with it. */}
         <Disclosure grow gentle appear={false} open={abroad} style={{ maxWidth: '100%', marginTop: -heroGap }}>
           <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
         </Disclosure>
+        {beside && <View style={styles.grow} />}
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && (tiles ? <ShortcutTile icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
@@ -362,7 +368,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         </View>}
       </View>
       <View>
-        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={size !== 'compact'}
+        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={beside ? shortWindow : size !== 'compact'} longChoices={beside}
           fund={fundField ?? undefined} merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
           onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
         {/* On the first row. On desktop it lies on the panel alone. */}
@@ -403,6 +409,8 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
 
 // Below this window height the desktop form takes tighter gaps.
 const comfortableHeight = 820;
+// And beside the page the date and the merchant share a row, with a smaller amount.
+const oneColumnHeight = 880;
 // The widest the amount gets on large windows.
 const heroRoom = 560;
 
@@ -412,6 +420,7 @@ const rowFade = transition(['opacity']);
 const styles = StyleSheet.create({
   // As tall as the page: "Salva spesa" stays at its foot.
   page: { width: '100%', flexGrow: 1 },
+  grow: { flexGrow: 1 },
   form: { width: '100%', flexGrow: 1, gap: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.lg },
   // Phones: on a Pixel 8 with its system bars "Salva spesa" ended against the navigation (26 December, user's report).

@@ -20,10 +20,10 @@ const noDescriptions: readonly RankedDescription[] = [];
 
 // The rows under the amount of Nuova spesa (25 December, on request, after a drawing): in two
 // columns where there is room; also of a template (27 December, on request), `withoutDate`. The other editors keep their own form (ExpenseFields).
-// `fund`: the fund row, when there are funds.
-export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, withoutDate = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
+// `fund`: the fund row, when there are funds. `longChoices`: category and fund on a row each, where half of it is too short for their names.
+export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, longChoices = false, withoutDate = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
   values: Record<BaseField, string>; errors: Partial<Record<BaseField, string>>; categories: readonly Category[]; dataState: 'loading' | 'ready' | 'error'; disabled: boolean;
-  columns: boolean; withoutDate?: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
+  columns: boolean; longChoices?: boolean; withoutDate?: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
   onChange: (field: BaseField, value: string) => void; onMerchant: (value: string) => void; onBlur: (field: BaseField) => void;
 }) {
   const { t } = useI18n();
@@ -31,6 +31,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
   const descriptionMatches = useMemo(() => suggestDescriptions(descriptions, values.description), [descriptions, values.description]);
   const options = useMemo(() => categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined })), [categories]);
   const cell = columns ? styles.cell : undefined;
+  const choice = columns && longChoices ? styles.whole : cell;
   return (
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
       {/* First, on a row of its own (25 December, on request). */}
@@ -47,7 +48,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
       <View style={columns && withoutDate && fund ? styles.whole : cell}>
         <MerchantField value={merchant} merchants={merchants} error={merchantError} disabled={disabled} onChange={onMerchant} />
       </View>
-      <View style={cell}>
+      <View style={choice}>
         {dataState !== 'ready' ? <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
           <FieldRow label={t("Categoria")} value={dataState === 'loading' ? t("Caricamento…") : t("Dati non disponibili")} disabled />
         </View> : categories.length === 0 ? <View role="group" aria-label={t("Categoria")}>
@@ -57,7 +58,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
         </View> : <SelectField panel whole label={t("Categoria")} options={options} value={values.categoryId}
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>
-      {fund && <View style={cell}>{fund}</View>}
+      {fund && <View style={choice}>{fund}</View>}
     </View>
   );
 }

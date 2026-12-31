@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useContext, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
 import { Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetSpace, useInsets } from '../theme/insets';
@@ -13,6 +13,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, heightWithoutKeyboard, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
 import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
+import { InSidePanel, pagePanel, sidePanel } from './sidePanel';
 import { coverPageBackground } from './Orbs';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
@@ -97,7 +98,9 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
   const compact = size === 'compact';
   const insets = useInsets();
   const animate = useOverlayMotion();
-  const [frame, setFrame] = useState(() => measureFrame(size));
+  const beside = useContext(InSidePanel);
+  const area = beside ? sidePanel : pagePanel;
+  const [frame, setFrame] = useState(() => measureFrame(size, area));
   const root = useRef<ComponentRef<typeof View>>(null);
   const surface = useRef<ComponentRef<typeof View>>(null);
   const frameRadius = size === 'expanded' ? radius.dialog : 0;
@@ -130,13 +133,13 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
     setFitted(next);
     return next ?? peekOffset(full);
   };
-  const latest = useRef({ frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit });
-  latest.current = { frame, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit };
+  const latest = useRef({ frame, beside, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit });
+  latest.current = { frame, beside, frameRadius, backdrop: colors.backdrop, animate, sheet, compact, onBack, backDisabled, fit };
   // A sheet slides by its own height (measured: it is as tall as its content).
   const settingsFor = (node: HTMLElement): Settings => {
-    const { frame, frameRadius: corner, backdrop, sheet: isSheet, compact: isCompact } = latest.current;
+    const { frame, beside: inSide, frameRadius: corner, backdrop, sheet: isSheet, compact: isCompact } = latest.current;
     const box = { ...(isCompact ? measureFrame('compact') : frame), height: node.clientHeight };
-    if (!isSheet) return { frame: box, frameRadius: corner, backdrop, sheet: false };
+    if (!isSheet) return { frame: box, frameRadius: corner, backdrop, sheet: false, still: inSide };
     const height = parts(node).surface?.getBoundingClientRect().height ?? box.height;
     return { frame: { ...box, height }, frameRadius: radius.dialog, backdrop, sheet: true };
   };
@@ -144,9 +147,9 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
   // The frame follows the window (rotation, a resized desktop window, the keyboard shrinking #root), and the size class:
   // the rail or drawer appears and the panel moves, after the shell has rendered.
   useLayoutEffect(() => {
-    const next = measureFrame(size);
+    const next = measureFrame(size, area);
     setFrame((now) => (sameFrame(now, next) ? now : next)); // on opening it is the same: no second render
-  }, [size]);
+  }, [size, area]);
   useEffect(() => {
     // The clipping frame follows #root in CSS. Only compact detents need the current numerical height.
     if (!compact || !stops) return;
@@ -162,15 +165,15 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
   // The panel also moves without the window changing: the desktop drawer collapses or opens ("Comprimi") and the panel grows or shrinks
   // (user's report, 27 November: the open screen kept the old place and covered half the list). The panel itself is observed.
   useEffect(() => {
-    const panel = size === 'compact' ? null : document.querySelector('[data-app-panel]');
+    const panel = size === 'compact' ? null : document.querySelector(area);
     if (!panel || typeof ResizeObserver === 'undefined') return undefined;
     const observer = new ResizeObserver(() => setFrame((now) => {
-      const next = measureFrame(size);
+      const next = measureFrame(size, area);
       return next.left === now.left && next.top === now.top && next.width === now.width && next.bottom === now.bottom ? now : next;
     }));
     observer.observe(panel);
     return () => observer.disconnect();
-  }, [size]);
+  }, [size, area]);
 
   // A coloured screen covering the whole phone screen colours the system bars too (bootTheme.ts), until it closes.
   useLayoutEffect(() => {
@@ -180,15 +183,15 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
 
   useEscape(true, onEscape);
   // From medium the navigation and the top bar around the screen stay in use (see the render): only the panel is covered.
-  useFocusHandoff(true, true, surface, textEntry, compact ? 'app' : 'panel');
+  useFocusHandoff(true, true, surface, textEntry, compact ? 'app' : beside ? 'side' : 'panel');
   // Closed together when the app goes to another page (closeAllScreens).
   const latestEscape = useRef(onEscape);
   latestEscape.current = onEscape;
   useEffect(() => {
     const close = () => latestEscape.current() !== false;
-    openScreens.add(close);
+    openScreens.set(close, beside);
     return () => { openScreens.delete(close); };
-  }, []);
+  }, [beside]);
 
   const chrome = useRef<((delay: number) => void) | null>(null);
   const openingFinished = useRef<Promise<boolean> | null>(null);
@@ -709,13 +712,15 @@ function naturalHeight(inner: HTMLElement): number {
 // first (user's report, 23 November: the date picker stayed above Settings opened from the account menu on desktop). Each
 // closes as its own Back/Escape would; one that refuses (an operation running) stays, and then the navigation does not happen
 // (false): the page would change unseen under the screen (user's report, 25 November).
-const openScreens = new Set<() => boolean>();
+// Each with whether it is in the panel beside the page: `sideOnly` closes just those.
+const openScreens = new Map<() => boolean, boolean>();
 const retiringScreens = new Map<() => void, HTMLElement>();
 let screensClosedForNavigation = -Infinity;
-export function closeAllScreens(): boolean {
+export function closeAllScreens(sideOnly = false): boolean {
   if (openScreens.size) screensClosedForNavigation = performance.now();
   let closed = true;
-  for (const close of [...openScreens].reverse()) {
+  for (const [close, inSide] of [...openScreens].reverse()) {
+    if (sideOnly && !inSide) continue;
     if (!close()) { closed = false; break; }
   }
   return closed;
@@ -768,8 +773,8 @@ function holdChrome(delay = 0): (delay: number) => void {
 type Parts = { surface: HTMLElement | null; scrim: HTMLElement | null };
 // `duration`: the whole run in ms.
 type Run = { finished: Promise<boolean>; cancel: () => void; duration: number };
-// `frame`: the area the screen covers (a sheet: its own height); `frameRadius`: its corners once open (the rounded desktop panel).
-type Settings = { frame: Box; frameRadius: number; backdrop: string; sheet: boolean };
+// `still`: a screen of the side panel, which leaves the page as it is. `frame`: the area the screen covers (a sheet: its own height); `frameRadius`: its corners once open (the rounded desktop panel).
+type Settings = { frame: Box; frameRadius: number; backdrop: string; sheet: boolean; still?: boolean };
 type SlidePose = {
   transform: string;
   top: string;
@@ -795,7 +800,7 @@ function captureSlidePose(surface: HTMLElement, scrim: HTMLElement | null): Slid
 
 // The surface moves on the existing spring and accelerating exit. The clipping frame and its content can resize
 // independently; the endpoints of this run are fixed in pixels, and an interrupted entrance exits from its painted pose.
-function slide({ surface, scrim }: Parts, { frame, frameRadius, backdrop, sheet }: Settings, travel: number, opening: boolean, pose?: SlidePose): Run {
+function slide({ surface, scrim }: Parts, { frame, frameRadius, backdrop, sheet, still }: Settings, travel: number, opening: boolean, pose?: SlidePose): Run {
   const animations: Animation[] = [];
   const both = 'both' as const;
   const { close, pageScale, corner, precision } = slideTimings;
@@ -820,7 +825,7 @@ function slide({ surface, scrim }: Parts, { frame, frameRadius, backdrop, sheet 
     // The page under a whole screen steps back a little (around the centre of what is in view) and comes forward on the way down;
     // not under a sheet (it stays in view above it), nor when the screens close because the app goes to another page (that page
     // makes its own entrance).
-    const page = sheet || (!opening && performance.now() - screensClosedForNavigation < 1000) ? null : pageUnder(frame);
+    const page = sheet || still || (!opening && performance.now() - screensClosedForNavigation < 1000) ? null : pageUnder(frame);
     if (page) {
       const previous = pageSlides.get(page.node);
       const from = pose?.page ?? (previous ? getComputedStyle(page.node).transform : opening ? 'scale(1)' : `scale(${pageScale})`);
@@ -875,14 +880,14 @@ function rootBox(): DOMRect | null {
   return typeof document === 'undefined' ? null : document.getElementById('root')?.getBoundingClientRect() ?? null;
 }
 
-// Phones: the whole app. From medium up: the content panel (AppShell marks it `data-app-panel`).
+// Phones: the whole app. From medium up: the content panel (AppShell marks it `data-app-panel`), or the one beside it (`area`).
 const sameFrame = (a: Box & { bottom: number }, b: Box & { bottom: number }): boolean =>
   a.left === b.left && a.top === b.top && a.width === b.width && a.height === b.height && a.bottom === b.bottom;
 
-function measureFrame(size: SizeClass): Box & { bottom: number } {
+function measureFrame(size: SizeClass, area: string = pagePanel): Box & { bottom: number } {
   const root = rootBox();
   if (!root) return { left: 0, top: 0, width: 0, height: 0, bottom: 0 };
-  const panel = size === 'compact' ? null : document.querySelector('[data-app-panel]')?.getBoundingClientRect();
+  const panel = size === 'compact' ? null : document.querySelector(area)?.getBoundingClientRect();
   if (!panel || !(panel.width > 0)) return { left: 0, top: 0, width: root.width, height: root.height, bottom: 0 };
   return { left: panel.left - root.left, top: panel.top - root.top, width: panel.width, height: panel.height, bottom: root.bottom - panel.bottom };
 }

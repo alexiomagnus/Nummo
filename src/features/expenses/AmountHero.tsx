@@ -11,13 +11,14 @@ import { useTextScale } from '../../theme/useTextScale';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { gentle } from '../../components/Disclosure';
 
-const largest = 64, smallest = 28;
+const smallest = 28;
 // The amount as the protagonist of Nuova spesa (25 December, on request, after a drawing): large and centred, without a box. What is seen
 // is a text; the real field lies under it, the same size, with only its caret showing.
 // The sign of the currency follows the figures in both languages (27 December, on request).
 // `tight` (phones): no spare height around the label and the figures. `unit`: the sign to write, when it is not enough to tell two currencies apart.
+// `largest`: the size of the figures where they have room, bigger in a zone of their own (large windows).
 // `onSubmit`: Enter, or the keyboard's own key on phones.
-export function AmountHero({ value, error, disabled, room, tight = false, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
+export function AmountHero({ value, error, disabled, room, tight = false, largest = 64, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; largest?: number; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
   const { t, locale, currencyUnit, currencyDecimals, currencyName } = useI18n();
   const sign = unit ?? currencyUnit;
   const { colors, fonts } = useTheme();

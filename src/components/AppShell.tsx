@@ -28,6 +28,7 @@ import { iconShapes, SvgIcon } from './SvgIcon';
 import { Orbs } from './Orbs';
 import { tourMark } from './tourMark';
 import { SnowPile } from './SnowPile';
+import { sideWidth } from './sidePanel';
 import { currentAndroidWindowHeight, subscribeTopInset } from '../services/androidApp';
 
 export type Destination<T extends string = string> = { value: T; label: string; icon: string };
@@ -89,6 +90,8 @@ type Props<T extends string> = {
   drawerToggle?: boolean;
   // Without navigation (sign-in, guide): makes the brand a button, e.g. back to the sign-in.
   brand?: { label: string; onPress: () => void };
+  // A panel beside the page, on wide windows (Nuova spesa). Closed it stays mounted: the form keeps what was written.
+  side?: { open: boolean; title: string; closeLabel: string; onClose: () => void; content: ReactNode };
   children: ReactNode;
 };
 
@@ -143,7 +146,7 @@ const pauseMs = 40, firstVisitMs = 100;
 
 // Adaptive Material 3 shell: top app bar + navigation bar (compact), rail (medium) or
 // standing drawer (expanded). The content scrolls inside the shell, nothing is position: fixed.
-export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, children }: Props<T>) {
+export function AppShell<T extends string>({ destinations, selected, onSelect, actions, fab, brand, drawerToggle = true, side, children }: Props<T>) {
   const theme = useTheme();
   const { colors } = theme;
   const size = useSizeClass();
@@ -310,7 +313,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
         {fab && hasNav ? (
           // The brand leads to the primary screen (new expense); on it, it does nothing.
           <StateLayerPressable layerColor="transparent" accessibilityRole="button" accessibilityLabel={`Nummo, ${fab.label}`}
-            onPress={() => { if (selected !== fab.target) select(fab.target); }} style={[styles.brand, styles.noRing]}>
+            onPress={() => { if (selected !== fab.target && !side?.open) select(fab.target); }} style={[styles.brand, styles.noRing]}>
             <Logo size={32} color={colors.primary} />
             <Text variant="titleLarge" style={[styles.brandName, { color: colors.primary }]}>Nummo</Text>
           </StateLayerPressable>
@@ -330,7 +333,7 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
       </View>
         <View style={styles.body}>
           {hasNav && size === 'medium' && <Rail destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} fab={fab} />}
-          {hasNav && size === 'expanded' && <Drawer destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} fab={fab} folded={drawerToggle && drawerFolded} onToggle={drawerToggle ? toggleDrawer : undefined} />}
+          {hasNav && size === 'expanded' && <Drawer destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} fab={fab} fabOpen={side?.open} folded={drawerToggle && drawerFolded} onToggle={drawerToggle ? toggleDrawer : undefined} />}
           {/* `appPanel`: the area a page-level layer covers from medium up (the expense detail, ExpenseDetail.tsx). */}
           <View style={[styles.scroll, panelBox]}>
           <View {...{ dataSet: { appPanel: 'true' } }} style={[styles.scroll, panel, styles.panelClip, { backgroundColor: showPanel ? panelBg : 'transparent' }]}>
@@ -352,9 +355,38 @@ export function AppShell<T extends string>({ destinations, selected, onSelect, a
           </View>
           {showPanel && <SnowPile panel radius={radius.dialog} />}
           </View>
+          {showPanel && side && <ThemeProvider theme={panelTheme}><SidePanel {...side} /></ThemeProvider>}
         </View>
         {navMounted && <NavigationBar destinations={destinations!} entries={navEntries} selected={selected} onSelect={select} bottomSpace={nativeIme ? nativeBarBottom : barBottom} fab={fab} hidden={keyboard} away={navAway} reserveSpace={keyboard && !keyboardConfirmed} nativeIme={nativeIme} />}
       </SnackbarProvider>
+    </View>
+  );
+}
+
+// Beside the page and as tall, not over it: both stay in use. It comes in from its side; the page gives it the room at once.
+function SidePanel({ open, title, closeLabel, onClose, content }: NonNullable<Props<string>['side']>) {
+  const { colors, animation } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const panel = useRef<ComponentRef<typeof View>>(null);
+  const wasOpen = useRef(open);
+  useLayoutEffect(() => {
+    const opening = open && !wasOpen.current;
+    wasOpen.current = open;
+    const node = panel.current as unknown as HTMLElement | null;
+    if (!opening || reduceMotion || animation.scale === 0 || !node?.animate) return undefined;
+    const move = node.animate([{ transform: `translateX(${spacing.xxxl}px)`, opacity: 0.5 }, { transform: 'none', opacity: 1 }], { duration: motion.medium, easing: `cubic-bezier(${motion.enter.join(',')})` });
+    return () => move.cancel();
+  }, [open, reduceMotion, animation.scale]);
+  return (
+    <View ref={panel} role="region" aria-label={title} {...{ dataSet: { sidePanel: 'true' } }}
+      style={[styles.side, { backgroundColor: colors.background, borderColor: glassOf(colors).glassBorder }, !open && styles.hidden]}>
+      <View style={styles.sideTop}>
+        <Text variant="headlineSmall" accessibilityRole="header" aria-level={2} style={styles.sideTitle}>{title}</Text>
+        <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={closeLabel} onPress={onClose} style={styles.sideClose}>
+          <SvgIcon shape={iconShapes.close} size={24} color={colors.onSurfaceVariant} />
+        </StateLayerPressable>
+      </View>
+      <ScrollView style={styles.scroll} {...{ dataSet: { panelScroll: 'true' } }} keyboardShouldPersistTaps="handled" contentContainerStyle={styles.sideContent}>{content}</ScrollView>
     </View>
   );
 }
@@ -705,7 +737,7 @@ const drawerMotion = transitions([['width', motion.long]]);
 const labelMotion = transitions([['opacity', motion.short]]);
 const drawerChevronMotion = transitions([['transform', motion.long]]);
 
-function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, folded, onToggle }: NavProps<T> & { folded: boolean; onToggle?: () => void }) {
+function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, fabOpen, folded, onToggle }: NavProps<T> & { fabOpen?: boolean; folded: boolean; onToggle?: () => void }) {
   const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
@@ -713,7 +745,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
       {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={colors.onPrimaryContainer} radius={radius.button}
-        accessibilityRole="button" accessibilityLabel={fab.label} onPress={() => onSelect(fab.target)}
+        accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={fabOpen} onPress={() => onSelect(fab.target)}
         style={[styles.drawerFab, folded && styles.drawerFabFolded, drawerMotion, { backgroundColor: colors.primaryContainer }]}>
         <SvgIcon shape={fab.icon} size={24} color={colors.onPrimaryContainer} />
         <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion,
@@ -764,6 +796,11 @@ const styles = StyleSheet.create({
   body: { flex: 1, flexDirection: 'row', minHeight: 0 },
   scroll: { flex: 1, minWidth: 0 },
   panelClip: { overflow: 'hidden' },
+  side: { width: sideWidth as unknown as number, flexShrink: 0, marginTop: spacing.md, marginRight: spacing.lg, marginBottom: spacing.lg, marginLeft: -spacing.xs, borderRadius: radius.dialog, borderWidth: 1, overflow: 'hidden' },
+  sideTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: spacing.xl, paddingLeft: spacing.xxl, paddingRight: spacing.xl },
+  sideTitle: { fontWeight: '700', flexShrink: 1 },
+  sideClose: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
+  sideContent: { flexGrow: 1, paddingHorizontal: spacing.xxl, paddingTop: spacing.sm, paddingBottom: spacing.xxl },
   // The page always fills the panel, on any monitor: no width cap or centred column.
   content: { width: '100%', flexGrow: 1, gap: spacing.xl },
   // Over the bottom of the page (which keeps its room as padding, see AppShell).

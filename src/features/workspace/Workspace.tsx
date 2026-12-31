@@ -4,8 +4,12 @@ import { hasAmounts } from '../../domain/currency';
 import { CurrencyCard, CurrencyWelcome } from '../currency/CurrencyChoice';
 import { CurrencyRestart } from '../currency/CurrencyRestart';
 import { useArchiveCurrency, type ArchiveCurrencyState } from '../currency/useArchiveCurrency';
-import { Activity, lazy, Suspense, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Activity, lazy, Suspense, startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { ReactNode } from 'react';
+import { InSidePanel } from '../../components/sidePanel';
+import { useEscape } from '../../components/Overlay';
+import { useRoomBeside } from '../../theme/useSizeClass';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Spinner } from '../../components/Spinner';
@@ -228,29 +232,44 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
     receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} topActions={topActions} status={status} /></ArchiveCurrency>;
 }
 
+// Where the form of Nuova spesa is drawn: in the page, or beside it on wide windows. Its element moves from one place to the other, so what is
+// written, the focus of its screens and a save under way survive a resize.
+const newFormHost = () => {
+  const host = document.createElement('div');
+  host.style.cssText = 'display:flex;flex-direction:column;flex-grow:1';
+  return host;
+};
+function FormSlot({ host }: { host: HTMLElement }) {
+  const slot = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { slot.current?.append(host); }, [host]);
+  return <div ref={slot} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1 }} />;
+}
+
 // Navigation is presentation state: switching pages does not rerun the remote hooks or recreate their store objects.
 function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
-  Omit<SectionsProps, 'section' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'onTrips' | 'tripRequest'> & AccountPageProps & {
+  Omit<SectionsProps, 'section' | 'formOpen' | 'formHost' | 'beside' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'onTrips' | 'tripRequest'> & AccountPageProps & {
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
   const [{ section, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: startSection(props.dashboardPreferences), returnTo: 'list', trail: [] }));
+  const beside = useRoomBeside();
+  const [formHost] = useState(newFormHost);
   const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
-    if (!closeAllScreens()) return;
+    // Nuova spesa beside the page leaves it, and what is open on it, as they are.
+    if (!(beside && next === 'expense') && !closeAllScreens()) return;
     // Let React yield during a first, expensive page render so touch feedback can keep running.
     startTransition(() => setNavigation((previous) => previous.section === next ? previous : { section: next,
       returnTo: accountPages.has(next) && !accountPages.has(previous.section) ? previous.section : previous.returnTo,
       trail: visit(previous.trail, previous.section, next) }));
-  }, []);
+  }, [beside]);
   // The open trip lasts while "Nuova spesa" is visited, so Back returns to it. `direct`: opened from Uscite, where its Back returns.
   const [trip, setTrip] = useState<OpenTrip | null>(null);
   const openTrip = useCallback((next: OpenTrip | null) => { setTrip(next); if (next?.direct) navigate('trips'); }, [navigate]);
   const openTrips = useCallback(() => { setTrip(null); navigate('trips'); }, [navigate]);
   // "Nuova spesa" pressed inside a trip: that trip is chosen. Each press is a new object.
   const [tripRequest, setTripRequest] = useState<{ id: string } | null>(null);
-  const select = (next: Section) => { if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id }); navigate(next); };
   // "Fatto" of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
   const finish = useCallback(() => {
     if (!closeAllScreens()) return;
@@ -260,11 +279,27 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   // Back (Android, browser): exactly one step, to the page visited before (user's request, 22 November; before, every
   // destination went back to "Nuova spesa"). With nothing before it, to "Nuova spesa"; from there Back leaves the app.
   // The layer registers again after each step (`key`), since Back has already removed it from the stack.
-  useBackLayer(section !== 'expense' || trail.length > 0, backLevels.page, () => {
-    const step = stepBack(trail, section, 'expense');
+  // Beside the page there is always one under the form: the start is Uscite.
+  const start = beside ? 'list' : 'expense';
+  const back = () => {
+    const step = stepBack(trail, section, start);
     if (!step) return;
     startTransition(() => setNavigation((previous) => ({ ...previous, section: step.to, trail: step.trail })));
-  }, `${section}:${trail.length}`);
+  };
+  const formBeside = beside && section === 'expense';
+  useBackLayer(!formBeside && (section !== start || trail.length > 0), backLevels.page, back, `${section}:${trail.length}`);
+  // The X, Escape and Back close the panel, before what is open on the page: it came later. Not while suggestions are open: Escape is theirs.
+  const closeForm = () => {
+    if (document.querySelector('[data-side-panel]')?.contains(document.activeElement)) document.querySelector<HTMLElement>('[data-tour="expense"]')?.focus();
+    back();
+  };
+  // "Nuova spesa" pressed again closes the panel (31 December, on request), with the screens open in it; one that cannot close keeps it.
+  const select = (next: Section) => {
+    if (next === 'expense' && formBeside) { if (closeAllScreens(true)) closeForm(); return; }
+    if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id });
+    navigate(next);
+  };
+  useEscape(formBeside, () => { if (document.querySelector('[data-side-panel] [role="listbox"]')) return false; closeForm(); });
   useRequest(categoriesRequest, () => navigate('categories'));
   // From the menu, always the list of the trips.
   useRequest(tripsRequest, openTrips);
@@ -277,10 +312,13 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   // "Liste" or "Fondi" switched off in Impostazioni: no destination, and a page reached by Back or a saved trail moves on to Spese.
   const { listsEnabled, fundsEnabled } = props.dashboardPreferences;
   useEffect(() => { if ((!listsEnabled && section === 'lists') || (!fundsEnabled && section === 'funds')) navigate('list'); }, [listsEnabled, fundsEnabled, section, navigate]);
-  return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={select}
+  const under = trail.at(-1) ?? 'list';
+  const page = !formBeside ? section : (under === 'lists' && !listsEnabled) || (under === 'funds' && !fundsEnabled) ? 'list' : under;
+  return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={page} onSelect={select}
+    side={beside ? { open: formBeside, title: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), onClose: closeForm, content: <FormSlot host={formHost} /> } : undefined}
     fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     actions={<><SyncChip status={status} />{topActions}</>}>
-    <Sections {...props} section={section} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
+    <Sections {...props} section={page} formOpen={section === 'expense'} formHost={formHost} beside={beside} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
   </AppShell>;
 }
 
@@ -302,13 +340,15 @@ const loadingSync = describeSync({ ready: false, online: true, pending: false, c
 export function StartupWorkspace({ start = 'expense', lists = true, funds = true, topActions }: { start?: StartPage; lists?: boolean; funds?: boolean; topActions?: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
+  const beside = useRoomBeside(), formBeside = beside && start === 'expense', page = formBeside ? 'list' : start;
   return (
-    <AppShell destinations={shownDestinations(lists, funds).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={start} onSelect={() => {}}
+    <AppShell destinations={shownDestinations(lists, funds).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={page} onSelect={() => {}}
+      side={formBeside ? { open: true, title: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), onClose: () => {}, content: null } : undefined}
       fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }}
       actions={<><SyncChip status={loadingSync} />{topActions}
         {/* Where the account avatar will appear: the buttons beside it do not move. */}
         <View style={styles.avatarSlot}><View style={[styles.avatarDot, { backgroundColor: colors.primaryContainer }]} /></View></>}>
-      <PageHeader title={t(headings[start])} />
+      <PageHeader title={t(headings[page])} />
       {/* Same structure as the real page (a growing form area with the spinner overlaid at its top): on phones the shell
           centres short pages vertically, so a bare spinner would put the title mid-screen and make it jump when the form
           replaces this placeholder (issue #5). */}
@@ -329,7 +369,8 @@ function recoveryBackup(expenses: readonly ExpenseRecord[], currency: ArchiveCur
 
 type OpenTrip = Readonly<{ id: string; direct?: boolean }>;
 type SectionsProps = DashboardSettingsProps & {
-  uid: string; section: Section; onNavigate: (section: Section) => void; onDone: () => void; backend: DataStore; store: ExpenseStore;
+  // `section`: the page. `formOpen`: Nuova spesa is on screen, as the page or `beside` it, drawn in `formHost`.
+  uid: string; section: Section; formOpen: boolean; formHost: HTMLElement; beside: boolean; onNavigate: (section: Section) => void; onDone: () => void; backend: DataStore; store: ExpenseStore;
   listState: RemoteLists; templateState: RemoteTemplates; receiptState: RemoteReceipts;
   // `currencyStep`: the question of the first start (`ask`); the tour waits for its answer. `amounts`: the archive holds amounts.
   currencyState: ArchiveCurrencyState; currencyStep: 'waiting' | 'ask' | 'done'; closeCurrency: () => void; amounts: boolean;
@@ -343,7 +384,7 @@ type SectionsProps = DashboardSettingsProps & {
 
 const RoomPanel = lazy(async () => ({ default: (await import('../shared/RoomPanel')).RoomPanel }));
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, formOpen, formHost, beside, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
   const { t, language, currency } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -697,16 +738,17 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     )}
     {starting && section !== 'expense' && <View style={styles.starting}><Spinner label={t("Caricamento dei dati")} /></View>}
     {/* The form stays mounted at full size (labels measured, draft kept, title in place) while the first data arrives; it is only invisible. */}
-    <View style={section === 'expense' ? styles.grow : styles.hidden}>
-      {formLoading && section === 'expense' && <View style={styles.startingOverlay}><Spinner label={t("Caricamento dei dati")} /></View>}
-      <div data-new-expense inert={formLoading || section !== 'expense'} aria-hidden={formLoading || section !== 'expense' || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
+    {!beside && <View style={formOpen ? styles.grow : styles.hidden}><FormSlot host={formHost} /></View>}
+    {createPortal(<InSidePanel.Provider value={beside}>
+      {formLoading && formOpen && <View style={styles.startingOverlay}><Spinner label={t("Caricamento dei dati")} /></View>}
+      <div data-new-expense inert={formLoading || !formOpen} aria-hidden={formLoading || !formOpen || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && section === 'expense'} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
+          split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}
           templatesPending={templatesShown && !templateState.ready && !templateState.error} />
       </div>
-    </View>
+    </InSidePanel.Provider>, formHost)}
     <VisitedSection active={section === 'list' && !starting} prepared={prepared > 0}>{outgoings}</VisitedSection>
     {/* Preserve import previews and in-flight actions when leaving this page; no reads until an explicit action. */}
     <View style={section === 'backup' && !starting ? styles.backupPage : styles.hidden}>

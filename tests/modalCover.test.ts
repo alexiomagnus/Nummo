@@ -29,3 +29,17 @@ test('contenuti coperti: l’app e gli strati sotto, mai quelli sopra né gli av
   // Inside the app itself there is nothing to cover.
   assert.deepEqual(names(panel, 'app', panel), []);
 });
+
+test('una schermata del pannello laterale e una sopra la pagina restano entrambe in uso', () => {
+  const page = new Node('page'), side = new Node('side'), app = new Node('app', [page, side]);
+  const detail = new Node('detail'), date = new Node('date'), question = new Node('question');
+  const layers = [detail, date, question].map((child) => new Node(`layer-${child.name}`, [child]));
+  assert.ok(new Node('root', [app, ...layers]));
+  const entry = (node: Node, scope: 'app' | 'panel' | 'side') => ({ node: node as unknown as HTMLElement, scope });
+  const open = [entry(detail, 'panel'), entry(date, 'side')];
+  const covered = (of: ReturnType<typeof entry>) => coveredBy(of, [page as unknown as HTMLElement], [side as unknown as HTMLElement], [...open, of]).map((e) => (e as unknown as Node).name).sort();
+  assert.deepEqual(covered(open[0]!), ['page']);
+  assert.deepEqual(covered(open[1]!), ['side']);
+  // A dialog covers everything, both panels included.
+  assert.deepEqual(covered(entry(question, 'app')), ['app', 'layer-date', 'layer-detail']);
+});

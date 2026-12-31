@@ -22,6 +22,7 @@
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
+- **Da pubblicare**: Nuova spesa, Liste.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
@@ -33,7 +34,7 @@
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
-- Email in informativa
+- Email informativa
 - Impostazioni tra schede e chiave AI: locali. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
