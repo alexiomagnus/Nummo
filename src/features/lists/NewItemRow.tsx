@@ -12,9 +12,9 @@ const keyboardFirst = typeof window !== 'undefined' && window.matchMedia?.('(hov
 
 // The new product, written in a row like the others and already in its place, last of the group (31 December, chosen among six drawings: it
 // replaces a field as wide as the page with a "+" beside it). Enter adds it and the row stays for the next one, as does the tick that
-// appears once something is written. `price` null: a quick list, without prices. `onLeave`: the focus went elsewhere.
-export function NewItemRow({ row, name, price, error, autoFocus, onName, onPrice, onAdd, onLeave }: {
-  row: RefObject<ComponentRef<typeof View> | null>; name: string; price: string | null; error: string | null; autoFocus: boolean;
+// appears once something is written. `price` null: a quick list, without prices. `onLeave`: the focus went elsewhere. `closes`: it goes away then.
+export function NewItemRow({ row, name, price, error, autoFocus, closes, onName, onPrice, onAdd, onLeave }: {
+  row: RefObject<ComponentRef<typeof View> | null>; name: string; price: string | null; error: string | null; autoFocus: boolean; closes: boolean;
   onName: (value: string) => void; onPrice: (value: string) => void; onAdd: () => void; onLeave: () => void;
 }) {
   const { t, currencyUnit } = useI18n();
@@ -22,18 +22,39 @@ export function NewItemRow({ row, name, price, error, autoFocus, onName, onPrice
   const size = useSizeClass();
   const [focused, setFocused] = useState(false);
   const leaving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => () => clearTimeout(leaving.current), []);
-  // Later than the press that took the focus: closing at once would move the rows under the finger before its click.
+  const [hidden, setHidden] = useState(false);
+  const pressedAt = useRef(-Infinity);
+  const left = useRef(false);
+  const leave = useRef(onLeave);
+  leave.current = onLeave;
+  const stay = () => { clearTimeout(leaving.current); left.current = false; setHidden(false); };
+  // Left with nothing written it disappears at once (31 December, on request: 300 ms were seen), but its room goes only after the click
+  // of the press that took the focus: closing before would move the rows under the finger. `limit`: a press that ends without a click.
   const blur = () => {
     setFocused(false);
     clearTimeout(leaving.current);
     leaving.current = setTimeout(() => {
-      if (document.hasFocus() && !(row.current as unknown as HTMLElement | null)?.contains(document.activeElement)) onLeave();
-    }, 300);
+      if (!document.hasFocus() || (row.current as unknown as HTMLElement | null)?.contains(document.activeElement)) return;
+      if (performance.now() - pressedAt.current > pressTime) { leave.current(); return; }
+      left.current = true;
+      setHidden(true);
+      leaving.current = setTimeout(() => { stay(); leave.current(); }, limit);
+    }, 0);
   };
+  useEffect(() => {
+    const press = () => { pressedAt.current = performance.now(); };
+    // After the handlers of the click: "+ Prodotto" takes the focus back, and the row stays.
+    const click = () => {
+      pressedAt.current = -Infinity;
+      if (left.current) { clearTimeout(leaving.current); leaving.current = setTimeout(() => { stay(); leave.current(); }, 0); }
+    };
+    window.addEventListener('pointerdown', press, true);
+    window.addEventListener('click', click, true);
+    return () => { clearTimeout(leaving.current); window.removeEventListener('pointerdown', press, true); window.removeEventListener('click', click, true); };
+  }, []);
   return (
-    <View ref={row} onFocus={() => { clearTimeout(leaving.current); setFocused(true); }} onBlur={blur}
-      style={{ backgroundColor: colors.elevation.level3, borderColor: error ? colors.error : focused ? colors.primary : colors.outlineVariant }}>
+    <View ref={row} onFocus={() => { stay(); setFocused(true); }} onBlur={blur}
+      style={{ backgroundColor: colors.elevation.level3, borderColor: error ? colors.error : focused ? colors.primary : colors.outlineVariant, opacity: hidden && closes ? 0 : 1 }}>
       <View style={styles.row}>
         <View aria-hidden pointerEvents="none" style={styles.check}><View style={[styles.box, { borderColor: colors.onSurfaceVariant }]} /></View>
         <TextInput value={name} autoFocus={autoFocus} autoComplete="off" placeholder={t("Nuovo prodotto")} placeholderTextColor={colors.onSurfaceVariant}
@@ -52,6 +73,9 @@ export function NewItemRow({ row, name, price, error, autoFocus, onName, onPrice
     </View>
   );
 }
+
+// A tap or a click takes less than this from the press; without a click the row goes after `limit` (ms).
+const pressTime = 700, limit = 300;
 
 const styles = StyleSheet.create({
   // Same metrics as the rows of the products (ItemRow).

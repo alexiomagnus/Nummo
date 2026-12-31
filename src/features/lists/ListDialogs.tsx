@@ -4,11 +4,10 @@ import { HelperText, Text } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, DangerButton, dialogActionsRow } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SelectField } from '../../components/SelectField';
-import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import { clipToLength, listPolicy } from '../../domain/policy';
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
@@ -86,10 +85,9 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
   </Dialog></Portal>;
 }
 
-// Rename or delete one product, from its name in the row (30 December, on request: no pencil and trash in every row). Deletes at once,
-// without a confirmation, as before. Ticking and the price stay in the row.
-export function ItemEditor({ item, items, onSave, onDelete, close }: {
-  item: SyncedListItem; items: readonly SyncedListItem[]; onSave: (name: string) => boolean; onDelete: () => boolean; close: () => void;
+// Rename one product, from the pencil in its row. Only the trash beside it deletes (31 December, on request).
+export function ItemEditor({ item, items, onSave, close }: {
+  item: SyncedListItem; items: readonly SyncedListItem[]; onSave: (name: string) => boolean; close: () => void;
 }) {
   const { t } = useI18n();
   const [name, setName] = useState(item.name);
@@ -107,12 +105,10 @@ export function ItemEditor({ item, items, onSave, onDelete, close }: {
           onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setError(null); }} onSubmitEditing={save} accessibilityLabel={t("Nome del prodotto, obbligatorio")} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </Dialog.Content>
-      <View style={styles.productActions}>
-        <DangerButton accessibilityLabel={t("Elimina {p0}", { p0: item.name })} onPress={() => { if (onDelete()) close(); }}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />}>{t("Elimina")}</DangerButton>
+      <Dialog.Actions style={dialogActionsRow}>
         <CancelButton onPress={close}>{t("Annulla")}</CancelButton>
         <ConfirmButton onPress={save}>{t("Salva")}</ConfirmButton>
-      </View>
+      </Dialog.Actions>
     </ScrollView>
   </Dialog></Portal>;
 }
@@ -121,5 +117,4 @@ const styles = StyleSheet.create({
   content: { gap: spacing.md },
   unchecked: { gap: spacing.sm },
   productScroll: { flexShrink: 1, minHeight: 0 },
-  productActions: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg },
 });

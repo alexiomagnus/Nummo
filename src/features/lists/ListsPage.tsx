@@ -204,6 +204,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const { t, formatAmount, formatDate, typedAmount, currency, currencyUnit } = useI18n();
   const { colors } = useTheme();
   const { width } = useWindowDimensions();
+  const compact = useSizeClass() === 'compact';
   const textScale = useTextScale();
   const editable = state === 'active';
   const { done, total } = progress(items);
@@ -282,6 +283,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const updateItem = useRef(remote.updateItem);
   updateItem.current = remote.updateItem;
   const toggleItem = useCallback((item: SyncedListItem, checked: boolean) => updateItem.current(item, { checked }), []);
+  const dropItem = useRef(remote.removeItem);
+  dropItem.current = remote.removeItem;
+  const removeItem = useCallback((item: SyncedListItem) => { dropItem.current(item); }, []);
   const saveItemPrice = useCallback((item: SyncedListItem, price: number | null, invalid: boolean) => {
     if (invalid) {
       invalidPrices.current.add(item.id);
@@ -444,10 +448,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         {(found.length > 0 || writing) && <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.products}>
           {found.length > 0 && <View role="list" accessibilityLabel={t("Prodotti di {p0}", { p0: list.name })}>
             {shownItems.map((item) => (
-              <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
+              <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} tight={automatic && compact} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} onRemove={removeItem} />
             ))}
           </View>}
-          {writing && <NewItemRow row={newRow} name={name} price={automatic ? priceText : null} error={nameError} autoFocus={adding} onAdd={add}
+          {writing && <NewItemRow row={newRow} name={name} price={automatic ? priceText : null} error={nameError} autoFocus={adding} closes={items.length > 0 && name.trim() === '' && priceText === ''} onAdd={add}
             onName={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }}
             onPrice={(value) => { setPriceText(value); setNameError(null); }}
             onLeave={() => { if (name.trim() === '' && priceText === '') { setAdding(false); setNameError(null); } }} />}
@@ -466,8 +470,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
         onSave={(name, category_id, fund_id, unchecked, total_mode) =>
           copy(copyWithoutCategory, { name, category_id, fund_id, unchecked, total_mode })} />}
       {editingItem && <ItemEditor item={editingItem} items={items} close={() => setEditingItem(null)}
-        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })}
-        onDelete={() => remote.removeItem(editingItem)} />}
+        onSave={(next) => next === editingItem.name || remote.updateItem(editingItem, { name: next })} />}
       <DeleteDialog visible={confirmDelete} name={list.name} title={t("Eliminare la lista {p0}?", { p0: list.name })}
         description={state === 'registered' ? t("La spesa già registrata resta nella sezione Uscite con i suoi prodotti. L’operazione non può essere annullata.") : undefined}
         onDismiss={() => setConfirmDelete(false)} onConfirm={remove} />
@@ -493,8 +496,8 @@ const rowsPerChunk = 100;
 
 // One product of the checklist. Memoised on its fields (the store rebuilds the item objects at every snapshot), so a tick
 // re-renders only the row that changed.
-const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onSavePrice, onEdit }: {
-  item: SyncedListItem; editable: boolean; automatic: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void;
+const ItemRow = memo(function ItemRow({ item, editable, automatic, tight, onToggle, onSavePrice, onEdit, onRemove }: {
+  item: SyncedListItem; editable: boolean; automatic: boolean; tight: boolean; onToggle: (item: SyncedListItem, checked: boolean) => boolean; onEdit: (item: SyncedListItem) => void; onRemove: (item: SyncedListItem) => void;
   onSavePrice: (item: SyncedListItem, price: number | null, invalid: boolean) => boolean;
 }) {
   const { t, formatAmount } = useI18n();
@@ -508,22 +511,25 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, onToggle, onS
   const toggle = () => { const next = !checked; setPending(next); if (!onToggle(item, next)) setPending(null); };
   return (
     <View role="listitem" style={styles.itemRow}>
+      {/* The box and the name are one target that ticks; pencil and trash at the end (31 December, on request, back from 30 December). */}
       <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole="checkbox" aria-checked={checked}
-        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.check} onPress={toggle}>
-        <View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
+        aria-disabled={!editable || undefined} accessibilityLabel={item.name} style={styles.tick} onPress={toggle}>
+        <View style={styles.check}><View style={[styles.box, checked ? { backgroundColor: colors.primary, borderColor: colors.primary } : { borderColor: colors.onSurfaceVariant }, !editable && styles.dim]}>
           {checked && <SvgIcon shape={iconShapes.check} size={16} color={colors.onPrimary} />}
-        </View>
-      </StateLayerPressable>
-      {/* The name opens "Modifica prodotto", with Elimina (30 December, on request: no pencil and trash in every row). */}
-      <StateLayerPressable layerColor={colors.onSurface} disabled={!editable} accessibilityRole={editable ? 'button' : undefined}
-        accessibilityLabel={editable ? t("Modifica {p0}", { p0: item.name }) : undefined} style={styles.itemName} onPress={() => onEdit(item)}>
-        <Text variant="bodyLarge" style={checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }}>{item.name}</Text>
+        </View></View>
+        <Text variant="bodyLarge" style={[styles.itemName, checked && { color: colors.onSurfaceVariant, textDecorationLine: 'line-through' }]}>{item.name}</Text>
       </StateLayerPressable>
       {automatic && (editable ? <InlineItemPrice item={item} onSave={onSavePrice} />
         : item.price_minor != null && <Text variant="bodyMedium" style={[styles.readOnlyPrice, { color: colors.onSurfaceVariant }]}>{formatAmount(item.price_minor)}</Text>)}
+      {editable && <View style={[styles.itemActions, tight && styles.tightActions]}>
+        <StateLayerPressable layerColor={colors.onSurface} radius={radius.tile} accessibilityRole="button" accessibilityLabel={t("Modifica {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onEdit(item)}>
+          <SvgIcon shape={iconShapes.pencil} size={22} color={colors.onSurfaceVariant} /></StateLayerPressable>
+        <StateLayerPressable layerColor={colors.error} radius={radius.tile} accessibilityRole="button" accessibilityLabel={t("Elimina {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onRemove(item)}>
+          <SvgIcon shape={iconShapes.trash} size={22} color={colors.onSurfaceVariant} /></StateLayerPressable>
+      </View>}
     </View>
   );
-}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onSavePrice === b.onSavePrice
+}, (a, b) => a.editable === b.editable && a.automatic === b.automatic && a.tight === b.tight && a.onToggle === b.onToggle && a.onEdit === b.onEdit && a.onRemove === b.onRemove && a.onSavePrice === b.onSavePrice
   && a.item.id === b.item.id && a.item.name === b.item.name && a.item.checked === b.item.checked && a.item.price_minor === b.item.price_minor
   && a.item.list_id === b.item.list_id && a.item.position === b.item.position);
 function InlineItemPrice({ item, onSave }: {
@@ -573,8 +579,14 @@ const styles = StyleSheet.create({
   inlinePrice: { width: 104 + spacing.md },
   itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   // Flush with the card on every side: the card clips the hover layer to its own corners (26 November, on request).
-  check: { alignSelf: 'stretch', width: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 0 },
-  itemName: { flex: 1, minWidth: 0, alignSelf: 'stretch', justifyContent: 'center', paddingVertical: spacing.sm, paddingRight: spacing.sm, borderRadius: 0 },
+  tick: { flex: 1, minWidth: 0, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', borderRadius: 0 },
+  check: { width: 52, alignItems: 'center' },
+  itemName: { flex: 1, minWidth: 0, paddingVertical: spacing.sm, paddingRight: spacing.sm },
+  itemActions: { flexDirection: 'row', gap: spacing.sm, paddingRight: spacing.sm },
+  // Beside a price on a phone: side by side, so that the name keeps about a third of the row.
+  tightActions: { gap: 0, marginLeft: -spacing.sm, paddingRight: spacing.xs },
+  tightAction: { width: 40 },
+  itemAction: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   readOnlyPrice: { paddingRight: spacing.lg },
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.6 },
