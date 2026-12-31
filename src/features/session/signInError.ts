@@ -6,6 +6,7 @@ const messages: Readonly<Record<string, string>> = {
   'auth/invalid-api-key': 'Configurazione Firebase non valida (apiKey).',
   'auth/app-client-not-authorized': 'Accesso Google non riuscito: verifica che il client OAuth di Nummo sia autorizzato nel tuo progetto Firebase, poi riprova.',
   'auth/app-sign-in-unavailable': 'Aggiorna l’app Android per accedere al progetto Firebase collegato.',
+  'auth/home-screen-no-answer': 'Google non ha restituito l’accesso all’app nella schermata Home. Riprova, oppure apri l’invito nel browser: lì i dati di Nummo sono separati.',
   'auth/app-no-google-account': 'Nessun account Google su questo telefono: aggiungine uno nelle impostazioni di Android e riprova.',
 };
 

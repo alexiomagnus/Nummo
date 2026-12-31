@@ -281,4 +281,11 @@ scelto e notifiche di prova. Controllare la console per eventuali violazioni CSP
 Login Google sui browser mobili: l'app usa il popup (`signInWithPopup`) avviato direttamente dal tocco, quindi i blocchi popup
 sono evitati; se il browser lo blocca compare un messaggio. Possibili limiti non verificati su dispositivo: browser integrati
 in altre app (Google rifiuta il login in alcune WebView), Safari iOS con prevenzione del tracciamento e app installata iOS.
+Gruppi sincronizzati dalla schermata Home di iPhone e iPad: la finestra di Google può non restituire l'esito. Se il progetto di chi
+ospita è quello che pubblica il sito, `roomSignIn.ts` usa il reindirizzamento, con le pagine `/__/auth/` sullo stesso indirizzo
+(il service worker non le tocca). Serve una volta sola, in Google Cloud Console → API e servizi → Credenziali → client OAuth web
+"Web client (auto created by Google Service)", aggiungere agli "URI di reindirizzamento autorizzati"
+`https://nummo-6b6e2.web.app/__/auth/handler`, lasciando quello già presente. Senza, Google mostra `redirect_uri_mismatch`.
+Con il progetto di un altro host resta la finestra, con un limite di attesa di 3 minuti: iOS separa la memoria dei due siti e il
+reindirizzamento non funzionerebbe. [Guida Firebase](https://firebase.google.com/docs/auth/web/redirect-best-practices).
 Il sito non invia `Cross-Origin-Opener-Policy` (renderebbe inaffidabile il popup): non aggiungerlo.

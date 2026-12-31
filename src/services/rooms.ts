@@ -1,15 +1,16 @@
 import { getApps, initializeApp } from 'firebase/app';
-import { browserPopupRedirectResolver, browserLocalPersistence, connectAuthEmulator, GoogleAuthProvider, initializeAuth, signInWithCredential, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { browserPopupRedirectResolver, browserLocalPersistence, connectAuthEmulator, getRedirectResult, GoogleAuthProvider, initializeAuth, signInWithCredential, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
 import { collection, connectFirestoreEmulator, deleteDoc, doc, initializeFirestore, runTransaction, serverTimestamp, setDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { googleId } from './roomTransfer.ts';
 import type { Invitation } from './roomInvitation.ts';
 import type { MemberProfile } from '../domain/memberProfile.ts';
 import { checkSharedEntry, memberName, parseSharedGroupData, sharedPolicy, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { authEmulator, backendMode, firestoreEmulator, type FirebaseWebConfig } from './backendConfig.ts';
+import { onAppleHomeScreen, redirectDomain, within } from './roomSignIn.ts';
 import { androidGoogleSignIn, googleSignInOnDevice, inAndroidApp } from './androidApp.ts';
 
 function connect(config: FirebaseWebConfig, name: string) {
-  const app = getApps().find(a => a.name === name) ?? initializeApp(config, name);
+  const app = getApps().find(a => a.name === name) ?? initializeApp({ ...config, authDomain: redirectDomain(config.projectId) ?? config.authDomain }, name);
   const auth = initializeAuth(app, { persistence: browserLocalPersistence });
   const db = initializeFirestore(app, {});
   if (authEmulator) connectAuthEmulator(auth, `http://${authEmulator.host}:${authEmulator.port}`, { disableWarnings: true });
@@ -28,9 +29,16 @@ export function guest(config: FirebaseWebConfig, scope: string) {
   return connections.get(name)!;
 }
 const failure = (code: string) => Object.assign(new Error(code), { code });
-export async function join(input: Invitation, scope: string, advanced: boolean, name: string, silent = false) {
+// Longer than a sign-in with a second factor. Only where the window cannot be watched.
+const windowWait = 180_000;
+const requestWait = 30_000;
+// `silent`: the session already there. `returned`: the page is back from Google, after the redirect started here.
+export async function join(input: Invitation, scope: string, advanced: boolean, name: string, how: 'ask' | 'silent' | 'returned' = 'ask') {
   const { auth, db } = guest(input.config, scope);
-  if (silent) {
+  if (how === 'returned') {
+    // Nothing: Google was left without choosing an account.
+    if (!await within(getRedirectResult(auth, browserPopupRedirectResolver), requestWait, 'auth/network-request-failed')) throw failure('auth/popup-closed-by-user');
+  } else if (how === 'silent') {
     await auth.authStateReady();
     if (!auth.currentUser || !input.recover) throw Error();
   } else {
@@ -41,11 +49,20 @@ export async function join(input: Invitation, scope: string, advanced: boolean, 
       await signInWithCredential(auth, GoogleAuthProvider.credential(result.idToken));
     } else {
       if (inAndroidApp()) throw failure('auth/app-sign-in-unavailable');
-      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      if (redirectDomain(input.config.projectId)) {
+        // Back from Google with the page still in memory: nobody is waiting for the outcome any more.
+        const back = new Promise<never>((_, reject) => window.addEventListener('pageshow', event => {
+          if (event.persisted) reject(failure('auth/popup-closed-by-user'));
+        }, { once: true }));
+        await Promise.race([signInWithRedirect(auth, new GoogleAuthProvider(), browserPopupRedirectResolver), back]);
+      }
+      const popup = signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
+      await (onAppleHomeScreen() ? within(popup, windowWait, 'auth/home-screen-no-answer') : popup);
     }
   }
   const user = auth.currentUser!;
-  await accessRoom(db, user, input, advanced, name);
+  // Asking twice is harmless, so a request without an answer can be repeated.
+  await within(accessRoom(db, user, input, advanced, name), requestWait, 'unavailable');
   return user.uid;
 }
 

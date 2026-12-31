@@ -180,6 +180,8 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
+  // Firebase's own pages (the Google sign-in): never answered with the app.
+  if (url.pathname.startsWith('/__/')) return;
   if (request.mode === 'navigate') {
     const network = fetch(request);
     event.waitUntil(network.then((response) => keepApp(response.clone())).catch(() => {}));

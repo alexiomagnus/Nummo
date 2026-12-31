@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { getAuth } from 'firebase/auth';
@@ -14,6 +14,7 @@ import { categoryNameError, findCategoryByName, type Category } from '../../doma
 import { sharedBalances, sharedPolicy, type SyncedSharedEntry } from '../../domain/sharedExpense';
 import { currentOwner, getDatabase } from '../../services/firebase';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
+import { forgetJoin, pendingJoin } from '../../services/roomSignIn';
 import { activeFirebaseConfig } from '../../services/backendConfig';
 import { cancel, offer, removeOriginalEntries, transferRoom } from '../../services/roomTransfer';
 import { approve, changeEntry, decline, disconnectGuests, hostRoom, leave, revoke } from '../../services/rooms';
@@ -50,7 +51,7 @@ function joinError(reason: unknown): string {
 export function RoomPanel({ profile, saveProfile, state, categories, funds, createCategory }: Props & { profile: string; saveProfile: (name: string) => void }) {
   const { t, currency, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const [url, setUrl] = useState(() => invitation(location.href) ? location.href : '');
+  const [url, setUrl] = useState(() => pendingJoin()?.url ?? (invitation(location.href) ? location.href : ''));
   const [showJoin, setShowJoin] = useState(Boolean(url));
   const [creating, create] = useState(false);
   const [selected, select] = useState('');
@@ -64,6 +65,22 @@ export function RoomPanel({ profile, saveProfile, state, categories, funds, crea
     };
     window.addEventListener('hashchange', receive);
     return () => window.removeEventListener('hashchange', receive);
+  }, []);
+  const enter = async (link: string, name: string, from?: string, returned = false) => {
+    wait(true); fail('');
+    try {
+      await state.saveLink(link, name, from, returned ? 'returned' : 'ask');
+      leaveInvitation();
+      setUrl(''); setShowJoin(false);
+    } catch (reason) { fail(joinError(reason)); } finally { wait(false); }
+  };
+  // Back from Google (roomSignIn.ts): the request goes on by itself, once.
+  const resume = useRef(enter);
+  useEffect(() => {
+    const pending = pendingJoin();
+    if (!pending) return;
+    forgetJoin();
+    void resume.current(pending.url, pending.name, pending.from, true);
   }, []);
   const input = invitation(url);
   const room = state.rooms[selected];
@@ -116,12 +133,7 @@ export function RoomPanel({ profile, saveProfile, state, categories, funds, crea
       <Button mode="contained" disabled={busy || !input || input.currency !== currency} loading={busy} onPress={async () => {
         const name = input?.recover ? '' : joining.confirm();
         if (name === null) return;
-        wait(true); fail('');
-        try {
-          await state.saveLink(url, name);
-          leaveInvitation();
-          setUrl(''); setShowJoin(false);
-        } catch (reason) { fail(joinError(reason)); } finally { wait(false); }
+        await enter(url, name);
       }}>{input?.recover ? t("Continua con Google") : t("Accedi e chiedi accesso")}</Button>
       <Button disabled={busy} onPress={() => { leaveInvitation(); setShowJoin(false); }}>{t("Annulla")}</Button>
     </View>}

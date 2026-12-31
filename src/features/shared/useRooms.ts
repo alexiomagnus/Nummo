@@ -8,6 +8,7 @@ import { activeFirebaseConfig, backendMode } from '../../services/backendConfig'
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { localRoomResetKey } from '../../services/deviceReset';
+import { forgetJoin, keepJoin, redirectDomain } from '../../services/roomSignIn';
 import { ledger } from '../../services/roomCache';
 
 const emptyLines: Record<string, PersonalLine[]> = {};
@@ -79,14 +80,18 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   }, [host, uid, resetKey, retry]);
 
   // `name`: for a new request; an account already in the group keeps the name it has there.
-  const saveLink = async (url: string, name: string, from?: string, silent = false) => {
+  const saveLink = async (url: string, name: string, from?: string, how: 'ask' | 'silent' | 'returned' = 'ask') => {
     const input = invitation(url);
     if (storageError || !input || input.currency !== currency) throw Error();
     if (host && activeFirebaseConfig?.projectId === input.config.projectId) throw Error();
     const previous = links.find(l => invitation(l.url)?.room === input.room);
     if (previous && invitation(previous.url)?.config.projectId !== input.config.projectId) throw Error();
     const { join } = await import('../../services/rooms');
-    const account = await join(input, identity, host, name, silent);
+    // The page may leave for Google: RoomPanel goes on from here when it is back.
+    const leaving = how === 'ask' && redirectDomain(input.config.projectId) !== null;
+    if (leaving) keepJoin({ url, name, from });
+    let account: string;
+    try { account = await join(input, identity, host, name, how); } finally { if (leaving) forgetJoin(); }
     const current: Link[] = JSON.parse(localStorage.getItem(storage) ?? '[]');
     const next = [...current.filter(l => {
       const room = invitation(l.url)?.room;
@@ -134,7 +139,7 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
         const url = recoveryLink(attempt, person, currency, destination);
         const input = invitation(url);
         if (!input || (host && input.config.projectId === activeFirebaseConfig?.projectId)) return;
-        void saveLink(url, '', id, true).catch(() => {
+        void saveLink(url, '', id, 'silent').catch(() => {
           if (active) setRedirects(old => ({ ...old, [id]: url }));
         });
       };

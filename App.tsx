@@ -15,6 +15,7 @@ import { IconStyleProvider } from './src/components/CategoryGlyph';
 import { TipsProvider } from './src/components/Tips';
 import type { TipId } from './src/components/tipIds';
 import { HapticsProvider } from './src/components/Haptics';
+import { InviteNotice } from './src/features/shared/InviteNotice';
 import { AppUpdateCheck } from './src/features/update/AppUpdateCheck';
 import { ThemeIcon } from './src/components/ThemeIcon';
 import type { Preferences } from './src/features/settings/preferences';
@@ -140,6 +141,7 @@ export default function App() {
             {/* Android app only: once a day, "Aggiornamento disponibile" when GitHub has a newer release (features/update). */}
             <AppUpdateCheck />
             <CacheCleanupNotice />
+            <InviteNotice />
             <AppLockScreen />
           </PaperProvider>
         </SafeAreaProvider>

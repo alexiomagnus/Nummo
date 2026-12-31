@@ -1,4 +1,4 @@
-# Gruppi sincronizzati — stato al 29 dicembre 2026
+# Gruppi sincronizzati — stato al 31 dicembre 2026
 
 Comportamento in [Regole funzionali](funzionalita.md#gruppi-sincronizzati), struttura in [Architettura](architecture.md). Online dal 29 dicembre su `nummo-6b6e2` (Hosting `4b21d2c`, Rules `4fa81f8`). L’APK 1.0.23, che apre gli inviti, è pubblicato.
 
@@ -15,6 +15,7 @@ I link per persona della prima versione, usati solo nelle prove, si leggono anco
 
 ## Da fare
 
+- iPhone con Nummo nella schermata Home (segnalazione del 31 dicembre): l’accesso restava in attesa senza fine. Correzione con reindirizzamento provata solo in Chromium con gli emulatori. Prima di pubblicare va aggiunto l’[URI OAuth](firebase-personale.md), poi serve la prova su un iPhone.
 - Nome, avatar e foto Google: da riprovare con account reali e due dispositivi.
 - Avviso a chi ospita quando arriva una richiesta: dentro l’app è online, da provare con account reali. La notifica ad app chiusa è in [TODO](../TODO.md).
 - Ingresso con due account Google reali provato dall’utente in Hybrid. Apertura degli inviti nell’app provata su emulatore Android. Prova online riuscita. Restano il QR letto da un telefono e Android fisico.

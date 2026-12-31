@@ -88,6 +88,7 @@ import { useRemoteLists, type RemoteLists } from '../lists/useRemoteLists';
 import { TemplatesPage } from '../templates/TemplatesPage';
 import { useRemoteTemplates, type RemoteTemplates } from '../templates/useRemoteTemplates';
 import { invitation } from '../../services/roomInvitation';
+import { pendingJoin } from '../../services/roomSignIn';
 import { SharedPage } from '../shared/SharedPage';
 import { pendingRequests } from '../shared/sharedText';
 import { SharedGroupDetail } from '../shared/SharedGroupDetail';
@@ -354,7 +355,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   useEffect(() => {
     const open = (event?: Event) => {
       // The same link opened again (the Android app) counts: only the effect running again does not.
-      if (starting || !sharedEnabled || !invitation(location.href) || (!event && lastInvitation.current === location.href)) return;
+      if (starting || !sharedEnabled || !(invitation(location.href) || pendingJoin()) || (!event && lastInvitation.current === location.href)) return;
       lastInvitation.current = location.href;
       setListView('shared');
       onNavigate('list');

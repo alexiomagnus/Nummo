@@ -1,14 +1,14 @@
 # HANDOFF — Nummo
 
-## Stato al 29 dicembre 2026
+## Stato al 31 dicembre 2026
 
 - **Produzione** (`nummo-6b6e2`): Hosting `f3408ea` del 31 e Rules `4fa81f8` del 29, verificati online. Rules da incollare negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.23` (62) del 29 dicembre. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
-- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): link, QR, nome, avatar e avviso richieste online. Da provare.
-- **Online** (27): AI, ricerca, scansioni, Frequenza. Restano Avanzata e telefono.
+- Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): online. iPhone: accesso da Home e avviso QR in locale, manca [URI OAuth](docs/firebase-personale.md).
+- **Online** (27): AI, ricerca, scansioni, Frequenza.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template in uno schermo e suggerimenti nascondibili, resta il telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
@@ -33,7 +33,7 @@
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
-- Contatto email in informativa
+- Email in informativa
 - Impostazioni tra schede e chiave AI: locali. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
