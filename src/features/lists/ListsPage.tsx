@@ -5,7 +5,7 @@ import { useAmountText } from '../../components/amountText';
 import { AddCard } from '../../components/AddCard';
 import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
-import { StyleSheet, View, type ViewStyle, TextInput as NativeInput } from 'react-native';
+import { StyleSheet, View, useWindowDimensions, type ViewStyle, TextInput as NativeInput } from 'react-native';
 import { ActivityIndicator, HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { Button, DangerButton } from '../../components/Button';
@@ -30,9 +30,11 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { transition } from '../../theme/motion';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
+import { useTextScale } from '../../theme/useTextScale';
 import type { FundChoice } from '../funds/FundField';
 import { useFundsShown } from '../funds/fundsShown';
 import { ItemEditor, ListEditor } from './ListDialogs';
+import { ListTotal, TotalField, TotalFigure } from './ListTotal';
 import { ScreenLayer } from '../../components/ScreenLayer';
 
 // DOM id of each list card, a stable hook for checks in the browser.
@@ -200,13 +202,15 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const fundsShown = useFundsShown();
   const { t, formatAmount, formatDate, typedAmount, currency, currencyUnit } = useI18n();
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const textScale = useTextScale();
   const editable = state === 'active';
   const { done, total } = progress(items);
   const remaining = total - done;
   const [name, setName] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  // "Aggiungi prodotto", the last card, becomes the fields in the same place and stays so: several products are written in a row.
+  // "+ Prodotto" opens the fields after the last product and they stay: several products are written in a row.
   const [adding, setAdding] = useState(false);
   const addForm = useRef<ComponentRef<typeof View>>(null);
   const [query, setQuery] = useState('');
@@ -242,6 +246,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   const [registerError, setRegisterError] = useState<string | null>(null);
   const [totalText, setTotalText] = useState((list.total_minor === null ? '' : typedAmount(list.total_minor)));
   const [totalError, setTotalError] = useState<string | null>(null);
+  const totalField = useRef<ComponentRef<typeof NativeInput>>(null);
+  const [totalShown, setTotalShown] = useState(true);
   // Another device changed the total: show it, unless the field holds the same amount typed differently.
   useEffect(() => {
     if ((totalText.trim() === '' ? null : parseAmountMinor(totalText)) !== list.total_minor) setTotalText((list.total_minor === null ? '' : typedAmount(list.total_minor)));
@@ -344,6 +350,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     const result = validateDraft({ ...newDraft(), amount: checkout ? typedAmount(checkout.total) : totalText, description: list.name, categoryId, fundId }, categories, undefined, activeFunds, undefined, currency);
     if (!result.ok) {
       setTotalError(automatic ? null : result.errors.amount ?? null);
+      // The field may have scrolled away: the focus brings it back, with its error.
+      if (!automatic && result.errors.amount) totalField.current?.focus();
       setRegisterError((automatic && result.errors.amount) || (result.errors.fundId ? "Scegli un fondo disponibile in Modifica lista." : result.errors.description ?? null));
       return;
     }
@@ -373,23 +381,34 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
     return done;
   };
 
-  const footer = editable && total > 0 && <View style={styles.checkout}>
-    {(registerError ?? totalError) && <HelperText type="error" accessibilityRole="alert">{t((registerError ?? totalError)!)}</HelperText>}
-    <View style={[styles.bar, { backgroundColor: colors.elevation.level3, borderColor: colors.outlineVariant }]}>
-      {checkout ? <View aria-live="polite" style={styles.barTotal}>
-        <Text variant="titleLarge" style={styles.barAmount}>{formatAmount(checkout.total)}</Text>
-        <Text variant="bodySmall" style={muted}>
-          {whole ? t(checkout.missing > 0 ? "Parziale, di {p0} in lista" : "di {p0} in lista", { p0: formatAmount(whole.total) })
-            : t(checkout.missing > 0 ? "Totale parziale" : "Totale spesa")}</Text>
-      </View> : <ListTotalField value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={register} />}
-      <Button mode="contained" style={styles.barButton} contentStyle={screenActionStyles.content} labelStyle={screenActionStyles.label}
+  // Rendered within the tap, so the browser can open the on-screen keyboard. The search closes: it would hide the new product.
+  const openAdd = () => {
+    flushSync(() => { setQuery(''); setAdding(true); });
+    (addForm.current as unknown as HTMLElement | null)?.querySelector('input')?.focus();
+  };
+  const bought = total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total });
+  const priced = editable && total > 0;
+  // The figure scrolled away: the top bar keeps the total in view.
+  const typedTotal = parseAmountMinor(totalText);
+  const amount = checkout ? formatAmount(checkout.total) : typedTotal === null ? null : formatAmount(typedTotal);
+  const subtitle = !priced ? bought : totalShown ? undefined : amount === null ? bought : `${amount} • ${bought}`;
+  const caption = whole ? t(checkout!.missing > 0 ? "Parziale, di {p0} in lista" : "di {p0} in lista", { p0: formatAmount(whole.total) })
+    : t(checkout && checkout.missing > 0 ? "Totale parziale" : "Totale spesa");
+
+  // Both labels take about 190 as designed and 130 of margins, icon and page: enlarged on a narrow phone, only "+" stays.
+  const named = width - 130 >= 190 * textScale;
+  const footer = priced && <View style={styles.checkout}>
+    {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
+    <View style={styles.actions}>
+      <Button mode="contained-tonal" accessibilityLabel={t("Aggiungi prodotto")} style={[styles.addAction, !named && styles.iconAction]} contentStyle={screenActionStyles.content} labelStyle={[screenActionStyles.label, named ? styles.addLabel : styles.noLabel]}
+        icon={({ color }) => <SvgIcon shape={iconShapes.plus} size={22} color={color} />} onPress={openAdd}>{named ? t("Prodotto") : ''}</Button>
+      <Button mode="contained" style={styles.registerAction} contentStyle={screenActionStyles.content} labelStyle={[screenActionStyles.label, styles.actionLabel]}
         loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
     </View>
   </View>;
 
   return (
-    <Portal><ScreenLayer label={list.name} title={list.name} backLabel={t("Torna alle liste")} onBack={onBack} onEscape={onBack} footer={footer}
-      subtitle={total === 0 ? t("Nessun prodotto") : t("{p0} di {p1} acquistati", { p0: done, p1: total })}
+    <Portal><ScreenLayer label={list.name} title={list.name} backLabel={t("Torna alle liste")} onBack={onBack} onEscape={onBack} footer={footer} subtitle={subtitle}
       headerActions={<MoreMenu title={list.name} actions={[
         ...(editable ? [{ icon: iconShapes.pencil, label: t("Modifica lista"), onPress: onEdit }] : []),
         { icon: iconShapes.copy, label: t("Duplica lista"), onPress: () => { copy(false); } },
@@ -397,6 +416,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       ]} />}>
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
+      {priced && <ListTotal caption={caption} count={bought} onShown={setTotalShown}>
+        {checkout ? <TotalFigure amount={formatAmount(checkout.total)} />
+          : <TotalField field={totalField} value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={() => void register()} />}
+      </ListTotal>}
       <ProgressBar done={done} total={total} />
 
       {state !== 'active' && <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
@@ -421,11 +444,9 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
             <ItemRow key={item.id} item={item} editable={editable} automatic={automatic} onToggle={toggleItem} onSavePrice={saveItemPrice} onEdit={setEditingItem} />
           ))}
         </View>
-          {/* Last card of the group. Mounted within the tap so the browser can open the on-screen keyboard. */}
-          {editable && !adding && !searching && <View role="list"><AddCard inline label={t("Aggiungi prodotto")} onPress={() => flushSync(() => setAdding(true))} /></View>}
         </View>}
-        {editable && ((adding && !searching) || items.length === 0) && <View ref={addForm} style={styles.addForm}>
-          <KeepInView form={addForm} count={items.length} />
+        {editable && (adding || items.length === 0) && <View ref={addForm} style={styles.addForm}>
+          <KeepInView form={addForm} count={shownItems.length} />
           <View style={styles.addRow}>
             <TextField label={t("Aggiungi prodotto")} shortLabel={t("Prodotto")} value={name} style={styles.grow} autoFocus={adding}
               onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxItemLength)); setNameError(null); }} onSubmitEditing={add} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
@@ -462,7 +483,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
   );
 }
 
-// The product just added pushes the fields down: they stay in view above the bar while writing. A component of its own, inside the
+// The product just added, or the rows back after a search, push the fields down: they stay in view above the actions while writing. A component of its own, inside the
 // screen: the Portal draws it after the effects of ListDetail have run, so there the new row would not be measured yet.
 function KeepInView({ form, count }: { form: RefObject<ComponentRef<typeof View> | null>; count: number }) {
   useLayoutEffect(() => {
@@ -552,16 +573,6 @@ function InlineItemPrice({ item, onSave }: {
   </View>;
 }
 
-function ListTotalField({ value, error, onChange, onSave, onSubmit }: {
-  value: string; error: string | null; onChange: (value: string) => void; onSave: () => void; onSubmit: () => Promise<void>;
-}) {
-  const { t, currencyName } = useI18n();
-  // In the bar, which is its box; the error is written above the bar.
-  return <AmountField plain label={t("Totale spesa")} shortLabel={t("Totale")} value={value} style={styles.grow}
-    error={Boolean(error)} accessibilityLabel={t("Totale spesa in {p0}, facoltativo", { p0: currencyName })}
-    onChangeText={(next) => { if (amountInputFits(next)) onChange(next); }} onBlur={onSave} onSubmitEditing={() => void onSubmit()} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done" />;
-}
-
 const styles = StyleSheet.create({
   // Same rhythm as Fondi.
   overview: { width: '100%', gap: spacing.lg },
@@ -604,9 +615,14 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.6 },
   checkout: { gap: spacing.xs },
-  // The total and "Registra spesa", always in view (30 December, on request). The corner follows the button's pill, 8 inside.
-  bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: 36, padding: spacing.sm },
-  barTotal: { flex: 1, minWidth: 0, paddingLeft: spacing.lg },
-  barAmount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
-  barButton: { borderRadius: radius.pill, flexShrink: 0 },
+  // Two connected halves, always in view (31 December, on request, instead of a pill with the total inside).
+  actions: { flexDirection: 'row', gap: groupGap },
+  // Half the height, not `radius.pill`: next to 999 the browser scales the inner corners down to nothing.
+  addAction: { flexGrow: 2, borderRadius: layout.controlHeight / 2, borderTopRightRadius: radius.groupInner, borderBottomRightRadius: radius.groupInner },
+  iconAction: { flexGrow: 0, minWidth: layout.controlHeight },
+  registerAction: { flexGrow: 3, borderRadius: layout.controlHeight / 2, borderTopLeftRadius: radius.groupInner, borderBottomLeftRadius: radius.groupInner },
+  actionLabel: { marginHorizontal: spacing.md },
+  // 8 between the icon and the label (Paper pulls the label 16 over the icon).
+  addLabel: { marginLeft: spacing.xl, marginRight: spacing.lg },
+  noLabel: { marginLeft: spacing.lg, marginRight: spacing.lg, width: 0 },
 });
