@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { TextField } from '../../components/TextField';
-import { BackButton } from '../../components/BackButton';
+import { BackHeader } from '../../components/BackHeader';
 import { Button } from '../../components/Button';
 import { Disclosure } from '../../components/Disclosure';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -173,9 +173,8 @@ export function FirebaseConnect({ target, connected, site, signedIn, onCancel }:
   };
   return (
     <View style={[styles.wrap, styles.withBack]}>
-      <BackButton disabled={busy} onPress={onCancel} />
+      <BackHeader title={t("Collega il tuo Firebase")} disabled={busy} onBack={onCancel} />
       <View style={styles.intro}>
-        <Text variant="headlineMedium" style={styles.title} accessibilityRole="header" aria-level={1}>{t("Collega il tuo Firebase")}</Text>
         <Text variant="bodyLarge" style={muted}>
           {t("Con un progetto Firebase tuo, le spese si salvano nel tuo account Google e le ritrovi su ogni dispositivo. Solo tu puoi aprirle.")}</Text>
       </View>
@@ -319,7 +318,7 @@ export function OwnerSetup({ project, uid, email, busy, error, checking, onCheck
 
 const styles = StyleSheet.create({
   wrap: { width: '100%', maxWidth: 880, alignSelf: 'center', gap: spacing.lg, paddingTop: spacing.xl },
-  // With "Torna indietro" on top: the button takes the place of the top padding.
+  // With the back header on top: its arrow takes the place of the top padding.
   withBack: { paddingTop: 0 },
   intro: { gap: spacing.sm, paddingHorizontal: spacing.sm, paddingBottom: spacing.sm },
   title: { fontWeight: '700', letterSpacing: -0.3 },
