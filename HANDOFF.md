@@ -22,7 +22,7 @@
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Preferenze: Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- **Online**: Nuova spesa laterale: resta Avanzata, tour.
+- **Online**: Nuova spesa laterale: Avanzata, tour.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
