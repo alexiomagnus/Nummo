@@ -129,7 +129,7 @@ export function RoomAccess({ room, close, state, requests }: { requests: readonl
           </View>}
         </RowBody>
       </ListGroup>}
-      {host && !locked && <RoomInvite room={room} full={full} disabled={working} act={act} />}
+      {host && !locked && <RoomInvite room={room} full={full} act={act} />}
       {host && <ListGroup icon={iconShapes.users} label={t("Partecipanti")} footer={notes.map(note => <Text key={note} variant="bodySmall" style={[styles.note, muted]}>{note}</Text>)}>
         <PlainRow icon={iconShapes.user} leading={<PersonCircle small person={group.self_id} name={t("Tu")} background={colors.primary} label={colors.onPrimary} />} title={t("Tu")} subtitle={t("Ospiti tu")} />
         {group.people.map((p, index) => {

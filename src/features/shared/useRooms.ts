@@ -3,7 +3,7 @@ import type { Firestore, DocumentData } from 'firebase/firestore';
 import type { Currency } from '../../domain/currency';
 import { personalArchive, personalLines, withChosenFunds, type ChosenFund, type PersonalLine } from '../../domain/roomLedger';
 import { currentNames, parseMemberProfile, type MemberProfile } from '../../domain/memberProfile';
-import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SharedEntryData, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
@@ -21,6 +21,11 @@ const noRequests: readonly AccessRequest[] = [];
 // With the current names. `profiles` undefined: not received yet, or refused by older Rules.
 // `requests`: who asks to join, only for the host. Null: the listener failed.
 export type Room = LoadedRoom & { requests: readonly AccessRequest[] | null; profiles?: ReadonlyMap<string, MemberProfile>; pictures: ReadonlyMap<string, string> };
+// A copy under way, or already moved to another project: nothing is written here.
+export const roomLocked = (room: Pick<LoadedRoom, 'transfer'>) => room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
+// `unassigned`: the group has the entry, but the personal fund or category was not recorded.
+export type RoomSave = 'saved' | 'unassigned' | 'failed';
+export const roomSaveFailed = 'Operazione non riuscita. Verifica accesso, connessione e dati aggiornati.';
 const failure = 'Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.';
 // How long a saved entry may take to come back from the server.
 const echoWait = 10_000;
@@ -301,13 +306,13 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
       return old.map(l => l.source !== entry.id ? l : { ...l, entry: { ...l.entry, fund_id, category_id } });
     }));
   }
-  // The fund of an entry just saved with that revision. False: not recorded, to confirm by opening the entry.
-  async function chooseFund(room: string, source: string, revision: number, fund_id: string | null): Promise<boolean> {
+  // The fund, and the category of Nuova spesa, of an entry just saved with that revision. False: not recorded, to confirm by opening the entry.
+  async function chooseFund(room: string, source: string, revision: number, fund_id: string | null, category_id?: string): Promise<boolean> {
     const key = rooms[room]?.cacheKey;
     if (resetAt === null || !key) return false;
     let done!: (applied: boolean) => void;
     const applied = new Promise<boolean>(resolve => { done = resolve; });
-    chosen.current.set(source, { revision, fund_id, done });
+    chosen.current.set(source, { revision, fund_id, category_id, done });
     try {
       // The snapshot may have arrived before the answer to the write: then the line is already there.
       const saved = await ledger(scope, resetAt, key, old => withChosenFunds(old, chosen.current));
@@ -318,6 +323,20 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   }
   // After a reset the entries created before it have no personal line, so no fund either.
   const counts = (entry: SyncedSharedEntry) => resetAt !== null && Date.parse(entry.created_at) > resetAt;
-  return { chooseFund, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
+  // The one way an entry is written in a group, from its page and from "Dividi". The fund and the category of `data` stay on this device.
+  async function saveEntry(id: string, data: SharedEntryData, previous?: SyncedSharedEntry, suggestion?: string): Promise<RoomSave> {
+    const room = shown[data.group_id];
+    if (!room || roomLocked(room)) return 'failed';
+    const { group } = room;
+    try {
+      const { changeEntry } = await import('../../services/rooms');
+      await changeEntry(room.db, room.uid, group, id, data, previous, [], suggestion);
+    } catch { return 'failed'; }
+    const involved = data.payer_id === group.self_id || (data.kind === 'settlement' && data.shares[0]?.person_id === group.self_id);
+    const savedFund = previous && lines[room.cacheKey]?.find(l => l.source === id)?.entry.fund_id;
+    if (!involved || (previous && !counts(previous)) || !(data.fund_id || savedFund || data.category_id)) return 'saved';
+    return await chooseFund(group.id, id, (previous?.revision ?? 0) + 1, data.fund_id, data.category_id ?? undefined) ? 'saved' : 'unassigned';
+  }
+  return { saveEntry, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
 }
 export type Rooms = ReturnType<typeof useRooms>;

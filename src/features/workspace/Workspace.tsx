@@ -40,7 +40,7 @@ import { CategorySettings } from '../categories/CategorySettings';
 import { useRemoteCategories } from '../categories/useRemoteCategories';
 import type { DashboardPreferences, StartPage } from '../settings/preferences';
 import { Dashboard } from '../dashboard/Dashboard';
-import { ExpenseForm } from '../expenses/ExpenseForm';
+import { ExpenseForm, type SplitTarget } from '../expenses/ExpenseForm';
 import { ExpenseEditor } from '../expenses/ExpenseEditor';
 import { useRemoteExpenses } from '../expenses/useRemoteExpenses';
 import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
@@ -100,6 +100,7 @@ import { SharedGroupEditor } from '../shared/SharedGroupEditor';
 import { SharedEntryEditor } from '../shared/SharedEntryEditor';
 import { SettlementEditor } from '../shared/SettlementEditor';
 import { useRemoteShared, type RemoteShared } from '../shared/useRemoteShared';
+import { roomLocked } from '../shared/useRooms';
 import { useRemoteTrips, type RemoteTrips } from '../trips/useRemoteTrips';
 import { FeaturePage } from '../../components/FeaturePage';
 import { TripRows, TripsPage } from '../trips/TripsPage';
@@ -107,7 +108,7 @@ import { TripDetail } from '../trips/TripDetail';
 import { TripEditor } from '../trips/TripEditor';
 import { moneyOf } from '../trips/tripText';
 import { sortTrips, tripFields, tripsUnderway } from '../../domain/trip';
-import type { SharedDebt, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
+import type { SharedDebt, SharedEntryData, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
 import { ReceiptsPage, type ReceiptsView } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
@@ -227,7 +228,7 @@ export function DataWorkspace({ backend, scope: uid, storageNote, topActions, on
   return <ArchiveCurrency currency={currency}><WorkspaceNavigation currencyState={currencyState} currencyStep={currencyState.saved ? 'done' : currencyStep} closeCurrency={closeCurrency} amounts={amounts} dashboardPreferences={dashboardPreferences} onChangeDashboardPreferences={onChangeDashboardPreferences}
     uid={uid} backend={backend} store={store} localArchive={localArchive} categoryState={categoryState} starting={!released}
     listState={listState} templateState={templateState} receiptState={receiptState} sharedState={sharedState} tripState={tripState} spending={spending} occurrences={occurrences} subscriptions={subscriptions} merchants={merchants}
-    online={online} synchronized={synchronized} error={error} fundState={fundState} today={today}
+    online={online} connected={browserOnline} synchronized={synchronized} error={error} fundState={fundState} today={today}
     renderSettings={renderSettings} storage={storage} settingsRequest={settingsRequest} notificationsRequest={notificationsRequest} categoriesRequest={categoriesRequest} tripsRequest={tripsRequest}
     receiptsRequest={receiptsRequest} backupRequest={backupRequest} merchantsRequest={merchantsRequest} infoRequest={infoRequest} topActions={topActions} status={status} /></ArchiveCurrency>;
 }
@@ -386,13 +387,14 @@ type SectionsProps = DashboardSettingsProps & {
   openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; onTrips: () => void; tripRequest: { id: string } | null;
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
   subscriptions: ReturnType<typeof subscriptionSummaries>; merchants: readonly RankedMerchant[];
-  online: boolean; synchronized: boolean; error: string | null; starting: boolean;
+  // `connected`: the browser has a network, in Standard too, for the synced groups.
+  online: boolean; connected: boolean; synchronized: boolean; error: string | null; starting: boolean;
   fundState: RemoteFunds; today: string; renderSettings?: (onDone: () => void, archiveSections?: ReactNode, onResetArchive?: () => void) => ReactNode; storage?: StorageSlot; localArchive?: LocalStore;
 };
 
 const RoomPanel = lazy(async () => ({ default: (await import('../shared/RoomPanel')).RoomPanel }));
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, formOpen, formHost, beside, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, formOpen, formHost, beside, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, connected, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
   const { t, language, currency } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -496,10 +498,19 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const joinRoom = useCallback(() => setJoining(true), []);
   const saveProfile = useCallback((userName: string) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }, [onChangeDashboardPreferences, uid]);
   const newGroup = useCallback(() => setSharedEditor({ kind: 'group' }), []);
-  // "Dividi" of Nuova spesa. The mutation depends only on the store, which lasts as long as the workspace.
+  // "Dividi" of Nuova spesa, in personal and synced groups. The personal mutation depends only on the store, which lasts as long as the
+  // workspace; the other on the groups on screen. Left out: groups being moved and those with nobody else yet.
   const splitReady = synchronized && sharedState.ready;
-  const split = useMemo(() => dashboardPreferences.sharedEnabled ? { groups: sharedState.groups, ready: splitReady, error: sharedState.error, entries: sharedEntries, save: sharedState.saveEntry } : undefined,
-    [backend, dashboardPreferences.sharedEnabled, sharedState.groups, splitReady, sharedState.error, sharedEntries]);
+  const split = useMemo(() => {
+    if (!dashboardPreferences.sharedEnabled) return undefined;
+    const rooms = Object.values(sharedState.rooms.rooms);
+    return { groups: sharedState.groups, ready: splitReady, error: sharedState.error,
+      synced: rooms.filter((room) => !roomLocked(room) && room.group.people.length > 0).map((room) => room.group), syncedReady: connected,
+      entries: { has: (id: string) => sharedEntries.has(id) || rooms.some((room) => room.entries.some((entry) => entry.id === id)) },
+      save: async (id: string, data: SharedEntryData) => rooms.some((room) => room.group.id === data.group_id)
+        ? sharedState.rooms.saveEntry(id, data, undefined, categoryState.categories.find((category) => category.id === data.category_id)?.label)
+        : await sharedState.saveEntry(id, data) ? 'saved' : 'failed' } satisfies SplitTarget;
+  }, [backend, dashboardPreferences.sharedEnabled, sharedState.groups, splitReady, sharedState.error, sharedEntries, sharedState.rooms.rooms, connected, categoryState.categories]);
   const edit = useCallback((id: string) => {
     const entry = sharedEntries.get(id);
     if (entry) setSharedEditor({ kind: 'entry', groupId: entry.group_id, record: entry });

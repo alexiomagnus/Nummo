@@ -15,7 +15,7 @@ import { ListRow, listRowStyles } from '../../components/ListRow';
 import { WindowedList } from '../../components/WindowedList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { radius, spacing } from '../../theme/tokens';
-import { expenseMonths, lastSpendingMonth } from './expenseMonths';
+import { expenseMonths, recentMonths } from './expenseMonths';
 import { MonthRecap } from './MonthRecap';
 import { expenseCardId } from './ExpenseDetail';
 import { MonthSearchCard, type CardRange } from './MonthSearchCard';
@@ -102,9 +102,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   const periodTotal = useMemo(() => periodItems.reduce((sum, item) => sum + item.amount_minor, 0), [periodItems]);
   const summaries = useMemo(() => expenseMonths(results), [results]);
   const resultsTotal = useMemo(() => results.reduce((sum, item) => sum + item.amount_minor, 0), [results]);
-  // The current month still empty, without a search or a category: the total of the last month with expenses takes the place of the message.
+  // The current month still empty, without a search or a category: the bars of the last months take the place of the message.
   const fresh = period === 'month' && month === monthOf(today) && filter === ALL && !searching && periodItems.length === 0;
-  const last = useMemo(() => fresh ? lastSpendingMonth(occurrences, month) : null, [fresh, occurrences, month]);
+  const recent = useMemo(() => fresh ? recentMonths(occurrences, month) : null, [fresh, occurrences, month]);
   const byDate = sort === 'date-desc' || sort === 'date-asc';
   const sortIcons: Record<(typeof sortOptions)[number], string> = { 'date-desc': iconShapes.sortNewest, 'date-asc': iconShapes.sortOldest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow };
   const sortChoices = sortOptions.map((value) => ({ value, label: t(sortLabels[value]), icon: <SvgIcon shape={sortIcons[value]} size={20} color={theme.colors.onSurfaceVariant} /> }));
@@ -205,7 +205,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
           ? <EmptyHistoryResults message={t(emptyLabel ?? "Nessuna spesa.")} hint={t(emptyLabel ? "Cambia i filtri o registra una nuova spesa." : "Registra la prima con Nuova spesa.")} />
           : searching || filter !== ALL ? <EmptyHistoryResults search message={t("Nessun risultato.")} hint={t(searching && period !== 'year' ? "Prova con altre parole o allunga il periodo nei filtri." : "Prova con altre parole o cambia i filtri.")} />
             : period !== 'month' ? <EmptyHistoryResults message={t("Nessuna spesa in questo periodo.")} hint={t("Scegli un altro periodo o registra una nuova spesa.")} />
-            : last ? <MonthRecap last={last} today={today} onOpen={() => { onMonth(last.month); setVisibleCount(pageSize); }} />
+            : recent ? <MonthRecap months={recent} today={today} onOpen={(value) => { onMonth(value); setVisibleCount(pageSize); }} />
             : <EmptyHistoryResults message={t("Nessuna spesa in questo mese.")} hint={t("Scegli un altro mese o registra una nuova spesa.")} />}
       {results.length > visibleCount && <View style={styles.empty}>
         <Text variant="bodySmall" style={{ color: theme.colors.onSurfaceVariant }} accessibilityLiveRegion="polite">

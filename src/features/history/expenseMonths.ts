@@ -1,5 +1,5 @@
 import type { Occurrence } from '../../domain/history.ts';
-import type { Month } from '../../domain/funds.ts';
+import { addMonths, type Month } from '../../domain/funds.ts';
 
 // Summarise the filtered results once, using civil month keys rather than formatted labels.
 export function expenseMonths(items: readonly Occurrence[]): Map<string, { count: number; total: number }> {
@@ -16,16 +16,19 @@ export function expenseMonths(items: readonly Occurrence[]): Map<string, { count
 
 export type SpendingMonth = { month: Month; total: number };
 
-// The latest month with expenses before `before`: what Uscite and Analisi show while the current month is still empty.
-export function lastSpendingMonth(items: readonly Occurrence[], before: Month): SpendingMonth | null {
-  let month = '', total = 0;
+// What Uscite and Analisi show while the current month is still empty: always the `count` months before it, oldest first, the empty ones too (on
+// request). When the latest expenses are older than that, their month takes the place of the first. Null without any.
+export function recentMonths(items: readonly Occurrence[], before: Month, count = 5): SpendingMonth[] | null {
+  const totals = new Map<Month, number>();
   for (const item of items) {
     const key = item.date.slice(0, 7);
-    if (key >= before || key < month) continue;
-    if (key > month) { month = key; total = 0; }
-    total += item.amount_minor;
+    if (key < before) totals.set(key, (totals.get(key) ?? 0) + item.amount_minor);
   }
-  return month ? { month, total } : null;
+  if (totals.size === 0) return null;
+  const months = Array.from({ length: count }, (_, index) => addMonths(before, index - count)).map((month) => ({ month, total: totals.get(month) ?? 0 }));
+  if (months.some(({ month }) => totals.has(month))) return months;
+  const last = [...totals.keys()].reduce((a, b) => (a > b ? a : b));
+  return [{ month: last, total: totals.get(last)! }, ...months.slice(1)];
 }
 
 // Whole months from one to the other, negative going back.

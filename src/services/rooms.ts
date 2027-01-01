@@ -4,7 +4,7 @@ import { collection, connectFirestoreEmulator, deleteDoc, doc, initializeFiresto
 import { googleId } from './roomTransfer.ts';
 import type { Invitation } from './roomInvitation.ts';
 import type { MemberProfile } from '../domain/memberProfile.ts';
-import { checkSharedEntry, memberName, parseSharedGroupData, sharedPolicy, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
+import { checkSharedEntry, memberName, sameSharedEntryData, parseSharedGroupData, sharedPolicy, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../domain/sharedExpense.ts';
 import { authEmulator, backendMode, firestoreEmulator, type FirebaseWebConfig } from './backendConfig.ts';
 import { onAppleHomeScreen, redirectDomain, within } from './roomSignIn.ts';
 import { androidGoogleSignIn, googleSignInOnDevice, inAndroidApp } from './androidApp.ts';
@@ -181,6 +181,9 @@ export async function changeEntry(db: Firestore, uid: string, group: SyncedShare
   await runTransaction(db, async tx => {
     const target = doc(ref, id);
     const old = (await tx.get(target)).data();
+    // The same new entry sent again, after an answer that never arrived.
+    if (input && !previous && old?.author === uid && sameSharedEntryData({ ...input, category_id: null, fund_id: null },
+      { ...old, group_id: group.id, category_id: null, fund_id: null } as SharedEntryData)) return;
     if (old?.revision !== previous?.revision || (old && old.created_at.toDate().toISOString() !== previous?.created_at)) throw Error();
     if (!input) {
       if (!previous) throw Error();

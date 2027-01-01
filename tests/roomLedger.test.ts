@@ -68,6 +68,17 @@ test('moving an expense preserves personal IDs, cash and category even when the 
   assert.deepEqual(personalLines(next, [{ ...dinner, group_id: next.id }], prior, Date.parse(dinner.created_at)), []);
 });
 
+test('"Dividi" records fund and category together, and a choice of the fund alone keeps the category', () => {
+  const category = id();
+  const lines = withChosenFunds(personalLines(group, [dinner], []), new Map([[dinner.id, { revision: 1, fund_id: fund, category_id: category }]]));
+  assert.equal(lines[0]?.entry.category_id, category);
+  assert.equal(sharedSpending(personalArchive(lines))[0]?.category_id, category);
+  assert.equal(sharedCash(personalArchive(lines))[0]?.fund_id, fund);
+  const again = withChosenFunds(personalLines(group, [dinner], lines), new Map([[dinner.id, { revision: 1, fund_id: null }]]));
+  assert.equal(again[0]?.entry.category_id, category);
+  assert.equal(again[0]?.entry.fund_id, null);
+});
+
 test('the fund chosen in the editor lands on the saved revision only, and later snapshots keep it', () => {
   const chosen = new Map([[dinner.id, { revision: 1, fund_id: fund }]]);
   const lines = withChosenFunds(personalLines(group, [dinner], []), chosen);

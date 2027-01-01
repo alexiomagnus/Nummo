@@ -18,7 +18,7 @@ import { monthOf, type Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
-import { lastSpendingMonth, monthsBetween } from '../history/expenseMonths';
+import { monthsBetween, recentMonths } from '../history/expenseMonths';
 import { StepBar } from '../history/MonthBar';
 import { MonthRecap } from '../history/MonthRecap';
 import { civilToday } from '../../domain/policy';
@@ -75,10 +75,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const source = useMemo(() => breakdown(occurrences, categories, period, civilToday(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);
   const insights = useMemo(() => dashboardInsights(source, occurrences, categories, civilToday()), [source, occurrences, categories]);
-  // The current month still empty: the total of the last month with expenses takes the place of the message.
+  // The current month still empty: the bars of the last months take the place of the message.
   const today = civilToday();
   const fresh = period === 'month' && offset === 0 && source.count === 0;
-  const last = useMemo(() => fresh ? lastSpendingMonth(occurrences, monthOf(today)) : null, [fresh, occurrences, today]);
+  const recent = useMemo(() => fresh ? recentMonths(occurrences, monthOf(today)) : null, [fresh, occurrences, today]);
   const blockCounts = useMemo(() => {
     const counts = new Map<string, number>();
     if (chart !== 'blocks' || !wide) return counts;
@@ -149,7 +149,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         </FiltersPanel>
       </View>
 
-      {last ? <MonthRecap last={last} today={today} onOpen={() => setOffset(monthsBetween(monthOf(today), last.month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
+      {recent ? <MonthRecap tall months={recent} today={today} onOpen={(month) => setOffset(monthsBetween(monthOf(today), month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
         <Card>
           {chart !== 'donut' && <View style={styles.total}>
             <Text variant="bodyMedium" numberOfLines={1} style={muted}>{totalLabel}</Text>

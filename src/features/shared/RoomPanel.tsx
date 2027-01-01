@@ -28,11 +28,11 @@ import { SettlementEditor } from './SettlementEditor';
 import { SharedGroupDetail } from './SharedGroupDetail';
 import { PicturesContext } from './pictures';
 import { personName } from './sharedText';
-import type { Room, Rooms } from './useRooms';
+import { roomLocked, roomSaveFailed, type Room, type Rooms } from './useRooms';
 
 // The body of a panel, inside its edges.
 const body = { gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm };
-const failed = 'Operazione non riuscita. Verifica accesso, connessione e dati aggiornati.';
+const failed = roomSaveFailed;
 type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; categories: readonly Category[]; funds: readonly FundChoice[]; allFunds: readonly FundChoice[]; defaultFundId: string };
 // Why joining failed, in words: only bounded codes are shown, never the message of the SDK.
 function joinError(reason: unknown): string {
@@ -128,17 +128,17 @@ function RoomView({ room, state, categories, funds, allFunds, defaultFundId, clo
     try { await action(); return true; } catch { fail(failed); return false; }
   }
   const requests = room.requests ?? [];
-  const locked = room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
+  const locked = roomLocked(room);
   // The fund stays on this device, in the personal line of the entry: the group never receives it.
   const savedFund = (record && state.lines[room.cacheKey]?.find(l => l.source === record.id)?.entry.fund_id) ?? null;
   const editable = record && { ...record, fund_id: savedFund };
   const fundable = !record || state.counts(record);
   const save = async (id: string, data: SharedEntryData, suggestion?: string) => {
-    warn(false);
-    if (!await run(() => changeEntry(db, uid, group, id, data, record, [], suggestion))) return false;
-    const involved = data.payer_id === group.self_id || (data.kind === 'settlement' && data.shares[0]?.person_id === group.self_id);
+    warn(false); fail(null);
+    const outcome = await state.saveEntry(id, data, record, suggestion);
+    if (outcome === 'failed') { fail(failed); return false; }
     // The entry is saved by now: a fund left out is said in the group, never as a failed save.
-    if (fundable && involved && (data.fund_id || savedFund)) warn(!await state.chooseFund(group.id, id, (record?.revision ?? 0) + 1, data.fund_id));
+    warn(outcome === 'unassigned');
     return true;
   };
   const base = { ready: !locked, error, close: dismiss, onSave: save,

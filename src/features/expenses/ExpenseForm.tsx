@@ -40,7 +40,9 @@ import type { RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
 import { TemplatePicker } from '../templates/TemplatePicker';
 import { currencyStep } from '../../domain/currency';
-import { equalShares, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
+import { equalShares, sortSharedGroups, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
+import { SyncedBadge } from '../shared/SyncedBadge';
+import { roomSaveFailed, type RoomSave } from '../shared/useRooms';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
 import { Disclosure } from '../../components/Disclosure';
 import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
@@ -75,8 +77,10 @@ type Props = {
   // Opens "Scansioni & AI", from the chat when the AI is not set up.
   onAiSettings: () => void;
 };
-// `ready`: the groups are loaded and a shared expense can be written now (it needs the server in Avanzata).
-export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; error: string | null; entries: ReadonlyMap<string, unknown>; save: (id: string, data: SharedEntryData) => Promise<boolean> }>;
+// `groups`: the personal ones. `ready`: they are loaded and a shared expense can be written now (it needs the server in Avanzata).
+// `synced`: the synced ones on hand, `syncedReady` with a network (1 January 2027, on request). `error`: of the personal ones.
+export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; synced: readonly SharedGroup[]; syncedReady: boolean; error: string | null;
+  entries: Readonly<{ has: (id: string) => boolean }>; save: (id: string, data: SharedEntryData) => Promise<RoomSave> }>;
 
 
 export const ExpenseForm = memo(ExpenseFormView);
@@ -127,9 +131,12 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const entryId = useRef('');
   entryId.current ||= restored?.expenseId ?? crypto.randomUUID();
   const [choosingGroup, setChoosingGroup] = useState(false);
-  const splitGroup = split?.groups.find((group) => group.id === splitId);
-  // Groups not loaded or no connection: the save waits, or the whole amount would be recorded as the owner's.
-  const splitWaiting = split !== undefined && splitId !== '' && !split.ready;
+  const splitGroups = split ? sortSharedGroups([...split.groups, ...split.synced]) : [];
+  const splitGroup = splitGroups.find((group) => group.id === splitId);
+  const isSynced = (id: string) => split?.synced.some((group) => group.id === id) ?? false;
+  const splitReady = (id: string) => (isSynced(id) ? split?.syncedReady : split?.ready) ?? false;
+  // The group not loaded, gone or without a connection: the save waits, or the whole amount would be recorded as the owner's.
+  const splitWaiting = split !== undefined && splitId !== '' && !(splitGroup && splitReady(splitId));
   const splitOn = split !== undefined && (splitGroup !== undefined || splitWaiting);
   const enabled = dataState === 'ready' && !busy && !splitting;
   const editable = !splitting && (submission.status === 'draft' || submission.status === 'rejected');
@@ -214,11 +221,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     });
   };
   // Fills description, category and fund, and amount and merchant when the template has them (otherwise a value left by the
-  // previous template is taken back and one typed by hand stays: `templateOptionalFields`); never the date or the repeat. A category or fund that no longer exists is left to be chosen again. "Nessun template" clears the whole form,
-  // as after a saved expense (user's request, 21 November), whether or not it had been filled from a template.
+  // previous template is taken back and one typed by hand stays: `templateOptionalFields`); never the date or the repeat. A category or fund that no longer exists is left to be chosen again.
   const applyTemplate = (id: string) => {
     const template = templates?.find((item) => item.id === id);
-    if (!template) { clear(); return; }
+    if (!template) return;
     setTemplateId(template.id);
     const filled = draftOfTemplate(template);
     const fundId = template.fund_id === null ? noFund : fundChoices.some((choice) => choice.fund.id === template.fund_id) ? template.fund_id : '';
@@ -258,8 +264,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     try {
       const saved = await split.save(entryId.current, { group_id: group.id, kind: 'expense', amount_minor: data.amount_minor, date: data.expense_date, description: data.description,
         payer_id: group.self_id, shares, category_id: data.category_id, fund_id: data.fund_id ?? null });
-      if (saved) { clear(); notify("Spesa condivisa salvata."); }
-      else setSplitFailed(true);
+      if (saved === 'failed') { setSplitFailed(true); return; }
+      clear();
+      if (saved === 'saved') notify("Spesa condivisa salvata.");
+      else notify("Spesa salvata nel gruppo, ma categoria e fondo non sono stati registrati. Aprila da Condivise e confermali.", 'info');
     } finally { setSplitting(false); }
   };
   const save = () => {
@@ -286,7 +294,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const canSave = enabled && !splitWaiting;
   const pressSave = () => { if (!canSave) return; haptic(); save(); };
 
-  const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
+  const splitShown = split !== undefined && (splitGroups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
   // Three with their names in little room: less padding, and no icon where there is an arrow.
@@ -301,11 +309,11 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
-  const severalGroups = (split?.groups.length ?? 0) > 1;
+  const severalGroups = splitGroups.length > 1;
   const splitName = severalGroups && splitGroup ? splitGroup.name : t("Dividi");
   const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo");
-  const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready);
-  const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); };
+  const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !splitGroups.some((group) => splitReady(group.id)));
+  const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
   // Abbonamento is as far from the fields above as they are from one another.
   const columns = beside ? shortWindow : size !== 'compact';
   const formGap = roomy ? spacing.xl : spacing.sm;
@@ -349,14 +357,14 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         {beside && <View style={styles.grow} />}
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {aiShown && <ShortcutTile {...look} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
+          {aiShown && <ShortcutTile {...look} tint={{ background: colors.primaryContainer, label: colors.onPrimaryContainer }} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
           {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
           {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />}
           {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
-            options={[{ value: '', label: t("Non dividere") }, ...split.groups.map((group) => ({ value: group.id, label: group.name }))]} />}
+            options={[{ value: '', label: t("Non dividere") }, ...splitGroups.map((group) => ({ value: group.id, label: group.name, ...(isSynced(group.id) ? { trailing: <SyncedBadge />, spoken: t("Sincronizzato") } : {}) }))]} />}
         </View>}
       </View>
       <View>
@@ -372,8 +380,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       </Disclosure>}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
-      {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
-      {splitFailed && split?.error && <HelperText type="error" accessibilityRole="alert">{t(split.error)}</HelperText>}
+      {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
+      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Il gruppo riceve anche il nome della categoria. Il fondo lo vedi solo tu.")}</Text>}
+      {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? roomSaveFailed : split!.error!)}</HelperText>}
       {submission.status === 'rejected' && (
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
       )}

@@ -215,7 +215,7 @@ Esercenti, che li elimina lasciando le spese senza esercente).
 
 Prima di provare: **Templates → "Usa i template"** acceso, altrimenti il pulsante "Template" di Nuova spesa non compare.
 
-Risultati partendo da un modulo vuoto (dopo un salvataggio o "Nessun template"); per il passaggio diretto da un template all'altro
+Risultati partendo da un modulo vuoto (dopo un salvataggio); per il passaggio diretto da un template all'altro
 vedi l'osservazione sotto il collaudo.
 
 | Template | Caso | In Nuova spesa dopo la scelta |
@@ -224,7 +224,7 @@ vedi l'osservazione sotto il collaudo.
 | `V11 Pane` 2,40 € | esercente identico a quello salvato | tutto compilato, fondo Quotidiano |
 | `V11 Pieno` 60,00 € | "Nessun fondo" scelto anche se esistono fondi | Fondo "Nessun fondo", nessuna richiesta di sceglierlo |
 | `V11 Caffè e cornetto "al banco"; colazione` 2,50 € | senza esercente, virgolette e `;` | Esercente vuoto; descrizione intatta |
-| `V11 Pizza d'asporto` 18,50 € | esercente **non ancora salvato** (`Pizzeria Nuova Napoli`) | l'esercente nasce solo con "Salva" (pagina Esercenti: da 5 a 6); se si sceglie "Nessun template" prima di salvare, non nasce |
+| `V11 Pizza d'asporto` 18,50 € | esercente **non ancora salvato** (`Pizzeria Nuova Napoli`) | l'esercente nasce solo con "Salva" (pagina Esercenti: da 5 a 6) |
 | `V11 Mobili su misura` 999.999.999,99 € | importo massimo ed esercente di 60 caratteri | importo intero nel campo (testo più piccolo su smartphone); esercente intero nel campo, su una riga con "…" nei suggerimenti |
 | `V11 Weekend al lago` 150,00 € | fondo **archiviato** | il fondo archiviato non si propone: il campo torna al fondo preferito (Impostazioni), se c'è, altrimenti "Nessun fondo" |
 | `V11 Categoria che non esiste più` 9,99 € | categoria assente dal file | Categoria da scegliere di nuovo; l'anteprima del ripristino non la conta tra i riferimenti mancanti (solo le spese) |
@@ -246,7 +246,7 @@ Valori calcolati con il dominio al **23 novembre 2026**, su archivio contenente 
 
 1. **Unisci ai dati esistenti** in Standard; poi Templates: 9 template, matita su ogni riga; con "Usa i template" spento elenco e
    modulo in grigio, mai nascosti.
-2. Nuova spesa → "Template": i casi della tabella, uno alla volta; "Nessun template" svuota tutto il modulo.
+2. Nuova spesa → "Template": i casi della tabella, uno alla volta.
 3. Salvare `V11 Spesa settimanale` e `V11 Pizza d'asporto`: Esercenti mostra Lidl a 4 spese e il nuovo "Pizzeria Nuova Napoli".
 4. Modificare `V11 Pane` (es. 2,60 €) e unire di nuovo il file: conflitto "1 elemento è diverso…" che nomina `V11 Pane`, nessuna
    sovrascrittura; **Sostituisci** lo riporta a 2,40 € (dopo la proposta di scaricare un backup).

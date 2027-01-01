@@ -9,17 +9,18 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 // A shortcut of Nuova spesa when there are three or four on a phone (29 and 30 December, on request, chosen among six drawings): only its icon, on the surface
 // of the fields. What is on (`selected`: a trip, a group) widens, in the main colour, with its name and what a tap does: takes it off,
 // or opens the choice (`dialog`). As four tiles, each with the colours of the pill it replaced, they looked unrelated.
+// `tint`: a colour of its own (1 January 2027, on request): "AI" always, "Template" that of the card in use.
 // `named`: where there is room the name is always there, and all stay as long as one another (1 January 2027, on request: the coloured pills of the
 // desktop did not match these). `tight`: little room, no icon beside a name with an arrow.
-export function ShortcutTile({ icon, label, selected = false, disabled, dialog, named = false, tight = false, style, accessibilityLabel, onPress }: {
-  icon: string; label: string; selected?: boolean; disabled?: boolean; dialog?: boolean; named?: boolean; tight?: boolean; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; onPress: () => void;
+export function ShortcutTile({ icon, label, selected = false, disabled, dialog, named = false, tight = false, tint, style, accessibilityLabel, onPress }: {
+  icon: string; label: string; selected?: boolean; disabled?: boolean; dialog?: boolean; named?: boolean; tight?: boolean; tint?: Readonly<{ background: string; label: string }>; style?: StyleProp<ViewStyle>; accessibilityLabel?: string; onPress: () => void;
 }) {
   const { colors } = useTheme();
-  const ink = selected ? colors.onPrimary : colors.onSurface;
+  const ink = selected ? colors.onPrimary : tint?.label ?? colors.onSurface;
   return (
     <StateLayerPressable layerColor={ink} radius={radius.pill} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} aria-haspopup={dialog ? 'dialog' : undefined}
       disabled={disabled} onPress={onPress}
-      style={[styles.tile, glassSurface(colors), selected && { backgroundColor: colors.primary, borderColor: colors.primary }, named ? [styles.named, tight && styles.tight] : selected && styles.wide, disabled && styles.off, style]}>
+      style={[styles.tile, glassSurface(colors), tint && { backgroundColor: tint.background, borderColor: tint.background }, selected && { backgroundColor: colors.primary, borderColor: colors.primary }, named ? [styles.named, tight && styles.tight] : selected && styles.wide, disabled && styles.off, style]}>
       {!(named && tight && dialog) && <SvgIcon shape={icon} size={20} color={ink} />}
       {(selected || named) && <>
         <Text variant="labelLarge" numberOfLines={1} style={[named ? styles.name : styles.label, { color: ink }]}>{label}</Text>

@@ -143,6 +143,16 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
         { ...fields, kind: 'expense', group_id: room, fund_id: randomUUID(), category_id: randomUUID() });
       const stored = (await getDocFromServer(entry)).data()!;
       assert.ok(!('category_id' in stored) && !('fund_id' in stored));
+      // A new entry sent twice stays one; with the same ID and another amount it is refused.
+      const mine = { ...groupData, id: room, created_at: time, updated_at: time, revision: 1 }, twice = randomUUID();
+      const dinner = { group_id: room, kind: 'expense' as const, description: 'Cena', date: '2026-12-01', amount_minor: 1000, payer_id: person,
+        shares: [{ person_id: person, amount_minor: 1000 }], category_id: randomUUID(), fund_id: randomUUID() };
+      for (let i = 0; i < 2; i++) await changeEntry(intruder.db, guest.uid, mine, twice, dinner, undefined, [], 'Cibo');
+      const kept = (await getDocFromServer(doc(remote, 'entries', twice))).data()!;
+      assert.equal(kept.revision, 1);
+      assert.equal(kept.suggestion, 'Cibo');
+      await assert.rejects(changeEntry(intruder.db, guest.uid, mine, twice, { ...dinner, amount_minor: 2000, shares: [{ person_id: person, amount_minor: 2000 }] }));
+      await deleteDoc(doc(remote, 'entries', twice));
       await denied(updateDoc(entry, { revision: 3, updated_at: serverTimestamp() }));
       // Each one writes only their own name and picture; the roster and its IDs stay.
       const card = { name: 'Maria', picture: 'avatar:orbits' };

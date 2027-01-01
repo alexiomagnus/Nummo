@@ -33,13 +33,13 @@ export function personalLines(group: SyncedSharedGroup, entries: readonly Synced
   }
   return result;
 }
-// A fund chosen in the editor, waiting for the saved entry to come back from the server.
-export type ChosenFund = Readonly<{ revision: number; fund_id: string | null }>;
+// A fund chosen in the editor, or with the category in Nuova spesa ("Dividi"), waiting for the saved entry to come back from the server.
+export type ChosenFund = Readonly<{ revision: number; fund_id: string | null; category_id?: string }>;
 // Only on the revision the owner saved: a later one, perhaps somebody else's, asks for a new confirmation.
 export function withChosenFunds(lines: PersonalLine[], chosen: ReadonlyMap<string, ChosenFund>): PersonalLine[] {
   return lines.map(line => {
     const choice = chosen.get(line.source);
-    return choice?.revision === line.entry.revision ? { ...line, entry: { ...line.entry, fund_id: choice.fund_id } } : line;
+    return choice?.revision === line.entry.revision ? { ...line, entry: { ...line.entry, fund_id: choice.fund_id, category_id: choice.category_id ?? line.entry.category_id } } : line;
   });
 }
 export function personalArchive(lines: PersonalLine[]) {

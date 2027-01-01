@@ -10,7 +10,7 @@ import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 import { SearchField } from './TextField';
 
-export type Choice<T extends string> = { value: T; label: string; icon?: ReactNode; trailing?: ReactNode; keywords?: string };
+export type Choice<T extends string> = { value: T; label: string; icon?: ReactNode; trailing?: ReactNode; spoken?: string; keywords?: string };
 
 // A single choice on a screen of its own (user's requests, 24 November: Categoria and Fondo, then the filters of Spese and Analisi,
 // "un pannello a parte per coprire tutta la card" instead of a menu under the field). On phones a panel with three positions that
@@ -19,7 +19,7 @@ export type Choice<T extends string> = { value: T; label: string; icon?: ReactNo
 // corners of the list large); the chosen one is filled with the primary container, outlined in the primary and checked; a tap
 // chooses and closes.
 // Choice panels open in peek, as tall as their rows, half the screen at least (28 November, on request: "tutti uguali"), except those with `whole`
-// (28 November, later, on request: Animazione dello sfondo, Categoria of Nuova spesa and Modello open to the full height). `trailing`: something before the check (the amount of a template).
+// (28 November, later, on request: Animazione dello sfondo, Categoria of Nuova spesa and Modello open to the full height). `trailing`: something before the check (the badge of a synced group), `spoken` the same in words.
 // `search`: name of a search field above a long list (the currencies, the countries); `keywords`: other words that find a choice.
 export function ChoiceScreen<T extends string>({ label, options, value, selectedSuffix, onChoose, onClose, whole = false, search }: {
   label: string; options: readonly Choice<T>[]; value: T | ''; selectedSuffix: string;
@@ -39,7 +39,7 @@ export function ChoiceScreen<T extends string>({ label, options, value, selected
         return (
           <StateLayerPressable key={option.value} layerColor={colors.onSurface} accessibilityRole="menuitem"
             style={[styles.item, selected && { backgroundColor: colors.primaryContainer, borderColor: colors.primary }]}
-            onPress={() => { onClose(); onChoose(option.value); }} accessibilityLabel={`${option.label}${selected ? selectedSuffix : ''}`}>
+            onPress={() => { onClose(); onChoose(option.value); }} accessibilityLabel={`${option.label}${option.spoken ? `, ${option.spoken}` : ''}${selected ? selectedSuffix : ''}`}>
             {option.icon && <View style={styles.icon}>{option.icon}</View>}
             <Text variant="bodyLarge" numberOfLines={2} style={[styles.label, selected && { color: colors.onPrimaryContainer, fontWeight: '600' }]}>{option.label}</Text>
             {option.trailing}
