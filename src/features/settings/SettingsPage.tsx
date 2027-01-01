@@ -254,8 +254,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
           value={preferences.tripPreselected} onChange={(tripPreselected) => onChange({ tripPreselected })} />
         {!desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronDown} title={t("Scorrimento rapido")} subtitle={t("Una barra laterale da trascinare per scorrere le pagine.")}
           value={preferences.fastScrollbar} onChange={(fastScrollbar) => onChange({ fastScrollbar })} /></>}
-        {/* Desktop only: the drawer's "Comprimi" row (27 November, on request). */}
-        {desktop && <><RowDivider /><ToggleRow icon={iconShapes.chevronLeft} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
+        {/* Desktop only: the button that folds the drawer (27 November, on request). */}
+        {desktop && <><RowDivider /><ToggleRow icon={iconShapes.sidebarOpen} title={t("Pulsante per comprimere il menu")} subtitle={t("Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.")}
           value={preferences.drawerToggle} onChange={(drawerToggle) => onChange({ drawerToggle })} /></>}
         {/* Only in the Android app: never in the browser (23 November, on request). */}
         {vibrationAvailable && <><RowDivider /><ToggleRow icon={iconShapes.flash} title={t("Vibrazione")} subtitle={t(vibrationNote)}

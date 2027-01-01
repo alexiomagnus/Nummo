@@ -39,7 +39,7 @@ export type ChartType = (typeof chartTypes)[number];
 // `listsEnabled`: the "Liste" destination (on by default; off, the page is hidden and not mounted, the lists stay in the archive: 28 November, on request).
 // `fastScrollbar`: the draggable bar of narrow layouts, off by default (24 December, on request). It replaces `listJumpEnabled`, on by
 // default and saved with every other preference: the old value is ignored, so the bar goes off for everyone once.
-// `drawerToggle`: the "Comprimi" row at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
+// `drawerToggle`: the button that folds it, at the foot of the desktop drawer (on by default; off, the drawer is always open: 27 November, on request).
 // `halfScreens` ("Apri a metà schermo", 24 November) is gone the same day, on request: the panels that open in peek do so by
 // themselves (ScreenLayer `opensHalf`); a saved value is ignored.
 // `avatarRing` (a ring switch around the account picture, 22 November) is gone the same day: the ring now marks the Advanced

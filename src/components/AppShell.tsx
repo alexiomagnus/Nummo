@@ -12,7 +12,7 @@ import { pauseBackground } from '../theme/background';
 import { graphicsWarm } from '../theme/pageWarmup';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, indicatorShift, indicatorWidth, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
-import { glassOf, panelColor } from '../theme/theme';
+import { glassOf, glassSurface, panelColor } from '../theme/theme';
 import { observeTextSize } from '../theme/textSize';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { batchKeyboardReports, observeViewportShrink, revealFocusedField, observeVirtualKeyboard, type KeyboardState } from '../theme/viewport';
@@ -83,10 +83,11 @@ type Props<T extends string> = {
   onSelect?: (value: T) => void;
   // Right side of the top app bar (sync chip, theme toggle, account).
   actions?: ReactNode;
-  // Primary action (new expense): extended FAB on compact, FAB in the rail, extended FAB in the drawer.
+  // Primary action (new expense): extended FAB on compact, FAB in the rail, under the destinations in the drawer.
   // Hidden on compact while its own screen is open. It is not part of `destinations`.
-  fab?: { label: string; icon: string; target: T };
-  // Desktop drawer: offer the "Comprimi" row (default). Off, the drawer is always open, whatever was saved.
+  // `extra`: a second way in, joined to it in the drawer only (the AI chat).
+  fab?: Fab<T>;
+  // Desktop drawer: offer the button that folds it (default). Off, the drawer is always open, whatever was saved.
   drawerToggle?: boolean;
   // Makes the brand a button: Info inside the app (31 December, on request), back to the start before the access.
   brand?: { label: string; onPress: () => void };
@@ -382,7 +383,7 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }, layerTransition]} />;
 }
 
-type Fab<T extends string> = { label: string; icon: string; target: T };
+type Fab<T extends string> = { label: string; icon: string; target: T; extra?: { label: string; icon: string; onPress: () => void } };
 // The destination just pressed is marked at once, while its page is still being drawn. The state lives here and not in the shell: only the
 // navigation renders for it. React drops it when the page is in place, or if the page did not change (a screen that cannot close).
 function useMarked<T extends string>(selected: T | undefined, onSelect: (value: T) => void): [T | undefined, (value: T) => void] {
@@ -721,6 +722,36 @@ function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPa
 const drawerMotion = transitions([['width', motion.long]]);
 const labelMotion = transitions([['opacity', motion.short]]);
 const drawerChevronMotion = transitions([['transform', motion.long]]);
+// Like `drawerMotion`, for the joined pair: side by side, one over the other in the folded drawer.
+const pairMotion = transitions([...['width', 'height', 'top', 'left', 'border-radius'].map((property) => [property, motion.long] as const), ['background-color', motion.short]]);
+const pairSize = 56, pairGap = spacing.xs;
+const pairCorners = (topLeft: boolean, topRight: boolean, bottomRight: boolean, bottomLeft: boolean) => {
+  const corner = (outer: boolean) => (outer ? pairSize / 2 : radius.groupInner);
+  return { borderTopLeftRadius: corner(topLeft), borderTopRightRadius: corner(topRight), borderBottomRightRadius: corner(bottomRight), borderBottomLeftRadius: corner(bottomLeft) };
+};
+
+// Nuova spesa under the destinations, with the AI chat joined to it (1 January, on request, chosen among six drawings). At the top of the
+// drawer, in the colour of the page selected, it read as one more page. While its panel is open the plus turns into the cross that closes it.
+function DrawerAction<T extends string>({ fab, open, folded, onPress }: { fab: Fab<T>; open?: boolean; folded: boolean; onPress: () => void }) {
+  const { colors } = useTheme();
+  const { extra } = fab;
+  const whole = layout.drawerWidth - spacing.md * 2;
+  const ink = open ? colors.onSurface : colors.onSecondaryContainer;
+  return (
+    <View style={[pairMotion, { width: folded ? pairSize : whole, height: folded && extra ? pairSize * 2 + pairGap : pairSize }]}>
+      <StateLayerPressable {...tourMark(fab.target)} layerColor={ink} accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={open} onPress={onPress}
+        style={[styles.drawerAction, pairMotion, { left: 0, top: 0, width: folded ? pairSize : extra ? whole - pairSize - pairGap : whole, backgroundColor: open ? colors.elevation.level5 : colors.secondaryContainer },
+          extra ? pairCorners(true, folded, false, !folded) : pairCorners(true, true, true, true)]}>
+        <View style={[drawerChevronMotion, { transform: [{ rotate: open ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={ink} /></View>
+        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: ink, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
+      </StateLayerPressable>
+      {extra && <StateLayerPressable layerColor={colors.onTertiaryContainer} accessibilityRole="button" accessibilityLabel={extra.label} aria-haspopup="dialog" onPress={extra.onPress}
+        style={[styles.drawerAction, pairMotion, { left: folded ? 0 : whole - pairSize, top: folded ? pairSize + pairGap : 0, width: pairSize, paddingHorizontal: spacing.lg, backgroundColor: colors.tertiaryContainer }, pairCorners(false, !folded, true, folded)]}>
+        <SvgIcon shape={extra.icon} size={24} color={colors.onTertiaryContainer} />
+      </StateLayerPressable>}
+    </View>
+  );
+}
 
 function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, fabOpen, folded, onToggle }: NavProps<T> & { fabOpen?: boolean; folded: boolean; onToggle?: () => void }) {
   const [selected, onSelect] = useMarked(shownPage, openPage);
@@ -729,13 +760,6 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
   const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
-      {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={colors.onPrimaryContainer} radius={radius.button}
-        accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={fabOpen} onPress={() => onSelect(fab.target)}
-        style={[styles.drawerFab, folded && styles.drawerFabFolded, drawerMotion, { backgroundColor: colors.primaryContainer }]}>
-        <SvgIcon shape={fab.icon} size={24} color={colors.onPrimaryContainer} />
-        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion,
-          { color: colors.onPrimaryContainer, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
-      </StateLayerPressable>}
       {entries.map(({ item, present, enter }) => {
         const active = item.value === selected;
         const color = active ? colors.onPrimaryContainer : colors.onSurfaceVariant;
@@ -750,16 +774,15 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
           </NavPresence>
         );
       })}
-      {onToggle && <>
-      {/* At the foot, a row like the destinations (same height, shape and colours), so it reads as part of the menu. */}
-      <StateLayerPressable layerColor={colors.onSurfaceVariant} accessibilityRole="button" accessibilityLabel={toggleLabel} aria-expanded={!folded}
-        radius={radius.pill} onPress={onToggle} style={[styles.drawerItem, styles.drawerToggle, { borderColor: 'transparent' }]}>
-        <View style={[drawerChevronMotion, { transform: [{ rotate: folded ? '180deg' : '0deg' }] }]}>
-          <SvgIcon shape={iconShapes.chevronLeft} size={24} color={colors.onSurfaceVariant} />
-        </View>
-        <Text variant="titleSmall" numberOfLines={1} aria-hidden={folded} style={[styles.drawerLabel, labelMotion, { color: colors.onSurfaceVariant, fontWeight: '500', opacity: folded ? 0 : 1 }]}>{t('Comprimi')}</Text>
-      </StateLayerPressable>
-      </>}
+      {fab && <DrawerAction fab={fab} open={fabOpen} folded={folded} onPress={() => onSelect(fab.target)} />}
+      {/* At the foot, only its icon, in the same place open and folded (1 January, on request, chosen among six drawings): as a row with its name
+          it read as one more page. */}
+      {onToggle && <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" accessibilityLabel={toggleLabel} aria-expanded={!folded}
+        radius={radius.pill} onPress={onToggle} style={[styles.drawerToggle, glassSurface(colors)]}>
+        <SvgIcon shape={folded ? iconShapes.sidebar : iconShapes.sidebarOpen} size={24} color={colors.onSurface} />
+        {/* Its name for the mouse. */}
+        <div title={toggleLabel} style={{ position: 'absolute', inset: 0 }} />
+      </StateLayerPressable>}
     </View>
   );
 }
@@ -811,10 +834,9 @@ const styles = StyleSheet.create({
   railIndicator: { overflow: 'hidden', width: 56, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },
   drawerLabel: { flexShrink: 0, whiteSpace: 'nowrap' } as object,
-  drawerFab: { alignSelf: 'flex-start', width: 164, height: 60, flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: spacing.lg, gap: spacing.md, marginVertical: spacing.md, borderRadius: radius.button },
+  // One more than the rows, which have a border: icons and names line up.
+  drawerAction: { position: 'absolute', height: pairSize, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg + 1, overflow: 'hidden' },
   drawerFolded: { width: layout.railWidth },
-  drawerToggle: { marginTop: 'auto' },
-  drawerFabFolded: { width: layout.railWidth - spacing.md * 2 },
+  drawerToggle: { marginTop: 'auto', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   drawerItem: { height: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, overflow: 'hidden', borderWidth: 1 },
 });

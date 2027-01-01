@@ -162,7 +162,7 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
     globalThis.visualViewport?.addEventListener('resize', update);
     return () => { window.removeEventListener('resize', update); globalThis.visualViewport?.removeEventListener('resize', update); };
   }, [compact, stops]);
-  // The panel also moves without the window changing: the desktop drawer collapses or opens ("Comprimi") and the panel grows or shrinks
+  // The panel also moves without the window changing: the desktop drawer collapses or opens and the panel grows or shrinks
   // (user's report, 27 November: the open screen kept the old place and covered half the list). The panel itself is observed.
   useEffect(() => {
     const panel = size === 'compact' ? null : document.querySelector(area);
