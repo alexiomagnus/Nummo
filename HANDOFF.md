@@ -1,8 +1,8 @@
 # HANDOFF — Nummo
 
-## Stato al 31 dicembre 2026
+## Stato al 1 gennaio 2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `f8f5368` del 31 e Rules `4fa81f8` del 29, verificati online. Rules da incollare negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `5735b59` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.23` (62) del 29 dicembre. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -35,7 +35,7 @@
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Email informativa
-- Impostazioni tra schede, chiave AI, campi AI, soglia: locali. Telefono: blocco.
+- Impostazioni tra schede, chiave AI, campi AI, soglia: online. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
 ## Sul telefono (IT/EN)
