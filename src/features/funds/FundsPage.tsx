@@ -17,7 +17,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
   addMonths, firstOverviewMonth, fundInUse, fundTransactions, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
-  type FundCash, type FundMonth, type MovementKind,
+  type FundCash, type FundMonth, type Movement, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
 import { useI18n } from '../../i18n/I18nProvider';
@@ -27,6 +27,7 @@ import { BudgetMeter } from './BudgetMeter';
 import { FundAvatar } from './FundAvatar';
 import { FundDetail, fundCardId } from './FundDetail';
 import { FundEditor } from './FundEditor';
+import type { FundEntryActions } from './FundTransactions';
 import { MovementDialog } from './MovementDialog';
 import { MovementsSection } from './MovementsSection';
 import type { RemoteFunds } from './useRemoteFunds';
@@ -44,17 +45,19 @@ type Props = {
   notify: Notify;
   // Display preference (Settings → Features): offers the archived funds.
   showArchivedFunds: boolean;
+  // What opens from a transaction of a fund, besides its incomes and transfers, changed here.
+  entryActions: Omit<FundEntryActions, 'onEditMovement'>;
 };
 
 export const FundsPage = memo(FundsPageView);
 
-function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds }: Props) {
+function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds, entryActions }: Props) {
   const { t, formatAmount, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<SyncedFund | 'new' | null>(null);
-  const [moving, setMoving] = useState<{ kind: MovementKind; to?: string } | null>(null);
+  const [moving, setMoving] = useState<{ kind: MovementKind; to?: string; record?: Movement } | null>(null);
   // Kept while the panel closes; `request` gives each opening a new form.
   const [assigning, setAssigning] = useState<{ request: number; open: boolean } | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -103,6 +106,18 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const transactions = useMemo(() => detailId ? fundTransactions(sources, detailId, today) : [], [sources, detailId, today]);
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
   useEffect(() => { if (detailId && !detail) setDetailId(null); }, [detailId, detail]);
+
+  const removeMovement = async (movement: Movement) => {
+    const done = await remote.removeMovement(movement);
+    if (done) notify(movement.kind === 'transfer' ? "Trasferimento eliminato." : "Entrata eliminata.");
+    return done;
+  };
+  const detailActions = useMemo<FundEntryActions>(() => ({ ...entryActions, onEditMovement: (id) => {
+    const record = movements.find((movement) => movement.id === id);
+    if (record) setMoving({ kind: record.kind, record });
+  } }), [entryActions, movements]);
+  // The funds of the movement being changed stay among the choices, archived ones too.
+  const withOwn = (list: readonly SyncedFund[], own: string | null | undefined) => own && !list.some((fund) => fund.id === own) ? [...list, ...funds.filter((fund) => fund.id === own)] : list;
 
   const archive = async (fund: SyncedFund, value: boolean) => {
     const { id: _id, created_at: _c, revision: _r, updated_at: _u, ...data } = fund;
@@ -159,16 +174,12 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
 
       {/* The month's incomes and transfers, each deletable (27 November, on request). */}
       {funds.length > 0 && <MovementsSection all={movements} funds={funds} canWrite={canWrite}
-        onRemove={async (movement) => {
-          const done = await remote.removeMovement(movement);
-          if (done) notify(movement.kind === 'transfer' ? "Trasferimento eliminato." : "Entrata eliminata.");
-          return done;
-        }} />}
+        onRemove={removeMovement} />}
 
       {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
-      {detail && <FundDetail item={detail} funds={funds} transactions={transactions} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
+      {detail && <FundDetail item={detail} funds={funds} transactions={transactions} entryActions={detailActions} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
         canWrite={canWrite} onClose={() => { setDetailId(null); setMonth(monthOf(today)); }}
         onEdit={() => setEditing(detail.fund as SyncedFund)}
         onArchive={(value) => void archive(detail.fund as SyncedFund, value)}
@@ -182,12 +193,13 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           return saved;
         }} close={() => { setEditing(null); remote.clearError(); }}
         remove={editing === 'new' ? undefined : { blocked: usageText(editing.id), onDelete: () => removeIfUnused(editing) }} />}
-      {moving && <MovementDialog funds={moving.kind === 'transfer' ? activeFunds : movableFunds} sources={movableFunds} balances={balances} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
-        onCreate={async (id, data) => {
-          const saved = await remote.createMovement(id, data);
-          if (saved) notify(data.kind === 'transfer' ? "Trasferimento registrato." : "Entrata registrata.");
+      {moving && <MovementDialog record={moving.record} funds={withOwn(moving.kind === 'transfer' ? activeFunds : movableFunds, moving.record?.to_fund_id)} sources={withOwn(movableFunds, moving.record?.from_fund_id)} balances={balances} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
+        onSave={async (id, data) => {
+          const saved = moving.record ? await remote.updateMovement(moving.record, data) : await remote.createMovement(id, data);
+          if (saved) notify(moving.record ? (data.kind === 'transfer' ? "Trasferimento aggiornato." : "Entrata aggiornata.") : data.kind === 'transfer' ? "Trasferimento registrato." : "Entrata registrata.");
           return saved;
-        }} close={() => { setMoving(null); remote.clearError(); }} />}
+        }} onDelete={moving.record && (async () => { const done = await removeMovement(moving.record!); if (done) setMoving(null); return done; })}
+        close={() => { setMoving(null); remote.clearError(); }} />}
       {assigning && <AssignDialog key={assigning.request} visible={assigning.open} funds={activeFunds} orphans={orphans} ready={canWrite} error={remote.error} defaultFundId={defaultFundId}
         onAssign={async (fundId) => {
           const records = orphans.map((record) => parseSyncedExpense(record)).filter((r): r is SyncedExpense => r !== null);

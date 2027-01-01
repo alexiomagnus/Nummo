@@ -915,7 +915,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await assert.rejects(owner.store.saveFund(id, { ...data, start_date: '2025-01-01' }, saved), /data di inizio/);
       await denied(updateDoc(fundRef(id), { start_date: '2025-01-01', revision: 3, updated_at: serverTimestamp() }));
       await owner.store.saveFund(id, { ...data, archived: false }, saved);
-      // Movements: one document each, created once even when the same request is repeated; immutable afterwards.
+      // Movements: one document each, created once even when the same request is repeated; a change keeps kind and creation time.
       const other = randomUUID();
       await owner.store.saveFund(other, { ...data, name: `Risparmi ${suffix}`, recharges: [], budgets: [] });
       const transfer = { kind: 'transfer' as const, amount_minor: 20000, date: today, to_fund_id: id, from_fund_id: other, note: 'Per l’affitto' };
@@ -924,7 +924,16 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await owner.store.createMovement(movementId, transfer);
       await assert.rejects(owner.store.createMovement(movementId, { ...transfer, amount_minor: 1 }), /altra sessione/);
       assert.equal((await owner.store.exportSnapshot()).movements.filter((m) => m.id === movementId).length, 1);
-      await denied(updateDoc(movementRef(movementId), { amount_minor: 1 }));
+      for (const patch of [{ amount_minor: 0 }, { kind: 'income', from_fund_id: null }, { created_at: serverTimestamp() }, { from_fund_id: id }, { extra: true }]) {
+        await denied(updateDoc(movementRef(movementId), patch));
+      }
+      const first = (await owner.store.exportSnapshot()).movements.find((m) => m.id === movementId)!;
+      const changed = { ...transfer, amount_minor: 25000, note: '' };
+      await owner.store.updateMovement(first, changed);
+      await owner.store.updateMovement(first, changed);
+      assert.deepEqual((await owner.store.exportSnapshot()).movements.find((m) => m.id === movementId), { ...first, ...changed });
+      await assert.rejects(second.store.updateMovement(first, { ...transfer, amount_minor: 1 }), /altra sessione/);
+      await assert.rejects(second.store.removeMovement(first), /altra sessione/);
       const rawMovement = { kind: 'income', amount_minor: 100, date: today, to_fund_id: id, from_fund_id: null, note: '', created_at: serverTimestamp() };
       for (const patch of [{ kind: 'gift' }, { amount_minor: 0 }, { from_fund_id: id }, { kind: 'transfer', from_fund_id: id }, { to_fund_id: 'x' },
         { date: '2099-01-01' }, { note: ' x' }, { extra: true }]) {

@@ -32,15 +32,15 @@ export type ExpenseDetailValue = {
   trip?: string; original?: OriginalAmount;
 };
 
-export function ExpenseDetail({ value, backLabel, onClose, onEdit }: { value: ExpenseDetailValue | null; backLabel: string; onClose: () => void; onEdit?: (expenseId: string) => void }) {
+export function ExpenseDetail({ value, backLabel, onClose, onEdit, onOpenGroup }: { value: ExpenseDetailValue | null; backLabel: string; onClose: () => void; onEdit?: (expenseId: string) => void; onOpenGroup?: () => void }) {
   const { t } = useI18n();
   return <DetailScreen value={value} cardId={(shown) => expenseCardId(shown.item.expenseId)}
     label={(shown) => t("Dettagli di {p0}", { p0: shown.item.description })} backLabel={backLabel} onClose={onClose}>
-    {(shown) => <ExpenseContent {...shown} onEdit={onEdit} />}
+    {(shown) => <ExpenseContent {...shown} onEdit={onEdit} onOpenGroup={onOpenGroup} />}
   </DetailScreen>;
 }
 
-function ExpenseContent({ item, category, fund, merchant, products, pending, shared, trip, original, onEdit }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void }) {
+function ExpenseContent({ item, category, fund, merchant, products, pending, shared, trip, original, onEdit, onOpenGroup }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void; onOpenGroup?: () => void }) {
   const { t, language, formatAmount, formatDate, currency } = useI18n();
   const { colors } = useTheme();
   const [showProducts, setShowProducts] = useState(false);
@@ -82,6 +82,8 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     <InfoGroup rows={rows} />
     {onEdit && <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: item.description })} icon={iconShapes.pencil}
       onPress={() => onEdit(item.expenseId)} />}
+    {/* An expense of a synced group, changed there (from the transactions of a fund). */}
+    {!onEdit && onOpenGroup && <PrimaryAction label={t("Apri il gruppo")} icon={iconShapes.users} onPress={onOpenGroup} />}
     {showProducts && products && <ProductsDialog description={item.description} products={products} onClose={() => setShowProducts(false)} />}
   </>;
 }

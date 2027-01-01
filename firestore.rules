@@ -321,7 +321,7 @@ service cloud.firestore {
       allow delete: if owner(uid);
     }
     match /users/{uid}/movements/{id} {
-      // Income (money added to to_fund_id) or transfer (from_fund_id → to_fund_id, one atomic document). Immutable.
+      // Income (money added to to_fund_id) or transfer (from_fund_id → to_fund_id, one atomic document). Kind and creation time never change.
       function movement(d) {
         return d.keys().hasAll(['kind', 'amount_minor', 'date', 'to_fund_id', 'from_fund_id', 'note', 'created_at'])
           && d.keys().hasOnly(['kind', 'amount_minor', 'date', 'to_fund_id', 'from_fund_id', 'note', 'created_at'])
@@ -335,7 +335,8 @@ service cloud.firestore {
       }
       allow read: if owner(uid);
       allow create: if owner(uid) && uuid(id) && movement(request.resource.data);
-      allow update: if false;
+      allow update: if owner(uid) && movement(request.resource.data) && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.kind == resource.data.kind;
       allow delete: if owner(uid);
     }
     match /users/{uid}/lists/{id} {

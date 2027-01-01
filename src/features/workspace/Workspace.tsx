@@ -643,7 +643,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // is ready. Each link is a new object, so the same link opened twice fills the form twice.
   const [prefill, setPrefill] = useState<PrefillLink | null>(null);
   useEffect(() => onPrefillLink((link) => { setPrefill(link); onNavigate('expense'); }), [onNavigate]);
-  const detailShown = (shownTrip !== null || (section === 'list' && listView === 'expenses')) && !starting ? detailItem : null;
+  const detailShown = (shownTrip !== null || section === 'funds' || (section === 'list' && listView === 'expenses')) && !starting ? detailItem : null;
   useEffect(() => { if (detailId && !detailShown) setDetailId(null); }, [detailId, detailShown]);
   const funds = fundState.funds;
   const sharedOf = useCallback((id: string) => {
@@ -651,6 +651,29 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     const group = entry && sharedState.groups.find((g) => g.id === entry.group_id);
     return entry && group ? { entry, group } : undefined;
   }, [sharedEntries, sharedState.groups]);
+  // What opens from the transactions of a fund. The money of a synced group changes in the group, where the people are.
+  const syncedOf = useCallback((id: string) => {
+    for (const lines of Object.values(sharedState.rooms.lines)) {
+      const line = lines.find((item) => item.entry.id === id);
+      if (!line) continue;
+      const room = sharedState.rooms.rooms[line.entry.group_id];
+      const entry = room?.entries.find((item) => item.id === line.source);
+      return room && entry ? { entry, group: room.group } : undefined;
+    }
+    return undefined;
+  }, [sharedState.rooms.lines, sharedState.rooms.rooms]);
+  const openRoom = useCallback((id: string) => { setListView('shared'); setRoomId(id); onNavigate('list'); }, [onNavigate]);
+  const entryActions = useMemo(() => ({ merchants: merchantNames, onOpenExpense: openDetail, onOpenSeries: openSeries,
+    sharedOf: (id: string) => {
+      const own = sharedOf(id);
+      if (own) {
+        const record = sharedEntries.get(id)!;
+        return { ...own, onEdit: () => { sharedState.clearError(); setSharedEditor({ kind: record.kind === 'expense' ? 'entry' : 'settlement', groupId: record.group_id, record }); } };
+      }
+      const synced = syncedOf(id);
+      return synced && { ...synced, onOpenGroup: sharedEnabled ? () => openRoom(synced.group.id) : undefined };
+    } }), [merchantNames, openDetail, openSeries, sharedOf, sharedEntries, syncedOf, sharedEnabled, openRoom]);
+  const detailRoom = section === 'funds' && sharedEnabled && detailShown ? syncedOf(detailShown.expenseId)?.group.id : undefined;
   const tripOf = useCallback((id: string) => {
     const record = store.expenses.find((expense) => expense.id === id);
     return { trip: record?.trip_id ? trips.find((trip) => trip.id === record.trip_id)?.name : undefined, original: record?.original };
@@ -662,7 +685,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     pending: store.pendingIds?.has(detailShown.expenseId) ?? false, shared: sharedOf(detailShown.expenseId),
     ...tripOf(detailShown.expenseId),
   }, [detailShown, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf, tripOf]);
-  const seriesShown = section === 'list' && listView !== 'shared' && !starting && seriesId
+  const seriesShown = (section === 'funds' || (section === 'list' && listView !== 'shared')) && !starting && seriesId
     ? subscriptions.find((item) => item.entry.id === seriesId) ?? null : null;
   useEffect(() => { if (seriesId && !seriesShown) setSeriesId(null); }, [seriesId, seriesShown]);
   const seriesDetail = useMemo<SubscriptionDetailValue | null>(() => seriesShown && {
@@ -757,8 +780,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       {backupPage}
     </View>
     {/* Before the editor: opened from the detail, the editor's portal mounts later and stays above it. */}
-    <ExpenseDetail value={expenseDetail} backLabel={shownTrip ? t("Torna al viaggio") : t("Torna alle uscite")} onClose={closeDetail} onEdit={sharedState.rooms.spending.some(e => e.id === detailShown?.expenseId) ? undefined : edit} />
-    <SubscriptionDetail value={seriesDetail} backLabel={listView === 'expenses' ? t("Torna alle uscite") : t("Torna agli abbonamenti")} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
+    <ExpenseDetail value={expenseDetail} backLabel={shownTrip ? t("Torna al viaggio") : section === 'funds' ? t("Torna alle transazioni") : t("Torna alle uscite")} onClose={closeDetail} onOpenGroup={detailRoom ? () => openRoom(detailRoom) : undefined} onEdit={sharedState.rooms.spending.some(e => e.id === detailShown?.expenseId) ? undefined : edit} />
+    <SubscriptionDetail value={seriesDetail} backLabel={section === 'funds' ? t("Torna alle transazioni") : listView === 'expenses' ? t("Torna alle uscite") : t("Torna agli abbonamenti")} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} trips={trips.filter((trip) => !trip.archived || trip.id === editing.trip_id)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
     {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized && sharedState.ready} error={sharedEditor ? null : sharedState.error} onClose={() => { setGroupId(null); sharedState.clearError(); }}
@@ -773,7 +796,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
       showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} defaultTotalMode={dashboardPreferences.listTotalMode} /></VisitedSection>}
     {fundsEnabled && <VisitedSection active={section === 'funds' && !starting} prepared={prepared > 2}><FundsPage remote={fundState} expenses={store.expenses} spending={spending} cash={sharedState.cash} sharedReady={sharedState.ready} today={today} canWrite={synchronized}
-      defaultFundId={defaultFundId} onFundArchived={clearArchivedFund} notify={notify}
+      defaultFundId={defaultFundId} onFundArchived={clearArchivedFund} notify={notify} entryActions={entryActions}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>}
     <VisitedSection active={section === 'dashboard' && !starting} prepared={prepared > 1}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={shownFunds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>

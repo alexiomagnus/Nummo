@@ -1,18 +1,20 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { AmountField, TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
-import { CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
+import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DateField } from '../../components/DateField';
+import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import { normalizeDescription } from '../../domain/expense';
-import { fundPolicy, parseMoneyMinor, type Fund, type MovementData, type MovementKind } from '../../domain/funds';
+import { fundPolicy, parseMoneyMinor, type Fund, type Movement, type MovementData, type MovementKind } from '../../domain/funds';
 import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
 import { FundAvatar } from './FundAvatar';
+import { movementRemoval } from './movementText';
 
 type Props = {
   // Where the money can go, and the funds it can be taken from (transfers).
@@ -21,30 +23,36 @@ type Props = {
   balances: ReadonlyMap<string, number>;
   kind: MovementKind;
   to?: string;
+  // The movement being changed: its kind stays.
+  record?: Movement;
+  onDelete?: () => Promise<boolean>;
   ready: boolean;
   error: string | null;
-  onCreate: (id: string, data: MovementData) => Promise<boolean>;
+  onSave: (id: string, data: MovementData) => Promise<boolean>;
   close: () => void;
 };
 
-// Money added by hand to a fund, or moved between two funds. One ID per opening of the screen: pressing again after a
+// Money added by hand to a fund, or moved between two funds, and the change of one already saved (1 January 2027, on request). One ID per opening of the screen: pressing again after a
 // failure repeats the same request, so the server never records the movement twice.
 // A screen of its own at full height with Back (no dragging to close or shrink), like the fund editor.
-export function MovementDialog({ funds, sources, balances, kind: initialKind, to: initialTo, ready, error, onCreate, close }: Props) {
-  const { t, formatAmount, currencyName } = useI18n();
+export function MovementDialog({ funds, sources, balances, kind: initialKind, to: initialTo, record, onDelete, ready, error, onSave, close }: Props) {
+  const { t, formatAmount, typedAmount, currencyName } = useI18n();
   const { colors } = useTheme();
-  const id = useRef(crypto.randomUUID()).current;
+  const [id] = useState(() => record?.id ?? crypto.randomUUID());
   // Two screens, one for each button (4 December, on request): "Aggiungi denaro" and "Trasferisci tra fondi", each whole with Back; the kind
   // is the button it was opened from.
   const kind = initialKind;
-  const [from, setFrom] = useState(kind === 'transfer' ? sources.find((f) => f.id !== initialTo)?.id ?? '' : '');
-  const [to, setTo] = useState(initialTo ?? funds.find((f) => f.id !== from)?.id ?? '');
-  const [amount, setAmount] = useState('');
-  const [date, setDate] = useState('');
-  const [note, setNote] = useState('');
+  const [from, setFrom] = useState(record ? record.from_fund_id ?? '' : kind === 'transfer' ? sources.find((f) => f.id !== initialTo)?.id ?? '' : '');
+  const [to, setTo] = useState(record?.to_fund_id ?? initialTo ?? funds.find((f) => f.id !== from)?.id ?? '');
+  const [amount, setAmount] = useState(record ? typedAmount(record.amount_minor) : '');
+  const [date, setDate] = useState(record?.date ?? '');
+  const [note, setNote] = useState(record?.note ?? '');
   const [errors, setErrors] = useState<Partial<Record<'amount' | 'to' | 'from' | 'note', string>>>({});
   const [busy, setBusy] = useState(false);
-  const blocked = busy || !ready;
+  const [deleting, setDeleting] = useState(false);
+  const [opened] = useState({ from, to, amount, date, note });
+  const unsaved = record !== undefined && (from !== opened.from || to !== opened.to || amount !== opened.amount || date !== opened.date || note !== opened.note);
+  const blocked = busy || deleting || !ready;
   const optionsOf = (list: readonly Fund[]) => list.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }));
   const save = async () => {
     if (blocked) return;
@@ -59,14 +67,15 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
     if (Object.keys(next).length) { setErrors(next); return; }
     setBusy(true);
     try {
-      if (await onCreate(id, { kind, amount_minor: value!, date: date || civilToday(), to_fund_id: to, from_fund_id: kind === 'transfer' ? from : null, note: text })) close();
+      if (await onSave(id, { kind, amount_minor: value!, date: date || civilToday(), to_fund_id: to, from_fund_id: kind === 'transfer' ? from : null, note: text })) close();
     } finally { setBusy(false); }
   };
-  const fromBalance = balances.get(from) ?? 0;
+  // What the source would hold without this movement: a change gives its money back first.
+  const fromBalance = (balances.get(from) ?? 0) + (record ? (record.from_fund_id === from ? record.amount_minor : 0) - (record.to_fund_id === from ? record.amount_minor : 0) : 0);
   const value = parseMoneyMinor(amount);
   return <Portal>
-    <Dialog visible fastScroll={false} onDismiss={() => { if (!busy) close(); }}>
-      <Dialog.Title>{kind === 'income' ? t("Aggiungi denaro") : t("Trasferisci tra fondi")}</Dialog.Title>
+    <Dialog visible fastScroll={false} unsaved={unsaved && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
+      <Dialog.Title>{record ? (kind === 'income' ? t("Modifica entrata") : t("Modifica trasferimento")) : kind === 'income' ? t("Aggiungi denaro") : t("Trasferisci tra fondi")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
         <View>
           <AmountField label={t("Importo")} value={amount}
@@ -91,8 +100,12 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       <Dialog.Actions style={dialogActionsRow}>
-        <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-        <ConfirmButton disabled={blocked} loading={busy} onPress={() => void save()}>{kind === 'transfer' ? t("Trasferisci") : t("Aggiungi")}</ConfirmButton>
+        {record && onDelete && <View style={styles.remove}><DeleteAction labeled="wide" name={`${kind === 'income' ? t("Entrata") : t("Trasferimento")} ${formatAmount(record.amount_minor)}`} disabled={busy || !ready}
+          {...movementRemoval(kind, t)} onOpenChange={setDeleting} onDelete={onDelete} /></View>}
+        <View style={dialogActionPair}>
+          <CancelButton narrowOnPhone={record !== undefined} disabled={busy || deleting} onPress={close}>{t("Annulla")}</CancelButton>
+          <ConfirmButton narrowOnPhone={record !== undefined} disabled={blocked} loading={busy} onPress={() => void save()}>{record ? t("Salva") : kind === 'transfer' ? t("Trasferisci") : t("Aggiungi")}</ConfirmButton>
+        </View>
       </Dialog.Actions>
     </Dialog>
   </Portal>;
@@ -102,4 +115,5 @@ const styles = StyleSheet.create({
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.lg },
   field: { gap: spacing.xs },
+  remove: { flexGrow: 1, alignItems: 'flex-start' },
 });

@@ -638,11 +638,25 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         tx.set(ref, { ...movementFields(data), created_at: serverTimestamp() });
       });
     },
+    // No revision on a movement: what the editor opened must still be what is saved. Repeating a change already saved is not a conflict.
+    async updateMovement(previous: SyncedMovement, data: MovementData) {
+      if (!parseMovementData({ ...data }) || data.kind !== previous.kind) throw new Error('Movimento non valido.');
+      await runTransaction(db, async (tx) => {
+        const ref = doc(movements, previous.id);
+        const current = await tx.get(ref);
+        const saved = current.exists() ? parseSyncedMovement(decode(current.data(), current.id)) : null;
+        if (!saved) throw conflict();
+        if (sameMovementData(saved, data)) return;
+        if (!sameMovementData(saved, previous)) throw conflict();
+        tx.update(ref, movementFields(data));
+      });
+    },
     async removeMovement(previous: SyncedMovement) {
       await runTransaction(db, async (tx) => {
         const ref = doc(movements, previous.id);
         const current = await tx.get(ref);
-        if (!current.exists()) throw conflict();
+        const saved = current.exists() ? parseSyncedMovement(decode(current.data(), current.id)) : null;
+        if (!saved || !sameMovementData(saved, previous)) throw conflict();
         tx.delete(ref);
       });
     },

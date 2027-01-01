@@ -13,6 +13,7 @@ import { sortMovements } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { positiveColor } from '../../theme/theme';
 import { groupGap, radius, spacing } from '../../theme/tokens';
+import { movementRemoval } from './movementText';
 
 // Fondi shows only a "Tutte le operazioni" button under a heading as written (27 November, on request): it opens a screen with every income added by
 // hand and every transfer between funds, newest first, each with a bin that deletes it. Deleting changes the balances the funds keep
@@ -80,10 +81,7 @@ function MovementRows({ movements, funds, canWrite, onRemove }: {
         <View style={styles.side}>
           <Text variant="titleMedium" style={[styles.amount, income && { color: positive }]}>{income ? '+' : ''}{amount}</Text>
           <DeleteAction disabled={!canWrite} name={`${kind} ${amount}`}
-            title={income ? t("Eliminare questa entrata?") : t("Eliminare questo trasferimento?")}
-            description={income ? t("Il saldo del fondo cala dell’importo. Le spese non cambiano. L’operazione non può essere annullata.")
-              : t("I saldi dei due fondi tornano come prima del trasferimento. Le spese non cambiano. L’operazione non può essere annullata.")}
-            onDelete={() => onRemove(movement)} />
+            {...movementRemoval(movement.kind, t)} onDelete={() => onRemove(movement)} />
         </View>
       </View>
     </View>;

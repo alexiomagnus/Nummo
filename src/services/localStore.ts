@@ -483,9 +483,21 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         tx.put('movements', { id, ...movementFields(data), created_at: now() });
       });
     },
+    // No revision on a movement: what the editor opened must still be what is saved. Repeating a change already saved is not a conflict.
+    async updateMovement(previous, data) {
+      if (!parseMovementData({ ...data }) || data.kind !== previous.kind) throw new Error('Movimento non valido.');
+      await commit(['movements'], async (tx) => {
+        const current = parseSyncedMovement(await tx.get('movements', previous.id));
+        if (!current) throw conflict();
+        if (sameMovementData(current, data)) return;
+        if (!sameMovementData(current, previous)) throw conflict();
+        tx.put('movements', { id: current.id, ...movementFields(data), created_at: current.created_at });
+      });
+    },
     async removeMovement(previous) {
       await commit(['movements'], async (tx) => {
-        if (!await tx.get('movements', previous.id)) throw conflict();
+        const current = parseSyncedMovement(await tx.get('movements', previous.id));
+        if (!current || !sameMovementData(current, previous)) throw conflict();
         tx.delete('movements', previous.id);
       });
     },

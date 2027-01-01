@@ -56,6 +56,7 @@ test('fondo: le uscite contano anche trasferimenti e anticipi, il budget spese e
   assert.deepEqual(list.map((e) => [e.kind, e.amount_minor]), [['shared-out', -300], ['transfer-out', -9000], ['expense', -4000], ['expense', -700], ['initial', 50000]]);
   assert.equal(list[1]!.otherFundId, uuid(2));
   assert.equal(list.reduce((total, e) => total + e.amount_minor, 0), balanceAt(sources, f.id, today, today));
+  assert.deepEqual(list.map((e) => e.movementId ?? null), [null, sources.movements[0]!.id, null, null, null]);
   const received = fundTransactions(sources, uuid(2), today);
   assert.deepEqual(received.map((e) => [e.kind, e.amount_minor, e.otherFundId]), [['transfer-in', 9000, uuid(1)]]);
 });

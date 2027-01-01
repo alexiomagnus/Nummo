@@ -299,6 +299,8 @@ export type FundEntry = Readonly<{
   recurring?: boolean;
   // Transfers only: the fund on the other side. Shared cash only: the shared expense or settlement it comes from.
   otherFundId?: string | null; sharedId?: string;
+  // Incomes and transfers only: the movement it comes from.
+  movementId?: string;
   // When it was saved, where known: orders the entries of the same day.
   created_at?: string;
 }>;
@@ -357,10 +359,10 @@ function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string
     if (movement.date < from || movement.date > until) continue;
     if (movement.to_fund_id === fundId) {
       add({ key: `${movement.id}:in`, fundId, date: movement.date, kind: movement.kind === 'income' ? 'income' : 'transfer-in', amount_minor: movement.amount_minor,
-        label: movement.note, forecast: false, otherFundId: movement.from_fund_id, created_at: movement.created_at });
+        label: movement.note, forecast: false, otherFundId: movement.from_fund_id, movementId: movement.id, created_at: movement.created_at });
     } else if (movement.from_fund_id === fundId) {
       add({ key: `${movement.id}:out`, fundId, date: movement.date, kind: 'transfer-out', amount_minor: -movement.amount_minor,
-        label: movement.note, forecast: false, otherFundId: movement.to_fund_id, created_at: movement.created_at });
+        label: movement.note, forecast: false, otherFundId: movement.to_fund_id, movementId: movement.id, created_at: movement.created_at });
     }
   }
   for (const cash of sources.cash ?? []) {

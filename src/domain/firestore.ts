@@ -32,7 +32,7 @@ export function validateImportedExpense(record: ExpenseRecord): void {
   if (!isUtcTimestamp(created_at) || !parseExpenseRequest({ ...data, expense_id: id }, new Date(), latestCivilDate())) throw new Error('Spesa da importare non valida.');
 }
 
-// Funds: schedules arrive as compact strings (decoded by the store before this check). Movements are immutable.
+// Funds: schedules arrive as compact strings (decoded by the store before this check). Movements have no revision: a change compares the whole record.
 export type SyncedFund = Fund & { revision: number; updated_at: string };
 export type SyncedMovement = Movement;
 export function parseSyncedFund(value: unknown): SyncedFund | null {

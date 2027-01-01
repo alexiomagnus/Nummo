@@ -19,7 +19,7 @@ import { heroIconSpring } from '../../theme/containerTransform';
 import { springEasing } from '../../theme/themeTransition';
 import { BudgetMeter } from './BudgetMeter';
 import { FundAvatar } from './FundAvatar';
-import { FundTransactions } from './FundTransactions';
+import { FundTransactions, type FundEntryActions } from './FundTransactions';
 
 // Screen of one fund (23 November, on request: "fai diventare schermi anche le schede dei fondi"), in place of the summary
 // opened inside the card and of the card's own buttons. The same screen layer as the expenses (components/ScreenLayer.tsx):
@@ -35,6 +35,7 @@ export type FundDetailProps = {
   // Every fund, for the names in the transfers, and every transaction of this one up to today, newest first.
   funds: readonly Fund[];
   transactions: readonly FundEntry[];
+  entryActions: FundEntryActions;
   // The month shown (YYYY-MM) and its bounds: the arrows live here, the Fondi page always shows the current month.
   month: string;
   first: string;
@@ -90,7 +91,7 @@ function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: 
   );
 }
 
-function FundContent({ item, funds, transactions, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
+function FundContent({ item, funds, transactions, entryActions, canWrite, onEdit, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   // Archiving or restoring changes the screen in place (the "Archiviato" mark, the actions): a soft transition instead of a jump (user's
@@ -224,7 +225,7 @@ function FundContent({ item, funds, transactions, month, first, last, currentMon
     {transactions.length > 0 && <ListGroup>
       <ActionRow icon={iconShapes.list} tone="secondary" title={t("Tutte le transazioni")} onPress={() => setListed(true)} />
     </ListGroup>}
-    {listed && <FundTransactions fund={fund} funds={funds} entries={transactions} onClose={() => setListed(false)} />}
+    {listed && <FundTransactions fund={fund} funds={funds} entries={transactions} actions={entryActions} canWrite={canWrite} onEditFund={fund.archived ? undefined : onEdit} onClose={() => setListed(false)} />}
   </View>;
 }
 

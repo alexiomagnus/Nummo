@@ -218,8 +218,19 @@ test('fondi, movimenti e budget locali: revisioni, data di inizio fissa, movimen
   assert.equal(await store.assignFund((await store.exportSnapshot()).expenses, fundId), 2);
   assert.ok((await store.exportSnapshot()).expenses.every((r) => r.fund_id === fundId));
 
-  await store.removeMovement(movements[0]!);
+  // A change keeps ID, kind and creation time; what was seen before it is stale, also for the deletion.
+  const changed = { ...movement, amount_minor: 7000, note: 'Regalo di nonna' };
+  await store.updateMovement(movements[0]!, changed);
+  await store.updateMovement(movements[0]!, changed);
+  const [updated] = (await store.exportSnapshot()).movements;
+  assert.deepEqual(updated, { ...movements[0]!, ...changed });
+  await assert.rejects(store.updateMovement(movements[0]!, { ...movement, amount_minor: 1 }), /altra scheda/);
+  await assert.rejects(store.updateMovement(updated!, { ...changed, amount_minor: 0 }), /non valido/);
+  await assert.rejects(store.updateMovement(updated!, { ...changed, kind: 'transfer', from_fund_id: randomUUID() }), /non valido/);
   await assert.rejects(store.removeMovement(movements[0]!), /altra scheda/);
+  await store.removeMovement(updated!);
+  await assert.rejects(store.removeMovement(updated!), /altra scheda/);
+  await assert.rejects(store.updateMovement(updated!, movement), /altra scheda/);
   await store.removeFund((await store.exportSnapshot()).funds[0]!);
   assert.deepEqual((await store.exportSnapshot()).funds, []);
 });
