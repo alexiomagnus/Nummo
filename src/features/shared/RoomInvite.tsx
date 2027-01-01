@@ -1,16 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
+import { Text, useTheme } from 'react-native-paper';
 import { onSnapshot } from 'firebase/firestore';
-import { AppDialog as Dialog } from '../../components/AppDialog';
-import { Button, CancelButton, ConfirmButton, dialogActionsRow } from '../../components/Button';
-import { Portal } from '../../components/Portal';
-import { SvgImage } from '../../components/SvgIcon';
-import { TextField } from '../../components/TextField';
-import { normalizeCategoryName } from '../../domain/category';
-import { civilToday, clipToLength } from '../../domain/policy';
+import { ActionRow, ListGroup, PlainRow, RowBody } from '../../components/ActionList';
+import { Button } from '../../components/Button';
+import { SvgIcon, SvgImage, iconShapes } from '../../components/SvgIcon';
+import { civilToday } from '../../domain/policy';
 import { qrCode } from '../../domain/qr';
-import { sharedNameError, sharedPolicy } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { inviteLink } from '../../services/roomInvitation';
 import { inviteDays, inviteRef, renewInvite, suspendInvite } from '../../services/rooms';
@@ -29,10 +25,12 @@ function QrCode({ text, label }: { text: string; label: string }) {
   return svg && <View role="img" aria-label={label} style={styles.qr}><SvgImage svg={svg} size={240} /></View>;
 }
 
-type Act = (action: () => Promise<void>, success?: string) => Promise<void>;
+// True when it was done: the outcome is a notification.
+export type Act = (action: () => Promise<unknown>, success?: string) => Promise<boolean>;
 // The common invitation of a group, for its host only: whoever has it can ask, the host decides.
 export function RoomInvite({ room, full, disabled, act }: { room: Room; full: boolean; disabled: boolean; act: Act }) {
   const { t, currency, formatDate } = useI18n();
+  const { colors } = useTheme();
   const { db, group } = room;
   // Undefined until the server answers.
   const [invite, setInvite] = useState<{ code: string; until: number } | null>();
@@ -51,96 +49,37 @@ export function RoomInvite({ room, full, disabled, act }: { room: Room; full: bo
     return () => clearTimeout(timer);
   }, [active, until]);
 
-  if (failed) return <Text accessibilityRole="alert">{t("Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.")}</Text>;
-  if (full) return <Text>{t("Il gruppo è al completo.")}</Text>;
+  const section = (children: ReactNode) => <ListGroup icon={iconShapes.scan} label={t("Invito")}>{children}</ListGroup>;
+  if (failed) return section(<PlainRow icon={iconShapes.alert} tone="error" title={t("Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.")} />);
+  if (full) return section(<PlainRow icon={iconShapes.users} title={t("Il gruppo è al completo.")} />);
   if (invite === undefined) return null;
-  if (!invite || !active) return <View style={styles.stack}>
-    <Text>{invite ? t("Il link di invito è scaduto.") : t("Nessun invito attivo.")}</Text>
-    <Button mode="contained" disabled={disabled} onPress={() => void act(() => renewInvite(db, group.id))}>{t("Crea link di invito")}</Button>
-  </View>;
+  if (!invite || !active) return section(<ActionRow icon={iconShapes.plus} title={t("Crea link di invito")} subtitle={invite ? t("Il link di invito è scaduto.") : t("Nessun invito attivo.")}
+    disabled={disabled} onPress={() => void act(() => renewInvite(db, group.id))} />);
   const link = inviteLink(group.id, invite.code, currency);
-  return <View style={styles.stack}>
-    <QrCode text={link} label={t("Codice QR dell’invito a {p0}", { p0: group.name })} />
-    <Text style={styles.center}>{t("Chi ha il link può solo chiedere di entrare. Decidi tu chi approvare. Vale fino al {p0}.", { p0: formatDate(civilToday(new Date(until))) })}</Text>
-    <View style={styles.row}>
-      {'share' in navigator && <Button mode="contained" style={styles.part} onPress={() => {
-        // Closing the system sheet is not an error.
-        navigator.share({ title: group.name, url: link }).catch(() => undefined);
-      }}>{t("Condividi")}</Button>}
-      <Button mode="outlined" style={styles.part} onPress={() => void act(() => navigator.clipboard.writeText(link), "Link copiato.")}>{t("Copia link")}</Button>
-    </View>
-    <View style={styles.row}>
-      <Button style={styles.part} disabled={disabled} onPress={() => void act(() => renewInvite(db, group.id), "Il link precedente non funziona più.")}>{t("Nuovo link")}</Button>
-      <Button style={styles.part} disabled={disabled} onPress={() => void act(() => suspendInvite(db, group.id), "Inviti sospesi.")}>{t("Sospendi inviti")}</Button>
-    </View>
-  </View>;
-}
-
-// The name the others will see: the one of the profile, asked for only while that is empty and then kept there.
-export function useProfileName(profile: string, save: (name: string) => void) {
-  const { t } = useI18n();
-  const saved = normalizeCategoryName(profile);
-  const [typed, type] = useState('');
-  // What is typed keeps the field in place once the profile is saved.
-  const ask = saved === '' || typed !== '';
-  const [error, setError] = useState<string | null>(null);
-  const field = ask ? <View>
-    <TextField label={t("Il tuo nome")} value={typed} error={Boolean(error)} onChangeText={(value) => { type(clipToLength(value, sharedPolicy.maxNameLength)); setError(null); }} />
-    <HelperText type={error ? 'error' : 'info'} accessibilityRole={error ? 'alert' : undefined}>{error ? t(error) : t("Lo vedranno gli altri membri, con l’immagine del tuo profilo. Li cambi dalle Impostazioni.")}</HelperText>
-  </View> : <Text>{t("Gli altri ti vedranno come {p0}, con l’immagine del tuo profilo.", { p0: saved })}</Text>;
-  // Null: something to correct, shown under the field.
-  const confirm = (): string | null => {
-    const name = ask ? normalizeCategoryName(typed) : saved;
-    const problem = sharedNameError(name);
-    setError(problem);
-    if (problem) return null;
-    if (ask) save(name);
-    return name;
-  };
-  return { field, confirm, dirty: typed !== '' };
-}
-
-// A synced group starts from its name and its host: the others come in by invitation.
-export function RoomCreator({ profile, saveProfile, error, onSave, close }: {
-  profile: string; saveProfile: (name: string) => void; error: string | null;
-  onSave: (id: string, self: string, name: string, host: string) => Promise<boolean>; close: () => void;
-}) {
-  const { t } = useI18n();
-  const [ids] = useState(() => ({ group: crypto.randomUUID(), self: crypto.randomUUID() }));
-  const [name, setName] = useState('');
-  const [problem, setProblem] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const host = useProfileName(profile, saveProfile);
-  const save = async () => {
-    const invalid = sharedNameError(name);
-    setProblem(invalid);
-    const who = host.confirm();
-    if (busy || invalid || !who) return;
-    setBusy(true);
-    try { if (await onSave(ids.group, ids.self, normalizeCategoryName(name), who)) close(); } finally { setBusy(false); }
-  };
-  return <Portal><Dialog visible focusTextEntry="touch" unsaved={!busy && (name !== '' || host.dirty)} onDismiss={() => { if (!busy) close(); }}>
-    <Dialog.Title>{t("Nuovo gruppo sincronizzato")}</Dialog.Title>
-    <View style={styles.form}>
-      <View>
-        <TextField label={t("Nome del gruppo")} accessibilityLabel={t("Nome del gruppo, obbligatorio")} value={name} disabled={busy} error={Boolean(problem)}
-          onChangeText={(value) => { setName(clipToLength(value, sharedPolicy.maxNameLength)); setProblem(null); }} onSubmitEditing={() => void save()} />
-        {problem && <HelperText type="error" accessibilityRole="alert">{t(problem)}</HelperText>}
+  const canShare = 'share' in navigator;
+  return section(<>
+    <RowBody><View style={styles.invite}>
+      <QrCode text={link} label={t("Codice QR dell’invito a {p0}", { p0: group.name })} />
+      <Text variant="bodyMedium" style={[styles.center, { color: colors.onSurfaceVariant }]}>{t("Chi ha il link può solo chiedere di entrare. Decidi tu chi approvare. Vale fino al {p0}.", { p0: formatDate(civilToday(new Date(until))) })}</Text>
+      <View style={styles.row}>
+        <Button mode={canShare ? 'outlined' : 'contained'} style={styles.part} onPress={() => void act(() => navigator.clipboard.writeText(link), "Link copiato.")}
+          icon={({ size, color }) => <SvgIcon shape={iconShapes.copy} size={size} color={color} />}>{t("Copia link")}</Button>
+        {canShare && <Button mode="contained" style={styles.part} onPress={() => {
+          // Closing the system sheet is not an error.
+          navigator.share({ title: group.name, url: link }).catch(() => undefined);
+        }} icon={({ size, color }) => <SvgIcon shape={iconShapes.upload} size={size} color={color} />}>{t("Condividi")}</Button>}
       </View>
-      {host.field}
-      <Text>{t("Dopo averlo creato inviti gli altri con un link o un codice QR.")}</Text>
-      {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-    </View>
-    <Dialog.Actions style={dialogActionsRow}>
-      <CancelButton disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>
-      <ConfirmButton disabled={busy} loading={busy} onPress={() => void save()}>{t("Crea")}</ConfirmButton>
-    </Dialog.Actions>
-  </Dialog></Portal>;
+    </View></RowBody>
+    <ActionRow icon={iconShapes.rotateCcw} title={t("Nuovo link")} subtitle={t("Quello attuale smette di funzionare.")} arrow={false} disabled={disabled}
+      onPress={() => void act(() => renewInvite(db, group.id), "Il link precedente non funziona più.")} />
+    <ActionRow icon={iconShapes.lock} title={t("Sospendi inviti")} subtitle={t("Nessuno può chiedere di entrare finché non crei un altro link.")} arrow={false} disabled={disabled}
+      onPress={() => void act(() => suspendInvite(db, group.id), "Inviti sospesi.")} />
+  </>);
 }
 
 const styles = StyleSheet.create({
-  stack: { gap: spacing.md },
-  form: { minHeight: 0, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, gap: spacing.lg },
+  // On wide panels the code, its text and the buttons stay together in the middle.
+  invite: { alignSelf: 'center', width: '100%', maxWidth: 400, gap: spacing.lg },
   center: { textAlign: 'center' },
   qr: { alignSelf: 'center', borderRadius: radius.button, overflow: 'hidden' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

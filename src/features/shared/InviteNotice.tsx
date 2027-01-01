@@ -25,7 +25,7 @@ export function InviteNotice() {
   return <Portal><AppDialog variant="alert" visible={visible} onDismiss={() => setVisible(false)}>
     <AppDialog.Title>{t("Hai Nummo nella schermata Home?")}</AppDialog.Title>
     <AppDialog.Content>
-      <Text>{t("Su iPhone e iPad gli inviti si aprono nel browser, che ha dati separati dall’app. Copia il link, apri Nummo dalla schermata Home e incollalo in Uscite → Condivise → Partecipa a un gruppo.")}</Text>
+      <Text>{t("Su iPhone e iPad gli inviti si aprono nel browser, che ha dati separati dall’app. Copia il link, apri Nummo dalla schermata Home e incollalo in Uscite → Condivise → Partecipa con un link.")}</Text>
       {copied !== null && <Text role="status">{copied ? t("Link copiato.") : t("Copia non riuscita. Copia l’indirizzo dalla barra del browser.")}</Text>}
     </AppDialog.Content>
     <AppDialog.Actions>

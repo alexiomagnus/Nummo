@@ -13,7 +13,7 @@ import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
 import { glassSurface } from '../../theme/theme';
-import { layout, motion, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { useTextScale } from '../../theme/useTextScale';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
 import { newDraft, parseAmountMinor, validateDraft, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
@@ -97,7 +97,6 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const shortWindow = useShortWindow(beside ? oneColumnHeight : comfortableHeight);
   const roomy = desktop && !shortWindow;
   // Narrow phones: short labels in the row of shortcuts.
-  const narrow = size === 'compact' && windowWidth < 380;
   const { submission } = store;
   const templateShown = templates !== undefined;
   // The form left unsaved when the app was closed, said above the fields until it is saved or cleared.
@@ -290,13 +289,15 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
-  // Three with large system text: less padding, and no template icon.
+  // Three with their names in little room: less padding, and no icon where there is an arrow.
   const crowded = (size === 'compact' || beside) && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
   // Three or four on a phone: icons only, and the one that is on widens with its name (ShortcutTile).
   const tiles = beside ? shortcuts > 3 : size === 'compact' && shortcuts >= 3 && !enlarged;
-  const shortcut = [styles.shortcut, enlarged && styles.natural];
+  // In the side panel, from edge to edge like the fields.
+  const shortcut = [styles.shortcut, beside && styles.filling, enlarged && styles.natural];
+  const look = { named: !tiles, tight: crowded, style: tiles ? undefined : shortcut };
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
   // One group: a plain switch. More: the button asks which one, or none.
@@ -305,6 +306,9 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo");
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready);
   const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); };
+  // Abbonamento is as far from the fields above as they are from one another.
+  const columns = beside ? shortWindow : size !== 'compact';
+  const formGap = roomy ? spacing.xl : spacing.sm;
   const startDate = draft.date || civilToday();
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
@@ -345,31 +349,26 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         {beside && <View style={styles.grow} />}
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {aiShown && (tiles ? <ShortcutTile icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
-            icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
-            onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>)}
-          {templateShown && <TemplatePicker tile={tiles} style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
+          {aiShown && <ShortcutTile {...look} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
+          {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
           {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && (tiles ? <ShortcutTile selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />
-            : <Button mode={splitOn ? 'contained' : 'contained-tonal'} disabled={splitOff} compact={crowded} style={shortcut} accessibilityLabel={splitLabel}
-            icon={({ size: iconSize, color }) => <SvgIcon shape={splitOn ? iconShapes.check : iconShapes.users} size={iconSize} color={color} />}
-            onPress={pressSplit}>{splitName}</Button>)}
-          {tripShown && <TripPicker tile={tiles} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} compact={crowded} style={shortcut} />}
+          {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />}
+          {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
             options={[{ value: '', label: t("Non dividere") }, ...split.groups.map((group) => ({ value: group.id, label: group.name }))]} />}
         </View>}
       </View>
       <View>
-        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={beside ? shortWindow : size !== 'compact'} longChoices={beside}
+        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={columns} longChoices={beside}
           fund={fundField ?? undefined} merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
           onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
         {/* On the first row. On desktop it lies on the panel alone. */}
         <SnowPile radius={radius.input} />
       </View>
       {/* Opens and closes with "Dividi" and the trip (27 December, on request). The gap above closes with it. */}
-      {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown} style={{ marginTop: roomy ? -spacing.xl : -spacing.sm }}>
-        <View style={{ paddingTop: roomy ? spacing.xl : spacing.sm }}>{repeat}</View>
+      {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown} style={{ marginTop: -formGap }}>
+        <View style={{ paddingTop: columns ? spacing.md : spacing.sm }}>{repeat}</View>
       </Disclosure>}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
@@ -421,7 +420,8 @@ const styles = StyleSheet.create({
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
-  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192, borderRadius: radius.pill, ...transition(['background-color', 'border-color'], motion.long) },
+  shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192 },
+  filling: { maxWidth: '100%' },
   wrap: { flexWrap: 'wrap' },
   natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },

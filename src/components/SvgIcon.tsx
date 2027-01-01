@@ -41,6 +41,7 @@ export const iconShapes = {
   tag: '<path d="M3 12V4h8l10 10-8 8L3 12Z"/><circle cx="7.5" cy="8.5" r="1"/>',
   logout: '<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5M15 8l4 4-4 4M19 12H9"/>',
   checkCircle: '<circle cx="12" cy="12" r="9"/><path d="m8 12 2.5 2.5L16 9"/>',
+  link: '<path d="M10 14a4.5 4.5 0 0 0 6.4 0l3-3A4.5 4.5 0 0 0 13 4.6l-1.2 1.2M14 10a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2"/>',
   cloud: '<path d="M7 18a4.5 4.5 0 0 1-1.6-8.7A6 6 0 0 1 18 10.5 3.75 3.75 0 0 1 17 18H7Z"/>',
   // Offline copy on this device (page Archiviazione e backup): a drive, with a check when there is one and struck through when not.
   driveCheck: '<path d="M3.5 14 6.4 6A2 2 0 0 1 8.3 4.7h7.4A2 2 0 0 1 17.6 6l2.9 8"/><rect x="3.5" y="14" width="17" height="6" rx="1.8"/><path d="M7 17h.01M10 17h.01"/><path d="m9.2 9.4 2 2 3.6-3.8"/>',

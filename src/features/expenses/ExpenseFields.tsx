@@ -40,7 +40,7 @@ type Props = {
   merchant?: { value: string; merchants: readonly RankedMerchant[]; error?: string; onChange: (value: string) => void };
   // Descriptions already used, best first (rankDescriptions), proposed while typing: the same two places as "Esercente".
   descriptions?: readonly RankedDescription[];
-  // Shared expenses: the amount large and centred, as in Nuova spesa, and the date beside the category (below it on phones). The fund goes below.
+  // Shared expenses: the amount large and centred, as in Nuova spesa, the date right under the description, beside the category (above it on phones; 1 January 2027, on request). The fund goes below.
   hero?: boolean;
   // The editors (expense, series): 'tall' gives the description one more line, only "Modifica spesa" of a one-off expense,
   // which has room to spare (user's request, 25 November).
@@ -86,6 +86,10 @@ export function ExpenseFields({ category, values, errors, categories, dataState 
         onChange={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       {merchantField}
       <View style={hero ? (compact ? styles.heroColumn : styles.categoryRow) : fund ? styles.categoryRow : undefined}>
+        {hero && <View style={compact ? undefined : styles.half}>
+          <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
+          {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
+        </View>}
         <View style={(hero && !compact) || (!hero && fund) ? styles.half : undefined}>
         {category ?? (dataState !== 'ready' ? (
           // Keep the category field's footprint while reading: [] is not an empty archive yet.
@@ -105,10 +109,7 @@ export function ExpenseFields({ category, values, errors, categories, dataState 
             disabled={disabled} error={errors.categoryId} />
         ))}
         </View>
-        {hero ? <View style={compact ? undefined : styles.half}>
-          <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
-          {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}
-        </View> : fund ? <View style={styles.half}>{fund}</View> : null}
+        {!hero && fund ? <View style={styles.half}>{fund}</View> : null}
       </View>
       {hero && fund}
       {extra ? <View style={[styles.extra, dense && styles.denseExtra]}>{extra}</View> : null}

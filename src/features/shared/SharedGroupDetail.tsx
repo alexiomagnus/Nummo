@@ -18,6 +18,7 @@ import { useDayName } from '../history/useDayName';
 import { DebtCard } from './DebtCard';
 import { PersonCircle } from './PersonTile';
 import { PicturesContext } from './pictures';
+import { SyncedBadge } from './SyncedBadge';
 import { personName, repaymentText } from './sharedText';
 
 const pageSize = 50;
@@ -79,6 +80,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
         return <PersonCircle key={id} small person={id} name={personName(group, id, t)} background={index === 0 ? colors.primary : tint.background} label={index === 0 ? colors.onPrimary : tint.label} />;
       })}</View>}
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{group.name}</Text>
+      {manageLabel !== undefined && <SyncedBadge />}
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[t("Tu"), ...group.people.map((p) => p.name)].join(', ')}</Text>
     </View>
     {alone ? <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Per ora ci sei solo tu. Invita qualcuno per iniziare a dividere le spese.")}</Text>

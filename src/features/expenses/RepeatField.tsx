@@ -26,7 +26,7 @@ export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChang
   return (
     <View role="group" aria-label={t("Pagamento ricorrente")}>
       <FieldCard>
-        <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
+        <SwitchRow field label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
         <Disclosure grow gentle appear={false} open={repeat}>
           <View style={styles.frequency}>
             {/* Pressing the chosen frequency takes it back (25 December, on request). */}

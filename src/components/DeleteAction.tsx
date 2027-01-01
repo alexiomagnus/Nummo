@@ -13,6 +13,8 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 type DialogProps = {
   visible: boolean;
   name: string;
+  // What takes something away without deleting it (an access, a group to leave) has its own.
+  icon?: string;
   // Overrides the default "Eliminare {name}?".
   title?: string;
   description?: string;
@@ -32,7 +34,7 @@ type DialogProps = {
 // Confirmation for every irreversible deletion (M3 basic dialog): small error-coloured icon,
 // left-aligned title and consequences, actions at the bottom right (full width on phones).
 // Escape cancels; the safe action ("Annulla") takes the initial focus.
-export function DeleteDialog({ visible, name, title, description, confirmLabel, onDismiss, onConfirm, wider, children, blocked, confirmDisabled }: DialogProps) {
+export function DeleteDialog({ visible, name, icon = iconShapes.trash, title, description, confirmLabel, onDismiss, onConfirm, wider, children, blocked, confirmDisabled }: DialogProps) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -48,7 +50,7 @@ export function DeleteDialog({ visible, name, title, description, confirmLabel, 
           <Dialog.ScrollArea style={styles.scrollArea}>
             <ScrollView keyboardShouldPersistTaps="handled">
               <View style={styles.header}>
-                <SvgIcon shape={iconShapes.trash} size={24} color={colors.error} />
+                <SvgIcon shape={icon} size={24} color={colors.error} />
                 <Text variant="titleLarge" accessibilityRole="header" style={styles.title}>{title ?? t("Eliminare {p0}?", { p0: name })}</Text>
               </View>
               {blocked ? <Text variant="bodyMedium" style={[styles.body, { color: colors.onSurfaceVariant }]}>{blocked}</Text>

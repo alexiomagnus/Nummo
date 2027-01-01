@@ -92,8 +92,8 @@ export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = t
 }
 
 // A row that does not press as a whole, with what stands on its right (a small button, a state).
-export function PlainRow({ trailing, ...content }: Content & { trailing?: ReactNode }) {
-  return <View style={styles.row}><RowContent {...content} trailing={trailing} /></View>;
+export function PlainRow({ trailing, leading, ...content }: Content & { trailing?: ReactNode; leading?: ReactNode }) {
+  return <View style={styles.row}><RowContent {...content} leading={leading} trailing={trailing} /></View>;
 }
 
 // A row of "Filtri" (26 December, on request, chosen among six drawings): one low line, the name on the left and the choice on the right.

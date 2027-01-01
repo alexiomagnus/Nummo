@@ -9,7 +9,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { Category } from '../../domain/category';
 import type { TemplateRecord } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
-import { dashedOutline, layout, radius, spacing, stateOpacity } from '../../theme/tokens';
+import { dashedOutline, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import { TemplateCard } from './TemplateCard';
 import { templateGrid, useTemplateDetails } from './templateGrid';
@@ -24,41 +24,27 @@ type Props = {
   onChange: (id: string) => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  // Little room: without the leading icon, and without the arrow when even that does not fit.
-  plain?: boolean;
-  chevron?: boolean;
+  // Little room: without the icon.
+  tight?: boolean;
   // Three or four shortcuts on a phone (ShortcutTile).
   tile?: boolean;
 };
 
 // "Template" of Nuova spesa (user's request, 21 November): a button beside "Scansiona acquisto" (or in its place when the
-// scan is off), so that the form no longer pushes "Salva" under the navigation on phones. Outline, icons and label in the
-// primary colour, unlike the grey-outlined fields and the tonal scan button, so it reads as something else: a shortcut that
-// fills the form (not the tertiary container: in mono mode it is the neutral surface variant, which looks disabled). The
+// scan is off), so that the form no longer pushes "Salva" under the navigation on phones. The look is that of the other shortcuts (ShortcutTile). The
 // button never changes once a template is chosen (user's request, 21 November): always the template icon and "Template";
 // the choice shows in the filled fields and as the selected entry of the list.
-export function TemplatePicker({ templates, categories, fundNames, value, onChange, disabled, style, plain = false, chevron = true, tile = false }: Props) {
+export function TemplatePicker({ templates, categories, fundNames, value, onChange, disabled, style, tight = false, tile = false }: Props) {
   const { t } = useI18n();
-  const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const color = colors.primary;
   const chosen = templates.find((item) => item.id === value);
   const label = `${t("Template")}${chosen ? `: ${chosen.description}` : ''}`;
   const choose = (id: string) => { setOpen(false); onChange(id); };
   return (
-    <View style={style}>
-      {tile ? <ShortcutTile icon={iconShapes.template} label={t("Template")} dialog disabled={disabled} accessibilityLabel={label} onPress={() => setOpen(true)} />
-        : <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={() => setOpen(true)}
-        style={[styles.button, { borderColor: color, backgroundColor: colors.background }, plain && styles.plain, disabled && { opacity: stateOpacity.disabled }]}
-        accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled}
-        accessibilityLabel={label}>
-        {!plain && <View style={styles.lead}><SvgIcon shape={iconShapes.template} size={20} color={color} /></View>}
-        <Text variant="labelLarge" numberOfLines={1} style={[styles.label, { color }]}>{t("Template")}</Text>
-        {/* The arrow says it is a choice, not an action. */}
-        {chevron && <SvgIcon shape={iconShapes.chevronDown} size={20} color={color} />}
-      </StateLayerPressable>}
+    <>
+      <ShortcutTile icon={iconShapes.template} label={t("Template")} dialog named={!tile} tight={tight} style={tile ? undefined : style} disabled={disabled} accessibilityLabel={label} onPress={() => setOpen(true)} />
       {open && <TemplateChoice templates={templates} categories={categories} fundNames={fundNames} chosen={chosen?.id ?? ''} onChoose={choose} onClose={() => setOpen(false)} />}
-    </View>
+    </>
   );
 }
 
@@ -81,10 +67,5 @@ function TemplateChoice({ templates, categories, fundNames, chosen, onChoose, on
 }
 
 const styles = StyleSheet.create({
-  // As tall as "Scansiona acquisto", with the corner of every button.
-  button: { minHeight: layout.minTouch, borderRadius: radius.pill, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg },
-  plain: { paddingHorizontal: spacing.sm, gap: spacing.xs },
-  lead: { minWidth: 24, height: 24, alignItems: 'center', justifyContent: 'center' },
-  label: { flexShrink: 1 },
   none: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: 56, paddingHorizontal: spacing.lg, borderRadius: radius.pill, ...dashedOutline },
 });

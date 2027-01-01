@@ -490,6 +490,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const openGroup = sharedState.groups.find((g) => g.id === groupId) ?? null;
   const sharedEntries = useMemo(() => new Map(sharedState.entries.map((e) => [e.id, e])), [sharedState.entries]);
   const sharedIds = useMemo(() => new Set(sharedState.spending.map((e) => e.id)), [sharedState.spending]);
+  // The synced group on screen and the screen to join one: RoomPanel draws them, the list opens them.
+  const [roomId, setRoomId] = useState('');
+  const [joining, setJoining] = useState(false);
+  const joinRoom = useCallback(() => setJoining(true), []);
+  const saveProfile = useCallback((userName: string) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }, [onChangeDashboardPreferences, uid]);
   const newGroup = useCallback(() => setSharedEditor({ kind: 'group' }), []);
   // "Dividi" of Nuova spesa. The mutation depends only on the store, which lasts as long as the workspace.
   const splitReady = synchronized && sharedState.ready;
@@ -700,11 +705,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         <SubscriptionList merchantNames={merchantNames} showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} renewals={renewals} renewalsTotal={renewalsTotal} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
           onOpen={openSeries} />
       </>}
-      {listView === 'shared' && <><SharedPage hasRooms={Object.keys(sharedState.rooms.rooms).length > 0} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
-        onOpen={setGroupId} onNew={newGroup} />
-        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
+      {listView === 'shared' && <><SharedPage rooms={sharedState.rooms.rooms} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
+        onOpen={setGroupId} onOpenRoom={setRoomId} onNew={newGroup} onJoin={joinRoom} />
+        <Suspense fallback={null}><RoomPanel selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;
@@ -722,8 +727,10 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     </ListGrid>
   ), [t, storage, backend, uid, synchronized, archive, backupShown, backupDownloaded]);
   // The open group closes with its page, or when it is deleted (here or on another device).
-  const groupShown = section === 'list' && listView === 'shared' && !starting ? openGroup : null;
-  useEffect(() => { if (groupId && !groupShown) setGroupId(null); }, [groupId, groupShown]);
+  const sharedShown = section === 'list' && listView === 'shared' && !starting;
+  const groupShown = sharedShown ? openGroup : null;
+  // Only on leaving the page: in Avanzata a group just created is confirmed before it reaches the list, and opens when it does.
+  useEffect(() => { if (!sharedShown) { setGroupId(null); setRoomId(''); } }, [sharedShown]);
   const sharedFunds = (current?: string | null) => fundSummary.funds.filter((item) => !item.fund.archived || item.fund.id === current).map(choiceOf);
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <FundsShownContext.Provider value={fundsEnabled}>
@@ -773,6 +780,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       onOpen={(record) => openShared(record.kind === 'expense' ? { kind: 'entry', groupId: record.group_id, record } : { kind: 'settlement', groupId: record.group_id, record })} />}
     {sharedEditor && <SharedEditors editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories} defaultCategoryId={preferred.expense}
       fundChoices={sharedFunds(sharedEditor.kind !== 'group' ? sharedEditor.record?.fund_id : null)} defaultFundId={defaultFundId} descriptions={descriptions} notify={notify} close={closeShared}
+      profile={dashboardPreferences.userName} saveProfile={saveProfile} onHosted={setRoomId}
       onCreated={(id) => { if (sharedEditor.kind === 'group') setGroupId(id); }} />}
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting} prepared={prepared > 3}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
       fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
@@ -845,13 +853,24 @@ type SharedEditor = { kind: 'group'; groupId?: string } | { kind: 'entry'; group
   | { kind: 'settlement'; groupId: string; record: SyncedSharedEntry };
 
 // The editors of the shared expenses with their messages. The record is the one the editor opened: a newer one is a conflict.
-function SharedEditors({ editor, remote, ready, notify, close, onCreated, ...form }: {
+function SharedEditors({ editor, remote, ready, notify, close, onCreated, profile, saveProfile, onHosted, ...form }: {
+  profile: string; saveProfile: (name: string) => void; onHosted: (id: string) => void;
   editor: SharedEditor; remote: RemoteShared; ready: boolean; notify: ReturnType<typeof useSnackbar>; close: () => void; onCreated: (id: string) => void;
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: ReturnType<typeof rankDescriptions>;
 }) {
   const [group] = useState(() => remote.groups.find((g) => g.id === editor.groupId));
+  const { currency } = useI18n();
   const base = { ready, error: remote.error, close };
-  if (editor.kind === 'group') return <SharedGroupEditor {...base} record={group} entries={remote.entries}
+  // Firebase is loaded only here, in Avanzata: Standard cannot host.
+  const host = async (id: string, self: string, name: string, who: string) => {
+    try {
+      const [{ hostRoom }, { getDatabase }] = await Promise.all([import('../../services/rooms'), import('../../services/firebase')]);
+      await hostRoom(getDatabase(), id, self, name, currency, who);
+    } catch { return false; }
+    notify("Gruppo creato."); onHosted(id);
+    return true;
+  };
+  if (editor.kind === 'group') return <SharedGroupEditor {...base} record={group} entries={remote.entries} syncing={{ profile, saveProfile, host: remote.rooms.host ? host : undefined }}
     onSave={async (id, data) => {
       const saved = await remote.saveGroup(id, data, group);
       if (saved) { notify(group ? "Gruppo aggiornato." : "Gruppo creato."); if (!group) onCreated(id); }
