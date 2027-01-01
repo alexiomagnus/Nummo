@@ -49,9 +49,8 @@ export const iconShapes = {
   sync: '<path d="M20 11a8 8 0 0 0-14-4.5L4 8.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14 4.5l2-2M20 20v-4.5h-4.5"/>',
   alert: '<path d="M12 3 2 20h20L12 3ZM12 10v4M12 17.5h.01"/>',
   user: '<circle cx="12" cy="6.5" r="4" fill="currentColor" stroke="none"/><path d="M4 21v-1a8 8 0 0 1 16 0v1Z" fill="currentColor" stroke="none"/>',
-  // The desktop drawer, folded and open (its column filled).
+  // The button that folds the desktop drawer.
   sidebar: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>',
-  sidebarOpen: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5H6.5a3 3 0 0 0-3 3v8a3 3 0 0 0 3 3h3V5Z" fill="currentColor"/>',
   // Trips (27 December, chosen among six drawings).
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4Z"/>',
   infinity: '<path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z"/>',

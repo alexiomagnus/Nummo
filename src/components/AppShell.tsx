@@ -12,7 +12,7 @@ import { pauseBackground } from '../theme/background';
 import { graphicsWarm } from '../theme/pageWarmup';
 import { layout, motion, radius, spacing, spatialSpring, stateOpacity } from '../theme/tokens';
 import { floatingBarBottomSpace, floatingBarSideSpace, indicatorShift, indicatorWidth, isHorizontalDrag, isIPhone, pillGeometry, slotAt, slotWithHysteresis } from './navIndicator';
-import { glassOf, glassSurface, panelColor } from '../theme/theme';
+import { glassOf, panelColor } from '../theme/theme';
 import { observeTextSize } from '../theme/textSize';
 import { useReducedMotion, useSizeClass } from '../theme/useSizeClass';
 import { batchKeyboardReports, observeViewportShrink, revealFocusedField, observeVirtualKeyboard, type KeyboardState } from '../theme/viewport';
@@ -722,12 +722,28 @@ const drawerMotion = transitions([['width', motion.long]]);
 const labelMotion = transitions([['opacity', motion.short]]);
 const drawerPlusMotion = transitions([['transform', motion.long]]);
 
+// At the foot of the drawer, in the same place open and folded (1 January, on request, chosen among six drawings): its name is smaller than
+// the destinations', so that it does not read as one more page.
+function DrawerToggle({ folded, onToggle }: { folded: boolean; onToggle: () => void }) {
+  const { t } = useI18n();
+  const { colors } = useTheme();
+  const label = folded ? t('Espandi il menu') : t('Comprimi il menu');
+  return (
+    <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" accessibilityLabel={label} aria-expanded={!folded}
+      radius={radius.pill} onPress={onToggle} style={[styles.drawerItem, styles.drawerToggle]}>
+      <SvgIcon shape={iconShapes.sidebar} size={24} color={colors.onSurfaceVariant} />
+      <Text variant="bodySmall" numberOfLines={1} aria-hidden style={[styles.drawerLabel, styles.drawerToggleLabel, labelMotion, { color: colors.onSurfaceVariant, opacity: folded ? 0 : 1 }]}>{t('Comprimi')}</Text>
+      {/* Its name for the mouse. */}
+      <div title={label} style={{ position: 'absolute', inset: 0 }} />
+    </StateLayerPressable>
+  );
+}
+
 function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, fabOpen, folded, onToggle }: NavProps<T> & { fabOpen?: boolean; folded: boolean; onToggle?: () => void }) {
   const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
   const fabInk = fabOpen ? colors.onSurface : colors.onSecondaryContainer;
-  const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
       {entries.map(({ item, present, enter }) => {
@@ -752,14 +768,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
         <View style={[drawerPlusMotion, { transform: [{ rotate: fabOpen ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={fabInk} /></View>
         <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: fabInk, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
       </StateLayerPressable>}
-      {/* At the foot, only its icon, in the same place open and folded (1 January, on request, chosen among six drawings): as a row with its name
-          it read as one more page. */}
-      {onToggle && <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" accessibilityLabel={toggleLabel} aria-expanded={!folded}
-        radius={radius.pill} onPress={onToggle} style={[styles.drawerToggle, glassSurface(colors)]}>
-        <SvgIcon shape={folded ? iconShapes.sidebar : iconShapes.sidebarOpen} size={24} color={colors.onSurface} />
-        {/* Its name for the mouse. */}
-        <div title={toggleLabel} style={{ position: 'absolute', inset: 0 }} />
-      </StateLayerPressable>}
+      {onToggle && <DrawerToggle folded={folded} onToggle={onToggle} />}
     </View>
   );
 }
@@ -812,6 +821,8 @@ const styles = StyleSheet.create({
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },
   drawerLabel: { flexShrink: 0, whiteSpace: 'nowrap' } as object,
   drawerFolded: { width: layout.railWidth },
-  drawerToggle: { marginTop: 'auto', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
+  drawerToggle: { marginTop: 'auto', borderColor: 'transparent' },
+  // Between bodySmall (12) and the destinations (14).
+  drawerToggleLabel: { fontSize: 13, lineHeight: 18 },
   drawerItem: { height: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, overflow: 'hidden', borderWidth: 1 },
 });

@@ -309,6 +309,7 @@ export const english: Readonly<Record<string, string>> = {
   "Modalità AMOLED": "AMOLED mode",
   "Sfondo nero puro nel tema scuro.": "Pure black background in the dark theme.",
   "Sezioni": "Sections",
+  "Comprimi": "Collapse",
   "Comprimi il menu": "Collapse the menu",
   "Pulsante per comprimere il menu": "Collapse menu button",
   "Da computer, in fondo al menu a sinistra. Spento, il menu resta sempre aperto.": "On a computer, at the foot of the left menu. Off, the menu always stays open.",
