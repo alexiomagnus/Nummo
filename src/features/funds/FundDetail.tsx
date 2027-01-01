@@ -1,14 +1,15 @@
-import { useLayoutEffect, useRef, type ComponentRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
+import { ActionRow, ListGroup } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { addMonths, type FundMonth } from '../../domain/funds';
+import { addMonths, fundOutgoing, type Fund, type FundEntry, type FundMonth } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface, positiveColor } from '../../theme/theme';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
@@ -18,17 +19,22 @@ import { heroIconSpring } from '../../theme/containerTransform';
 import { springEasing } from '../../theme/themeTransition';
 import { BudgetMeter } from './BudgetMeter';
 import { FundAvatar } from './FundAvatar';
+import { FundTransactions } from './FundTransactions';
 
 // Screen of one fund (23 November, on request: "fai diventare schermi anche le schede dei fondi"), in place of the summary
 // opened inside the card and of the card's own buttons. The same screen layer as the expenses (components/ScreenLayer.tsx):
 // it slides up from the bottom and back down. The month starts as the current one and changes with the arrows on this screen; the
-// figures are the same as before (the month's summary, never a list of expenses or movements, no balance).
+// amount on top is everything that left the fund, transfers included; pressed, it opens its division (1 January 2027, on request). Every
+// transaction of the fund is on a screen of its own (FundTransactions); the balance is on the card in Fondi.
 
 // DOM id of each fund card (FundsPage), a stable hook for checks in the browser.
 export const fundCardId = (id: string) => `fund-card-${id}`;
 
 export type FundDetailProps = {
   item: FundMonth;
+  // Every fund, for the names in the transfers, and every transaction of this one up to today, newest first.
+  funds: readonly Fund[];
+  transactions: readonly FundEntry[];
   // The month shown (YYYY-MM) and its bounds: the arrows live here, the Fondi page always shows the current month.
   month: string;
   first: string;
@@ -84,7 +90,7 @@ function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: 
   );
 }
 
-function FundContent({ item, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
+function FundContent({ item, funds, transactions, month, first, last, currentMonth, onMonthChange, isDefault, hasBalance, actionsRef }: FundDetailProps & { actionsRef: { current: ComponentRef<typeof View> | null } }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   // Archiving or restoring changes the screen in place (the "Archiviato" mark, the actions): a soft transition instead of a jump (user's
@@ -117,13 +123,16 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const { fund } = item;
   const forecast = item.kind === 'future';
   const spentNow = forecast ? item.forecastSpent : item.spent;
+  const out = fundOutgoing(item);
+  const [divided, setDivided] = useState(false);
+  const [listed, setListed] = useState(false);
   const muted = { color: colors.onSurfaceVariant };
   const positive = positiveColor(colors);
   const name = formatDate(`${month}-01`, { month: 'long', year: 'numeric' });
   // Italian: "ad aprile", "ad agosto".
   const vowel = name.startsWith('a');
-  const heading = forecast ? (vowel ? t("Previsto ad {p0}", { p0: name }) : t("Previsto a {p0}", { p0: name })) : vowel ? t("Speso ad {p0}", { p0: name }) : t("Speso a {p0}", { p0: name });
-  // Only the entries with an amount: money in "+" in green, money out "−" in the text colour (the card above is already the total spent).
+  const heading = forecast ? (vowel ? t("Uscite previste ad {p0}", { p0: name }) : t("Uscite previste a {p0}", { p0: name })) : vowel ? t("Uscite ad {p0}", { p0: name }) : t("Uscite a {p0}", { p0: name });
+  // Only the entries with an amount: money in "+" in green, money out "−" in the text colour (the amount on top is already their total).
   const row = (label: string, value: number, tone: 'in' | 'out', shape: string, accent = false): ReactNode => value === 0 ? null : (
     <View key={label} style={styles.line} role="listitem" aria-label={`${label}: ${tone === 'in' ? '+' : '−'}${formatAmount(value)}`}>
       <View style={[styles.tile, { backgroundColor: accent ? colors.tertiaryContainer : colors.secondaryContainer }]}>
@@ -150,7 +159,6 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   ].filter(Boolean);
   // What came in this month minus what went out; a loss reads red. Only for a fund with money, and not when it would repeat the amount on top.
   const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn + item.sharedIn;
-  const out = spentNow + item.transfersOut + item.sharedOut;
   const net = received - out;
   const sign = net < 0 ? '−' : net > 0 ? '+' : '';
   const netLabel = t("Bilancio del mese");
@@ -158,11 +166,19 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
   const arrow = (shape: string, label: string, by: number, disabled: boolean) => <IconButton size={24} style={styles.arrow} disabled={disabled} iconColor={colors.onPrimaryContainer}
     accessibilityLabel={label} onPress={() => onMonthChange(addMonths(month, by))} icon={({ size, color }) => <SvgIcon shape={shape} size={size} color={color} />} />;
   const lined = (rows: readonly ReactNode[]) => rows.map((entry, index) => <View key={index} style={index > 0 && [styles.divider, { borderTopColor: colors.outlineVariant }]}>{entry}</View>);
-  // One card, like the head of Uscite (26 December, on request, chosen among six drawings): in colour the fund with the month's arrows and what it
-  // spent, under it the budget and where the money went. Entries at zero are left out; what came in follows in a card of its own.
+  const total = <>
+    <Text variant="titleSmall" style={[ink, styles.strong]}>{heading}</Text>
+    <View style={styles.total}>
+      <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[ink, styles.amount, styles.shrink]}>{formatAmount(out)}</Text>
+      {out > 0 && <SvgIcon shape={divided ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onPrimaryContainer} />}
+    </View>
+  </>;
+  const showDivision = divided || outgoing.length === 0;
+  // One card, like the head of Uscite (26 December, on request, chosen among six drawings): in colour the fund with the month's arrows and what left
+  // it, under it where the money went (once pressed) and the budget. Entries at zero are left out; what came in follows in a card of its own.
   return <View style={styles.page}>
     <View style={styles.parts}>
-      <View style={[styles.head, { backgroundColor: colors.primaryContainer }]}>
+      <View style={[styles.head, !showDivision && item.budget === null && styles.last, { backgroundColor: colors.primaryContainer }]}>
         <View style={styles.title}>
           <View ref={avatarRef}><FundAvatar fund={fund} size={wide ? 56 : 44} /></View>
           <Text variant="titleLarge" accessibilityRole="header" aria-level={1} style={[styles.grow, styles.strong, !wide && styles.namePhone, ink]}>{fund.name}</Text>
@@ -182,29 +198,33 @@ function FundContent({ item, month, first, last, currentMonth, onMonthChange, is
           </View>}
         </View>}
         <View style={styles.month}>
-          <View role="group" aria-live="polite" aria-label={`${heading}: ${formatAmount(spentNow)}`} style={styles.grow}>
-            <Text variant="titleSmall" style={[ink, styles.strong]}>{heading}</Text>
-            <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[ink, styles.amount]}>{formatAmount(spentNow)}</Text>
+          <View role="group" aria-live="polite" aria-label={`${heading}: ${formatAmount(out)}`} style={styles.grow}>
+            {out > 0 ? <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.input} accessibilityRole="button" aria-expanded={divided}
+              accessibilityLabel={`${heading}: ${formatAmount(out)}`} onPress={() => setDivided(!divided)} style={styles.press}>{total}</StateLayerPressable> : total}
           </View>
           {month !== currentMonth && <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.input} accessibilityRole="button" onPress={() => onMonthChange(currentMonth)} style={styles.today}>
             <Text variant="titleMedium" style={ink}>{t("Oggi")}</Text>
           </StateLayerPressable>}
         </View>
       </View>
-      {item.budget !== null && <View style={[styles.part, styles.budget, glassSurface(colors)]}>
-        <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })} spent={spentNow} budget={item.budget} state={item.state} forecast={forecast} />
-      </View>}
-      <View role={outgoing.length > 0 ? 'list' : undefined} aria-label={outgoing.length > 0 ? t("Uscite") : undefined} style={[styles.part, styles.last, glassSurface(colors)]}>
+      {showDivision && <View role={outgoing.length > 0 ? 'list' : undefined} aria-label={outgoing.length > 0 ? t("Uscite") : undefined} style={[styles.part, item.budget === null && styles.last, glassSurface(colors)]}>
         {outgoing.length > 0 ? lined(outgoing) : <Text variant="bodyMedium" style={[styles.none, muted]}>{t("Nessuna uscita")}</Text>}
-      </View>
+      </View>}
+      {item.budget !== null && <View style={[styles.part, styles.budget, styles.last, glassSurface(colors)]}>
+        <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })} used={item.used} budget={item.budget} state={item.state} forecast={forecast} />
+      </View>}
     </View>
     <View role={incoming.length > 0 ? 'list' : undefined} aria-label={incoming.length > 0 ? t("Entrate") : undefined} style={[styles.part, styles.alone, glassSurface(colors)]}>
       {incoming.length > 0 ? lined(incoming) : <Text variant="bodyMedium" style={[styles.none, muted]}>{item.transfersOut > 0 ? t("Nessuna entrata") : t("Nessuna entrata né trasferimento")}</Text>}
     </View>
-    {hasBalance && (received > 0 || out !== spentNow) && <View role="group" aria-label={`${netLabel}: ${sign}${formatAmount(Math.abs(net))}`} style={[styles.part, styles.alone, styles.net, glassSurface(colors)]}>
+    {hasBalance && received > 0 && <View role="group" aria-label={`${netLabel}: ${sign}${formatAmount(Math.abs(net))}`} style={[styles.part, styles.alone, styles.net, glassSurface(colors)]}>
       <Text variant="bodyLarge" style={styles.grow}>{netLabel}</Text>
       <Text variant="titleLarge" style={[styles.amount, net !== 0 && { color: net < 0 ? colors.error : positive }]}>{sign}{formatAmount(Math.abs(net))}</Text>
     </View>}
+    {transactions.length > 0 && <ListGroup>
+      <ActionRow icon={iconShapes.list} tone="secondary" title={t("Tutte le transazioni")} onPress={() => setListed(true)} />
+    </ListGroup>}
+    {listed && <FundTransactions fund={fund} funds={funds} entries={transactions} onClose={() => setListed(false)} />}
   </View>;
 }
 
@@ -220,6 +240,10 @@ const styles = StyleSheet.create({
   arrows: { flexDirection: 'row' },
   arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
   month: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
+  // The layer reaches a little beyond the text, which stays in line with the rest of the card.
+  press: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  total: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  shrink: { flexShrink: 1, minWidth: 0 },
   // Level with the amount, larger than in Uscite (26 December, on request).
   today: { minHeight: layout.minTouch, paddingHorizontal: spacing.md, alignItems: 'center', justifyContent: 'center' },
   part: { paddingHorizontal: spacing.lg, borderRadius: radius.groupInner },

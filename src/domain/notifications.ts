@@ -153,20 +153,20 @@ export function summaryPeriod(frequency: NotificationFrequency, today: string): 
 }
 
 type SpendingSummary = Readonly<{ period: Period; total: number; count: number; top: { id: string; label: string; amount: number } | null }>;
-// One-off expenses only: every recurring series (subscriptions and their whole payment history) is left out, and so is
-// anything dated after `today`. Same occurrence rules as the rest of the app (`expandOccurrences`).
+// Everything spent in the period, subscription payments included (1 January 2027, on request: the same total as Uscite and Analisi);
+// nothing dated after `today`. Same occurrence rules as the rest of the app (`expandOccurrences`).
 export function spendingSummary(expenses: readonly ExpenseEntry[], categories: readonly Category[], period: Period, today: string): SpendingSummary {
-  const oneOff = expandOccurrences(expenses.filter((entry) => entry.recurrence === null), today)
+  const paid = expandOccurrences(expenses, today)
     .filter((item) => item.date >= period.from && item.date <= period.to && item.date <= today);
   const labels = new Map(categories.map((category) => [category.id, category.label]));
   const byCategory = new Map<string, number>();
-  for (const item of oneOff) if (item.category_id && labels.has(item.category_id)) byCategory.set(item.category_id, (byCategory.get(item.category_id) ?? 0) + item.amount_minor);
+  for (const item of paid) if (item.category_id && labels.has(item.category_id)) byCategory.set(item.category_id, (byCategory.get(item.category_id) ?? 0) + item.amount_minor);
   let top: SpendingSummary['top'] = null;
   for (const [id, amount] of byCategory) {
     const label = labels.get(id)!;
     if (amount > 0 && (!top || amount > top.amount || (amount === top.amount && label.localeCompare(top.label) < 0))) top = { id, label, amount };
   }
-  return { period, total: oneOff.reduce((sum, item) => sum + item.amount_minor, 0), count: oneOff.length, top };
+  return { period, total: paid.reduce((sum, item) => sum + item.amount_minor, 0), count: paid.length, top };
 }
 
 // A summary period seen (its notification opened): remembered so that it is not offered again.

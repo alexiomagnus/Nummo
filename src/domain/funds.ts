@@ -2,7 +2,8 @@
 // - balance: money actually in a fund = initial + recharges already due + income + transfers in − transfers out − paid expenses;
 // - recharge: money added to a fund every month (computed from its schedule, never stored as a document);
 // - budget: the spending limit chosen for a month (a number to compare with, it adds or removes no money);
-// - monthly spending: paid expense occurrences of the fund in that month.
+// - monthly spending: paid expense occurrences of the fund in that month. Against the fund's budget count also the transfers it
+//   sent to other funds (1 January 2027, on request); they stay out of every spending total.
 // Shared expenses (sharedExpense.ts) add their own cash entries: money advanced for other people and settlements change the
 // balance, and are neither income nor spending.
 // Unspent budget stays in the balance and never becomes next month's budget.
@@ -288,14 +289,18 @@ export function parseMoneyMinor(input: string, allowZero = false): number | null
 // Money of a fund moved by shared expenses beyond the owner's share: < 0 advanced or given back, > 0 received.
 export type FundCash = Readonly<{ id: string; fund_id: string; date: string; amount_minor: number }>;
 
-type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'shared-in' | 'shared-out' | 'expense';
-type FundEntry = Readonly<{
+export type FundEntryKind = 'initial' | 'recharge' | 'income' | 'transfer-in' | 'transfer-out' | 'shared-in' | 'shared-out' | 'expense';
+export type FundEntry = Readonly<{
   key: string; fundId: string; date: string; kind: FundEntryKind;
   // Signed: money in > 0, money out < 0.
   amount_minor: number;
   label: string; expenseId?: string; forecast: boolean;
   // Expenses only: a payment of a recurring series (subscription) rather than a single expense.
   recurring?: boolean;
+  // Transfers only: the fund on the other side. Shared cash only: the shared expense or settlement it comes from.
+  otherFundId?: string | null; sharedId?: string;
+  // When it was saved, where known: orders the entries of the same day.
+  created_at?: string;
 }>;
 
 type Sources = Readonly<{
@@ -352,15 +357,15 @@ function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string
     if (movement.date < from || movement.date > until) continue;
     if (movement.to_fund_id === fundId) {
       add({ key: `${movement.id}:in`, fundId, date: movement.date, kind: movement.kind === 'income' ? 'income' : 'transfer-in', amount_minor: movement.amount_minor,
-        label: movement.note, forecast: false });
+        label: movement.note, forecast: false, otherFundId: movement.from_fund_id, created_at: movement.created_at });
     } else if (movement.from_fund_id === fundId) {
       add({ key: `${movement.id}:out`, fundId, date: movement.date, kind: 'transfer-out', amount_minor: -movement.amount_minor,
-        label: movement.note, forecast: false });
+        label: movement.note, forecast: false, otherFundId: movement.to_fund_id, created_at: movement.created_at });
     }
   }
   for (const cash of sources.cash ?? []) {
     if (cash.fund_id !== fundId || cash.date < from || cash.date > until) continue;
-    add({ key: `${cash.id}:shared`, fundId, date: cash.date, kind: cash.amount_minor > 0 ? 'shared-in' : 'shared-out', amount_minor: cash.amount_minor, label: '', forecast: false });
+    add({ key: `${cash.id}:shared`, fundId, date: cash.date, kind: cash.amount_minor > 0 ? 'shared-in' : 'shared-out', amount_minor: cash.amount_minor, label: '', forecast: false, sharedId: cash.id });
   }
   const own = owners(sources).byFund.get(fundId) ?? [];
   // Paid occurrences up to `until` are those up to today with a date ≤ `until` (the loop below keeps the window).
@@ -369,7 +374,7 @@ function eachFundEntry(sources: Sources, fund: Fund, from: string, until: string
   for (const occurrence of [...actual, ...planned]) {
     if (occurrence.date < from || occurrence.date > until) continue;
     add({ key: occurrence.key, fundId, date: occurrence.date, kind: 'expense', amount_minor: -occurrence.amount_minor,
-      label: occurrence.description, expenseId: occurrence.expenseId, forecast: occurrence.date > today, recurring: occurrence.recurrence !== null });
+      label: occurrence.description, expenseId: occurrence.expenseId, forecast: occurrence.date > today, recurring: occurrence.recurrence !== null, created_at: occurrence.created_at });
   }
 }
 
@@ -381,6 +386,12 @@ export function fundEntries(sources: Sources, fundId: string, from: string, unti
   return entries.sort((a, b) => a.date.localeCompare(b.date) || order[a.kind] - order[b.kind] || a.key.localeCompare(b.key));
 }
 const order: Record<FundEntryKind, number> = { initial: 0, recharge: 1, income: 2, 'transfer-in': 3, 'transfer-out': 4, 'shared-in': 5, 'shared-out': 6, expense: 7 };
+
+// Everything that moved the money of a fund up to today, newest first: the amounts add up to its balance.
+export function fundTransactions(sources: Sources, fundId: string, today: string): FundEntry[] {
+  return fundEntries(sources, fundId, expensePolicy.minDate, today, today).filter((entry) => entry.amount_minor !== 0)
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? '') || order[b.kind] - order[a.kind] || a.key.localeCompare(b.key));
+}
 
 const sum = (entries: readonly FundEntry[]) => entries.reduce((total, entry) => total + entry.amount_minor, 0);
 // Same total as sum(fundEntries(…)) (integer cents, any order), without listing and sorting the whole history.
@@ -417,7 +428,9 @@ export type FundMonth = Readonly<{
   // Balance today (same for every month shown: the money in the fund now).
   balance: number;
   budget: number | null;
-  // budget − actual spending; for future months budget − forecast spending. null without a budget.
+  // What counts against the budget: the spending (forecast for future months) and the transfers sent.
+  used: number;
+  // budget − used. null without a budget.
   remaining: number | null;
   state: BudgetState;
   entries: FundEntry[];
@@ -450,22 +463,28 @@ export function fundMonth(sources: Sources, fundId: string, month: Month, today:
   const forecastSpent = 0 - pick('expense', true);
   const budget = budgetFor(fund, month);
   const measured = kind === 'future' ? forecastSpent : spent;
+  const transfersOut = 0 - pick('transfer-out', false);
+  const used = measured + transfersOut;
   const spending = entries.filter((e) => e.kind === 'expense' && e.forecast === (kind === 'future'));
   const subscriptions = 0 - sum(spending.filter((e) => e.recurring));
   return {
     fund, month, kind, opening, entries,
     initial: pick('initial', false), recharges: pick('recharge', false), income: pick('income', false),
-    transfersIn: pick('transfer-in', false), transfersOut: 0 - pick('transfer-out', false), spent,
+    transfersIn: pick('transfer-in', false), transfersOut, spent,
     sharedIn: pick('shared-in', false), sharedOut: 0 - pick('shared-out', false),
     forecastRecharges: pick('recharge', true), forecastSpent,
     subscriptions, singles: measured - subscriptions,
     closing: opening + sum(entries),
     balance: fundTotal(sources, fund, expensePolicy.minDate, today, today),
-    budget, remaining: budget === null ? null : budget - measured, state: budgetState(measured, budget),
+    budget, used, remaining: budget === null ? null : budget - used, state: budgetState(used, budget),
   };
 }
 
-// The day on which the fund's spending of the month goes over its budget: up to today from paid expenses (then `state` is
+// All the money that left the fund in the month (forecast for future months): a transfer to another fund counts like an expense here,
+// so that incomes minus outgoings is the change of the balance. It is not spending: Uscite and Analisi leave it out.
+export const fundOutgoing = (item: FundMonth): number => (item.kind === 'future' ? item.forecastSpent : item.spent) + item.transfersOut + item.sharedOut;
+
+// The day on which the fund's spending and sent transfers of the month go over its budget: up to today from those recorded (then `state` is
 // `over`), later from the renewals still to come. null without a budget or when it is never exceeded.
 export function budgetExceededOn(sources: Sources, fund: Fund, month: Month, today: string): string | null {
   const budget = budgetFor(fund, month);
@@ -473,7 +492,7 @@ export function budgetExceededOn(sources: Sources, fund: Fund, month: Month, tod
   const { from, to } = monthBounds(month);
   let spent = 0;
   for (const entry of fundEntries(sources, fund.id, from, to, today)) {
-    if (entry.kind !== 'expense') continue;
+    if (entry.kind !== 'expense' && entry.kind !== 'transfer-out') continue;
     spent -= entry.amount_minor;
     if (spent > budget) return entry.date;
   }
@@ -487,7 +506,7 @@ type MonthOverview = Readonly<{
   available: number;
   // Sum of the closing balances of the month (actual for past months, projected otherwise).
   closing: number;
-  // Budgets of the month (non-archived funds that have one) and what those funds spent against them.
+  // Budgets of the month (non-archived funds that have one) and what those funds used of them.
   budget: number | null; budgetSpent: number; remaining: number | null; state: BudgetState;
   // All paid spending of the month (every fund and "Senza fondo"), and forecast renewals for the rest of it.
   spent: number; forecastSpent: number;
@@ -502,7 +521,7 @@ export function monthOverview(sources: Sources, month: Month, today: string): Mo
   const active = funds.filter((item) => !item.fund.archived);
   const budgeted = active.filter((item) => item.budget !== null);
   const budget = budgeted.length ? budgeted.reduce((total, item) => total + item.budget!, 0) : null;
-  const budgetSpent = budgeted.reduce((total, item) => total + (kind === 'future' ? item.forecastSpent : item.spent), 0);
+  const budgetSpent = budgeted.reduce((total, item) => total + item.used, 0);
   const orphan = owners(sources).orphans;
   const { from, to } = monthBounds(month);
   const orphanPaid = paidOccurrences(orphan, today).filter((o) => o.date >= from && o.date <= to);

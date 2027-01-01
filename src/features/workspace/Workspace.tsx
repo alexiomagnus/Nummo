@@ -120,7 +120,7 @@ const destinations: readonly Destination<Section>[] = [
   { value: 'funds', label: 'Fondi', icon: iconShapes.wallet },
   { value: 'lists', label: 'Liste', icon: iconShapes.checklist },
 ];
-// The Spese page has three views: one-off expenses, subscriptions (every recurring series) and the groups of shared expenses.
+// The Spese page has three views: everything spent (subscription payments too, as in Analisi), subscriptions (every recurring series) and the groups of shared expenses.
 type ListView = 'expenses' | 'subscriptions' | 'shared';
 // Short labels keep the segmented button on one line at every width; the accessible name of the second is the full one.
 const listViews = [{ value: 'expenses', label: 'Spese' }, { value: 'subscriptions', label: 'Abbonamenti' }, { value: 'shared', label: 'Condivise' }] as const;
@@ -442,7 +442,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const usableCategories = hasUsableCategorySnapshot(categoryState);
   const formStore = useMemo(() => ({ ...store, ready: store.ready && usableCategories && fundState.fundsReady && tripsReady,
     error: store.error || categoryState.error || fundsError }), [store, usableCategories, fundState.fundsReady, tripsReady, categoryState.error, fundsError]);
-  // Dashboard, CSV and backups keep every paid occurrence; only the Spese list leaves the subscriptions to their own view.
+  // The expenses with a detail screen of their own; a subscription payment of the Spese list opens its series.
   const oneOff = useMemo(() => occurrences.filter((item) => item.recurrence === null), [occurrences]);
   // Shared expenses: the open group, and the editor above it.
   const [groupId, setGroupId] = useState<string | null>(null);
@@ -490,7 +490,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // Detail screen of one expense of the Spese list (ExpenseDetail): looked up by ID among every one-off expense, not only the
   // filtered ones, so an edit that takes it out of the fund filter does not close it. Gone (deleted here or on another
   // device), or the page or view changed: it closes.
-  // The same for a subscription (SubscriptionDetail), among every series.
+  // The same for a subscription (SubscriptionDetail), among every series, opened from Abbonamenti or from one of its payments in Spese.
   const [detailId, setDetailId] = useState<string | null>(null);
   const openDetail = useCallback((id: string) => setDetailId(id), []);
   const closeDetail = useCallback(() => setDetailId(null), []);
@@ -512,9 +512,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const selectedFund = fundState.funds.find((fund) => fund.id === fundFilter);
   const fundFiltered = fundFilter === noFund || selectedFund !== undefined;
   // The available months describe the archive, so a filter cannot disable navigation to another month.
-  const expenseMonthLimits = useMemo(() => monthRange(spending.filter((item) => item.recurrence === null), today, false), [spending, today]);
+  const expenseMonthLimits = useMemo(() => monthRange(spending, today, false), [spending, today]);
   const subscriptionMonthLimits = useMemo(() => monthRange(subscriptions.map((item) => item.entry), today, true), [subscriptions, today]);
-  const shownOneOff = useMemo(() => filterByFund(oneOff, fundFilter), [oneOff, fundFilter]);
+  const shownSpending = useMemo(() => filterByFund(occurrences, fundFilter), [occurrences, fundFilter]);
   // Category filter of the subscriptions view (28 November, on request): narrows the list and, like Fondo, the month's renewals card.
   const [subCategoryChoice, setSubCategoryChoice] = useState(allCategories);
   const subCategory = subCategoryChoice === allCategories || categoryState.categories.some((category) => category.id === subCategoryChoice) ? subCategoryChoice : allCategories;
@@ -616,8 +616,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     return rankMerchants([...merchants.map(({ id, name }) => ({ id, name })), ...[...written].filter(([id]) => !saved.has(id)).map(([id, name]) => ({ id, name }))], [...store.expenses, ...uses], today);
   }, [merchants, sharedState.merchants, sharedState.spending, store.expenses, today]);
   // System notifications (backup reminder in the Standard mode, spending summary, renewals and budgets in both) and the Notifications page.
-  const notifications = useNotifications({ scope: uid, expenses: spending, funds: shownFunds, categories: categoryState.categories,
-    ready: !starting && store.ready && categoryState.ready && (fundState.fundsReady || fundState.error !== null), archive: localArchive, timeZone: dashboardPreferences.timeZone });
+  const notifications = useNotifications({ scope: uid, expenses: spending, funds: shownFunds, movements: fundState.movements, categories: categoryState.categories,
+    ready: !starting && store.ready && categoryState.ready && (fundState.ready || fundState.error !== null), archive: localArchive, timeZone: dashboardPreferences.timeZone });
   // The welcome tour: by itself at the first start, once the first page is in place; then from Impostazioni.
   const [tour, setTour] = useState(() => !dashboardPreferences.tourSeen);
   const closeTour = useCallback(() => { setTour(false); onChangeDashboardPreferences({ tourSeen: true }); }, [onChangeDashboardPreferences]);
@@ -662,7 +662,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     pending: store.pendingIds?.has(detailShown.expenseId) ?? false, shared: sharedOf(detailShown.expenseId),
     ...tripOf(detailShown.expenseId),
   }, [detailShown, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf, tripOf]);
-  const seriesShown = section === 'list' && listView === 'subscriptions' && !starting && seriesId
+  const seriesShown = section === 'list' && listView !== 'shared' && !starting && seriesId
     ? subscriptions.find((item) => item.entry.id === seriesId) ?? null : null;
   useEffect(() => { if (seriesId && !seriesShown) setSeriesId(null); }, [seriesId, seriesShown]);
   const seriesDetail = useMemo<SubscriptionDetailValue | null>(() => seriesShown && {
@@ -687,7 +687,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         })} />}
       {/* The fund filter is a row of the "Filtri" panel at every size (29 November, on request: the desktop toolbar was dropped). */}
       {listView === 'expenses' && <ExpenseList summaryPart={dashboardPreferences.tripCard && underway.length ? <TripRows trips={underway} expenses={tripExpenses} today={today} onOpen={openFromOutgoings} onOpenAll={onTrips} /> : undefined} onResetFund={resetFund} month={expenseMonth} monthLimits={expenseMonthLimits} onMonth={setExpenseMonth} today={today} fundFiltered={fundFiltered}
-        fundFilter={fundFilterRow} occurrences={shownOneOff} categories={categoryState.categories} error={error} onOpen={openDetail} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds} tripNotes={tripNotes}
+        fundFilter={fundFilterRow} occurrences={shownSpending} categories={categoryState.categories} error={error} onOpen={openDetail} onOpenSeries={openSeries} listItems={listItems} merchantNames={merchantNames} pendingIds={store.pendingIds} sharedIds={sharedIds} tripNotes={tripNotes}
         emptyLabel={fundFilter === allFunds ? undefined : "Nessuna spesa per questo fondo."} />}
       {listView === 'subscriptions' && <>
         <SubscriptionList merchantNames={merchantNames} showCancelled={dashboardPreferences.showCancelledSubscriptions} onResetFund={resetFund} renewals={renewals} renewalsTotal={renewalsTotal} month={subscriptionMonth} monthLimits={subscriptionMonthLimits} onMonth={setSubscriptionMonth} today={today} categoryFilter={subCategory} onCategoryFilter={setSubCategoryChoice} fundFiltered={fundFiltered} fundFilter={fundFilterRow} subscriptions={shownSubscriptions} emptyLabel={fundFilter !== allFunds ? "Nessun abbonamento per questo fondo." : subCategory !== allCategories ? "Nessun abbonamento in questa categoria." : undefined} categories={categoryState.categories} error={error}
@@ -697,7 +697,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         onOpen={setGroupId} onOpenRoom={setRoomId} onNew={newGroup} onJoin={joinRoom} />
         <Suspense fallback={null}><RoomPanel selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} merchants={sharedShops} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, sharedShops, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, sharedShops, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownSpending, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;
@@ -758,7 +758,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     </View>
     {/* Before the editor: opened from the detail, the editor's portal mounts later and stays above it. */}
     <ExpenseDetail value={expenseDetail} backLabel={shownTrip ? t("Torna al viaggio") : t("Torna alle uscite")} onClose={closeDetail} onEdit={sharedState.rooms.spending.some(e => e.id === detailShown?.expenseId) ? undefined : edit} />
-    <SubscriptionDetail value={seriesDetail} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
+    <SubscriptionDetail value={seriesDetail} backLabel={listView === 'expenses' ? t("Torna alle uscite") : t("Torna agli abbonamenti")} onClose={closeSeries} canChange={synchronized && Boolean(store.update)} today={today}
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} trips={trips.filter((trip) => !trip.archived || trip.id === editing.trip_id)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
     {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized && sharedState.ready} error={sharedEditor ? null : sharedState.error} onClose={() => { setGroupId(null); sharedState.clearError(); }}

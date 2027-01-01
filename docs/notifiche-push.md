@@ -24,12 +24,12 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   Avanzata non serve configurare nulla nel progetto Firebase personale.
 - **Testi generici, mai inventati.** Il messaggio porta solo tipo e date; il testo lo scrive `public/sw.js`:
   - Riepilogo: "Riepilogo spese pronto — Il riepilogo dal 9 novembre al 15 novembre è pronto. Tocca per vederlo." Il riepilogo
-    vero (totale, numero, categoria principale, abbonamenti esclusi) è calcolato **all'apertura**, sui dati attuali.
+    vero (totale, numero, categoria principale, abbonamenti compresi dal 1° gennaio 2027) è calcolato **all'apertura**, sui dati attuali.
   - Backup (solo Standard): "I dati di Nummo sono cambiati dall'ultimo backup." È vero per costruzione:
     in Standard i dati cambiano solo con l'app aperta, e ogni cambio o backup scaricato ricalcola l'orario.
 - **Regole mantenute**: riepilogo all’ora scelta del giorno dopo la fine del periodo di calendario
   (settimana lunedì–domenica, blocchi di 14 giorni dal 1° gennaio 2024, mese), solo se il periodo contiene già almeno
-  una spesa singola (abbonamenti esclusi), mai per periodi conclusi prima dell'attivazione. Promemoria backup
+  una spesa o un pagamento di abbonamento (anche un rinnovo previsto entro la fine), mai per periodi conclusi prima dell'attivazione. Promemoria backup
   quando è passato l'intervallo dall'ultimo backup (o dall'attivazione) e i dati sono cambiati, ripetuto a
   ogni intervallo finché l'app non lo annulla; all'**orario scelto** dall'utente (7–22 sull’orologio del fuso configurato, predefinito 9:00; fuso e formato 24/12 ore in Impostazioni, orario in Notifiche. Il fuso automatico usa quello del dispositivo con ripiego Europe/Rome e le date civili dei periodi restano di Roma); un promemoria in ritardo aspetta la prossima occorrenza di quell'ora. "Ricordamelo tra 3 giorni" c'è sia sulla
   notifica (dove il sistema mostra le azioni: Chrome desktop/Android) sia nella pagina Notifiche. Lì il promemoria con le azioni è una riserva: compare solo se le notifiche di sistema non sono attive, se il servizio push non risponde o dopo il tocco sulla notifica del backup. Il backup conta al
@@ -40,8 +40,8 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
     promemoria `renewal` alla volta (chiave `renewal:AAAA-MM-GG`, mai consegnato due volte): il successivo viene programmato
     quando l'app invia di nuovo gli orari. Quando si aggiunge un tipo di promemoria, il Worker deve accettarlo prima del rilascio del client, perché una versione precedente può rifiutare l’intero elenco.
   - Budget (entrambe le modalità, dal 24 dicembre): "Budget superato — Hai superato il budget mensile di un fondo. Tocca per vedere i
-    fondi." Il tocco apre Fondi. Vale per i fondi attivi e il mese in corso, oltre il limite e non al suo raggiungimento
-    (`budgetJob`). Se il budget è già superato parte subito, a qualsiasi ora. Se lo supererà un rinnovo previsto, arriva quel giorno
+    fondi." Il tocco apre Fondi. Vale per i fondi attivi e il mese in corso, oltre il limite e non al suo raggiungimento,
+    contando spese e trasferimenti inviati (`budgetJob`). Se il budget è già superato parte subito, a qualsiasi ora. Se lo supererà un rinnovo previsto, arriva quel giorno
     all'ora scelta. La chiave `budget:AAAA-MM:N` contiene solo il mese e quanti fondi superano il budget. Nello stesso mese un nuovo avviso
     arriva solo se N aumenta. Gli APK fino alla 1.0.6 ignorano questo tipo.
 - **Nessun duplicato**: un solo promemoria in attesa per tipo e sottoscrizione; un riepilogo già consegnato per quel

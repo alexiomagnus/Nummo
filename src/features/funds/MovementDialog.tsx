@@ -15,7 +15,9 @@ import { spacing } from '../../theme/tokens';
 import { FundAvatar } from './FundAvatar';
 
 type Props = {
+  // Where the money can go, and the funds it can be taken from (transfers).
   funds: readonly Fund[];
+  sources: readonly Fund[];
   balances: ReadonlyMap<string, number>;
   kind: MovementKind;
   to?: string;
@@ -28,29 +30,29 @@ type Props = {
 // Money added by hand to a fund, or moved between two funds. One ID per opening of the screen: pressing again after a
 // failure repeats the same request, so the server never records the movement twice.
 // A screen of its own at full height with Back (no dragging to close or shrink), like the fund editor.
-export function MovementDialog({ funds, balances, kind: initialKind, to: initialTo, ready, error, onCreate, close }: Props) {
+export function MovementDialog({ funds, sources, balances, kind: initialKind, to: initialTo, ready, error, onCreate, close }: Props) {
   const { t, formatAmount, currencyName } = useI18n();
   const { colors } = useTheme();
   const id = useRef(crypto.randomUUID()).current;
   // Two screens, one for each button (4 December, on request): "Aggiungi denaro" and "Trasferisci tra fondi", each whole with Back; the kind
   // is the button it was opened from.
   const kind = initialKind;
-  const [to, setTo] = useState(initialTo ?? (kind === 'income' ? funds[0]?.id ?? '' : funds[1]?.id ?? ''));
-  const [from, setFrom] = useState(kind === 'transfer' ? funds.find((f) => f.id !== (initialTo ?? funds[1]?.id))?.id ?? '' : '');
+  const [from, setFrom] = useState(kind === 'transfer' ? sources.find((f) => f.id !== initialTo)?.id ?? '' : '');
+  const [to, setTo] = useState(initialTo ?? funds.find((f) => f.id !== from)?.id ?? '');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState('');
   const [note, setNote] = useState('');
   const [errors, setErrors] = useState<Partial<Record<'amount' | 'to' | 'from' | 'note', string>>>({});
   const [busy, setBusy] = useState(false);
   const blocked = busy || !ready;
-  const options = funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }));
+  const optionsOf = (list: readonly Fund[]) => list.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }));
   const save = async () => {
     if (blocked) return;
     const next: typeof errors = {};
     const value = parseMoneyMinor(amount);
     if (value === null) next.amount = amount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo.';
     if (!funds.some((f) => f.id === to)) next.to = 'Scegli il fondo.';
-    if (kind === 'transfer' && !funds.some((f) => f.id === from)) next.from = 'Scegli il fondo di origine.';
+    if (kind === 'transfer' && !sources.some((f) => f.id === from)) next.from = 'Scegli il fondo di origine.';
     if (kind === 'transfer' && from === to) next.to = 'Scegli due fondi diversi.';
     const text = normalizeDescription(note);
     if (Array.from(text).length > fundPolicy.maxNoteLength) next.note = `Usa al massimo ${fundPolicy.maxNoteLength} caratteri.`;
@@ -73,12 +75,12 @@ export function MovementDialog({ funds, balances, kind: initialKind, to: initial
           {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         </View>
         {kind === 'transfer' && <View style={styles.field}>
-          <SelectField panel whole keepLabel label={t("Dal fondo")} value={from} options={options} disabled={blocked} error={errors.from}
+          <SelectField panel whole keepLabel label={t("Dal fondo")} value={from} options={optionsOf(sources)} disabled={blocked} error={errors.from}
             onChange={(next) => { setFrom(next); setErrors({ ...errors, from: undefined, to: undefined }); }} />
           {value !== null && from && value > fromBalance && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
             {t("Il fondo di origine scenderà sotto zero ({p0}).", { p0: formatAmount(fromBalance - value) })}</Text>}
         </View>}
-        <SelectField panel whole keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={options} disabled={blocked} error={errors.to}
+        <SelectField panel whole keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={optionsOf(funds)} disabled={blocked} error={errors.to}
           onChange={(next) => { setTo(next); setErrors({ ...errors, to: undefined }); }} />
         <DateField value={date} disabled={blocked} name={t("Data del movimento")} onChange={setDate} />
         <View>

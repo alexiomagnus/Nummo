@@ -2,7 +2,7 @@
 // `notifications.ts`. Only the resulting times (and a summary's dates) leave the device: the push service never sees
 // amounts, categories or descriptions, and sends a generic message that the app's service worker words.
 import type { Category } from './category.ts';
-import { budgetExceededOn, monthOf, type Fund } from './funds.ts';
+import { budgetExceededOn, monthOf, type Fund, type Movement } from './funds.ts';
 import { addDays, forecastOccurrences, type ExpenseEntry } from './history.ts';
 import {
   addInterval, backupActive, budgetActive, renewalActive, spendingSummary, summaryActive, summaryPeriod,
@@ -97,7 +97,7 @@ export function nextPeriod(frequency: NotificationFrequency, period: Period): Pe
 }
 
 // The next summary to deliver: at the chosen hour the day after a period ends, for the period that just ended (if that moment is
-// still ahead) or the one in progress. Only when the period already contains at least one one-off expense: a summary
+// still ahead) or the one in progress. Only when the period already contains at least one expense or subscription payment (renewals due by its end count): a summary
 // is never announced for an empty period. An expense added later reschedules it (the app sends the times again).
 export function summaryJob(input: { preferences: NotificationPreferences; state: NotificationState; expenses: readonly ExpenseEntry[];
   categories: readonly Category[]; now: Date; timeZone?: string }): PushJob | null {
@@ -134,18 +134,18 @@ export function renewalJob(input: { preferences: NotificationPreferences; expens
   return best && { kind: 'renewal', at: best.at.toISOString(), key: `renewal:${best.date}`, from: best.date, to: best.date };
 }
 
-// Budget notice: funds in use whose spending of the current month went over the budget. Exceeded already: due since the start
+// Budget notice: funds in use whose spending and sent transfers of the current month went over the budget. Exceeded already: due since the start
 // of that day, so it is delivered at once (a fixed instant, not `now`: the times are sent again only when something changes).
 // Otherwise the first day on which renewals still to come exceed a budget, at the chosen hour. The key counts the funds over
 // budget: the delivery side announces a month again only when that number grows.
 type FundExpense = ExpenseEntry & { fund_id?: string | null };
-export function budgetJob(input: { preferences: NotificationPreferences; expenses: readonly FundExpense[]; funds: readonly Fund[]; now: Date; timeZone?: string }): PushJob | null {
-  const { preferences, expenses, funds, now, timeZone } = input;
+export function budgetJob(input: { preferences: NotificationPreferences; expenses: readonly FundExpense[]; funds: readonly Fund[]; movements: readonly Movement[]; now: Date; timeZone?: string }): PushJob | null {
+  const { preferences, expenses, funds, movements, now, timeZone } = input;
   if (!budgetActive(preferences)) return null;
   const today = civilToday(now);
   const month = monthOf(today);
   const days = funds.filter((fund) => !fund.archived)
-    .map((fund) => budgetExceededOn({ funds, movements: [], expenses }, fund, month, today))
+    .map((fund) => budgetExceededOn({ funds, movements, expenses }, fund, month, today))
     .filter((day): day is string => day !== null).sort();
   const over = days.filter((day) => day <= today);
   if (over.length) return { kind: 'budget', at: dayStart(over.at(-1)!).toISOString(), key: `budget:${month}:${over.length}` };
@@ -156,6 +156,6 @@ export function budgetJob(input: { preferences: NotificationPreferences; expense
   return { kind: 'budget', at: new Date(at).toISOString(), key: `budget:${month}:${days.filter((day) => day === next).length}` };
 }
 
-export function pushJobs(input: Parameters<typeof summaryJob>[0] & Pick<Parameters<typeof budgetJob>[0], 'expenses' | 'funds'> & { lastChange: string | null }): PushJob[] {
+export function pushJobs(input: Parameters<typeof summaryJob>[0] & Pick<Parameters<typeof budgetJob>[0], 'expenses' | 'funds' | 'movements'> & { lastChange: string | null }): PushJob[] {
   return [backupJob(input), summaryJob(input), renewalJob(input), budgetJob(input)].filter((job): job is PushJob => job !== null);
 }

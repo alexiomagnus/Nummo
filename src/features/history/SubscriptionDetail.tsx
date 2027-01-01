@@ -39,10 +39,10 @@ type Actions = {
   onRemovePayment: (expenseId: string, index: number) => Promise<boolean>;
 };
 
-export function SubscriptionDetail({ value, onClose, ...actions }: { value: SubscriptionDetailValue | null; onClose: () => void } & Actions) {
+export function SubscriptionDetail({ value, backLabel, onClose, ...actions }: { value: SubscriptionDetailValue | null; backLabel: string; onClose: () => void } & Actions) {
   const { t } = useI18n();
   return <DetailScreen value={value} cardId={(shown) => subscriptionCardId(shown.summary.entry.id)}
-    label={(shown) => t("Dettagli di {p0}", { p0: shown.summary.entry.description })} backLabel={t("Torna agli abbonamenti")} onClose={onClose}>
+    label={(shown) => t("Dettagli di {p0}", { p0: shown.summary.entry.description })} backLabel={backLabel} onClose={onClose}>
     {(shown) => <SubscriptionContent {...shown} {...actions} />}
   </DetailScreen>;
 }

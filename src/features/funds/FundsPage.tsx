@@ -16,7 +16,7 @@ import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
-  addMonths, firstOverviewMonth, fundInUse, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
+  addMonths, firstOverviewMonth, fundInUse, fundTransactions, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
   type FundCash, type FundMonth, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -88,8 +88,8 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const active = overview.funds.filter((item) => !item.fund.archived);
   const archived = overview.funds.filter((item) => item.fund.archived);
   const activeFunds = funds.filter((fund) => !fund.archived);
-  // Money can be added or moved only between funds that keep a balance (a recharge, an initial balance or movements); the
-  // others are plain spending groups. No balance figure is shown: the expanded card only says what came in and what went out.
+  // Money is added to, or taken from, the funds that keep a balance (a recharge, an initial balance or movements); the others are
+  // plain spending groups, but any active fund can receive a transfer (1 January 2027, on request), and keeps a balance from then on. The same funds show their balance on the card (1 January 2027, on request).
   const balanceFunds = useMemo(() => new Set(funds.filter((fund) => hasBalanceData(fund, movements)).map((fund) => fund.id)), [funds, movements]);
   const movableFunds = activeFunds.filter((fund) => balanceFunds.has(fund.id));
   const balances = useMemo(() => new Map(overview.funds.map((item) => [item.fund.id, item.balance])), [overview]);
@@ -100,6 +100,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const first = useMemo(() => firstOverviewMonth(funds, spending, today), [funds, spending, today]);
   const last = addMonths(monthOf(today), 12);
   const muted = { color: colors.onSurfaceVariant };
+  const transactions = useMemo(() => detailId ? fundTransactions(sources, detailId, today) : [], [sources, detailId, today]);
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
   useEffect(() => { if (detailId && !detail) setDetailId(null); }, [detailId, detail]);
 
@@ -123,8 +124,8 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
       {/* One pill with the two actions (26 December, on request, chosen among six drawings); short visible labels, complete accessible names. */}
       {movableFunds.length > 0 && <View style={[styles.actions, glassSurface(colors), !compact && styles.actionsWide]}>
-        <PillAction side={movableFunds.length > 1 ? 'left' : undefined} icon={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
-        {movableFunds.length > 1 && <>
+        <PillAction side={activeFunds.length > 1 ? 'left' : undefined} icon={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
+        {activeFunds.length > 1 && <>
           <View style={[styles.actionsDivider, { backgroundColor: colors.outlineVariant }]} />
           <PillAction side="right" icon={iconShapes.swap} label={t("Trasferisci")} disabled={!canWrite} onPress={() => setMoving({ kind: 'transfer' })} />
         </>}
@@ -142,7 +143,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
       {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
       {/* Until the funds are loaded the card would stand alone and then jump under them. */}
       {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
-        {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} onOpen={setDetailId} />)}
+        {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} hasBalance={balanceFunds.has(item.fund.id)} onOpen={setDetailId} />)}
         <AddCard label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
       </View>
         {/* On the first card of the page, "Nuovo fondo" when there is no other. */}
@@ -152,7 +153,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
       {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
         <QuietToggle open={showArchived} title={t("Fondi archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
         {showArchived && <Reveal role="list" accessibilityLabel={t("Fondi archiviati")} style={styles.list}>
-          {archived.map((item) => <FundCard key={item.fund.id} item={item} isDefault={false} onOpen={setDetailId} />)}
+          {archived.map((item) => <FundCard key={item.fund.id} item={item} isDefault={false} hasBalance={balanceFunds.has(item.fund.id)} onOpen={setDetailId} />)}
         </Reveal>}
       </View>}
 
@@ -167,7 +168,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
       {/* A way to divide the income (25 December, on request): only a tip, no fund is created and nothing is calculated from it. */}
 
       {/* Before the editors: opened from the fund's screen, their screens mount later and stay above it. */}
-      {detail && <FundDetail item={detail} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
+      {detail && <FundDetail item={detail} funds={funds} transactions={transactions} month={month} first={first} last={last} currentMonth={monthOf(today)} onMonthChange={setMonth} isDefault={detail.fund.id === defaultFundId} hasBalance={balanceFunds.has(detail.fund.id)}
         canWrite={canWrite} onClose={() => { setDetailId(null); setMonth(monthOf(today)); }}
         onEdit={() => setEditing(detail.fund as SyncedFund)}
         onArchive={(value) => void archive(detail.fund as SyncedFund, value)}
@@ -181,7 +182,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           return saved;
         }} close={() => { setEditing(null); remote.clearError(); }}
         remove={editing === 'new' ? undefined : { blocked: usageText(editing.id), onDelete: () => removeIfUnused(editing) }} />}
-      {moving && <MovementDialog funds={movableFunds} balances={balances} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
+      {moving && <MovementDialog funds={moving.kind === 'transfer' ? activeFunds : movableFunds} sources={movableFunds} balances={balances} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
         onCreate={async (id, data) => {
           const saved = await remote.createMovement(id, data);
           if (saved) notify(data.kind === 'transfer' ? "Trasferimento registrato." : "Entrata registrata.");
@@ -211,20 +212,22 @@ function PillAction({ side, icon, label, accessibilityLabel = label, disabled, o
   );
 }
 
-// A fund's card: avatar, name, the month's spending and the budget; a tap opens its screen (FundDetail, 23 November, on request),
+// A fund's card: avatar, name, the money in it today (the month's spending for a fund that holds none) and the budget;
+// a tap opens its screen (FundDetail, 23 November, on request),
 // where the month's summary and the actions are. Archived funds open theirs too (Ripristina, Elimina).
-function FundCard({ item, isDefault, onOpen }: { item: FundMonth; isDefault: boolean; onOpen: (id: string) => void }) {
+function FundCard({ item, isDefault, hasBalance, onOpen }: { item: FundMonth; isDefault: boolean; hasBalance: boolean; onOpen: (id: string) => void }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
   const { fund } = item;
   const muted = { color: colors.onSurfaceVariant };
   const forecast = item.kind === 'future';
   const spentNow = forecast ? item.forecastSpent : item.spent;
-  const caption = fund.archived ? t("Archiviato") : forecast ? t("previsti") : t("speso nel mese");
+  const amount = hasBalance ? item.balance : spentNow;
+  const caption = hasBalance ? t("saldo") : forecast ? t("previsti") : t("speso nel mese");
   return (
     <View role="listitem" nativeID={fundCardId(fund.id)} {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
       <StateLayerPressable onPress={() => onOpen(fund.id)} accessibilityRole="button" aria-haspopup="dialog" layerColor={colors.onSurface}
-        accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: fund.name, p1: fund.archived ? t("Archiviato") : `${formatAmount(spentNow)} ${caption}` })}
+        accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: fund.name, p1: fund.archived ? t("Archiviato") : `${formatAmount(amount)} ${caption}` })}
         style={styles.cardPress}>
         <View style={styles.cardHeader}>
           <FundAvatar fund={fund} />
@@ -239,13 +242,13 @@ function FundCard({ item, isDefault, onOpen }: { item: FundMonth; isDefault: boo
             {fund.archived && <Text variant="bodySmall" style={muted}>{t("Archiviato")}</Text>}
           </View>
           {!fund.archived && <View style={styles.balance}>
-            <Text variant="titleLarge" style={styles.number}>{formatAmount(spentNow)}</Text>
+            <Text variant="titleLarge" style={[styles.number, hasBalance && amount < 0 && { color: colors.error }]}>{formatAmount(amount)}</Text>
             <Text variant="labelSmall" style={muted}>{caption}</Text>
           </View>}
           <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onSurfaceVariant} />
         </View>
         {!fund.archived && item.budget !== null && <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })}
-          spent={spentNow} budget={item.budget} state={item.state} forecast={forecast} />}
+          used={item.used} budget={item.budget} state={item.state} forecast={forecast} />}
       </StateLayerPressable>
     </View>
   );

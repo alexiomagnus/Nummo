@@ -172,7 +172,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
         </ListGroup>
         <ListGroup>
           <View>
-            <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite di spesa indicativo per il mese, non blocca le spese.")}
+            <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite indicativo per il mese su spese e trasferimenti inviati, non blocca nulla.")}
               value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
             {budgetOn && <View ref={budgetFields} style={styles.optionFields}>
               <AmountField label={t("Importo")} accessibilityLabel={t("Importo del budget")} value={budgetAmount}

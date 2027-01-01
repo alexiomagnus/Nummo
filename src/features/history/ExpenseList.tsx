@@ -29,6 +29,8 @@ type Props = {
   error: string | null;
   // Opens the expense's detail screen (ExpenseDetail, drawn by the workspace above the list).
   onOpen?: (expenseId: string) => void;
+  // The payments of the subscriptions are in the list too (1 January 2027, on request: the same total as Analisi); one opens its series.
+  onOpenSeries?: (expenseId: string) => void;
   // Expenses that registered a shopping list → the products bought (marked "Lista spesa", listed in the details).
   listItems?: ReadonlyMap<string, readonly string[]>;
   // Merchant name of each expense (by expense ID); expenses without one have no entry.
@@ -74,7 +76,7 @@ const rowKey = (row: ExpenseListItem) => row.key;
 
 export const ExpenseList = memo(ExpenseListView);
 
-function ExpenseListView({ occurrences, categories, error, onOpen, listItems, merchantNames, pendingIds, sharedIds, tripNotes, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund, summaryPart }: Props) {
+function ExpenseListView({ occurrences, categories, error, onOpen, onOpenSeries, listItems, merchantNames, pendingIds, sharedIds, tripNotes, emptyLabel, fundFilter, fundFiltered = false, monthLimits, month, onMonth, today, onResetFund, summaryPart }: Props) {
   const { t, locale, formatDate, formatAmount } = useI18n();
   const shortDates = useMemo(() => shortDateFormat(locale), [locale]);
   const months = useMemo(() => monthFormat(locale), [locale]);
@@ -196,8 +198,8 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
     const { item } = row;
     return <ExpenseRow item={item} category={categoryById.get(item.category_id ?? '')}
       products={listItems?.get(item.expenseId)} merchant={merchantNames?.get(item.expenseId)} pending={pendingIds?.has(item.expenseId) ?? false} shared={sharedIds?.has(item.expenseId) ?? false} trip={tripNotes?.get(item.expenseId)}
-      dated={!byDay} shortDates={shortDates} formatAmount={formatAmount} onOpen={onOpen} />;
-  }, [byDay, dayName, theme.colors, months, locale, t, formatAmount, categoryById, listItems, merchantNames, pendingIds, sharedIds, tripNotes, shortDates, onOpen]);
+      dated={!byDay} shortDates={shortDates} formatAmount={formatAmount} onOpen={item.recurrence === null ? onOpen : onOpenSeries} />;
+  }, [byDay, dayName, theme.colors, months, locale, t, formatAmount, categoryById, listItems, merchantNames, pendingIds, sharedIds, tripNotes, shortDates, onOpen, onOpenSeries]);
 
   return (
     <View style={styles.root}>
@@ -225,7 +227,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 
 // Stable props let appending a page leave existing rows alone. A tap opens the expense's detail screen (ExpenseDetail,
 // 23 November, on request: it replaced the details opened inside the card); the element around the card carries a stable
-// id (`expenseCardId`), a hook for checks in the browser.
+// id (`expenseCardId`, by payment for a subscription, which can have several in a month), a hook for checks in the browser.
 const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant, pending, shared, trip, dated,
   shortDates, formatAmount, onOpen }: {
   item: Occurrence;
@@ -246,6 +248,10 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <SvgIcon shape={iconShapes.sync} size={14} color={theme.colors.onSurfaceVariant} />
     <Text variant="labelSmall" style={{ color: theme.colors.onSurfaceVariant }}>{t("In attesa di invio")}</Text>
   </View>;
+  const seriesMark = item.recurrence !== null && <View style={[styles.listMark, { backgroundColor: theme.colors.tertiaryContainer }]}>
+    <SvgIcon shape={iconShapes.sync} size={14} color={theme.colors.onTertiaryContainer} />
+    <Text variant="labelSmall" style={{ color: theme.colors.onTertiaryContainer }}>{t("Abbonamento")}</Text>
+  </View>;
   // Never with the lists' mark: a shared expense does not come from a list, nor waits for the server.
   const sharedMark = shared && <View style={[styles.listMark, { backgroundColor: theme.colors.secondaryContainer }]}>
     <SvgIcon shape={iconShapes.users} size={14} color={theme.colors.onSecondaryContainer} />
@@ -255,8 +261,8 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <SvgIcon shape={iconShapes.compass} size={14} color={theme.colors.onSecondaryContainer} />
     <Text variant="labelSmall" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.onSecondaryContainer }]}>{trip}</Text>
   </View>;
-  const several = [listMark, tripMark, pendingMark].filter(Boolean).length > 1;
-  const marks = sharedMark ? sharedMark : several ? <View style={styles.marks}>{listMark}{tripMark}{pendingMark}</View> : listMark || tripMark || pendingMark;
+  const several = [listMark, seriesMark, tripMark, pendingMark].filter(Boolean).length > 1;
+  const marks = sharedMark ? sharedMark : several ? <View style={styles.marks}>{listMark}{seriesMark}{tripMark}{pendingMark}</View> : listMark || seriesMark || tripMark || pendingMark;
   // Merchant beside the date, in the accent colour with the shop icon, so it reads apart from the date; one line,
   // a long name ends with "…" (whole in the detail screen).
   const merchantMark = merchant && <View style={styles.merchantMark}>
@@ -264,9 +270,9 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
     <Text variant="labelMedium" numberOfLines={1} style={[styles.merchantName, { color: theme.colors.primary }]}>{merchant}</Text>
   </View>;
   return (
-    <ListRow nativeID={expenseCardId(item.expenseId)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={dated ? shortDate : undefined}
+    <ListRow nativeID={expenseCardId(item.recurrence === null ? item.expenseId : item.key)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={dated ? shortDate : undefined}
       meta={marks || undefined} subtitleExtra={merchantMark}
-      pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (merchant ? `${shortDate}, ${merchant}` : shortDate) + (trip ? `, ${trip}` : '') + (pending ? `, ${t("In attesa di invio")}` : '') })}
+      pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (item.recurrence !== null ? `${t("Abbonamento")}, ` : '') + (merchant ? `${shortDate}, ${merchant}` : shortDate) + (trip ? `, ${trip}` : '') + (pending ? `, ${t("In attesa di invio")}` : '') })}
       onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
       trailing={<Text variant="titleMedium" style={[listRowStyles.amount, styles.rowAmount]}>{formatAmount(item.amount_minor)}</Text>} />
   );

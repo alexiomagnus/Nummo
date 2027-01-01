@@ -9,22 +9,22 @@ import { radius, spacing } from '../../theme/tokens';
 
 const fillTransition = transition(['transform', 'background-color'], 400);
 
-// Budget usage: spent against the month's limit. The state is always written (never colour alone); amber close to the limit. Over it
-// the bar is everything spent, cut where the budget ends: only what is beyond takes the error colour (29 December, on request, chosen
+// Budget usage: spending and sent transfers against the month's limit. The state is always written (never colour alone); amber close to the limit. Over it
+// the bar is everything used, cut where the budget ends: only what is beyond takes the error colour (29 December, on request, chosen
 // among six drawings). Nothing is blocked. The fill scales with transform (no layout animation).
-export function BudgetMeter({ spent, budget, state, forecast, label }: { spent: number; budget: number; state: BudgetState; forecast?: boolean; label: string }) {
+export function BudgetMeter({ used, budget, state, forecast, label }: { used: number; budget: number; state: BudgetState; forecast?: boolean; label: string }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const share = budget > 0 ? Math.min(spent / budget, 1) : 1;
-  const remaining = budget - spent;
+  const share = budget > 0 ? Math.min(used / budget, 1) : 1;
+  const remaining = budget - used;
   const color = state === 'near' || state === 'reached' ? warningColor(colors) : colors.primary;
   const status = state === 'over' ? t("Budget superato di {p0}", { p0: formatAmount(-remaining) })
     : state === 'reached' ? t("Budget raggiunto")
     : state === 'near' ? t("Vicino al limite: restano {p0}", { p0: formatAmount(remaining) })
     : t("Restano {p0}", { p0: formatAmount(remaining) });
-  const summary = forecast ? t("Previsti {p0} di {p1}", { p0: formatAmount(spent), p1: formatAmount(budget) })
-    : t("Spesi {p0} di {p1}", { p0: formatAmount(spent), p1: formatAmount(budget) });
-  const meter = { role: 'progressbar', 'aria-label': `${label}: ${summary}. ${status}`, 'aria-valuemin': 0, 'aria-valuemax': budget, 'aria-valuenow': Math.min(spent, budget) } as const;
+  const summary = forecast ? t("Previsti {p0} di {p1}", { p0: formatAmount(used), p1: formatAmount(budget) })
+    : t("Usati {p0} di {p1}", { p0: formatAmount(used), p1: formatAmount(budget) });
+  const meter = { role: 'progressbar', 'aria-label': `${label}: ${summary}. ${status}`, 'aria-valuemin': 0, 'aria-valuemax': budget, 'aria-valuenow': Math.min(used, budget) } as const;
   if (state === 'over') return (
     <View style={styles.root}>
       <View {...meter} style={styles.cut}>

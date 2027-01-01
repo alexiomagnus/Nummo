@@ -4,8 +4,8 @@ import { backupVersion, makeBackup, parseBackup, planImport } from '../src/domai
 import type { ExpenseRecord } from '../src/domain/contract.ts';
 import { applyPriceEdit, dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
-  balanceAt, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
-  fundNameError, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
+  balanceAt, budgetExceededOn, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
+  fundNameError, fundOutgoing, fundTransactions, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
   setRecharge, setRecurringBudget, sortMovements, unassignedExpenses, type Fund, type Movement,
 } from '../src/domain/funds.ts';
 import { parseSyncedFund } from '../src/domain/firestore.ts';
@@ -33,6 +33,31 @@ test('tutte le operazioni: ordine per data, creazione e ID senza modificare l’
   const sameTime = movement(5, { date: evening.date, created_at: evening.created_at });
   const movements = Object.freeze([first, sameTime, older, morning, evening]);
   assert.deepEqual(sortMovements(movements), [evening, sameTime, morning, first, older]);
+});
+
+test('fondo: le uscite contano anche trasferimenti e anticipi, il budget spese e trasferimenti, le transazioni sommano al saldo', () => {
+  const f = fund(1, { initial_minor: 50000, budgets: [{ month: '2026-01', amount_minor: 5000 }] });
+  const sources = { funds: [f, fund(2)], expenses: [expense(1, { amount_minor: 4000 }), expense(2, { amount_minor: 700, expense_date: '2026-01-20', recurrence: 'monthly' as const })],
+    movements: [movement(1, { kind: 'transfer', amount_minor: 9000, date: '2026-02-05', created_at: '2026-02-05T12:00:00.000Z', to_fund_id: uuid(2), from_fund_id: uuid(1) })],
+    cash: [{ id: uuid(70), fund_id: uuid(1), date: '2026-02-07', amount_minor: -300 }] };
+  const today = '2026-02-10';
+  const month = fundMonth(sources, f.id, '2026-02', today)!;
+  assert.equal(fundOutgoing(month), 4000 + 9000 + 300);
+  assert.equal(month.spent, 4000);
+  assert.equal(month.used, 4000 + 9000);
+  assert.equal(month.remaining, 5000 - 13000);
+  assert.equal(month.state, 'over');
+  assert.equal(fundMonth(sources, uuid(2), '2026-02', today)!.used, 0);
+  assert.equal(monthOverview(sources, '2026-02', today).spent, 4000);
+  assert.equal(budgetExceededOn(sources, f, '2026-02', today), '2026-02-05');
+  assert.equal(budgetExceededOn({ ...sources, movements: [] }, f, '2026-02', today), null);
+  assert.equal(fundOutgoing(fundMonth(sources, f.id, '2026-03', today)!), 700);
+  const list = fundTransactions(sources, f.id, today);
+  assert.deepEqual(list.map((e) => [e.kind, e.amount_minor]), [['shared-out', -300], ['transfer-out', -9000], ['expense', -4000], ['expense', -700], ['initial', 50000]]);
+  assert.equal(list[1]!.otherFundId, uuid(2));
+  assert.equal(list.reduce((total, e) => total + e.amount_minor, 0), balanceAt(sources, f.id, today, today));
+  const received = fundTransactions(sources, uuid(2), today);
+  assert.deepEqual(received.map((e) => [e.kind, e.amount_minor, e.otherFundId]), [['transfer-in', 9000, uuid(1)]]);
 });
 const university = fund(1, { name: 'Vita universitaria', initial_minor: 50000, recharges: [{ month: '2026-01', amount_minor: 30000, day: 1, active: true }],
   budgets: [{ month: '2026-01', amount_minor: 25000 }] });

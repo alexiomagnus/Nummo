@@ -110,7 +110,7 @@ test('riepilogo: periodi allineati (settimana lun–dom, blocchi di 14 giorni, m
   assert.deepEqual(summaryPeriod('monthly', '2027-01-05'), { from: '2026-12-01', to: '2026-12-31' });
 });
 
-test('riepilogo: abbonamenti e loro storico esclusi, spese future escluse, categoria principale', () => {
+test('riepilogo: pagamenti degli abbonamenti compresi, spese future escluse, categoria principale', () => {
   const expenses = [
     expense('pane', 250, '2026-11-09', 'food'),
     expense('cinema', 1200, '2026-11-10', 'fun'),
@@ -118,16 +118,16 @@ test('riepilogo: abbonamenti e loro storico esclusi, spese future escluse, categ
     expense('libero', 300, '2026-11-11', null),
     expense('fuori', 999, '2026-11-08', 'food'),
     expense('futura', 5000, '2026-11-20', 'fun'),
-    // Serie ricorrente iniziata prima: le occorrenze del periodo non contano.
+    // Serie ricorrente iniziata prima: conta solo il pagamento nel periodo (14 novembre).
     expense('streaming', 1299, '2026-01-10', 'fun', 'weekly'),
   ];
   const period = { from: '2026-11-09', to: '2026-11-15' };
   const summary = spendingSummary(expenses, categories, period, '2026-11-16');
-  assert.equal(summary.total, 250 + 1200 + 1500 + 300);
-  assert.equal(summary.count, 4);
-  assert.deepEqual(summary.top, { id: 'food', label: 'Alimentari', amount: 1750 });
+  assert.equal(summary.total, 250 + 1200 + 1500 + 300 + 1299);
+  assert.equal(summary.count, 5);
+  assert.deepEqual(summary.top, { id: 'fun', label: categories.find((c) => c.id === 'fun')!.label, amount: 2499 });
   // Mai oltre oggi, anche se il periodo è più lungo.
-  assert.equal(spendingSummary(expenses, categories, { from: '2026-11-09', to: '2026-11-30' }, '2026-11-16').count, 4);
+  assert.equal(spendingSummary(expenses, categories, { from: '2026-11-09', to: '2026-11-30' }, '2026-11-16').count, 5);
   // Senza categorie esistenti nessuna categoria principale.
   assert.equal(spendingSummary([expense('x', 100, '2026-11-10', 'cancellata')], categories, period, '2026-11-16').top, null);
 });

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { ExpenseEntry } from '../src/domain/history.ts';
 import { defaultNotificationPreferences, newNotificationState, snoozeBackup, recordBackup } from '../src/domain/notifications.ts';
-import type { Fund } from '../src/domain/funds.ts';
+import type { Fund, Movement } from '../src/domain/funds.ts';
 import { backupJob, budgetJob, deviceTimeZone, nextAtHour, nextPeriod, pushJobs, renewalJob, summaryJob, zoneInstant } from '../src/domain/pushSchedule.ts';
 
 const p = defaultNotificationPreferences;
@@ -55,11 +55,13 @@ test('push: promemoria backup solo con dati cambiati dopo l’ultimo backup, rin
   assert.equal((backupJob({ preferences: { ...p, backupFrequency: 'monthly' }, state, lastChange: '2026-11-02T10:00:00Z', now }) as { repeatDays?: number } | null)?.repeatDays, 30);
 });
 
-test('push: riepilogo alle 9 del giorno dopo la fine del periodo, solo con spese singole nel periodo', () => {
+test('push: riepilogo alle 9 del giorno dopo la fine del periodo, solo con spese o rinnovi nel periodo', () => {
   const now = new Date('2026-11-18T10:00:00Z'); // Wednesday
   assert.equal(summaryJob({ preferences: p, state, expenses: [], categories: [], now }), null);
-  // Only a subscription: excluded, nothing announced.
-  assert.equal(summaryJob({ preferences: p, state, expenses: [expense('s', '2026-11-17', 'monthly')], categories: [], now }), null);
+  // A subscription payment counts, the renewal still to come by the end of the period too; one renewed outside it does not.
+  assert.equal(summaryJob({ preferences: p, state, expenses: [expense('s', '2026-11-17', 'monthly')], categories: [], now })?.key, 'summary:2026-11-22');
+  assert.equal(summaryJob({ preferences: p, state, expenses: [expense('s', '2026-10-20', 'monthly')], categories: [], now })?.key, 'summary:2026-11-22');
+  assert.equal(summaryJob({ preferences: p, state, expenses: [expense('s', '2026-10-28', 'monthly')], categories: [], now }), null);
   const job = summaryJob({ preferences: p, state, expenses: [expense('a', '2026-11-17')], categories: [], now });
   assert.deepEqual(job, { kind: 'summary', at: '2026-11-23T08:00:00.000Z', key: 'summary:2026-11-22', from: '2026-11-16', to: '2026-11-22' });
   // An expense dated later in the same period counts too (it will be in the past at delivery).
@@ -82,7 +84,7 @@ test('push: riepilogo alle 9 del giorno dopo la fine del periodo, solo con spese
 });
 
 test('push: entrambi gli avvisi spenti = nessun promemoria', () => {
-  const input = { preferences: { ...p, backupEnabled: false, summaryEnabled: false }, state, expenses: [expense('a', '2026-11-17')], funds: [], categories: [], now: new Date('2026-11-18T10:00:00Z'), lastChange: '2026-11-17T10:00:00Z' };
+  const input = { preferences: { ...p, backupEnabled: false, summaryEnabled: false }, state, expenses: [expense('a', '2026-11-17')], funds: [], movements: [], categories: [], now: new Date('2026-11-18T10:00:00Z'), lastChange: '2026-11-17T10:00:00Z' };
   assert.deepEqual(pushJobs(input), []);
   assert.equal(pushJobs({ ...input, preferences: p }).length, 2);
 });
@@ -103,7 +105,7 @@ test('push: promemoria dei rinnovi alle 9 del giorno prima, solo per abbonamenti
   assert.equal(renewalJob({ preferences: p, expenses: cancelled, now }), null);
   // Only a date leaves the device: no name and no amount in the job.
   assert.deepEqual(Object.keys(renewalJob({ preferences: p, expenses: [monthly('Netflix', '2026-01-20', { amount_minor: 1299 })], now })!), ['kind', 'at', 'key', 'from', 'to']);
-  assert.deepEqual(pushJobs({ preferences: p, state, expenses: renewals, funds: [], categories: [], now, lastChange: null }).map((job) => job.kind), ['renewal']);
+  assert.deepEqual(pushJobs({ preferences: p, state, expenses: renewals, funds: [], movements: [], categories: [], now, lastChange: null }).map((job) => job.kind), ['renewal']);
 });
 
 test('push: l’orario scelto vale per promemoria backup, riepilogo e rinnovo', () => {
@@ -123,8 +125,8 @@ const inFund = (fund: string, id: string, date: string, amount: number, recurren
 
 test('push: budget superato avvisato subito, solo oltre il limite e per i fondi attivi del mese in corso', () => {
   const now = new Date('2026-11-18T10:00:00Z');
-  const job = (funds: Fund[], expenses: ReturnType<typeof inFund>[], change: object = {}, at = now) =>
-    budgetJob({ preferences: { ...p, ...change }, funds, expenses, now: at });
+  const job = (funds: Fund[], expenses: ReturnType<typeof inFund>[], change: object = {}, at = now, movements: Movement[] = []) =>
+    budgetJob({ preferences: { ...p, ...change }, funds, movements, expenses, now: at });
   const a = budgetFund('a', 5000);
   assert.equal(job([a], [inFund('a', '1', '2026-11-05', 5000)]), null, 'raggiunto non è superato');
   const spending = [inFund('a', '1', '2026-11-05', 5000), inFund('a', '2', '2026-11-18', 1)];
@@ -132,6 +134,8 @@ test('push: budget superato avvisato subito, solo oltre il limite e per i fondi 
   const over = { kind: 'budget', at: '2026-11-17T23:00:00.000Z', key: 'budget:2026-11:1' };
   assert.deepEqual(job([a], spending), over, 'nessun nome né importo');
   assert.deepEqual(job([a], spending, {}, new Date('2026-11-18T20:00:00Z')), over);
+  const transfer: Movement = { id: 'm', kind: 'transfer', amount_minor: 1, date: '2026-11-18', from_fund_id: 'a', to_fund_id: 'b', note: '', created_at: '2026-11-18T08:00:00.000Z' };
+  assert.deepEqual(job([a], [inFund('a', '1', '2026-11-05', 5000)], {}, now, [transfer]), over, 'un trasferimento inviato conta');
   assert.equal(job([a], spending, { budgetEnabled: false }), null);
   assert.equal(job([{ ...a, archived: true }], spending), null);
   assert.equal(job([budgetFund('a', null)], spending), null);
@@ -144,7 +148,7 @@ test('push: budget superato avvisato subito, solo oltre il limite e per i fondi 
 test('push: un rinnovo previsto che supera il budget è avvisato quel giorno all’ora scelta', () => {
   const now = new Date('2026-11-18T10:00:00Z');
   const expenses = [inFund('a', '1', '2026-11-05', 4500), inFund('a', 's', '2026-01-25', 1000, 'monthly')];
-  const input = { preferences: p, funds: [budgetFund('a', 5000)], expenses, now };
+  const input = { preferences: p, funds: [budgetFund('a', 5000)], movements: [], expenses, now };
   assert.deepEqual(budgetJob(input), { kind: 'budget', at: '2026-11-25T08:00:00.000Z', key: 'budget:2026-11:1' });
   // The chosen hour falls before the renewal's day in Rome (Tokyo, 7:00): wait for that day.
   assert.equal(budgetJob({ ...input, preferences: { ...p, reminderHour: 7 }, timeZone: 'Asia/Tokyo' })?.at, '2026-11-24T23:00:00.000Z');
