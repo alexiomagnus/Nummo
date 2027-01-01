@@ -6,7 +6,6 @@ import { RateLine, TripPicker } from '../trips/TripPicker';
 import { useMoney } from '../trips/tripText';
 import { useDayRate } from '../trips/useDayRate';
 import { existingCategory } from '../categories/preferredCategories';
-import { closeAllScreens } from '../../components/ScreenLayer';
 import { InSidePanel } from '../../components/sidePanel';
 import { memo, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -71,8 +70,6 @@ type Props = {
   // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`, unless `tripPreselected` is off.
   // `shown`: the page is the one on screen and there are trips; without any it never changes, so moving between pages does not draw the form again.
   trips: readonly Trip[]; tripRequest: { id: string } | null; tripPreselected: boolean; shown: boolean; today: string;
-  // "AI" pressed in the navigation: opens the chat, once per object.
-  aiRequest: object | null;
   // Off in Impostazioni: every expense is a one-off.
   subscriptions: boolean;
   // The expenses registered from the chats ("Storico" of the AI).
@@ -88,7 +85,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, aiRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -249,14 +246,6 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     }
     if (ignored > 0) notify("Alcuni valori del link non sono stati usati: controlla i campi prima di salvare.", 'info');
   }, [prefill, enabled]);
-  const aiRequested = useRef(aiRequest);
-  useEffect(() => {
-    if (!aiRequest || aiRequest === aiRequested.current || dataState === 'loading') return;
-    aiRequested.current = aiRequest;
-    // Like its button in the form. Another screen of the form closes first; the chat already open stays as it is.
-    if (!enabled || chat || !closeAllScreens(beside ? 'side' : 'all')) return;
-    setChat(true);
-  }, [aiRequest, dataState]);
   // Leaving a field empty is not an error yet: missing values are reported on save.
   const validateField = (field: BaseField) => {
     if (!current[field].trim()) return;
@@ -302,9 +291,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
 
   const splitShown = split !== undefined && (split.groups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
-  // On desktop it is in the navigation, beside Nuova spesa (1 January, on request).
-  const aiButton = aiShown && windowSize !== 'expanded';
-  const shortcuts = [aiButton, templateShown, splitShown, tripShown].filter(Boolean).length;
+  const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
   // Three with large system text: less padding, and no template icon.
   const crowded = (size === 'compact' || beside) && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
@@ -365,7 +352,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         {beside && <View style={styles.grow} />}
         {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
           style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
-          {aiButton && (tiles ? <ShortcutTile icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
+          {aiShown && (tiles ? <ShortcutTile icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} /> : <Button mode="contained-tonal" buttonColor={colors.tertiaryContainer} textColor={colors.onTertiaryContainer} disabled={!enabled || templatesPending} compact={crowded}
             icon={({ size: iconSize, color }) => <SvgIcon shape={iconShapes.sparkles} size={iconSize} color={color} />}
             onPress={() => setChat(true)} style={shortcut}>{t("AI")}</Button>)}
           {templateShown && <TemplatePicker tile={tiles} style={shortcut} plain={crowded || narrow} chevron={!(crowded && narrow)} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}

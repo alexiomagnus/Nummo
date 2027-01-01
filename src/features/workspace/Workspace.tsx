@@ -41,7 +41,6 @@ import { useRemoteCategories } from '../categories/useRemoteCategories';
 import type { DashboardPreferences, StartPage } from '../settings/preferences';
 import { Dashboard } from '../dashboard/Dashboard';
 import { ExpenseForm } from '../expenses/ExpenseForm';
-import { useReceiptAi } from '../receipts/aiSettings';
 import { ExpenseEditor } from '../expenses/ExpenseEditor';
 import { useRemoteExpenses } from '../expenses/useRemoteExpenses';
 import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
@@ -248,19 +247,18 @@ function FormSlot({ host }: { host: HTMLElement }) {
 
 // Navigation is presentation state: switching pages does not rerun the remote hooks or recreate their store objects.
 function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receiptsRequest = 0, backupRequest = 0, merchantsRequest = 0, infoRequest = 0, settingsRequest = 0, notificationsRequest = 0, topActions, status, ...props }:
-  Omit<SectionsProps, 'section' | 'formOpen' | 'formHost' | 'beside' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'onTrips' | 'tripRequest' | 'aiRequest'> & AccountPageProps & {
+  Omit<SectionsProps, 'section' | 'formOpen' | 'formHost' | 'beside' | 'onNavigate' | 'onDone' | 'openTrip' | 'onTrip' | 'onTrips' | 'tripRequest'> & AccountPageProps & {
     topActions?: ReactNode; status: ReturnType<typeof describeSync>;
   }) {
   const { t } = useI18n();
   const [{ section, trail }, setNavigation] = useState<{ section: Section; returnTo: Section; trail: Trail<Section> }>(() => ({ section: startSection(props.dashboardPreferences), returnTo: 'list', trail: [] }));
   const beside = useRoomBeside();
   const [formHost] = useState(newFormHost);
-  // Whether the page changes: false when a screen that cannot close keeps it.
-  const navigate = useCallback((next: Section): boolean => {
+  const navigate = useCallback((next: Section) => {
     // Screens opened on the current page (a detail, an editor, the date picker) close before another page shows; one that cannot
     // close (an operation running) keeps the page where it is.
     // Nuova spesa beside the page leaves it, and what is open on it, as they are; another page leaves Nuova spesa and its screens open.
-    if (!(beside && next === 'expense') && !closeAllScreens(beside ? 'page' : 'all')) return false;
+    if (!(beside && next === 'expense') && !closeAllScreens(beside ? 'page' : 'all')) return;
     // Let React yield during a first, expensive page render so touch feedback can keep running.
     startTransition(() => setNavigation((previous) => {
       if (previous.section === next) return previous;
@@ -270,7 +268,6 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
         returnTo: accountPages.has(next) && !accountPages.has(from) ? from : previous.returnTo,
         trail: formStays ? visitBeside(previous.trail, 'list', next) : visit(previous.trail, previous.section, next) };
     }));
-    return true;
   }, [beside]);
   // The open trip lasts while "Nuova spesa" is visited, so Back returns to it. `direct`: opened from Uscite, where its Back returns.
   const [trip, setTrip] = useState<OpenTrip | null>(null);
@@ -310,17 +307,6 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
     if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id });
     navigate(next);
   };
-  // "AI" beside Nuova spesa in the drawer: the form, if it is not on screen yet, with its chat. Each press is a new object; it arrives with
-  // the page, or the chat would open over a form still hidden.
-  const aiShown = useReceiptAi().settings.enabled;
-  const [aiRequest, setAiRequest] = useState<object | null>(null);
-  const openAi = () => {
-    if (section !== 'expense') {
-      if (section === 'trips' && trip) setTripRequest({ id: trip.id });
-      if (!navigate('expense')) return;
-    }
-    startTransition(() => setAiRequest({}));
-  };
   useEscape(formBeside, () => { if (document.querySelector('[data-side-panel] [role="listbox"]')) return false; closeForm(); });
   useRequest(categoriesRequest, () => navigate('categories'));
   // From the menu, always the list of the trips.
@@ -338,9 +324,9 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   const page = !formBeside ? section : (under === 'lists' && !listsEnabled) || (under === 'funds' && !fundsEnabled) ? 'list' : under;
   return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={page} onSelect={select}
     side={beside ? { open: formBeside, title: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), onClose: closeForm, content: <FormSlot host={formHost} /> } : undefined}
-    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense', extra: aiShown ? { label: t("Compila con AI"), icon: iconShapes.sparkles, onPress: openAi } : undefined }} drawerToggle={props.dashboardPreferences.drawerToggle}
+    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     brand={{ label: t("Info"), onPress: () => navigate('info') }} actions={<><SyncChip status={status} />{topActions}</>}>
-    <Sections {...props} section={page} formOpen={section === 'expense'} formHost={formHost} beside={beside} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} aiRequest={aiRequest} />
+    <Sections {...props} section={page} formOpen={section === 'expense'} formHost={formHost} beside={beside} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
   </AppShell>;
 }
 
@@ -362,12 +348,11 @@ const loadingSync = describeSync({ ready: false, online: true, pending: false, c
 export function StartupWorkspace({ start = 'expense', lists = true, funds = true, topActions }: { start?: StartPage; lists?: boolean; funds?: boolean; topActions?: ReactNode }) {
   const { t } = useI18n();
   const { colors } = useTheme();
-  const aiShown = useReceiptAi().settings.enabled;
   const beside = useRoomBeside(), formBeside = beside && start === 'expense', page = formBeside ? 'list' : start;
   return (
     <AppShell destinations={shownDestinations(lists, funds).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={page} onSelect={() => {}}
       side={formBeside ? { open: true, title: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), onClose: () => {}, content: null } : undefined}
-      fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense', extra: aiShown ? { label: t("Compila con AI"), icon: iconShapes.sparkles, onPress: () => {} } : undefined }}
+      fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }}
       actions={<><SyncChip status={loadingSync} />{topActions}
         {/* Where the account avatar will appear: the buttons beside it do not move. */}
         <View style={styles.avatarSlot}><View style={[styles.avatarDot, { backgroundColor: colors.primaryContainer }]} /></View></>}>
@@ -398,7 +383,7 @@ type SectionsProps = DashboardSettingsProps & {
   // `currencyStep`: the question of the first start (`ask`); the tour waits for its answer. `amounts`: the archive holds amounts.
   currencyState: ArchiveCurrencyState; currencyStep: 'waiting' | 'ask' | 'done'; closeCurrency: () => void; amounts: boolean;
   sharedState: RemoteShared; tripState: RemoteTrips; spending: readonly ExpenseRecord[];
-  openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; onTrips: () => void; tripRequest: { id: string } | null; aiRequest: object | null;
+  openTrip: OpenTrip | null; onTrip: (trip: OpenTrip | null) => void; onTrips: () => void; tripRequest: { id: string } | null;
   categoryState: ReturnType<typeof useRemoteCategories>; occurrences: ReturnType<typeof expandOccurrences>;
   subscriptions: ReturnType<typeof subscriptionSummaries>; merchants: readonly RankedMerchant[];
   online: boolean; synchronized: boolean; error: string | null; starting: boolean;
@@ -407,7 +392,7 @@ type SectionsProps = DashboardSettingsProps & {
 
 const RoomPanel = lazy(async () => ({ default: (await import('../shared/RoomPanel')).RoomPanel }));
 
-function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, formOpen, formHost, beside, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, aiRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
+function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, section, formOpen, formHost, beside, onNavigate, onDone, listState, templateState, receiptState, currencyState, currencyStep, closeCurrency, amounts, sharedState, tripState, openTrip, onTrip, onTrips, tripRequest, spending, backend, store, categoryState, occurrences, subscriptions, merchants, online, synchronized, error, starting, fundState, today, renderSettings, storage, localArchive }: SectionsProps) {
   const { t, language, currency } = useI18n();
   const theme = useTheme();
   const notify = useSnackbar();
@@ -767,7 +752,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || !formOpen} aria-hidden={formLoading || !formOpen || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} trips={activeTrips} tripRequest={tripRequest} aiRequest={aiRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
+          split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}
           templatesPending={templatesShown && !templateState.ready && !templateState.error} />
       </div>

@@ -85,7 +85,6 @@ type Props<T extends string> = {
   actions?: ReactNode;
   // Primary action (new expense): extended FAB on compact, FAB in the rail, under the destinations in the drawer.
   // Hidden on compact while its own screen is open. It is not part of `destinations`.
-  // `extra`: a second way in, joined to it in the drawer only (the AI chat).
   fab?: Fab<T>;
   // Desktop drawer: offer the button that folds it (default). Off, the drawer is always open, whatever was saved.
   drawerToggle?: boolean;
@@ -383,7 +382,7 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }, layerTransition]} />;
 }
 
-type Fab<T extends string> = { label: string; icon: string; target: T; extra?: { label: string; icon: string; onPress: () => void } };
+type Fab<T extends string> = { label: string; icon: string; target: T };
 // The destination just pressed is marked at once, while its page is still being drawn. The state lives here and not in the shell: only the
 // navigation renders for it. React drops it when the page is in place, or if the page did not change (a screen that cannot close).
 function useMarked<T extends string>(selected: T | undefined, onSelect: (value: T) => void): [T | undefined, (value: T) => void] {
@@ -721,42 +720,13 @@ function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPa
 
 const drawerMotion = transitions([['width', motion.long]]);
 const labelMotion = transitions([['opacity', motion.short]]);
-const drawerChevronMotion = transitions([['transform', motion.long]]);
-// Like `drawerMotion`, for the joined pair: side by side, one over the other in the folded drawer.
-const pairMotion = transitions([...['width', 'height', 'top', 'left', 'border-radius'].map((property) => [property, motion.long] as const), ['background-color', motion.short]]);
-const pairSize = 56, pairGap = spacing.xs;
-const pairCorners = (topLeft: boolean, topRight: boolean, bottomRight: boolean, bottomLeft: boolean) => {
-  const corner = (outer: boolean) => (outer ? pairSize / 2 : radius.groupInner);
-  return { borderTopLeftRadius: corner(topLeft), borderTopRightRadius: corner(topRight), borderBottomRightRadius: corner(bottomRight), borderBottomLeftRadius: corner(bottomLeft) };
-};
-
-// Nuova spesa under the destinations, with the AI chat joined to it (1 January, on request, chosen among six drawings). At the top of the
-// drawer, in the colour of the page selected, it read as one more page. While its panel is open the plus turns into the cross that closes it.
-function DrawerAction<T extends string>({ fab, open, folded, onPress }: { fab: Fab<T>; open?: boolean; folded: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  const { extra } = fab;
-  const whole = layout.drawerWidth - spacing.md * 2;
-  const ink = open ? colors.onSurface : colors.onSecondaryContainer;
-  return (
-    <View style={[pairMotion, { width: folded ? pairSize : whole, height: folded && extra ? pairSize * 2 + pairGap : pairSize }]}>
-      <StateLayerPressable {...tourMark(fab.target)} layerColor={ink} accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={open} onPress={onPress}
-        style={[styles.drawerAction, pairMotion, { left: 0, top: 0, width: folded ? pairSize : extra ? whole - pairSize - pairGap : whole, backgroundColor: open ? colors.elevation.level5 : colors.secondaryContainer },
-          extra ? pairCorners(true, folded, false, !folded) : pairCorners(true, true, true, true)]}>
-        <View style={[drawerChevronMotion, { transform: [{ rotate: open ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={ink} /></View>
-        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: ink, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
-      </StateLayerPressable>
-      {extra && <StateLayerPressable layerColor={colors.onTertiaryContainer} accessibilityRole="button" accessibilityLabel={extra.label} aria-haspopup="dialog" onPress={extra.onPress}
-        style={[styles.drawerAction, pairMotion, { left: folded ? 0 : whole - pairSize, top: folded ? pairSize + pairGap : 0, width: pairSize, paddingHorizontal: spacing.lg, backgroundColor: colors.tertiaryContainer }, pairCorners(false, !folded, true, folded)]}>
-        <SvgIcon shape={extra.icon} size={24} color={colors.onTertiaryContainer} />
-      </StateLayerPressable>}
-    </View>
-  );
-}
+const drawerPlusMotion = transitions([['transform', motion.long]]);
 
 function Drawer<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab, fabOpen, folded, onToggle }: NavProps<T> & { fabOpen?: boolean; folded: boolean; onToggle?: () => void }) {
   const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
+  const fabInk = fabOpen ? colors.onSurface : colors.onSecondaryContainer;
   const toggleLabel = folded ? t('Espandi il menu') : t('Comprimi il menu');
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
@@ -774,7 +744,14 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
           </NavPresence>
         );
       })}
-      {fab && <DrawerAction fab={fab} open={fabOpen} folded={folded} onPress={() => onSelect(fab.target)} />}
+      {/* Under the destinations (1 January, on request): at the top, in the colour of the page selected, it read as one more page. While its
+          panel is open the plus turns into the cross that closes it. */}
+      {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={fabInk} accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={fabOpen}
+        radius={radius.pill} onPress={() => onSelect(fab.target)}
+        style={[styles.drawerItem, { borderColor: 'transparent', backgroundColor: fabOpen ? colors.elevation.level5 : colors.secondaryContainer }]}>
+        <View style={[drawerPlusMotion, { transform: [{ rotate: fabOpen ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={fabInk} /></View>
+        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: fabInk, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
+      </StateLayerPressable>}
       {/* At the foot, only its icon, in the same place open and folded (1 January, on request, chosen among six drawings): as a row with its name
           it read as one more page. */}
       {onToggle && <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" accessibilityLabel={toggleLabel} aria-expanded={!folded}
@@ -834,8 +811,6 @@ const styles = StyleSheet.create({
   railIndicator: { overflow: 'hidden', width: 56, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },
   drawerLabel: { flexShrink: 0, whiteSpace: 'nowrap' } as object,
-  // One more than the rows, which have a border: icons and names line up.
-  drawerAction: { position: 'absolute', height: pairSize, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg + 1, overflow: 'hidden' },
   drawerFolded: { width: layout.railWidth },
   drawerToggle: { marginTop: 'auto', width: 56, height: 56, alignItems: 'center', justifyContent: 'center' },
   drawerItem: { height: 56, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.lg, overflow: 'hidden', borderWidth: 1 },
