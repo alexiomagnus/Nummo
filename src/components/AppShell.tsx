@@ -693,8 +693,8 @@ function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPa
       {fab && (
         <View {...tourMark(fab.target)} style={styles.railFabBox}>
           <FAB mode="flat" icon={fabIcon} accessibilityLabel={fab.label}
-            onPress={() => onSelect(fab.target)} color={colors.onPrimaryContainer}
-            style={[styles.railFab, { backgroundColor: colors.primaryContainer }]} />
+            onPress={() => onSelect(fab.target)} color={colors.onPrimary}
+            style={[styles.railFab, { backgroundColor: colors.primary }]} />
         </View>
       )}
       {entries.map(({ item, present, enter }) => {
@@ -743,7 +743,8 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
   const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
-  const fabInk = fabOpen ? colors.onSurface : colors.onSecondaryContainer;
+  // The solid colour of the round button of the phones (1 January, on request), in the rail too.
+  const fabInk = fabOpen ? colors.onSurface : colors.onPrimary;
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
       {entries.map(({ item, present, enter }) => {
@@ -764,7 +765,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
           panel is open the plus turns into the cross that closes it. */}
       {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={fabInk} accessibilityRole="button" accessibilityLabel={fab.label} aria-expanded={fabOpen}
         radius={radius.pill} onPress={() => onSelect(fab.target)}
-        style={[styles.drawerItem, { borderColor: 'transparent', backgroundColor: fabOpen ? colors.elevation.level5 : colors.secondaryContainer }]}>
+        style={[styles.drawerItem, { borderColor: 'transparent', backgroundColor: fabOpen ? colors.elevation.level5 : colors.primary }]}>
         <View style={[drawerPlusMotion, { transform: [{ rotate: fabOpen ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={fabInk} /></View>
         <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: fabInk, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
       </StateLayerPressable>}

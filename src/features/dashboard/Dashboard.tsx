@@ -7,19 +7,20 @@ import { chartTypes, type ChartType, type DashboardPreferences } from '../settin
 import { useHaptics } from '../../components/Haptics';
 import { Card } from '../../components/Card';
 import { MenuSelect } from '../../components/MenuSelect';
-import { SnowPile } from '../../components/SnowPile';
 import { EmptyNote } from '../../components/EmptyNote';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
-import { groupGap, layout, radius, spacing } from '../../theme/tokens';
+import { groupGap, layout, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
 import type { Category } from '../../domain/category';
 import { breakdown, effectiveFundFilter, filterByFund, allFunds, noFund, bucketsFor, isSteppablePeriod, periodChoices, periodLabels, type Breakdown, type Occurrence, type Period, type Series } from '../../domain/history';
-import type { Fund } from '../../domain/funds';
+import { monthOf, type Fund } from '../../domain/funds';
 import { FundFilter } from '../funds/FundFilter';
 import { FiltersPanel } from '../history/FiltersButton';
 import { defaultPreferences } from '../settings/preferences';
+import { lastSpendingMonth, monthsBetween } from '../history/expenseMonths';
 import { StepBar } from '../history/MonthBar';
+import { MonthRecap } from '../history/MonthRecap';
 import { civilToday } from '../../domain/policy';
 import { BarChart } from './BarChart';
 import { dashboardInsights } from './insights';
@@ -74,6 +75,10 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const source = useMemo(() => breakdown(occurrences, categories, period, civilToday(), steppable ? offset : 0), [occurrences, categories, period, offset, steppable]);
   const { data, others } = useMemo(() => categoryPresentation(source), [source]);
   const insights = useMemo(() => dashboardInsights(source, occurrences, categories, civilToday()), [source, occurrences, categories]);
+  // The current month still empty: the total of the last month with expenses takes the place of the message.
+  const today = civilToday();
+  const fresh = period === 'month' && offset === 0 && source.count === 0;
+  const last = useMemo(() => fresh ? lastSpendingMonth(occurrences, monthOf(today)) : null, [fresh, occurrences, today]);
   const blockCounts = useMemo(() => {
     const counts = new Map<string, number>();
     if (chart !== 'blocks' || !wide) return counts;
@@ -144,7 +149,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         </FiltersPanel>
       </View>
 
-      {source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
+      {last ? <MonthRecap last={last} today={today} onOpen={() => setOffset(monthsBetween(monthOf(today), last.month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
         <Card>
           {chart !== 'donut' && <View style={styles.total}>
             <Text variant="bodyMedium" numberOfLines={1} style={muted}>{totalLabel}</Text>
@@ -154,11 +159,8 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
             <CategoryChart key={`${period}|${offset}|${fundFilter}`} chart={chart} data={data} others={others} blockCounts={blockCounts} categories={categories} colors={colors}
               compact={compact} wide={wide} onOpen={openCategory} totalLabel={totalLabel} />}
         </Card>}
-      {preferences.dashboardTrend && <View>
-        <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>
-        {/* The first card when the period is empty; otherwise the snow is on the first category (CategoryLegend, BarChart). */}
-        {source.count === 0 && <SnowPile radius={radius.group} />}
-      </View>}
+      {/* Not for an empty period: a flat line at zero looks like missing data. */}
+      {preferences.dashboardTrend && source.count > 0 && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       <TipNote id="funds.income-split" icon={iconShapes.wallet}
         text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}

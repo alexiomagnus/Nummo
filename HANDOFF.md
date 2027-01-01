@@ -11,6 +11,7 @@
 - **Online** (27): AI, ricerca, scansioni, Frequenza.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
+- Locale: mese vuoto.
 - Da provare: viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Integrità](reports/qa/integrita-2026-12-27.md): arresto forzato
 - **Online**: tour, firma, Elimina, Invio: telefono
@@ -25,7 +26,7 @@
 - **Online**: menu desktop e Nuova spesa laterale: Avanzata, tour. Easter egg: microfono vero.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
-- Termini e Informativa: resta l’accesso OAuth.
+- Termini e Informativa: resta l’accesso OAuth, email.
 
 ## Attività aperte
 
@@ -34,7 +35,6 @@
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
-- Email informativa
 - Impostazioni tra schede, chiave AI, campi AI, soglia: online. Telefono: blocco.
 - [Archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
