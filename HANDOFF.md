@@ -2,7 +2,7 @@
 
 ## Stato al 1 gennaio 2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `4eb3cbd` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `4799dc7` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.23` (62) del 29 dicembre. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -11,8 +11,7 @@
 - **Online** (27): AI, ricerca, scansioni, Frequenza.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
-- **Da pubblicare**: Condivise, accesso, inviti, scorciatoie.
-- Da provare: fondo nei gruppi sincronizzati, mese vuoto, viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
+- Da provare: Condivise, accesso, inviti, scorciatoie, fondo nei gruppi sincronizzati, mese vuoto, viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
 - [Integrità](reports/qa/integrita-2026-12-27.md): arresto forzato
 - **Online**: tour, firma, Elimina, Invio: telefono
 - [Audit desktop](reports/qa/audit-desktop-linux-2026-12-25.md) e [tour](docs/interfaccia.md): restano Android e iPhone.
