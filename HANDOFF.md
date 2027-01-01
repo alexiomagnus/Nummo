@@ -35,7 +35,7 @@
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Email informativa
-- Impostazioni tra schede e chiave AI: locali. Telefono: blocco.
+- Impostazioni tra schede, chiave AI, campi AI, soglia: locali. Telefono: blocco.
 - [Misure su archivi grandi](docs/avvio-prestazioni.md#volumi-di-dati) e [storico](docs/handoff-archive.md).
 
 ## Sul telefono (IT/EN)

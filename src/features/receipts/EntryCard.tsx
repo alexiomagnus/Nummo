@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useContext, useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
@@ -7,28 +7,28 @@ import { ActionRow, ListGroup, RowBody } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ChoiceScreen, type Choice } from '../../components/ChoiceScreen';
 import { DatePickerDialog } from '../../components/DateField';
-import { SelectField } from '../../components/SelectField';
+import { InSidePanel } from '../../components/sidePanel';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { AmountField, TextField } from '../../components/TextField';
-import { amountInputFits, parseAmountMinor } from '../../domain/expense';
-import type { RankedMerchant } from '../../domain/merchant';
+import { parseAmountMinor } from '../../domain/expense';
+import { merchantPolicy, suggestMerchants, type RankedMerchant } from '../../domain/merchant';
 import { clipToLength, expensePolicy, civilToday } from '../../domain/policy';
-import { prepareQuickWrite, rowAmount, type QuickContext, type QuickRow } from '../../domain/quickAi';
+import { prepareQuickWrite, rowAmount, tripOfRow, type QuickContext, type QuickRow } from '../../domain/quickAi';
 import type { ReceiptField } from '../../domain/receipt';
 import { recurrences, recurrenceLabels } from '../../domain/recurrence';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { MerchantField } from '../expenses/MerchantField';
+import { useSuggestions } from '../expenses/useSuggestions';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { noFund, type FundChoice } from '../funds/FundField';
 import type { Currency } from '../../domain/currency';
+import type { Trip } from '../../domain/trip';
 import { moneyOf } from '../trips/tripText';
+import { tripRate } from '../trips/useDayRate';
+import { AmountTile, TextTile } from './EntryInput';
 
-// What is typed in the entry itself.
-type Written = 'amount' | 'description' | 'merchant';
 const doubtLabels: Partial<Record<ReceiptField, string>> = { amount: 'Importo', date: 'Data', merchant: 'Esercente' };
 type Detail = {
   key: string; icon: string; leading?: ReactNode; label: string; value: string; missing: boolean;
@@ -36,23 +36,30 @@ type Detail = {
   choices?: readonly Choice<string>[]; current: string; choose: (value: string) => void;
   // Still to choose, and not a mistake: said without the colour of the errors.
   calm?: boolean;
+  // Changed by the tap itself, without a list; `name`: what the tap does.
+  press?: () => void; name?: string;
 };
 
-// An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail, each opening
-// its own choice; what is missing is dashed. Amount and type, and the description, are written under the tiles. `single`: the only entry
+// The amount beside the tiles; above them on phones and in the panel of Nuova spesa, which is as narrow.
+function useWideTiles(): boolean {
+  const beside = useContext(InSidePanel);
+  return useSizeClass() !== 'compact' && !beside;
+}
+
+// An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail; what is
+// missing is dashed. Amount, description and merchant are written in their own tile (31 December, on request), the others open their choice. `single`: the only entry
 // of the chat, with its tiles in the page; among several each one is a row that opens a screen of its own with the tiles and "Rimuovi" (27 December, on request).
 // The merchant is there for every entry but the shared ones (27 December, on request). `doubts`: what the scan asks to check.
-export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, tripName, home, update, remove }: {
+export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, trips, home, update, remove }: {
   row: QuickRow; ctx: QuickContext; choices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; doubts?: readonly ReceiptField[]; single: boolean;
-  // The trip it was read with; `home`: the archive's currency (the amount may be in another).
-  tripName?: string; home: Currency;
+  // Those it can belong to; `home`: the archive's currency (the amount may be in another).
+  trips: readonly Trip[]; home: Currency;
   disabled: boolean; update: (patch: Partial<QuickRow>) => void; remove: () => void;
 }) {
-  const { t, language, formatAmount, formatDate, currencyName } = useI18n();
+  const { t, language, formatAmount, formatDate, currencyName, currencyUnit } = useI18n();
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
-  const [writing, setWriting] = useState<Written | null>(null);
-  const wide = useSizeClass() !== 'compact';
+  const wide = useWideTiles();
   const [picking, setPicking] = useState<string | null>(null);
   const checked = prepareQuickWrite(row, ctx);
   const issue = typeof checked === 'string' ? checked : null;
@@ -91,23 +98,42 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     { value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={24} /> },
     ...choices.map(({ fund: f }) => ({ value: f.id, label: f.archived ? t("{p0} (archiviato)", { p0: f.name }) : f.name, icon: <FundAvatar fund={f} size={24} /> })),
   ], row.fundId, fundId => update({ fundId }), fund ? <FundAvatar fund={fund} size={24} /> : undefined));
+  // A trip holds one-off expenses only. A single one is a switch, as in Nuova spesa; taken off and put back, the amount finds its currency again.
+  const trip = trips.find(item => item.id === row.trip?.id);
+  const taken = useRef(row.trip);
+  const chooseTrip = (id: string) => {
+    if (row.trip) taken.current = row.trip;
+    const next = trips.find(item => item.id === id);
+    update({ trip: next && !row.trip && taken.current?.id === id ? taken.current : tripOfRow(row, next ? { id, currency: next.currency, rate: tripRate(next, home) } : null, home) });
+  };
+  if (row.kind === 'expense' && (trips.length || row.trip)) {
+    const only = trips.length === 1 && (!row.trip || trip) ? trips[0]! : undefined;
+    details.push({ ...detail('trip', iconShapes.compass, t("Viaggio"), [{ value: '', label: t("Nessun viaggio") }, ...trips.map(item => ({ value: item.id, label: item.name,
+      icon: <SvgIcon shape={iconShapes.compass} size={20} color={colors.onSurfaceVariant} />, trailing: <Text variant="bodyMedium">{item.currency}</Text> }))], trip?.id ?? '', chooseTrip),
+    ...(only ? { press: () => chooseTrip(trip ? '' : only.id), name: trip ? t("Viaggio: {p0}. Togli viaggio", { p0: only.name }) : t("Aggiungi al viaggio {p0}", { p0: only.name }) } : {}) });
+  }
+  const merchant = row.merchant ?? '';
+  const writeMerchant = (next: string) => update({ merchant: clipToLength(next, merchantPolicy.maxTypedLength) });
+  const matches = useMemo(() => suggestMerchants(merchants, merchant), [merchants, merchant]);
+  const suggestions = useSuggestions({ value: merchant, suggestions: matches, label: t("Esercenti già usati"), icon: iconShapes.store, disabled, onPick: writeMerchant, style: styles.suggested });
 
   const noGroups = row.kind === 'shared' && !ctx.groups.length;
   // The group and who paid are choices left to the user (27 December, on request).
   const choosing = row.kind === 'shared' && (!group || (!payer && row.payerId !== group.self_id));
   // The date is read in the entry itself (27 December, on request).
-  const summary = [kind, ...details.filter(d => d.key !== 'payer' && d.key !== 'date').map(d => d.missing ? '' : d.value)];
+  const summary = [kind, ...details.filter(d => d.key !== 'payer' && d.key !== 'date' && d.key !== 'trip').map(d => d.missing ? '' : d.value)];
   const value = amount === null ? '—' : formatAmount(amount);
-  // What it becomes in the archive, and the trip it goes to.
+  // What it becomes in the archive: under the amount, and in the row of an entry among several with its trip.
   const worth = rowAmount(row, home);
   const money = row.trip && row.trip.currency !== home ? moneyOf(row.trip.currency, home, language) : null;
-  const converted = [row.kind === 'expense' && row.trip && tripName, money && worth !== null && `≈ ${money.home(worth)}`, money && money.rate(row.trip!.rate)].filter(Boolean).join(' · ');
+  const converted = [money && worth !== null && `≈ ${money.home(worth)}`, money && money.rate(row.trip!.rate)].filter(Boolean).join(' · ');
+  const abroad = [row.kind === 'expense' && trip?.name, converted].filter(Boolean).join(' · ');
   const picked = details.find(d => d.key === picking);
   // A tile still to be filled says it by itself.
   const told = !row.description.trim() || details.some(d => d.missing);
   const check = doubts.map(field => t(doubtLabels[field] ?? '')).filter(Boolean).join(', ');
-  const notesFor = (tiled: boolean) => (noGroups || check || (issue && !(tiled && told)) || row.foreign || converted || (row.kind === 'shared' && group)) ? <RowBody tight>
-    {!!converted && <Text>{converted}</Text>}
+  const notesFor = (tiled: boolean) => (noGroups || check || (issue && !(tiled && told)) || row.foreign || (!tiled && abroad) || (row.kind === 'shared' && group)) ? <RowBody tight>
+    {!tiled && !!abroad && <Text>{abroad}</Text>}
     {!!check && <Text>{t("Da controllare: {p0}", { p0: check })}</Text>}
     {!!row.foreign && <Text>{t("Totale originale: {p0}. Inserisci il valore addebitato in {p1}.", { p0: row.foreign, p1: currencyName })}</Text>}
     {row.kind === 'shared' && group && <Text>{t("{p0} · Paga {p1} · Quote uguali per {p2}", {
@@ -116,52 +142,51 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     {noGroups ? <Text style={{ color: colors.error }}>{t("Attiva le spese condivise e crea un gruppo prima di registrarle.")}</Text>
       : issue && !(tiled && told) && <Text style={{ color: choosing ? colors.onSurfaceVariant : colors.error }}>{t(issue)}</Text>}
   </RowBody> : null;
-  const toggle = (part: Written) => setWriting(writing === part ? null : part);
   // Optional, and not kept by a shared expense.
   const shop = row.kind !== 'shared';
   const tiles = details.length + (shop ? 2 : 1);
-  const tile = (key: string, leading: ReactNode, label: string, text: string, missing: boolean, last: boolean, onPress: () => void, expanded?: boolean, accent = colors.error) =>
-    <StateLayerPressable key={key} layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-expanded={expanded} accessibilityLabel={`${label}: ${text}`}
-      disabled={disabled} onPress={onPress} style={[styles.tile, glassSurface(colors), missing && [styles.missing, { borderColor: accent }], last && tiles % 2 === 1 && styles.pair]}>
-      {leading}
+  const tile = (d: Detail, last: boolean) => {
+    const accent = d.calm ? colors.primary : colors.error;
+    return <StateLayerPressable key={d.key} layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-haspopup={d.press ? undefined : 'dialog'} accessibilityLabel={d.name ?? `${d.label}: ${d.value}`}
+      disabled={disabled} onPress={d.press ?? (() => setPicking(d.key))} style={[styles.tile, glassSurface(colors), d.missing && [styles.missing, { borderColor: accent }], last && tiles % 2 === 1 && styles.pair]}>
+      <View style={styles.tileIcon}>{d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing ? accent : colors.primary} />}</View>
       <View style={styles.tileText}>
-        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{label}</Text>
-        <Text variant="titleMedium" numberOfLines={2} style={[styles.name, missing && { color: accent }]}>{text}</Text>
+        <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{d.label}</Text>
+        <Text variant="titleMedium" numberOfLines={2} style={[styles.name, d.missing && { color: accent }]}>{d.value}</Text>
       </View>
     </StateLayerPressable>;
+  };
   const unwritten = !row.description.trim();
-  const close = () => { setOpen(false); setWriting(null); };
+  const close = () => { setOpen(false); setPicking(null); };
   const notes = notesFor(true);
   const fields = <>
     <View style={[styles.grid, wide && styles.gridWide]}>
-      <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.control} accessibilityRole="button" aria-expanded={writing === 'amount'} disabled={disabled}
-        accessibilityLabel={t("Modifica {p0}, {p1}", { p0: kind, p1: value })} onPress={() => toggle('amount')}
-        style={[styles.total, { backgroundColor: colors.primaryContainer }, wide ? { gridRow: `span ${Math.ceil(tiles / 2)}` } as object : styles.pair]}>
-        <View style={styles.totalHead}>
-          <Text variant="titleMedium" style={[styles.text, { color: colors.onPrimaryContainer }]}>{kind}</Text>
+      <AmountTile value={row.amount} format={money ? money.local : formatAmount} sign={money ? money.sign : currencyUnit} large={wide} disabled={disabled} onChange={next => update({ amount: next })}
+        style={[styles.total, wide ? { gridRow: `span ${Math.ceil(tiles / 2) + (shop && suggestions.open ? 1 : 0)}` } as object : styles.pair]}
+        head={<View style={styles.totalHead}>
+          <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.pill} bleed={spacing.sm} accessibilityRole="button" aria-haspopup="dialog" disabled={disabled}
+            accessibilityLabel={`${t("Tipo")}: ${kind}`} onPress={() => setPicking('kind')} style={styles.kind}>
+            <Text variant="titleMedium" style={{ color: colors.onPrimaryContainer }}>{kind}</Text>
+            <SvgIcon shape={iconShapes.chevronDown} size={18} color={colors.onPrimaryContainer} />
+          </StateLayerPressable>
           <SvgIcon shape={iconShapes.pencil} size={20} color={colors.onPrimaryContainer} />
-        </View>
-        <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[styles.amount, { color: colors.onPrimaryContainer }]}>{value}</Text>
-      </StateLayerPressable>
-      {tile('description', <SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} />, t("Descrizione"), unwritten ? t("Aggiungi") : row.description,
-        unwritten, false, () => toggle('description'), writing === 'description')}
-      {shop && tile('merchant', <SvgIcon shape={iconShapes.store} size={22} color={colors.primary} />, t("Esercente"), row.merchant || t("Aggiungi"), false, false, () => toggle('merchant'), writing === 'merchant')}
-      {details.map((d, i) => tile(d.key, d.leading ?? <SvgIcon shape={d.icon} size={22} color={d.missing && !d.calm ? colors.error : colors.primary} />, d.label, d.value, d.missing,
-        i === details.length - 1, () => setPicking(d.key), undefined, d.calm ? colors.primary : undefined))}
+        </View>}>
+        {!!converted && <Text variant="bodyMedium" style={[styles.converted, { color: colors.onPrimaryContainer }]}>{converted}</Text>}
+      </AmountTile>
+      <TextTile icon={<View style={styles.tileIcon}><SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} /></View>} label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")}
+        value={row.description} missing={unwritten} disabled={disabled} style={styles.tile} missingStyle={styles.missing} onChange={next => update({ description: clipToLength(next, expensePolicy.maxDescriptionLength) })} />
+      {shop && <TextTile icon={<View style={styles.tileIcon}><SvgIcon shape={iconShapes.store} size={22} color={colors.primary} /></View>} label={t("Esercente")} accessibilityLabel={t("Esercente, facoltativo")}
+        value={merchant} disabled={disabled} style={styles.tile} missingStyle={styles.missing} autoCapitalize="words" autoCorrect={false} onChange={next => { writeMerchant(next); suggestions.changed(); }}
+        onFocus={suggestions.focus} onBlur={suggestions.blur} onKeyPress={suggestions.onKeyPress} {...{ role: 'combobox', 'aria-expanded': suggestions.open } as object} {...suggestions.aria} />}
+      {/* Across the two columns, under the row of the merchant. */}
+      {shop && suggestions.open && <View style={styles.pair}>{suggestions.list}</View>}
+      {details.map((d, i) => tile(d, i === details.length - 1))}
     </View>
-    {/* What is written by hand opens under the tiles, one thing at a time. */}
-    {writing === 'amount' && <View style={styles.fields}>
-      <AmountField autoFocus label={t("Importo")} accessibilityLabel={t("Importo in {p0}, obbligatorio", { p0: currencyName })} value={row.amount} disabled={disabled} onSubmitEditing={() => setWriting(null)}
-        onChangeText={next => { if (amountInputFits(next)) update({ amount: next }); }} />
-      <SelectField panel keepLabel disabled={disabled} label={t("Tipo")} value={row.kind} options={offered}
-        onChange={next => update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' })} />
-    </View>}
-    {writing === 'description' && <TextField autoFocus label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={row.description} disabled={disabled}
-      onSubmitEditing={() => setWriting(null)} onChangeText={next => update({ description: clipToLength(next, expensePolicy.maxDescriptionLength) })} />}
-    {shop && writing === 'merchant' && <MerchantField value={row.merchant ?? ''} merchants={merchants} disabled={disabled} onChange={merchant => update({ merchant })} />}
     {notes && <ListGroup>{notes}</ListGroup>}
+    {picking === 'kind' && <ChoiceScreen label={t("Tipo")} options={offered} value={row.kind} selectedSuffix={t(", selezionato")} onClose={() => setPicking(null)}
+      onChoose={next => { if (next !== row.kind) update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' }); }} />}
     {/* Short lists open as tall as their rows; names of the user's own can be many. */}
-    {picked?.choices && <ChoiceScreen whole={picked.key === 'category' || picked.key === 'fund' || picked.key === 'group'} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={t(", selezionata")}
+    {picked?.choices && <ChoiceScreen whole={['category', 'fund', 'group', 'trip'].includes(picked.key)} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={picked.key === 'trip' ? t(", selezionato") : t(", selezionata")}
       onChoose={picked.choose} onClose={() => setPicking(null)} />}
     <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={civilToday()} onDismiss={() => setPicking(null)}
       onConfirm={date => { setPicking(null); update({ date: date || civilToday() }); }} />
@@ -197,20 +222,20 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
 }
 
 // The tiles before there is an entry: what a text turns into.
-export function EntryOutline({ fund }: { fund: boolean }) {
+export function EntryOutline({ fund, trip }: { fund: boolean; trip: boolean }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
-  const wide = useSizeClass() !== 'compact';
+  const wide = useWideTiles();
   const frame = [styles.missing, styles.outline, { borderColor: colors.outlineVariant }];
   const quiet = { color: colors.onSurfaceVariant };
-  const items = [[iconShapes.pencil, t("Descrizione")], [iconShapes.store, t("Esercente")], [iconShapes.calendar, t("Data")], [iconShapes.tag, t("Categoria")], ...(fund ? [[iconShapes.wallet, t("Fondo")]] : [])] as [string, string][];
+  const items = [[iconShapes.pencil, t("Descrizione")], [iconShapes.store, t("Esercente")], [iconShapes.calendar, t("Data")], [iconShapes.tag, t("Categoria")], ...(fund ? [[iconShapes.wallet, t("Fondo")]] : []), ...(trip ? [[iconShapes.compass, t("Viaggio")]] : [])] as [string, string][];
   return <View aria-hidden style={[styles.grid, wide && styles.gridWide]}>
     <View style={[styles.total, frame, wide ? { gridRow: `span ${Math.ceil(items.length / 2)}` } as object : styles.pair]}>
       <Text variant="titleMedium" style={quiet}>{t("Importo")}</Text>
       <Text variant={wide ? 'displaySmall' : 'headlineLarge'} style={[styles.amount, { color: colors.outlineVariant }]}>{formatAmount(0)}</Text>
     </View>
     {items.map(([icon, label], i) => <View key={label} style={[styles.tile, frame, i === items.length - 1 && items.length % 2 === 1 && styles.pair]}>
-      <SvgIcon shape={icon} size={22} color={colors.onSurfaceVariant} />
+      <View style={styles.tileIcon}><SvgIcon shape={icon} size={22} color={colors.onSurfaceVariant} /></View>
       <View style={styles.tileText}>
         <Text variant="bodyMedium" style={quiet}>{label}</Text>
         <View style={[styles.blank, { backgroundColor: colors.outlineVariant }]} />
@@ -233,11 +258,15 @@ const styles = StyleSheet.create({
   gridWide: { gridTemplateColumns: 'minmax(0, 1.5fr) repeat(2, minmax(0, 1fr))' } as object,
   pair: { gridColumn: 'span 2' } as object,
   total: { padding: spacing.lg, gap: spacing.sm, justifyContent: 'space-between' },
-  totalHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tile: { minHeight: 100, padding: spacing.md + 2, gap: spacing.sm, alignItems: 'flex-start', justifyContent: 'space-between' },
+  totalHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  kind: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: 32 },
+  converted: { fontVariant: ['tabular-nums'], marginTop: spacing.xs },
+  tile: { minHeight: 100, padding: spacing.md + 2, gap: spacing.sm, alignItems: 'flex-start' },
+  tileIcon: { height: 24, justifyContent: 'center' },
+  // The gap of the grid is already there.
+  suggested: { marginTop: 0 },
   missing: { borderStyle: 'dashed' },
   outline: { borderWidth: 1, borderRadius: radius.control },
   blank: { width: '60%', height: 8, borderRadius: radius.pill, marginTop: spacing.sm, opacity: 0.6 },
   tileText: { alignSelf: 'stretch' },
-  fields: { gap: spacing.sm },
 });

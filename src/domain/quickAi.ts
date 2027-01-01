@@ -44,6 +44,12 @@ export type QuickContext = {
 // `previous`: the text read before, when the user changed it or wrote only what to change.
 const amountCurrencyOf = (ctx: QuickContext) => ctx.trip?.currency ?? ctx.currency ?? defaultCurrency;
 const tripIn = (trip: QuickTrip, currency: Currency): QuickTrip => ({ id: trip.id, currency, rate: trip.currency === currency ? trip.rate : '1' });
+// Another trip chosen for an entry, or none (null). An amount in the currency of a trip follows the new choice, as in Nuova spesa; one in the
+// archive's currency stays as it is, since that is what was paid.
+export function tripOfRow(row: QuickRow, trip: QuickTrip | null, home: Currency): QuickTrip | undefined {
+  if (!trip) return undefined;
+  return tripIn(trip, row.trip !== undefined && row.trip.currency !== home ? trip.currency : home);
+}
 // The amount of an entry in the archive's currency; null when it has none or is too large.
 export function rowAmount(row: QuickRow, home: Currency): number | null {
   const amount = parseAmountMinor(row.amount);

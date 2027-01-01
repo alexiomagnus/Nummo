@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, withOnlyGroup, type QuickContext } from '../src/domain/quickAi.ts';
+import { mergeQuickRows, prepareQuickWrite, quickPrompt, quickRowFromScan, readQuickReply, settledText, tripOfRow, withOnlyGroup, type QuickContext, type QuickRow } from '../src/domain/quickAi.ts';
 import { aiScanConsent, buildAiRequest, buildModelsRequest, defaultAiSettings, parseAiSettings, pdfPermission, readAiAnswer, readAiModels, recommendedModel, textPermission } from '../src/domain/receiptAi.ts';
 import { parseAiReceipt } from '../src/domain/receipt.ts';
 import { civilToday } from '../src/domain/policy.ts';
@@ -238,6 +238,25 @@ test('chat in viaggio: importi nella sua valuta, convertiti alla registrazione; 
   const again = readQuickReply(reply, '', abroad, today).rows;
   const mine = rows.map((row, i) => i === 0 ? { ...row, amount: '25' } : row);
   assert.deepEqual([mergeQuickRows(again, rows, mine).rows[0]!.amount, mergeQuickRows(again, rows, mine).rows[0]!.trip], ['25', trip]);
+});
+
+test('viaggio cambiato in una voce: l’importo nella valuta del viaggio segue la scelta, quello nella valuta dell’archivio resta com’è', () => {
+  const pounds = { id: '7d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f', currency: 'GBP' as const, rate: '1.1955' };
+  const dollars = { id: '8d2f0c1e-3b5a-4c6d-8e9f-0a1b2c3d4e5f', currency: 'USD' as const, rate: '0.85' };
+  const { rows } = readQuickReply(JSON.stringify({ entries: [{ ...base, amount: '30', currency: 'GBP' }, { ...base, amount: '30', currency: 'EUR' }] }), '', { ...ctx, trip: pounds }, today);
+  const [local, home] = rows as [QuickRow, QuickRow];
+  assert.deepEqual(tripOfRow(local, dollars, 'EUR'), dollars);
+  assert.deepEqual(tripOfRow(home, dollars, 'EUR'), { id: dollars.id, currency: 'EUR', rate: '1' });
+  assert.equal(tripOfRow(local, null, 'EUR'), undefined);
+  // Without a trip the amount is in the archive's currency, also once one is chosen.
+  const plain = { ...local, trip: tripOfRow(local, null, 'EUR') };
+  const saved = prepareQuickWrite(plain, ctx);
+  assert.ok(typeof saved === 'object' && 'request' in saved);
+  assert.deepEqual([saved.request.amount_minor, saved.request.currency, saved.request.trip_id, saved.request.original], [3000, 'EUR', undefined, undefined]);
+  assert.deepEqual(tripOfRow(plain, dollars, 'EUR'), { id: dollars.id, currency: 'EUR', rate: '1' });
+  const moved = prepareQuickWrite({ ...local, trip: tripOfRow(local, dollars, 'EUR') }, ctx);
+  assert.ok(typeof moved === 'object' && 'request' in moved);
+  assert.deepEqual([moved.request.amount_minor, moved.request.trip_id, moved.request.original], [2550, dollars.id, { currency: 'USD', amount_minor: 3000, rate: '0.85' }]);
 });
 
 test('scansione in viaggio: totale nella valuta del viaggio o in quella dell’archivio, scontrino in quella dell’archivio', () => {

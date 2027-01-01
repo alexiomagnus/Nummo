@@ -45,7 +45,7 @@ type Props = {
   defaultFundId?: string;
   defaultCategoryId: string;
   groups: readonly SharedGroup[];
-  // The trip chosen in Nuova spesa: amounts are read in its currency. `trips`: to name the one of an older draft.
+  // The trip chosen in Nuova spesa: amounts are read in its currency. `trips`: those an entry can be moved to.
   trip?: Trip;
   trips: readonly Trip[];
   subscriptions: boolean;
@@ -373,14 +373,14 @@ export function QuickEntry({ categories, choices, groups, trip, trips, subscript
           </View>
         ) : empty ? <View style={styles.entries}>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Scrivi o scansiona: questi campi si compilano da soli.")}</Text>
-          <ArchiveCurrency currency={trip?.currency ?? currency}><EntryOutline fund={choices.length > 0} /></ArchiveCurrency>
+          <ArchiveCurrency currency={trip?.currency ?? currency}><EntryOutline fund={choices.length > 0} trip={trips.length > 0} /></ArchiveCurrency>
         </View> : <View style={styles.entries}>
           {changed && !sending ? <View style={styles.stale}>
             <Text role="status" style={styles.grow}>{filled ? t("Il testo è cambiato: premi Ricompila per aggiornare le voci.") : t("Premi Compila per aggiungere le voci del testo.")}</Text>
             <Button mode="text" disabled={busy} onPress={() => setInput(filled)}>{filled ? t("Ripristina il testo") : t("Svuota")}</Button>
           </View> : <Text variant="bodyMedium" role="status" style={{ color: colors.onSurfaceVariant }}>
             {rows.length > 1 ? t("Controlla le voci ({p0})", { p0: rows.length }) : t("Controlla e tocca per correggere.")}</Text>}
-          {rows.map((row) => <ArchiveCurrency key={row.id} currency={row.trip?.currency ?? currency}><EntryCard home={currency} tripName={trips.find((item) => item.id === row.trip?.id)?.name} single={rows.length === 1} row={row} choices={choices} merchants={merchants} doubts={doubts[row.id]} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
+          {rows.map((row) => <ArchiveCurrency key={row.id} currency={row.trip?.currency ?? currency}><EntryCard home={currency} trips={trips} single={rows.length === 1} row={row} choices={choices} merchants={merchants} doubts={doubts[row.id]} ctx={ctx} disabled={busy} remove={() => removeRow(row.id)}
             update={patch => { setError(''); dirty.current = true; setDoubts(old => old[row.id]?.some(field => field in patch) ? { ...old, [row.id]: old[row.id]!.filter(field => !(field in patch)) } : old); setRows(old => old.map(r => r.id === row.id ? { ...r, ...patch } : r)); }} /></ArchiveCurrency>)}
           {rows.length > 1 && !valid && <Text role="status">{t("Completa le voci segnalate.")}</Text>}
           {!ready && <Text>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
