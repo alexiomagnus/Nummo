@@ -150,7 +150,7 @@ export function ExpenseEditor({ record, categories, store, close, fundChoices = 
       {next && currentFrequency && frequency && <FrequencyEntry renewal={{ date: next.date, amount: shownAmount }} value={frequency} current={currentFrequency} next={nextSaved} firstDate={firstDate} tomorrow={tomorrow}
         pending={savedCalendar.find((change) => nextSaved !== null && change.index === nextSaved.index) ?? null} error={frequencyError ?? undefined} disabled={busy}
         onChange={(patch) => { if (patch.frequency) setFrequency(patch.frequency); if (patch.firstDate) setFirstDate(patch.firstDate); setFrequencyError(null); }} />}
-      {record.first_payment_date && <TrialField existing enabled firstPaymentDate={draft.firstPaymentDate} startDate={draft.date || today}
+      {record.first_payment_date && <TrialField firstPaymentDate={draft.firstPaymentDate} startDate={draft.date || today}
         locked={record.first_payment_date <= today} disabled={busy} error={errors.firstPaymentDate}
         onChange={(patch) => { setDraft((d) => ({ ...d, ...patch })); setErrors((e) => ({ ...e, firstPaymentDate: undefined })); }} />}
       {recurrence && <PriceChangeField next={next} shownAmount={shownAmount} typed={draft.amount} scope={scope} changes={changes}

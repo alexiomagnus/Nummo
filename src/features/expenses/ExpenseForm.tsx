@@ -1,4 +1,3 @@
-import { FieldCard } from '../../components/ActionList';
 import { transition } from '../../theme/motion';
 import { ArchiveCurrency, useI18n } from '../../i18n/I18nProvider';
 import { currentTrip, paidAbroad, type Trip } from '../../domain/trip';
@@ -24,9 +23,8 @@ import { AmountHero } from './AmountHero';
 import type { BaseField } from './ExpenseFields';
 import type { ExpenseStore } from './expenseStore';
 import { NewExpenseFields } from './NewExpenseFields';
-import { PromoField } from './PriceSchedule';
-import { TrialField } from './TrialField';
 import { RepeatField } from './RepeatField';
+import { RepeatOptions } from './RepeatOptions';
 import { civilToday } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
 import { noFund, resolveFund } from '../../domain/funds';
@@ -308,7 +306,6 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !split?.ready);
   const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : split?.groups[0]?.id ?? ''); };
   const startDate = draft.date || civilToday();
-  const billingStart = draft.trial && draft.firstPaymentDate ? draft.firstPaymentDate : startDate;
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
@@ -316,11 +313,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
     <RepeatField repeat={draft.repeat} recurrence={draft.recurrence}
       error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
       onRecurrenceChange={(recurrence) => update({ recurrence })}>
-      <FieldCard><TrialField enabled={draft.trial} firstPaymentDate={draft.firstPaymentDate} startDate={startDate}
-        error={errors.firstPaymentDate} disabled={!enabled} onChange={update} /></FieldCard>
-      <FieldCard><PromoField value={draft.promo} amount={draft.promoAmount} after={draft.promoAfter} firstAmount={draft.amount}
-        recurrence={draft.recurrence} startDate={billingStart} disabled={!enabled}
-        errors={{ amount: errors.promoAmount, after: errors.promoAfter }} onChange={update} /></FieldCard>
+      <RepeatOptions draft={draft} startDate={startDate} errors={errors} disabled={!enabled} wide={!beside && size !== 'compact'} onChange={update} />
     </RepeatField>
   );
 

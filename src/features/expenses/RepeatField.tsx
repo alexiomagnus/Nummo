@@ -16,29 +16,31 @@ type Props = {
   disabled?: boolean;
   onRepeatChange: (repeat: boolean) => void;
   onRecurrenceChange: (recurrence: Recurrence | '') => void;
-  // Further option groups of a series (free trial, promotional price), shown under the frequency while repeating.
+  // Free trial and promotional price, under the frequency while repeating.
   children?: ReactNode;
 };
 
+// One card for the whole subscription (1 January 2027, chosen among six drawings; three cards before).
 export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children }: Props) {
   const { t } = useI18n();
   return (
-    <View style={styles.section} role="group" aria-label={t("Pagamento ricorrente")}>
+    <View role="group" aria-label={t("Pagamento ricorrente")}>
       <FieldCard>
-          <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
-          <Disclosure open={repeat} style={styles.frequency}>
+        <SwitchRow label={t("Abbonamento")} value={repeat} disabled={disabled} onChange={onRepeatChange} />
+        <Disclosure grow gentle appear={false} open={repeat}>
+          <View style={styles.frequency}>
             {/* Pressing the chosen frequency takes it back (25 December, on request). */}
             <RecurrencePicker value={recurrence} error={Boolean(error)} disabled={disabled} onChange={(chosen) => onRecurrenceChange(chosen === recurrence ? '' : chosen)} />
             {error && <HelperText type="error" accessibilityRole="alert" style={styles.helper}>{t(error)}</HelperText>}
-          </Disclosure>
+          </View>
+          {children}
+        </Disclosure>
       </FieldCard>
-      <Disclosure open={repeat} style={styles.section}>{children}</Disclosure>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  section: { gap: spacing.md },
-  frequency: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
+  frequency: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   helper: { paddingHorizontal: 0 },
 });

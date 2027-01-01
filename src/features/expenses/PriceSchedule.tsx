@@ -1,17 +1,12 @@
-import { AmountField } from '../../components/TextField';
 import { useI18n } from '../../i18n/I18nProvider';
 import { dateTimeFormat } from '../../i18n/translate';
-import { useEffect, useRef, useState, type ComponentRef } from 'react';
-import { StyleSheet, TextInput as NativeInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { HelperText, IconButton, Text, useTheme } from 'react-native-paper';
 import { ChoiceChips } from '../../components/ChoiceChips';
-import { Disclosure } from '../../components/Disclosure';
-import { FieldBox, fieldRowHeight } from '../../components/FieldRow';
-import { SwitchRow } from '../../components/SwitchRow';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseAmountMinor } from '../../domain/expense';
-import { maxPromoAfter, type PriceChange, type PriceScope } from '../../domain/pricing';
+import { type PriceChange, type PriceScope } from '../../domain/pricing';
 import { scheduleDateAt, type CalendarChange, type Recurrence } from '../../domain/recurrence';
 import { layout, radius, spacing } from '../../theme/tokens';
 
@@ -19,108 +14,7 @@ const dateFormat = (locale: string) => dateTimeFormat(locale, { day: 'numeric', 
 export const formatLongDate = (date: string, locale: string) => dateFormat(locale).format(new Date(`${date}T00:00:00Z`));
 
 // Date of renewal number `index` (1 = first renewal), for texts that say when a price starts.
-const renewalDate = (start: string, recurrence: Recurrence, index: number, locale: string, calendar: readonly CalendarChange[] = []) => formatLongDate(scheduleDateAt(start, recurrence, calendar, index), locale);
-
-// Round Material 3 outlined icon buttons (− / +) at the height of the fields, always visible. The mouse wheel
-// over the focused field steps too; the native listener is non-passive so the page does not scroll meanwhile.
-function useWheelStep(value: string, step: (delta: number) => void) {
-  const box = useRef<ComponentRef<typeof View>>(null);
-  const latest = useRef({ value, step });
-  latest.current = { value, step };
-  useEffect(() => {
-    const node = box.current as unknown as HTMLElement | null;
-    if (!node) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!node.contains(document.activeElement) || event.deltaY === 0) return;
-      event.preventDefault();
-      latest.current.step(event.deltaY < 0 ? 1 : -1);
-    };
-    node.addEventListener('wheel', onWheel, { passive: false });
-    return () => node.removeEventListener('wheel', onWheel);
-  }, []);
-  return box;
-}
-
-function StepButton({ label, shape, disabled, onPress }: { label: string; shape: string; disabled: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={disabled} onPress={onPress}
-      accessibilityRole="button" accessibilityLabel={label} style={styles.step}>
-      <SvgIcon shape={shape} size={20} color={disabled ? colors.onSurfaceDisabled : colors.onSurface} />
-    </StateLayerPressable>
-  );
-}
-
-// − [number] + in one pill, the number still typeable; leaving it empty or at 0 restores the minimum, 1. "Rinnovi" is
-// under the number, in the pill; the full name is for screen readers (25 December, on request).
-function RenewalStepper({ label, value, error, disabled, onType, onStep }: {
-  label: string; value: string; error: boolean; disabled?: boolean;
-  onType: (value: string) => void; onStep: (delta: number) => void;
-}) {
-  const { t } = useI18n();
-  const { colors, fonts } = useTheme();
-  const [focused, setFocused] = useState(false);
-  const box = useWheelStep(value, onStep);
-  const current = /^\d{1,3}$/.test(value.trim()) ? Number(value) : 0;
-  return (
-    <View ref={box}>
-      <FieldBox error={error} focused={focused} disabled={disabled} style={styles.counter}>
-        <StepButton label={t("Meno un rinnovo")} shape={iconShapes.minus} disabled={Boolean(disabled) || current <= 1} onPress={() => onStep(-1)} />
-        <View>
-          <NativeInput value={value} onChangeText={onType} inputMode="numeric" maxLength={3} editable={!disabled}
-          aria-disabled={disabled} aria-invalid={error} accessibilityLabel={label}
-          onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); if (current < 1) onType('1'); }} style={[styles.count, { color: colors.onSurface, fontFamily: fonts.bodyLarge.fontFamily }]} />
-          <View aria-hidden style={styles.countName}><Text variant="labelSmall" style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{t("Rinnovi")}</Text></View>
-        </View>
-        <StepButton label={t("Più un rinnovo")} shape={iconShapes.plus} disabled={Boolean(disabled) || current >= maxPromoAfter} onPress={() => onStep(1)} />
-      </FieldBox>
-    </View>
-  );
-}
-
-type PromoProps = {
-  value: boolean;
-  amount: string;
-  after: string;
-  // The starting price typed in the main amount field.
-  firstAmount: string;
-  // Empty until a frequency is chosen: the summary waits for it.
-  recurrence: Recurrence | '';
-  startDate: string;
-  errors: { amount?: string; after?: string };
-  disabled?: boolean;
-  onChange: (patch: { promo?: boolean; promoAmount?: string; promoAfter?: string }) => void;
-};
-
-// Optional promotional price of a new series: the amount typed above is the starting price. Turning it on fills in the
-// minimum number of renewals (1) when none is set, so the stepper never starts empty.
-export function PromoField({ value, amount, after, firstAmount, recurrence, startDate, errors, disabled, onChange }: PromoProps) {
-  const { t, locale, formatAmount, currencyName } = useI18n();
-  const { colors } = useTheme();
-  const current = /^\d{1,3}$/.test(after.trim()) ? Number(after) : 0;
-  const renewals = t("Rinnovi a prezzo promozionale");
-  const step = (delta: number) => onChange({ promoAfter: String(Math.min(maxPromoAfter, Math.max(1, current + delta))) });
-  const first = parseAmountMinor(firstAmount);
-  const then = parseAmountMinor(amount);
-  const summary = first !== null && then !== null && current >= 1 && current <= 999 && recurrence
-    ? t("{p0} per {p1}, poi {p2} dal {p3}° rinnovo ({p4}).", { p0: formatAmount(first), p1: current === 1 ? t("il primo pagamento") : t("i primi {p0} pagamenti", { p0: current }), p2: formatAmount(then), p3: current, p4: renewalDate(startDate, recurrence, current, locale) }) : null;
-  return (
-    <View>
-      <SwitchRow label={t("Prezzo promozionale")} value={value} disabled={disabled} onChange={(promo) => onChange({ promo, ...(promo && current < 1 ? { promoAfter: '1' } : {}) })} />
-      <Disclosure open={value} style={styles.fields}>
-        <View style={styles.row}>
-          <View style={styles.amount}>
-            <AmountField label={t("Importo successivo")} shortLabel={t("Importo")} accessibilityLabel={t("Importo dopo il periodo promozionale, in {p0}", { p0: currencyName })} value={amount} error={Boolean(errors.amount)}
-              disabled={disabled} onChangeText={(promoAmount) => onChange({ promoAmount })} />
-          </View>
-          <RenewalStepper label={renewals} value={after} error={Boolean(errors.after)} disabled={disabled} onType={(promoAfter) => onChange({ promoAfter })} onStep={step} />
-        </View>
-        {[errors.amount, errors.after].map((problem) => problem && <HelperText key={problem} type="error" accessibilityRole="alert" style={styles.helper}>{t(problem)}</HelperText>)}
-        {summary && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{summary}</Text>}
-      </Disclosure>
-    </View>
-  );
-}
+export const renewalDate = (start: string, recurrence: Recurrence, index: number, locale: string, calendar: readonly CalendarChange[] = []) => formatLongDate(scheduleDateAt(start, recurrence, calendar, index), locale);
 
 type ChangeProps = {
   // Next renewal, or null when the series has none to change.
@@ -208,15 +102,6 @@ const styles = StyleSheet.create({
   nextTile: { width: 40, height: 40, borderRadius: radius.control, alignItems: 'center', justifyContent: 'center' },
   nextText: { flex: 1, minWidth: 0 },
   nextAmount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  fields: { gap: spacing.sm, paddingHorizontal: spacing.lg, paddingBottom: spacing.sm },
-  // Amount and stepper on one row at every width (25 December, on request).
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  amount: { flex: 1, minWidth: 0 },
-  helper: { paddingHorizontal: 0 },
-  counter: { flexDirection: 'row', alignItems: 'stretch', borderRadius: radius.pill },
-  step: { width: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  count: { width: 52, height: fieldRowHeight - 2, padding: 0, paddingBottom: 16, textAlign: 'center', fontSize: 16, fontVariant: ['tabular-nums'], outlineWidth: 0 },
-  countName: { position: 'absolute', left: -10, right: -10, bottom: 6, alignItems: 'center', pointerEvents: 'none' },
   scheduled: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48 },
   scheduledText: { flex: 1 },
 });
