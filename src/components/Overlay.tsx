@@ -89,7 +89,9 @@ export function useFocusHandoff(visible: boolean, shown: boolean, container: { c
       if ((inside || now === document.body || now === null) && opener.current?.isConnected) opener.current.focus({ preventScroll: true });
     };
   }, [visible, container]);
-  const enter = (node: HTMLElement) => {
+  useEffect(() => {
+    const node = container.current;
+    if (!shown || !(node instanceof HTMLElement)) return;
     // A creation screen that starts from typing (textEntry) goes to its first text field even when a button comes before it
     // (the Back button at the top of a screen layer).
     const field = 'input:not([disabled]):not([readonly]), textarea:not([disabled]):not([readonly])';
@@ -101,10 +103,6 @@ export function useFocusHandoff(visible: boolean, shown: boolean, container: { c
     // The overlay itself takes the focus, out of the page behind: Tab still reaches the field, Escape still closes.
     if (!node.hasAttribute('tabindex')) { node.setAttribute('tabindex', '-1'); node.style.outline = 'none'; }
     node.focus({ preventScroll: true });
-  };
-  useEffect(() => {
-    const node = container.current;
-    if (shown && node instanceof HTMLElement) enter(node);
   }, [shown, container, textEntry]);
   // After the effect above: the focus has already left what is made inert here.
   useEffect(() => {
@@ -112,8 +110,6 @@ export function useFocusHandoff(visible: boolean, shown: boolean, container: { c
     if (!shown || !(node instanceof HTMLElement)) return;
     const release = coverBehind(node, scope);
     uncover.current = release;
-    // Its own layer was covered by a screen open on the other panel, and could not take the focus until now.
-    if (scope === 'side' && !node.contains(document.activeElement)) enter(node);
     return release;
   }, [shown, container, scope]);
 }

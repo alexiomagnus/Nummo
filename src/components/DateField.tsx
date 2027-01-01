@@ -17,10 +17,10 @@ const monthFormat = (locale: string) => new Intl.DateTimeFormat(locale, { month:
 const dayFormat = (locale: string) => new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
 const italianWeekdays = ['L', 'M', 'M', 'G', 'V', 'S', 'D'];
 const iso = (year: number, month: number, day: number) => new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
-const yesterdayOf = (today: string) => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
+export const dayBefore = (today: string) => { const d = new Date(`${today}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); };
 
 const labelOf = (selected: string, today: string, locale: string) =>
-  selected === today ? 'Oggi' : selected === yesterdayOf(today) ? 'Ieri' : dayFormat(locale).format(new Date(`${selected}T00:00:00Z`));
+  selected === today ? 'Oggi' : selected === dayBefore(today) ? 'Ieri' : dayFormat(locale).format(new Date(`${selected}T00:00:00Z`));
 
 const headlineFormat = (locale: string) => new Intl.DateTimeFormat(locale, { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
 

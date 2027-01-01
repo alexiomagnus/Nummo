@@ -5,14 +5,14 @@ import { RateLine, TripPicker } from '../trips/TripPicker';
 import { useMoney } from '../trips/tripText';
 import { useDayRate } from '../trips/useDayRate';
 import { existingCategory } from '../categories/preferredCategories';
-import { InSidePanel } from '../../components/sidePanel';
-import { memo, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
+import { ListGroup, PlainRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { useHaptics } from '../../components/Haptics';
 import { useSnackbar } from '../../components/SnackbarHost';
-import { glassSurface } from '../../theme/theme';
 import { layout, radius, spacing } from '../../theme/tokens';
 import { useTextScale } from '../../theme/useTextScale';
 import { useShortWindow, useSizeClass, useWindowWidth } from '../../theme/useSizeClass';
@@ -23,7 +23,8 @@ import { AmountHero } from './AmountHero';
 import type { BaseField } from './ExpenseFields';
 import type { ExpenseStore } from './expenseStore';
 import { NewExpenseFields } from './NewExpenseFields';
-import { RepeatField } from './RepeatField';
+import { CategoryTiles, DateTiles, FundTiles } from './OpenChoices';
+import { RepeatField, RepeatTiles } from './RepeatField';
 import { RepeatOptions } from './RepeatOptions';
 import { civilToday } from '../../domain/policy';
 import { FundField, type FundChoice } from '../funds/FundField';
@@ -50,6 +51,9 @@ import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 // `fundChoices`: funds that can pay a new expense (active ones); none = the fund field is not shown.
 // Categories are created only in the Categories page, never from this form.
 type Props = {
+  // Two columns with the choices in sight (1 January 2027, chosen among six drawings; a panel beside the page before). `shortcutSlot`: where
+  // AI, Template and Dividi stand then, beside the title. `frequentCategories`: the ones shown at once.
+  wide: boolean; shortcutSlot: HTMLElement | null; frequentCategories: readonly string[];
   // The archive (`local` or the UID): the unsaved form is kept on this device for it.
   scope: string; backend: DataStore; synchronized: boolean;
   categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; fundNames: ReadonlyMap<string, string>; defaultFundId?: string;
@@ -87,18 +91,15 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
-  // Beside the page (wide windows): as on a tablet, in one column, with the amount in the height left.
-  const beside = useContext(InSidePanel);
-  const windowSize = useSizeClass();
-  const size = beside ? 'medium' : windowSize;
+  const size = useSizeClass();
   const windowWidth = useWindowWidth();
   const desktop = size === 'expanded';
   // Laptop windows (23 December, on request): tighter sections, so "Salva spesa" stays inside the panel.
-  const shortWindow = useShortWindow(beside ? oneColumnHeight : comfortableHeight);
+  const shortWindow = useShortWindow(comfortableHeight);
   const roomy = desktop && !shortWindow;
   // Narrow phones: short labels in the row of shortcuts.
   const { submission } = store;
@@ -298,13 +299,12 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
   // Three with their names in little room: less padding, and no icon where there is an arrow.
-  const crowded = (size === 'compact' || beside) && shortcuts === 3;
+  const crowded = size === 'compact' && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
   // Three or four on a phone: icons only, and the one that is on widens with its name (ShortcutTile).
-  const tiles = beside ? shortcuts > 3 : size === 'compact' && shortcuts >= 3 && !enlarged;
-  // In the side panel, from edge to edge like the fields.
-  const shortcut = [styles.shortcut, beside && styles.filling, enlarged && styles.natural];
+  const tiles = size === 'compact' && shortcuts >= 3 && !enlarged;
+  const shortcut = [styles.shortcut, enlarged && styles.natural, wide && styles.labelled];
   const look = { named: !tiles, tight: crowded, style: tiles ? undefined : shortcut };
   const heroGap = roomy ? spacing.md : spacing.sm;
   const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
@@ -315,48 +315,23 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !splitGroups.some((group) => splitReady(group.id)));
   const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
   // Abbonamento is as far from the fields above as they are from one another.
-  const columns = beside ? shortWindow : size !== 'compact';
+  const columns = size !== 'compact';
   const formGap = roomy ? spacing.xl : spacing.sm;
   const startDate = draft.date || civilToday();
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
+  const Repeat = wide ? RepeatTiles : RepeatField;
   const repeat = (
-    <RepeatField repeat={draft.repeat} recurrence={draft.recurrence}
+    <Repeat repeat={draft.repeat} recurrence={draft.recurrence}
       error={errors.recurrence} disabled={!enabled} onRepeatChange={(value) => update({ repeat: value })}
       onRecurrenceChange={(recurrence) => update({ recurrence })}>
-      <RepeatOptions draft={draft} startDate={startDate} errors={errors} disabled={!enabled} wide={!beside && size !== 'compact'} onChange={update} />
-    </RepeatField>
+      <RepeatOptions draft={draft} startDate={startDate} errors={errors} disabled={!enabled} wide={size !== 'compact'} onChange={update} />
+    </Repeat>
   );
 
-  return (
-    <View style={styles.page}>
-    <View style={[styles.form, roomy && styles.formDesktop]}>
-      {/* A card like the fields, noticed for its icon (25 December, on request: the full tonal colour was too much). */}
-      {recovered && !alreadySaved && !isEmptyDraft(draft) && <View role="status" style={[styles.recovered, glassSurface(colors)]}>
-        <View aria-hidden style={[styles.recoveredIcon, { backgroundColor: colors.primaryContainer }]}><SvgIcon shape={iconShapes.pencil} size={18} color={colors.onPrimaryContainer} /></View>
-        <View style={styles.recoveredText}>
-          <Text variant="titleSmall">{t("Bozza recuperata")}</Text>
-          <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Non è ancora salvata")}</Text>
-        </View>
-        <Button mode="text" labelStyle={styles.recoveredAction} disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>
-      </View>}
-      {aiShown && chat && <QuickEntry subscriptions={subscriptions} trip={trip && { ...trip, rate: dayRate }} trips={trips} categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
-        defaultCategoryId={existingCategory(defaultCategoryId, categories)}
-        backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)}
-        merchants={merchants} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
-      {/* The amount first, large, with the shortcuts that fill the form under it. */}
-      <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy, beside && styles.grow]}>
-        {beside && <View style={styles.grow} />}
-        <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} largest={beside && !shortWindow ? 88 : undefined} value={draft.amount} error={errors.amount} disabled={!enabled} room={beside ? Math.min(600, Math.max(480, windowWidth * 0.3)) - spacing.xxl * 2 - 2 : Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
-          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} onSubmit={pressSave} /></ArchiveCurrency>
-        {/* Opens while Abbonamento closes, with the same curve, and the other way round (27 December, on request). The gap above moves with it. */}
-        <Disclosure grow gentle appear={false} open={abroad} style={{ maxWidth: '100%', marginTop: -heroGap }}>
-          <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
-        </Disclosure>
-        {beside && <View style={styles.grow} />}
-        {shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+  const shortcutRow = shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
+          style={[styles.shortcuts, wide && styles.besideTitle, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && <ShortcutTile {...look} tint={{ background: colors.primaryContainer, label: colors.onPrimaryContainer }} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
           {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
@@ -365,10 +340,10 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
             options={[{ value: '', label: t("Non dividere") }, ...splitGroups.map((group) => ({ value: group.id, label: group.name, ...(isSynced(group.id) ? { trailing: <SyncedBadge />, spoken: t("Sincronizzato") } : {}) }))]} />}
-        </View>}
-      </View>
+        </View>;
+  const fields = <>
       <View>
-        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={columns} longChoices={beside}
+        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={columns}
           fund={fundField ?? undefined} merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
           onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
         {/* On the first row. On desktop it lies on the panel alone. */}
@@ -378,6 +353,34 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
       {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown} style={{ marginTop: -formGap }}>
         <View style={{ paddingTop: columns ? spacing.md : spacing.sm }}>{repeat}</View>
       </Disclosure>}
+  </>;
+  return (
+    <View style={styles.page}>
+    <View style={[styles.form, roomy && styles.formDesktop]}>
+      {/* One of the app's rows, as in the other pages (1 January 2027, on request: the tinted disc and the low card were only here). */}
+      {recovered && !alreadySaved && !isEmptyDraft(draft) && <View role="status"><ListGroup>
+        <PlainRow icon={iconShapes.pencil} title={t("Bozza recuperata")} subtitle={t("Non è ancora salvata")}
+          trailing={<Button mode="text" compact disabled={!enabled} onPress={clear}>{t("Svuota")}</Button>} />
+      </ListGroup></View>}
+      {aiShown && chat && <QuickEntry subscriptions={subscriptions} trip={trip && { ...trip, rate: dayRate }} trips={trips} categories={categories} choices={fundChoices} groups={split?.groups ?? []} defaultFundId={defaultFundId}
+        defaultCategoryId={existingCategory(defaultCategoryId, categories)}
+        backend={backend} saved={savedEntries} ready={synchronized && (!split || split.ready)}
+        merchants={merchants} written={written} onSetup={setupAi} onClose={() => { setWritten(null); setChat(false); }} />}
+      <View style={wide ? styles.sides : styles.column}>
+      <View style={wide ? styles.written : [styles.column, { gap: formGap }]}>
+      {/* The amount first, large, with the shortcuts that fill the form under it. */}
+      <View style={[styles.hero, size === 'compact' && styles.heroTight, roomy && styles.heroRoomy, wide && styles.heroStart]}>
+        <ArchiveCurrency currency={amountCurrency}><AmountHero key={formKey} unit={foreign ? (abroad ? money.sign : money.homeSign) : undefined} tight={size === 'compact'} start={wide} largest={!wide ? undefined : shortWindow ? 72 : 96} value={draft.amount} error={errors.amount} disabled={!enabled} room={wide ? (windowWidth - wideFrame) * 5 / 11 : Math.min(windowWidth - spacing.lg * 2 - spacing.sm, heroRoom)}
+          onChange={(amount) => update({ amount })} onBlur={() => validateField('amount')} onSubmit={pressSave} /></ArchiveCurrency>
+        {/* Opens while Abbonamento closes, with the same curve, and the other way round (27 December, on request). The gap above moves with it. */}
+        <Disclosure grow gentle appear={false} open={abroad} style={{ maxWidth: '100%', marginTop: -heroGap }}>
+          <View style={{ paddingTop: heroGap }}>{rateLine.current}</View>
+        </Disclosure>
+        {!wide && shortcutRow}
+      </View>
+      {wide ? <NewExpenseFields key={formKey} textOnly values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={false}
+        merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
+        onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} /> : fields}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
@@ -387,7 +390,7 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
       )}
       {/* Save follows all fields in the scroll flow, including expanded recurrence and price options. */}
-      <View {...{ dataSet: submission.status === 'uncertain' ? undefined : { formActions: 'true' } }} style={styles.footer}>
+      <View {...{ dataSet: submission.status === 'uncertain' ? undefined : { formActions: 'true' } }} style={[styles.footer, wide && styles.footerInView]}>
         {submission.status === 'uncertain' ? (
           <>
             <Text accessibilityRole="alert">
@@ -403,6 +406,18 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
           </View>
         )}
       </View>
+      </View>
+      {wide && <>
+        <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
+        <View key={formKey} style={[styles.chosen, shortWindow && styles.chosenTight]}>
+          <DateTiles value={draft.date} error={errors.date} disabled={!enabled} onChange={(date) => update({ date })} />
+          {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={(id) => update({ categoryId: id })} />}
+          {fundChoices.length > 0 && <FundTiles choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}
+          {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown}>{repeat}</Disclosure>}
+        </View>
+      </>}
+      </View>
+      {wide && shortcutSlot && createPortal(shortcutRow, shortcutSlot)}
     </View>
     </View>
   );
@@ -410,8 +425,8 @@ function ExpenseFormView({ scope, backend, synchronized, categories, store, fund
 
 // Below this window height the desktop form takes tighter gaps.
 const comfortableHeight = 820;
-// And beside the page the date and the merchant share a row, with a smaller amount.
-const oneColumnHeight = 880;
+// Wide windows: what is not the two columns (drawer, margins, panel padding, the line between them).
+const wideFrame = 427;
 // The widest the amount gets on large windows.
 const heroRoom = 560;
 
@@ -421,24 +436,30 @@ const rowFade = transition(['opacity']);
 const styles = StyleSheet.create({
   // As tall as the page: "Salva spesa" stays at its foot.
   page: { width: '100%', flexGrow: 1 },
-  grow: { flexGrow: 1 },
+  column: { flexGrow: 1 },
+  // Written on the left, chosen on the right; the button stays in view while the right side scrolls.
+  sides: { flexGrow: 1, flexDirection: 'row', gap: spacing.xxl },
+  written: { flexGrow: 5, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: spacing.sm },
+  chosen: { flexGrow: 6, flexShrink: 1, flexBasis: 0, minWidth: 0, gap: spacing.xl },
+  chosenTight: { gap: spacing.sm },
+  line: { width: 1 },
+  footerInView: { position: 'sticky', bottom: spacing.xxl, zIndex: 1 } as object,
   form: { width: '100%', flexGrow: 1, gap: spacing.sm },
   hero: { alignItems: 'center', gap: spacing.sm, paddingBottom: spacing.lg },
   // Phones: on a Pixel 8 with its system bars "Salva spesa" ended against the navigation (26 December, user's report).
   heroTight: { paddingBottom: spacing.xs },
+  heroStart: { alignItems: 'flex-start' },
   heroRoomy: { paddingVertical: spacing.xl, gap: spacing.md },
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192 },
-  filling: { maxWidth: '100%' },
+  // Beside the title: as long as their names.
+  besideTitle: { width: 'auto' },
+  labelled: { flexGrow: 0, flexBasis: 'auto', paddingHorizontal: spacing.lg },
   wrap: { flexWrap: 'wrap' },
   natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },
   footer: { gap: spacing.md, marginTop: 'auto' },
-  recovered: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.xs, borderRadius: radius.input },
-  recoveredIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-  recoveredAction: { fontWeight: '700' },
-  recoveredText: { flex: 1, minWidth: 0 },
   actions: { flexDirection: 'row' },
   mediumSubmitGap: { marginTop: spacing.sm },
   // Full width at every size, pill-shaped (user's request, 21 November): the one primary action of the page.

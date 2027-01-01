@@ -149,6 +149,9 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
   };
   // Search and the filters button share a row even when no fund exists. The panel contains the available choices.
   const activeFilters = (period !== 'month' ? 1 : 0) + (filter !== ALL ? 1 : 0) + (fundFiltered ? 1 : 0) + (sort !== 'date-desc' ? 1 : 0);
+  // Nothing to add up, search or filter: no expense yet, or the current month still empty, whose bars lead to the other months (1 January 2027, on
+  // request). With a filter on, the controls stay: they are the way to take it off.
+  const bare = activeFilters === 0 && !searching && query === '' && (occurrences.length === 0 || (recent !== null && monthLimits.last <= month));
   // Everything the search found in the period, including results beyond the visible page.
   const found = searching && results.length > 0 ? { count: results.length === 1 ? t("1 spesa trovata") : t("{p0} spese trovate", { p0: results.length }), total: resultsTotal } : undefined;
   const filters = (
@@ -198,7 +201,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, listItems, me
 
   return (
     <View style={styles.root}>
-      {filters}
+      {!bare && filters}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {page.length > 0 ? <WindowedList key={locale} items={page} keyOf={rowKey}
         estimate={rowEstimate} renderItem={renderRow} /> : occurrences.length === 0

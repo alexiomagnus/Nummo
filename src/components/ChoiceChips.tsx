@@ -19,27 +19,37 @@ type Props<T extends string> = {
   allowDeselect?: boolean;
   label?: string;
   disabled?: boolean;
+  error?: boolean;
+  // More rows of equal tiles, where they are many (Categoria and Fondo of Nuova spesa on wide windows).
+  columns?: number;
+  // A last tile that opens something instead of being a choice; `chosen`: what was chosen there, shown in its label. Not a radio: the arrow
+  // keys choose, and would open it in passing.
+  action?: { label: string; name?: string; chosen: boolean; onPress: () => void };
 };
 
 // A single choice among a few (Lingua, Tema, Carattere, Servizio AI…), as the connected tiles of Morphe's "Modalità tema"
 // (26 November, on request, in place of the wrapping filter chips with a check): equal tiles side by side, a little apart, the
 // outer corners of the row rounded and the inner ones small; the selected tile becomes a pill filled with the primary container
 // and outlined in the primary. An option's icon sits above its label. Long labels wrap on two lines, never cut.
-export function ChoiceChips<T extends string>({ options, value, onChange, allowDeselect, label, disabled }: Props<T>) {
+export function ChoiceChips<T extends string>({ options, value, onChange, allowDeselect, label, disabled, error, columns, action }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const glass = glassOf(colors);
-  const last = options.length - 1;
+  const count = options.length + (action ? 1 : 0), perRow = Math.min(columns ?? count, count);
+  // Large corners only at the ends of the whole group.
+  const cornersOf = (index: number) => {
+    const row = Math.floor(index / perRow), rows = Math.ceil(count / perRow), last = index === count - 1, end = last || index % perRow === perRow - 1;
+    const size = (outer: boolean) => outer ? radius.group : radius.groupInner;
+    return { borderTopLeftRadius: size(index === 0), borderTopRightRadius: size(row === 0 && end), borderBottomLeftRadius: size(row === rows - 1 && index % perRow === 0), borderBottomRightRadius: size(end && index + perRow >= count) };
+  };
+  const edge = error ? colors.error : glass.glassBorder;
   const chosen = options.some((option) => option.value === value);
   return (
-    <View style={styles.list} accessibilityRole="radiogroup" accessibilityLabel={label}>
+    <View style={columns ? grid(perRow) : styles.list} accessibilityRole="radiogroup" accessibilityLabel={label}>
       {options.map((option, index) => {
         const selected = option.value === value;
         const color = selected ? colors.onPrimaryContainer : colors.onSurface;
-        const corners = selected ? { borderRadius: chipPill } : {
-          borderTopLeftRadius: index === 0 ? radius.group : radius.groupInner, borderBottomLeftRadius: index === 0 ? radius.group : radius.groupInner,
-          borderTopRightRadius: index === last ? radius.group : radius.groupInner, borderBottomRightRadius: index === last ? radius.group : radius.groupInner,
-        };
+        const corners = selected ? { borderRadius: chipPill } : cornersOf(index);
         return (
           <StateLayerPressable key={option.value} layerColor={color} disabled={disabled} hitSlop={{ top: 2, bottom: 2 }}
             onPress={() => onChange(selected && allowDeselect ? '' : option.value)}
@@ -47,18 +57,25 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
             accessibilityLabel={`${option.label}${selected ? t(", selezionata") : ''}`}
             style={[styles.chip, corners, option.icon || option.shape ? styles.withIcon : null, selected
               ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
-              : { backgroundColor: glass.glass, borderColor: glass.glassBorder }, shapeMorph]}>
+              : { backgroundColor: glass.glass, borderColor: edge }, shapeMorph]}>
             {option.shape ? <SvgIcon shape={option.shape} size={24} color={color} /> : option.icon}
             <Text variant="labelLarge" style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
           </StateLayerPressable>
         );
       })}
+      {action && <StateLayerPressable layerColor={action.chosen ? colors.onPrimaryContainer : colors.onSurface} disabled={disabled} hitSlop={{ top: 2, bottom: 2 }} onPress={action.onPress}
+        accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled} accessibilityLabel={action.name ?? action.label}
+        style={[styles.chip, action.chosen ? { borderRadius: chipPill, backgroundColor: colors.primaryContainer, borderColor: colors.primary } : [cornersOf(count - 1), { backgroundColor: glass.glass, borderColor: edge }], shapeMorph]}>
+        <Text variant="labelLarge" style={[styles.label, { color: action.chosen ? colors.onPrimaryContainer : colors.onSurface, fontWeight: action.chosen ? '700' : '500' }, choiceLabel]}>{action.label}</Text>
+      </StateLayerPressable>}
     </View>
   );
 }
 
 // Fully round up to 80 dp of height, and near enough to the other corners for the morph to be seen (motion.ts).
 const chipPill = 40;
+
+const grid = (columns: number) => ({ display: 'grid', gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))`, gap: groupGap }) as object;
 
 const styles = StyleSheet.create({
   list: { flexDirection: 'row', gap: groupGap },

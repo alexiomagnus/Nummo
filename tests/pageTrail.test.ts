@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { done, doneBeside, maxTrail, stepBack, visit, visitBeside } from '../src/features/workspace/pageTrail.ts';
+import { done, maxTrail, stepBack, visit } from '../src/features/workspace/pageTrail.ts';
 
 test('Indietro: un passo alla volta, nell’ordine delle pagine visitate', () => {
   let trail = visit<string>([], 'expense', 'list');
@@ -38,17 +38,4 @@ test('"Fatto": torna alla pagina di partenza come passo indietro, senza lasciare
   const deeper = visit(trail, 'settings', 'categories');
   assert.deepEqual(done(deeper, 'categories', 'list'), { to: 'list', trail: ['expense'] });
   assert.deepEqual(done(['expense'], 'settings', 'funds'), { to: 'funds', trail: ['expense', 'settings'] }, 'pagina di partenza dimenticata: una visita');
-});
-
-test('Nuova spesa accanto alla pagina: resta aperta cambiando pagina, e chiudendola si resta sulla pagina mostrata', () => {
-  assert.deepEqual(visitBeside([], 'list', 'list'), [], 'già su Uscite');
-  let trail = visitBeside<string>([], 'list', 'dashboard');
-  assert.deepEqual(trail, ['list', 'dashboard']);
-  assert.equal(visitBeside(trail, 'list', 'dashboard'), trail);
-  trail = visitBeside(trail, 'list', 'info');
-  assert.deepEqual(stepBack(trail, 'expense', 'list'), { to: 'info', trail: ['list', 'dashboard'] });
-  assert.deepEqual(doneBeside(trail, 'list', 'dashboard'), ['list', 'dashboard'], '"Fatto" torna alla pagina di partenza');
-  assert.deepEqual(doneBeside(['info'], 'list', 'funds'), ['info', 'funds'], 'pagina di partenza dimenticata: una visita');
-  for (let i = 0; i < maxTrail + 5; i++) trail = visitBeside(trail, 'list', i % 2 ? 'list' : 'funds');
-  assert.deepEqual([trail.length, trail.at(-1)], [maxTrail, 'funds']);
 });

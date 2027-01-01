@@ -1,4 +1,4 @@
-import { useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
@@ -7,7 +7,6 @@ import { ActionRow, ListGroup, RowBody } from '../../components/ActionList';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { ChoiceScreen, type Choice } from '../../components/ChoiceScreen';
 import { DatePickerDialog } from '../../components/DateField';
-import { InSidePanel } from '../../components/sidePanel';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseAmountMinor } from '../../domain/expense';
@@ -40,11 +39,8 @@ type Detail = {
   press?: () => void; name?: string;
 };
 
-// The amount beside the tiles; above them on phones and in the panel of Nuova spesa, which is as narrow.
-function useWideTiles(): boolean {
-  const beside = useContext(InSidePanel);
-  return useSizeClass() !== 'compact' && !beside;
-}
+// The amount beside the tiles; above them on phones.
+const useWideTiles = (): boolean => useSizeClass() !== 'compact';
 
 // An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail; what is
 // missing is dashed. Amount, description and merchant are written in their own tile (31 December, on request), the others open their choice. `single`: the only entry

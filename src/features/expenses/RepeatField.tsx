@@ -6,7 +6,8 @@ import { FieldCard } from '../../components/ActionList';
 import { Disclosure } from '../../components/Disclosure';
 import { SwitchRow } from '../../components/SwitchRow';
 import type { Recurrence } from '../../domain/recurrence';
-import { spacing } from '../../theme/tokens';
+import { groupGap, spacing } from '../../theme/tokens';
+import { FormSection } from './OpenChoices';
 import { RecurrencePicker } from './RecurrencePicker';
 
 type Props = {
@@ -19,6 +20,16 @@ type Props = {
   // Free trial and promotional price, under the frequency while repeating.
   children?: ReactNode;
 };
+
+// The same choice with the frequencies in sight: "No" in place of the switch (wide windows).
+export function RepeatTiles({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children }: Props) {
+  const { t } = useI18n();
+  return <FormSection label={t("Abbonamento")} error={repeat ? error : undefined}>
+    <RecurrencePicker none={!repeat} onNone={() => onRepeatChange(false)} value={recurrence} error={repeat && Boolean(error)} disabled={disabled} onChange={(chosen) => { if (!repeat) onRepeatChange(true); onRecurrenceChange(chosen); }} />
+    {/* The options keep the padding they have in the card: taken back, they line up with the tiles. */}
+    <Disclosure grow gentle appear={false} open={repeat}><View style={styles.options}>{children}</View></Disclosure>
+  </FormSection>;
+}
 
 // One card for the whole subscription (1 January 2027, chosen among six drawings; three cards before).
 export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children }: Props) {
@@ -41,6 +52,7 @@ export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChang
 }
 
 const styles = StyleSheet.create({
+  options: { marginHorizontal: -spacing.lg, paddingTop: groupGap },
   frequency: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   helper: { paddingHorizontal: 0 },
 });

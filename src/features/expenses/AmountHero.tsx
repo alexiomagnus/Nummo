@@ -17,8 +17,9 @@ const smallest = 28;
 // The sign of the currency follows the figures in both languages (27 December, on request).
 // `tight` (phones): no spare height around the label and the figures. `unit`: the sign to write, when it is not enough to tell two currencies apart.
 // `largest`: the size of the figures where they have room, bigger in a zone of their own (large windows).
+// `start`: on the left, over the fields of its column, and not centred (Nuova spesa on wide windows).
 // `onSubmit`: Enter, or the keyboard's own key on phones.
-export function AmountHero({ value, error, disabled, room, tight = false, largest = 64, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; largest?: number; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
+export function AmountHero({ value, error, disabled, room, tight = false, largest = 64, start = false, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; largest?: number; start?: boolean; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
   const { t, locale, currencyUnit, currencyDecimals, currencyName } = useI18n();
   const sign = unit ?? currencyUnit;
   const { colors, fonts } = useTheme();
@@ -29,10 +30,10 @@ export function AmountHero({ value, error, disabled, room, tight = false, larges
   const shown = (value || '0') + rest, digits = shown.replace(/\D/g, '').length;
   const fontSize = Math.max(smallest, Math.min(largest, Math.floor(room / textScale / (0.33 + sign.length * 0.62 + digits * 0.62 + (shown.length - digits) * 0.3))));
   const digit = [styles.type, { fontFamily: fonts.bodyLarge.fontFamily, fontSize, lineHeight: largest * (tight ? 1 : 1.15) }];
-  const swap = useSignChange(sign);
+  const swap = useSignChange(sign, start);
   const ink = error ? colors.error : colors.onSurface;
   return (
-    <View {...tourMark('amount')} style={styles.root}>
+    <View {...tourMark('amount')} style={[styles.root, start && styles.start]}>
       <Text variant={tight ? 'bodyMedium' : 'bodyLarge'} style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{t("Importo")}</Text>
       <View ref={swap.line} onLayout={swap.measure} style={styles.line}>
         <View ref={swap.figures}>
@@ -54,7 +55,7 @@ export function AmountHero({ value, error, disabled, room, tight = false, larges
 
 // Another currency (a trip put on or taken off): the old sign leaves upwards while the new one comes from below, and the figures slide to
 // their new place, since signs differ in width and currencies in decimals (27 December, on request). Only transforms and opacity.
-function useSignChange(sign: string) {
+function useSignChange(sign: string, start: boolean) {
   const animate = !useReducedMotion();
   const [signs, setSigns] = useState<{ current: string; previous: string | null }>({ current: sign, previous: null });
   if (signs.current !== sign) setSigns({ current: sign, previous: animate ? signs.current : null });
@@ -74,7 +75,7 @@ function useSignChange(sign: string) {
     const moves: (Animation | undefined)[] = [];
     if (before && after) {
       // The line is centred: half of the difference in width on each side.
-      const shift = (after.width - before.width) / 2;
+      const shift = start ? 0 : (after.width - before.width) / 2;
       moves.push(node(figures)?.animate({ transform: [`translateX(${shift}px)`, 'none'] }, move),
         node(group)?.animate({ transform: [`translateX(${shift + before.sign - after.sign}px)`, 'none'] }, move));
     }
@@ -88,6 +89,7 @@ function useSignChange(sign: string) {
 
 const styles = StyleSheet.create({
   root: { alignItems: 'center' },
+  start: { alignItems: 'flex-start' },
   line: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', maxWidth: '100%' },
   // Same metrics for the text and the field, or the caret would drift from the digits.
   type: { fontWeight: '700', letterSpacing: 0, fontVariant: ['tabular-nums'], fontKerning: 'none', whiteSpace: 'pre' } as object,

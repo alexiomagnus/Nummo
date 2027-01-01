@@ -1,6 +1,5 @@
 import { useCallback, useSyncExternalStore } from 'react';
 import { Dimensions } from 'react-native';
-import { sideFrom } from '../components/sidePanel';
 import { sizeClassOf, type SizeClass } from './tokens';
 
 const widthSnapshot = () => Dimensions.get('window').width;
@@ -33,9 +32,9 @@ export function useShortWindow(height: number): boolean {
   return useMediaQuery(`(max-height: ${height - 1}px)`);
 }
 
-// Window wide enough for Nuova spesa beside the page.
-export function useRoomBeside(): boolean {
-  return useMediaQuery(`(min-width: ${sideFrom}px)`);
+// Window wide enough for Nuova spesa in two columns with its choices in sight: next to the drawer, the panel keeps over 900 dp for them.
+export function useWideForm(): boolean {
+  return useMediaQuery('(min-width: 1240px)');
 }
 
 // Not React Native Web's AccessibilityInfo: it files its listeners under the text of the handler, the same for every state setter, so

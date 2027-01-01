@@ -105,15 +105,17 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
     onReset={() => { onCategoryFilter(allCategories); setSort('renewal'); onResetFund?.(); }}>
     {fundFilter}{categoryRow}{sortRow}
   </FiltersPanel>;
+  // Without a subscription there is nothing to add up, search or filter (1 January 2027, on request).
+  const bare = allSeries.length === 0 && renewals.length === 0 && activeFilters === 0 && query === '';
   return (
     <View style={styles.root}>
-      {filtersBar}
+      {!bare && filtersBar}
       {renewalsOpen && <RenewalsScreen renewals={renewals} categories={categories} total={renewalsTotal} month={month} today={today} onClose={() => setRenewalsOpen(false)} />}
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       {subscriptions.length === 0 ? allSeries.length > 0 && found.length === 0
         ? <EmptyHistoryResults search message={t("Nessun abbonamento corrisponde alla ricerca.")} hint={t("Prova con altre parole o cambia i filtri.")} />
         : <EmptyHistoryResults message={t(allSeries.length === 0 ? emptyLabel ?? "Nessun abbonamento." : "Nessun abbonamento attivo.")}
-          hint={t(allSeries.length === 0 && emptyLabel ? "Cambia i filtri o registra un nuovo abbonamento." : "Per aggiungerne uno, attiva Abbonamento in Nuova spesa.")} /> : <View role="list">
+          hint={t(allSeries.length === 0 && emptyLabel ? "Cambia i filtri o registra un nuovo abbonamento." : "Per aggiungerne uno, usa Abbonamento in Nuova spesa.")} /> : <View role="list">
         {subscriptions.map((summary) => (
           <SubscriptionRow key={summary.entry.id} summary={summary} category={categoryById.get(summary.entry.category_id ?? '')}
             formatDate={formatDate} onOpen={onOpen} />

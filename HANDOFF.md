@@ -22,7 +22,8 @@
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- **Online**: menu desktop e Nuova spesa laterale: Avanzata, tour. Easter egg: microfono vero.
+- **Da pubblicare**: Nuova spesa a due colonne su desktop.
+- **Online**: menu desktop. Easter egg: microfono vero.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth, email.

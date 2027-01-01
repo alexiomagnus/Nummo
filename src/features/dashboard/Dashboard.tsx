@@ -128,28 +128,32 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
       tabIndex={value === chart ? 0 : -1} aria-checked={value === chart} accessibilityLabel={t(chartLabels[value])} onPress={() => changeChart(value)}
       icon={({ size, color }) => <SvgIcon shape={chartIcons[value]} size={size} color={color} />} />)}
   </View>;
+  // Nothing to draw or filter (1 January 2027, on request): in the current month still empty only the period stays, without any expense not even that.
+  // An empty period reached with the filters keeps "Filtri", the way out of it.
+  const noData = all.length === 0;
+  const bare = recent !== null && activeFilters === 0;
   // What the total refers to: the chosen fund, otherwise everything.
   const totalLabel = fundFilter === noFund ? t("Senza fondo") : selectedFund?.name ?? t("Totale");
   return (
     <View {...warmPage(1)} style={styles.layout}>
       {/* No card and no written total (26 December, on request, chosen among six drawings): only the period and the controls, so the
           chart rises; the total is in the hole of the donut, or above the bars and the blocks. */}
-      <View onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
-        <FiltersPanel active={activeFilters}
+      {!noData && <View onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
+        {bare ? periodBar : <FiltersPanel active={activeFilters}
           onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}
           card={(button) => <View style={styles.head}>
             {!oneRow && periodBar}
             <View style={styles.controls}>
-              <View style={styles.side}>{chartSwitch}</View>
+              <View style={styles.side}>{source.count > 0 && chartSwitch}</View>
               {oneRow && <View style={styles.period}>{periodBar}</View>}
               <View style={[styles.side, styles.sideEnd]}>{button}</View>
             </View>
           </View>}>
           {fundSelect}{periodSelect}
-        </FiltersPanel>
-      </View>
+        </FiltersPanel>}
+      </View>}
 
-      {recent ? <MonthRecap tall months={recent} today={today} onOpen={(month) => setOffset(monthsBetween(monthOf(today), month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t('Nessuna spesa in questo periodo.')} text={t("Scegli un altro periodo o registra una nuova spesa.")} /> :
+      {recent ? <MonthRecap tall months={recent} today={today} onOpen={(month) => setOffset(monthsBetween(monthOf(today), month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t(noData ? 'Nessuna spesa.' : 'Nessuna spesa in questo periodo.')} text={t(noData ? "Registra la prima con Nuova spesa." : "Scegli un altro periodo o registra una nuova spesa.")} /> :
         <Card>
           {chart !== 'donut' && <View style={styles.total}>
             <Text variant="bodyMedium" numberOfLines={1} style={muted}>{totalLabel}</Text>
@@ -161,8 +165,8 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
         </Card>}
       {/* Not for an empty period: a flat line at zero looks like missing data. */}
       {preferences.dashboardTrend && source.count > 0 && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
-      <TipNote id="funds.income-split" icon={iconShapes.wallet}
-        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />
+      {!noData && <TipNote id="funds.income-split" icon={iconShapes.wallet}
+        text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />}
       {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
 
     </View>
