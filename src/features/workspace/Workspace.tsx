@@ -702,9 +702,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage hasRooms={Object.keys(sharedState.rooms.rooms).length > 0} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onNew={newGroup} />
-        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel profile={dashboardPreferences.userName} saveProfile={(userName) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, fundChoices, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;

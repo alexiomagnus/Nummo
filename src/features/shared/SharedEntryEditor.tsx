@@ -4,6 +4,7 @@ import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
+import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import type { Category } from '../../domain/category';
@@ -122,6 +123,13 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
   };
 
   const name = (person: string) => personName(group, person, t);
+  // In a synced group the others receive only the name: the same field as "Categoria", in its place.
+  const labels = [...new Set([...categories.map((c) => c.label), ...(initialSuggestion ? [initialSuggestion] : [])])];
+  const suggested = collaborative ? <SelectField panel whole label={t("Categoria suggerita")} emptyLabel={t("Nessuna")} value={suggestion} disabled={blocked}
+    options={[{ value: '', label: t("Nessun suggerimento") }, ...labels.map((label) => {
+      const icon = categories.find((c) => c.label === label)?.icon;
+      return { value: label, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined };
+    })]} onChange={(value) => { suggest(value); setTouched(true); }} /> : undefined;
   const people = <View style={styles.split}>
     {!record && groups.length > 1 && <SelectField panel whole keepLabel label={t("Gruppo")} value={group.id} disabled={blocked}
       options={groups.map((g) => ({ value: g.id, label: g.name }))} onChange={(next) => { setGroupChoice(next); setExcluded(new Set()); setPreviousPayer(null); setTyped({}); setTouched(true); }} />}
@@ -146,12 +154,9 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
     <Dialog visible fastScroll={false} unsaved={touched && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t("Modifica spesa condivisa") : t("Nuova spesa condivisa")}</Dialog.Title>
       <View style={styles.content}>
-        <ExpenseFields hideCategory={collaborative} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
+        <ExpenseFields category={suggested} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
           fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
           hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
-        {collaborative && <SelectField label={t("Suggerisci una categoria al gruppo")} value={suggestion}
-          options={[{ value: '', label: t("Nessun suggerimento") }, ...[...new Set([...categories.map(c => c.label), ...(initialSuggestion ? [initialSuggestion] : [])])].map(label => ({ label, value: label }))]}
-          disabled={blocked} onChange={value => { suggest(value); setTouched(true); }} />}
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
       {record && onDelete ? <Dialog.Actions style={dialogActionsRow}>

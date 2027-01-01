@@ -11,7 +11,7 @@ import { SelectField } from '../../components/SelectField';
 import { civilToday } from '../../domain/policy';
 import { proposedCategory } from '../../domain/roomLedger';
 import { categoryNameError, findCategoryByName, type Category } from '../../domain/category';
-import { sharedBalances, sharedPolicy, type SyncedSharedEntry } from '../../domain/sharedExpense';
+import { sharedBalances, sharedPolicy, type SharedEntryData, type SyncedSharedEntry } from '../../domain/sharedExpense';
 import { currentOwner, getDatabase } from '../../services/firebase';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { forgetJoin, pendingJoin } from '../../services/roomSignIn';
@@ -36,7 +36,7 @@ const stack = { gap: spacing.md };
 // The body of a panel, inside its edges.
 const body = { gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm };
 const failed = 'Operazione non riuscita. Verifica accesso, connessione e dati aggiornati.';
-type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; categories: readonly Category[]; funds: readonly FundChoice[] };
+type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; categories: readonly Category[]; funds: readonly FundChoice[]; allFunds: readonly FundChoice[]; defaultFundId: string };
 // Once used or given up, the invitation leaves the address: a reload must not propose it again.
 const leaveInvitation = () => { if (invitation(location.href)) history.replaceState(history.state, '', '/'); };
 // Why joining failed, in words: only bounded codes are shown, never the message of the SDK.
@@ -48,7 +48,7 @@ function joinError(reason: unknown): string {
   if (code === 'unavailable') return 'Il progetto di chi ospita non risponde. Controlla la connessione e riprova.';
   return failed;
 }
-export function RoomPanel({ profile, saveProfile, state, categories, funds, createCategory }: Props & { profile: string; saveProfile: (name: string) => void }) {
+export function RoomPanel({ profile, saveProfile, state, categories, funds, allFunds, defaultFundId, createCategory }: Props & { profile: string; saveProfile: (name: string) => void }) {
   const { t, currency, formatAmount } = useI18n();
   const { colors } = useTheme();
   const [url, setUrl] = useState(() => pendingJoin()?.url ?? (invitation(location.href) ? location.href : ''));
@@ -143,17 +143,18 @@ export function RoomPanel({ profile, saveProfile, state, categories, funds, crea
         try { await hostRoom(getDatabase(), id, self, name, currency, host); select(id); return true; }
         catch { fail('Gruppo non creato. Controlla la connessione e che le regole Firebase siano aggiornate.'); return false; }
       }} />}
-    {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} categories={categories} funds={funds} close={() => select('')} />}
+    {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} categories={categories} funds={funds} allFunds={allFunds} defaultFundId={defaultFundId} close={() => select('')} />}
   </View>;
 }
 
-function RoomView({ room, state, categories, funds, close, createCategory }: Props & { room: Room; close: () => void }) {
+function RoomView({ room, state, categories, funds, allFunds, defaultFundId, close, createCategory }: Props & { room: Room; close: () => void }) {
   const { t } = useI18n();
   const { db, group, uid, entries } = room;
   const [manage, setManage] = useState(false);
   const [record, setRecord] = useState<SyncedSharedEntry>();
   const [editing, edit] = useState(false);
   const [error, fail] = useState<string | null>(null);
+  const [unfunded, warn] = useState(false);
   const dismiss = () => { setRecord(undefined); edit(false); fail(null); };
   async function run(action: () => Promise<void>) {
     fail(null);
@@ -161,15 +162,28 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
   }
   const requests = room.requests ?? [];
   const locked = room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
-  const base = { ready: !locked, error, close: dismiss, fundChoices: [],
-    onSave: (id: string, data: Parameters<typeof changeEntry>[4], suggestion?: string) => run(() => changeEntry(db, uid, group, id, data, record, [], suggestion)) };
+  // The fund stays on this device, in the personal line of the entry: the group never receives it.
+  const savedFund = (record && state.lines[room.cacheKey]?.find(l => l.source === record.id)?.entry.fund_id) ?? null;
+  const editable = record && { ...record, fund_id: savedFund };
+  const fundable = !record || state.counts(record);
+  const save = async (id: string, data: SharedEntryData, suggestion?: string) => {
+    warn(false);
+    if (!await run(() => changeEntry(db, uid, group, id, data, record, [], suggestion))) return false;
+    const involved = data.payer_id === group.self_id || (data.kind === 'settlement' && data.shares[0]?.person_id === group.self_id);
+    // The entry is saved by now: a fund left out is said in the group, never as a failed save.
+    if (fundable && involved && (data.fund_id || savedFund)) warn(!await state.chooseFund(group.id, id, (record?.revision ?? 0) + 1, data.fund_id));
+    return true;
+  };
+  const base = { ready: !locked, error, close: dismiss, onSave: save,
+    // All of them even with the funds hidden, so the one in use is kept.
+    fundChoices: fundable ? allFunds.filter(({ fund }) => !fund.archived || fund.id === savedFund) : [] };
   const remove = async (payments?: readonly SyncedSharedEntry[]) => {
     const ok = !!record && await run(() => changeEntry(db, uid, group, record.id, null, record, payments));
     if (ok) dismiss();
     return ok;
   };
   return <PicturesContext.Provider value={room.pictures}>
-    <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error ?? (room.requests ? null : failed)} onClose={close}
+    <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error ?? (unfunded ? "Voce salvata, ma il fondo non è stato registrato. Apri la voce e conferma il fondo." : room.requests ? null : failed)} onClose={close}
       manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
       onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={(id, debt) => run(() => changeEntry(db, uid, group, id, {
         group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
@@ -178,13 +192,13 @@ function RoomView({ room, state, categories, funds, close, createCategory }: Pro
     {manage && <Access requests={requests} state={state} room={room} close={() => setManage(false)} />}
     {!editing && record && <Personal createCategory={createCategory} room={room} state={state} funds={funds} categories={categories} entry={record} edit={() => edit(true)} close={dismiss} />}
     {editing && (record?.kind === 'settlement'
-      ? <SettlementEditor {...base} group={group} record={record} onDelete={remove} />
-      : <SharedEntryEditor {...base} collaborative initialSuggestion={record && room.suggestions.get(record.id)} groups={[group]} groupId={group.id} entries={entries} record={record} categories={categories}
-          defaultCategoryId="" defaultFundId={noFund} descriptions={[]} onDelete={record && remove} />)}
+      ? <SettlementEditor {...base} group={group} record={editable!} onDelete={remove} />
+      : <SharedEntryEditor {...base} collaborative initialSuggestion={record && room.suggestions.get(record.id)} groups={[group]} groupId={group.id} entries={entries} record={editable} categories={categories}
+          defaultCategoryId="" defaultFundId={defaultFundId || noFund} descriptions={[]} onDelete={record && remove} />)}
   </PicturesContext.Provider>;
 }
 
-function Personal({ createCategory, state, room, entry, categories, funds, edit, close }: Props & { room: Room; entry: SyncedSharedEntry; edit: () => void; close: () => void }) {
+function Personal({ createCategory, state, room, entry, categories, funds, edit, close }: Omit<Props, 'allFunds' | 'defaultFundId'> & { room: Room; entry: SyncedSharedEntry; edit: () => void; close: () => void }) {
   const { t, formatAmount } = useI18n();
   const { group } = room;
   const line = state.lines[room.cacheKey]?.find(l => l.source === entry.id)?.entry;

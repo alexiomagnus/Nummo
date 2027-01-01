@@ -25,7 +25,8 @@ export type BaseField = 'amount' | 'description' | 'categoryId' | 'date';
 type Props = {
   values: Record<BaseField, string>;
   errors: Partial<Record<BaseField, string>>;
-  hideCategory?: boolean;
+  // Takes the place of the category: in a synced group, the one suggested to everybody.
+  category?: ReactNode;
   categories: readonly Category[];
   dataState?: 'loading' | 'ready' | 'error';
   disabled?: boolean;
@@ -53,7 +54,7 @@ type Props = {
 // Shared by the editors (Nuova spesa and the templates have their own rows: NewExpenseFields). One column,
 // amount + date on the first row (also on phones, where they share it in halves), then description, merchant (optional), category and `extra` (repeat).
 // Every other field is required; the screen does not star them one by one.
-export function ExpenseFields({ hideCategory, values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, merchant, descriptions, hero = false, editor = false, amountCurrency, onChange, onBlur }: Props) {
+export function ExpenseFields({ category, values, errors, categories, dataState = 'ready', disabled, dense = false, extra, fund, merchant, descriptions, hero = false, editor = false, amountCurrency, onChange, onBlur }: Props) {
   const { t, language, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -85,8 +86,8 @@ export function ExpenseFields({ hideCategory, values, errors, categories, dataSt
         onChange={(value) => onChange('description', clipToLength(value, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       {merchantField}
       <View style={hero ? (compact ? styles.heroColumn : styles.categoryRow) : fund ? styles.categoryRow : undefined}>
-        {!hideCategory && <View style={(hero && !compact) || (!hero && fund) ? styles.half : undefined}>
-        {dataState !== 'ready' ? (
+        <View style={(hero && !compact) || (!hero && fund) ? styles.half : undefined}>
+        {category ?? (dataState !== 'ready' ? (
           // Keep the category field's footprint while reading: [] is not an empty archive yet.
           <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
             <FieldRow label={t("Categoria")} value={dataState === 'loading' ? t("Caricamento…") : t("Dati non disponibili")} disabled />
@@ -102,8 +103,8 @@ export function ExpenseFields({ hideCategory, values, errors, categories, dataSt
         ) : (
           <SelectField panel whole label={t("Categoria")} options={options} value={values.categoryId} onChange={(id) => onChange('categoryId', id)}
             disabled={disabled} error={errors.categoryId} />
-        )}
-        </View>}
+        ))}
+        </View>
         {hero ? <View style={compact ? undefined : styles.half}>
           <DateField value={values.date} disabled={disabled} error={Boolean(errors.date)} onChange={(date) => onChange('date', date)} />
           {errors.date && <HelperText type="error" accessibilityRole="alert">{t(errors.date)}</HelperText>}

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { proposedCategory, personalArchive, personalLines, readLines } from '../src/domain/roomLedger.ts';
+import { proposedCategory, personalArchive, personalLines, readLines, withChosenFunds } from '../src/domain/roomLedger.ts';
 import { sharedCash, sharedSpending, type SyncedSharedEntry } from '../src/domain/sharedExpense.ts';
 
 const id = () => crypto.randomUUID();
@@ -66,4 +66,18 @@ test('moving an expense preserves personal IDs, cash and category even when the 
   const migrated = personalLines(next, [{ ...dinner, group_id: next.id }], prior);
   assert.deepEqual(migrated, prior.map(l => ({ ...l, entry: { ...l.entry, group_id: next.id } })));
   assert.deepEqual(personalLines(next, [{ ...dinner, group_id: next.id }], prior, Date.parse(dinner.created_at)), []);
+});
+
+test('the fund chosen in the editor lands on the saved revision only, and later snapshots keep it', () => {
+  const chosen = new Map([[dinner.id, { revision: 1, fund_id: fund }]]);
+  const lines = withChosenFunds(personalLines(group, [dinner], []), chosen);
+  assert.equal(sharedCash(personalArchive(lines))[0]?.fund_id, fund);
+  assert.equal(personalLines(group, [dinner], lines)[0]?.entry.fund_id, fund);
+  // My edit changes the amount, which alone would ask for a new confirmation.
+  const edited = { ...dinner, revision: 2, amount_minor: 6000, shares: dinner.shares.map(s => ({ ...s, amount_minor: 2000 })) };
+  assert.equal(personalLines(group, [edited], lines)[0]?.entry.fund_id, null);
+  assert.equal(withChosenFunds(personalLines(group, [edited], lines), new Map([[dinner.id, { revision: 2, fund_id: fund }]]))[0]?.entry.fund_id, fund);
+  // Somebody else's later revision, or an older one, never takes the choice.
+  assert.equal(withChosenFunds(personalLines(group, [edited], lines), chosen)[0]?.entry.fund_id, null);
+  assert.equal(withChosenFunds(lines, new Map([[dinner.id, { revision: 1, fund_id: null }]]))[0]?.entry.fund_id, null);
 });

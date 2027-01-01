@@ -9,6 +9,7 @@
 - **Online** (27 dicembre): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - Online gruppi personali e "Pagina Fondi". [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): online. Home e avviso QR: iPhone.
 - **Online** (27): AI, ricerca, scansioni, Frequenza.
+- **Da pubblicare**: fondo nei gruppi sincronizzati.
 - **Pubblicati**: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, resta la valutazione. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
 - Resta il telefono: `AddCard`, arresto dello sfondo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
 - Da provare: mese vuoto, viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti, Fondi.
@@ -30,8 +31,8 @@
 ## Attività aperte
 
 - "Modifica esercente" sale con la tastiera: telefono.
-- Barra di scorrimento e suoi scatti (1.0.9-1.0.15): nessuna prova su Android.
-- Pixel 8: splash, fogli, accesso Google, tre pulsanti ([App Android e tastiera](docs/android-tastiera.md)).
+- Barra di scorrimento e scatti: nessuna prova su Android.
+- Pixel 8: splash, fogli, accesso Google, tre pulsanti ([guida](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.
 - Impostazioni tra schede, chiave AI, campi AI, soglia: online. Telefono: blocco.

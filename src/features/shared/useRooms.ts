@@ -1,14 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Firestore, DocumentData } from 'firebase/firestore';
 import type { Currency } from '../../domain/currency';
-import { personalArchive, personalLines, type PersonalLine } from '../../domain/roomLedger';
+import { personalArchive, personalLines, withChosenFunds, type ChosenFund, type PersonalLine } from '../../domain/roomLedger';
 import { currentNames, parseMemberProfile, type MemberProfile } from '../../domain/memberProfile';
 import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
 import { localRoomResetKey } from '../../services/deviceReset';
-import { forgetJoin, keepJoin, redirectDomain } from '../../services/roomSignIn';
+import { forgetJoin, keepJoin, redirectDomain, within } from '../../services/roomSignIn';
 import { ledger } from '../../services/roomCache';
 
 const emptyLines: Record<string, PersonalLine[]> = {};
@@ -22,6 +22,8 @@ const noRequests: readonly AccessRequest[] = [];
 // `requests`: who asks to join, only for the host. Null: the listener failed.
 export type Room = LoadedRoom & { requests: readonly AccessRequest[] | null; profiles?: ReadonlyMap<string, MemberProfile>; pictures: ReadonlyMap<string, string> };
 const failure = 'Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.';
+// How long a saved entry may take to come back from the server.
+const echoWait = 10_000;
 const cacheError = 'Non riesco ad aggiornare lo storico personale su questo dispositivo.';
 export function useRooms(uid: string, local: boolean, currency: Currency) {
   const identity = JSON.stringify([backendMode, local ? null : activeFirebaseConfig?.projectId, uid]);
@@ -51,6 +53,14 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   const [storageError, setStorageError] = useState(false);
   const [retry, refresh] = useState(0);
   const host = !local;
+  // Funds chosen while saving an entry. The line they belong to exists only once the snapshot of that revision is in the ledger.
+  const chosen = useRef(new Map<string, ChosenFund & { done: (applied: boolean) => void }>());
+  const settleFunds = (saved: readonly PersonalLine[] | undefined) => saved?.forEach(({ source, entry }) => {
+    const choice = chosen.current.get(source);
+    if (!choice || entry.revision < choice.revision) return;
+    chosen.current.delete(source);
+    choice.done(entry.revision === choice.revision);
+  });
   useEffect(() => {
     if (!host) return;
     let active = true;
@@ -209,7 +219,7 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
             setRooms(old => ({ ...old, [id]: { roster, db, transfer: data.transfer, suggestions, cacheKey, uid: account, host: !person, group: mine, entries, authors } }));
             if (data.transfer?.phase === 'moved') return;
             const prior = data.previous && { project: data.previous.project, room: data.previous.room, person: mine.self_id };
-            void ledger(scope, cutoff, cacheKey, old => personalLines(mine, entries, old, cutoff), prior).then(v => { if (active) setLines(v); })
+            void ledger(scope, cutoff, cacheKey, old => withChosenFunds(personalLines(mine, entries, old, cutoff), chosen.current), prior).then(v => { settleFunds(v[cacheKey]); if (active) setLines(v); })
               .catch(() => status('cache', cacheError));
           } catch { status(id, failure); }
         }, () => status(id, failure));
@@ -285,11 +295,29 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   const cash = useMemo(() => sharedCash(archive), [archive]);
   async function assign(room: string, entry: SyncedSharedEntry, fund_id: string | null, category_id: string | null) {
     if (resetAt === null) throw Error();
+    chosen.current.delete(entry.id);
     setLines(await ledger(scope, resetAt, rooms[room]!.cacheKey, old => {
       if (!old.some(l => l.source === entry.id && l.entry.revision === entry.revision)) throw Error();
       return old.map(l => l.source !== entry.id ? l : { ...l, entry: { ...l.entry, fund_id, category_id } });
     }));
   }
-  return { rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
+  // The fund of an entry just saved with that revision. False: not recorded, to confirm by opening the entry.
+  async function chooseFund(room: string, source: string, revision: number, fund_id: string | null): Promise<boolean> {
+    const key = rooms[room]?.cacheKey;
+    if (resetAt === null || !key) return false;
+    let done!: (applied: boolean) => void;
+    const applied = new Promise<boolean>(resolve => { done = resolve; });
+    chosen.current.set(source, { revision, fund_id, done });
+    try {
+      // The snapshot may have arrived before the answer to the write: then the line is already there.
+      const saved = await ledger(scope, resetAt, key, old => withChosenFunds(old, chosen.current));
+      setLines(saved);
+      settleFunds(saved[key]);
+      return await within(applied, echoWait, 'unavailable');
+    } catch { chosen.current.delete(source); return false; }
+  }
+  // After a reset the entries created before it have no personal line, so no fund either.
+  const counts = (entry: SyncedSharedEntry) => resetAt !== null && Date.parse(entry.created_at) > resetAt;
+  return { chooseFund, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
 }
 export type Rooms = ReturnType<typeof useRooms>;
