@@ -2,8 +2,8 @@
 
 ## Stato al 1 gennaio 2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `4ded9cd` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti.
-- **Da pubblicare**: Fondi, esercente Condivise, backup v16. Prima le Rules (anche fix gruppi da 10), poi Hosting.
+- **Produzione** (`nummo-6b6e2`): Hosting `21c9917` e Rules `d0bcba3` del 1/1, Hosting verificato online. Rules da incollare negli altri progetti.
+- **Online** (1/1), da provare sul telefono: Fondi, abbonamenti in Spese, esercente Condivise, backup v16.
 - **Android**: Latest `android-v1.0.23` (62) del 29/12. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
