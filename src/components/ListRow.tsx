@@ -89,7 +89,7 @@ export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divid
   // Outlined rows keep their padding inside the target, so the hover/pressed layer fills the card (clipped by its corners),
   // square bottom while an expanded panel continues below it.
   // The padding moves inside the target with the minimum height, so the row keeps its previous height.
-  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
+  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, outlined && iconless && styles.iconlessMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
   const hasChildren = children !== undefined && children !== null && children !== false;
   return (
     <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }) } }}
@@ -118,6 +118,8 @@ const styles = StyleSheet.create({
   noDivider: { borderBottomWidth: 0 },
   outlined: { borderWidth: outlineWidth, borderBottomWidth: outlineWidth, borderRadius: radius.group, paddingVertical: 0, gap: 0, marginBottom: groupGap, overflow: 'hidden' },
   outlinedMain: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  // Without the icon the text is clear of the card's large corners (1 January 2027, on request).
+  iconlessMain: { paddingLeft: spacing.xl },
   // No gap and no side padding: a divider drawn at the top of the children spans the hover layer edge to edge and
   // starts exactly where it ends. The children pad their own content (spacing.md, like the row).
   outlinedChildren: { paddingBottom: spacing.xs },
