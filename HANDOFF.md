@@ -2,7 +2,7 @@
 
 ## Stato al 1 gennaio 2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `a439c9d` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti Firebase.
+- **Produzione** (`nummo-6b6e2`): Hosting `ed4f535` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti Firebase.
 - **Android**: Latest `android-v1.0.23` (62) del 29 dicembre. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera. B5 accettato.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24 dicembre, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -22,7 +22,7 @@
 
 - Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
 - Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- Da pubblicare: AI di nuovo nel modulo. Online menu desktop, laterale: Avanzata, tour. Easter egg: microfono vero.
+- **Online**: menu desktop e Nuova spesa laterale: Avanzata, tour. Easter egg: microfono vero.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth.
