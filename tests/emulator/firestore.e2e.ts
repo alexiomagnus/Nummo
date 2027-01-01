@@ -147,10 +147,29 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const mine = { ...groupData, id: room, created_at: time, updated_at: time, revision: 1 }, twice = randomUUID();
       const dinner = { group_id: room, kind: 'expense' as const, description: 'Cena', date: '2026-12-01', amount_minor: 1000, payer_id: person,
         shares: [{ person_id: person, amount_minor: 1000 }], category_id: randomUUID(), fund_id: randomUUID() };
-      for (let i = 0; i < 2; i++) await changeEntry(intruder.db, guest.uid, mine, twice, dinner, undefined, [], 'Cibo');
+      for (let i = 0; i < 2; i++) await changeEntry(intruder.db, guest.uid, mine, twice, { ...dinner, merchant: 'Da Mario' }, undefined, [], 'Cibo');
       const kept = (await getDocFromServer(doc(remote, 'entries', twice))).data()!;
       assert.equal(kept.revision, 1);
-      assert.equal(kept.suggestion, 'Cibo');
+      assert.deepEqual([kept.suggestion, kept.merchant], ['Cibo', 'Da Mario']);
+      for (const merchant of ['', ' Bar', 'Da  Mario', 'a\nb', 'x'.repeat(61), 5]) await denied(setDoc(doc(remote, 'entries', randomUUID()), { ...fields, merchant }));
+      await denied(setDoc(doc(remote, 'entries', randomUUID()), { ...fields, kind: 'settlement', description: '', merchant: 'Bar' }));
+      // The largest group with every optional field stays within the limit of expressions.
+      const setIds = async (ids: string[]) => assert.ok((await fetch(`${base.replace('/invites/current', '')}?updateMask.fieldPaths=ids`, { method: 'PATCH', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fields: { ids: { arrayValue: { values: ids.map(stringValue => ({ stringValue })) } } } }) })).ok);
+      const crowd = [self, person, ...Array.from({ length: 8 }, () => randomUUID())];
+      await setIds(crowd);
+      const full = doc(remote, 'entries', randomUUID());
+      const crowded = { ...fields, amount_minor: 1000, participants: crowd, shares: crowd.map(person_id => ({ person_id, amount_minor: 100 })), suggestion: 'x'.repeat(40), merchant: 'é'.repeat(60) };
+      await setDoc(full, crowded);
+      await updateDoc(full, { merchant: 'Bar', revision: 2, updated_at: serverTimestamp() });
+      await deleteDoc(full);
+      const hosted = doc(group, 'entries', randomUUID());
+      await setDoc(hosted, { ...crowded, author: uid });
+      await updateDoc(hosted, { merchant: deleteField(), revision: 2, updated_at: serverTimestamp() });
+      await deleteDoc(hosted);
+      await denied(setDoc(full, { ...crowded, shares: crowded.shares.map((s, i) => i === 9 ? { ...s, extra: 1 } : s) }));
+      await denied(setDoc(full, { ...crowded, shares: crowded.shares.map((s, i) => ({ ...s, amount_minor: i === 8 ? -100 : i === 9 ? 300 : 100 })) }));
+      await setIds([self, person]);
       await assert.rejects(changeEntry(intruder.db, guest.uid, mine, twice, { ...dinner, amount_minor: 2000, shares: [{ person_id: person, amount_minor: 2000 }] }));
       await deleteDoc(doc(remote, 'entries', twice));
       await denied(updateDoc(entry, { revision: 3, updated_at: serverTimestamp() }));
@@ -1495,7 +1514,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       const everybody = [self, marco, ...others.map((p) => p.id)];
       const entry = { group_id: id, kind: 'expense' as const, amount_minor: 99999999999, date: civilToday(), description: 'Affitto', payer_id: self,
         shares: everybody.map((person_id, i) => ({ person_id, amount_minor: i === 9 ? 9999999999 : 10000000000 })), category_id: randomUUID(), fund_id: randomUUID() };
-      await owner.store.saveSharedEntry(entryId, entry);
+      await owner.store.saveSharedEntry(entryId, { ...entry, merchant: 'é'.repeat(60) });
       const observed = async () => {
         const [g, e] = await Promise.all([getDocFromServer(groupRef(id)), getDocFromServer(entryRef(entryId))]);
         return { group: g.data()!, entry: e.data()! };
@@ -1508,6 +1527,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await owner.store.saveSharedEntry(entryId, smaller, stale);
       await assert.rejects(second.store.saveSharedEntry(entryId, { ...entry, description: 'Altro' }, stale));
       assert.equal((await observed()).entry.description, 'Affitto');
+      assert.ok(!('merchant' in (await observed()).entry), 'tolto con la modifica');
       // A person with expenses stays; one without can go.
       const group = await listened(owner.store.watchSharedGroups, id);
       await assert.rejects(owner.store.saveSharedGroup(id, { ...data, people: others }, group), /non si può togliere/);
@@ -1515,6 +1535,8 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await assert.rejects(owner.store.saveSharedEntry(randomUUID(), { ...smaller, payer_id: others[5]!.id }), /non è più nel gruppo/);
       const back = randomUUID();
       await owner.store.saveSharedEntry(back, { ...smaller, kind: 'settlement', description: '', amount_minor: 500, payer_id: marco, shares: [{ person_id: self, amount_minor: 500 }], category_id: null });
+      const named = (await owner.store.exportSnapshot()).shared.entries.find((e) => e.id === entryId)!;
+      await owner.store.saveSharedEntry(entryId, { ...smaller, merchant: 'Da Mario' }, named);
       // An expense goes with its repayment in one write, or not at all.
       const [spent, repaid] = [randomUUID(), randomUUID()];
       await owner.store.saveSharedEntry(spent, smaller);
@@ -1533,6 +1555,7 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       await denied(setDoc(doc(intruder.db, 'users', uid, 'sharedEntries', randomUUID()), raw));
       for (const patch of [{ amount_minor: 0 }, { amount_minor: 1.5 }, { amount_minor: 100000000000 }, { date: '2026-02-30' }, { description: '' }, { description: ' a' }, { description: 'x'.repeat(101) },
         { kind: 'altro' }, { kind: 'settlement', description: '', category_id: randomUUID() }, { payer_id: 'x' }, { shares: '' }, { shares: `${self}:0` }, { shares: `${self}:100;` }, { shares: [100] },
+        { merchant: '' }, { merchant: ' Bar' }, { merchant: 'x'.repeat(61) }, { kind: 'settlement', description: '', merchant: 'Bar' },
         { fund_id: 'x' }, { revision: 2 }, { created_at: Timestamp.fromMillis(Date.now() + 3600000) }, { extra: true }]) await denied(setDoc(entryRef(randomUUID()), { ...raw, ...patch }));
       const rawGroup = { name: 'Amici', self_id: self, people: `${marco}:Marco`, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 };
       await denied(setDoc(doc(intruder.db, 'users', uid, 'sharedGroups', randomUUID()), rawGroup));

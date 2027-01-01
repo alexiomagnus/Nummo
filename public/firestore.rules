@@ -21,6 +21,10 @@ service cloud.firestore {
         && date.year() == year && date.month() == month && date.day() == day
         && date <= request.time + duration.value(14, 'h');
     }
+    // Name of a merchant written as text (mirrors parseMerchant in src/domain/merchant.ts): shared expenses.
+    function merchantName(name) {
+      return name is string && name.size() > 0 && name.size() <= 60 && name == name.trim() && !name.matches('.*([\\t\\r\\n]|  ).*');
+    }
     match /config/owner {
       allow get: if request.auth != null && owner(request.auth.uid);
       allow write, list: if false;
@@ -551,25 +555,30 @@ service cloud.firestore {
         allow delete: if writable() && (host() || self(uid)) && roomData().get('transfer',{}).get('target','') != uid;
       }
       match /entries/{entry} {
-        function part(s,i,ids) {
-          return s.size() <= i ? 0 : (s[i].keys().hasOnly(['person_id','amount_minor']) && s[i].person_id == ids[i]
-            && s[i].amount_minor is int && s[i].amount_minor > 0 && s[i].amount_minor <= 99999999999 ? s[i].amount_minor : -1000000000000);
+        // With 10 people an expense is near the limit of 1000 expressions: one comparison for the whole share, the room read once and
+        // `let` for what is used again. Every amount is positive, so their sum (`valid`) also bounds each of them.
+        function share(part,id) {
+          let amount = part.amount_minor;
+          return part == {'person_id': id, 'amount_minor': amount} && amount is int && amount > 0 ? amount : -1000000000000;
         }
+        function part(s,i,ids,n) { return n <= i ? 0 : share(s[i],ids[i]); }
         function valid(d,ids,s) {
-          return d.keys().hasOnly(['author','suggestion','participants','kind','amount_minor','date','description','payer_id','shares','created_at','updated_at','revision'])
+          let p = d.participants;
+          let n = s.size();
+          return d.keys().hasOnly(['author','suggestion','participants','kind','amount_minor','date','description','payer_id','shares','merchant','created_at','updated_at','revision'])
+            && (!('merchant' in d) || (d.kind == 'expense' && merchantName(d.merchant)))
             && (!('suggestion' in d) || (d.kind == 'expense' && d.suggestion is string && d.suggestion.size() <= 40
               && d.suggestion.size() > 0 && d.suggestion == d.suggestion.trim() && !d.suggestion.matches('.*[\\t\\r\\n].*')))
             && d.payer_id in ids && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
             && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && validDate(d.date)
             && d.description is string && d.description.size() <= 100 && d.description == d.description.trim()
             && !d.description.matches('.*[\\t\\r\\n].*') && d.revision is int
-            && s is list && s.size() >= 1 && s.size() <= ids.size()
-            && d.participants is list && d.participants.size() == s.size()
-            && d.participants.toSet().size() == s.size() && ids.hasAll(d.participants)
+            && s is list && n >= 1 && n <= ids.size()
+            && p is list && p.size() == n && p.toSet().size() == n && ids.hasAll(p)
             && ((d.kind == 'expense' && d.description.size() > 0)
-              || (d.kind == 'settlement' && s.size() == 1 && s[0].person_id != d.payer_id))
-            && d.amount_minor == part(s,0,d.participants)+part(s,1,d.participants)+part(s,2,d.participants)+part(s,3,d.participants)+part(s,4,d.participants)
-              +part(s,5,d.participants)+part(s,6,d.participants)+part(s,7,d.participants)+part(s,8,d.participants)+part(s,9,d.participants);
+              || (d.kind == 'settlement' && n == 1 && s[0].person_id != d.payer_id))
+            && d.amount_minor == part(s,0,p,n)+part(s,1,p,n)+part(s,2,p,n)+part(s,3,p,n)+part(s,4,p,n)
+              +part(s,5,p,n)+part(s,6,p,n)+part(s,7,p,n)+part(s,8,p,n)+part(s,9,p,n);
         }
         function inherited() {
           let m = get(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid)).data;
@@ -577,14 +586,27 @@ service cloud.firestore {
         }
         function editable() { return writable() && member() && (host() || resource.data.author == request.auth.uid || inherited()); }
         allow read: if host() || (member() && (phase() != 'moved' || recipient()));
-        allow create: if uuid(entry) && ((writable() && member() && request.resource.data.author == request.auth.uid
-          && request.resource.data.created_at == request.time && request.resource.data.updated_at == request.time && request.resource.data.revision == 1)
-          || (host() && roomData().get('stage',false) && request.resource.data.created_at is timestamp
-            && request.resource.data.updated_at is timestamp && request.resource.data.revision >= 1))
-          && valid(request.resource.data,roomData().ids,request.resource.data.shares);
-        allow update: if editable() && request.resource.data.author == resource.data.author && request.resource.data.updated_at == request.time
-          && request.resource.data.created_at == resource.data.created_at && request.resource.data.revision == resource.data.revision + 1
-          && valid(request.resource.data,roomData().ids,request.resource.data.shares);
+        // `writable() && member()` on a room already read.
+        function active(r,h) {
+          return r.closed == false && !r.get('stage', false) && r.get('transfer', {}).get('phase', 'active') in ['active','offer']
+            && (h || (google() && exists(/databases/$(database)/documents/rooms/$(room)/members/$(request.auth.uid))));
+        }
+        function created(d) {
+          let r = roomData();
+          let h = host();
+          return ((active(r,h) && d.author == request.auth.uid && d.created_at == request.time && d.updated_at == request.time && d.revision == 1)
+              || (h && r.get('stage',false) && d.created_at is timestamp && d.updated_at is timestamp && d.revision >= 1))
+            && valid(d,r.ids,d.shares);
+        }
+        function updated(d,old) {
+          let r = roomData();
+          let h = host();
+          return active(r,h) && (h || old.author == request.auth.uid || inherited())
+            && d.author == old.author && d.updated_at == request.time && d.created_at == old.created_at && d.revision == old.revision + 1
+            && valid(d,r.ids,d.shares);
+        }
+        allow create: if uuid(entry) && created(request.resource.data);
+        allow update: if updated(request.resource.data,resource.data);
         allow delete: if editable() || (host() && phase() == 'moved' && roomData().transfer.confirmed);
       }
     }
@@ -611,7 +633,8 @@ service cloud.firestore {
       // checks that they add up to the amount.
       function sharedEntry(d) {
         return d.keys().hasAll(['group_id', 'kind', 'amount_minor', 'date', 'description', 'payer_id', 'shares', 'category_id', 'fund_id', 'created_at', 'updated_at', 'revision'])
-          && d.keys().hasOnly(['group_id', 'kind', 'amount_minor', 'date', 'description', 'payer_id', 'shares', 'category_id', 'fund_id', 'created_at', 'updated_at', 'revision'])
+          && d.keys().hasOnly(['group_id', 'kind', 'amount_minor', 'date', 'description', 'payer_id', 'shares', 'category_id', 'fund_id', 'merchant', 'created_at', 'updated_at', 'revision'])
+          && (!('merchant' in d) || (d.kind == 'expense' && merchantName(d.merchant)))
           && uuid(d.group_id) && uuid(d.payer_id)
           && d.amount_minor is int && d.amount_minor > 0 && d.amount_minor <= 99999999999
           && d.date is string && d.date.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}') && validDate(d.date)

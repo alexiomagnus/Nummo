@@ -194,8 +194,8 @@ export async function changeEntry(db: Firestore, uid: string, group: SyncedShare
       tx.delete(target);
       return;
     }
-    const { kind, amount_minor, date, description, payer_id, shares } = checkSharedEntry(input, group);
-    tx.set(target, { ...(suggestion && kind === 'expense' ? { suggestion } : {}), kind, amount_minor, date, description, payer_id, shares, participants: shares.map(s => s.person_id), author: old?.author ?? uid,
+    const { kind, amount_minor, date, description, payer_id, shares, merchant } = checkSharedEntry(input, group);
+    tx.set(target, { ...(suggestion && kind === 'expense' ? { suggestion } : {}), ...(merchant ? { merchant } : {}), kind, amount_minor, date, description, payer_id, shares, participants: shares.map(s => s.person_id), author: old?.author ?? uid,
       created_at: old?.created_at ?? serverTimestamp(), updated_at: serverTimestamp(), revision: (previous?.revision ?? 0) + 1 });
   });
 }

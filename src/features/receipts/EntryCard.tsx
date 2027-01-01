@@ -45,7 +45,7 @@ const useWideTiles = (): boolean => useSizeClass() !== 'compact';
 // An entry read by the AI (26 December, on request, chosen among six drawings): the amount in a large tile, then a tile per detail; what is
 // missing is dashed. Amount, description and merchant are written in their own tile (31 December, on request), the others open their choice. `single`: the only entry
 // of the chat, with its tiles in the page; among several each one is a row that opens a screen of its own with the tiles and "Rimuovi" (27 December, on request).
-// The merchant is there for every entry but the shared ones (27 December, on request). `doubts`: what the scan asks to check.
+// The merchant is there for every entry (the shared ones since 1 January 2027, on request). `doubts`: what the scan asks to check.
 export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, disabled, trips, home, update, remove }: {
   row: QuickRow; ctx: QuickContext; choices: readonly FundChoice[]; merchants: readonly RankedMerchant[]; doubts?: readonly ReceiptField[]; single: boolean;
   // Those it can belong to; `home`: the archive's currency (the amount may be in another).
@@ -138,9 +138,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
     {noGroups ? <Text style={{ color: colors.error }}>{t("Attiva le spese condivise e crea un gruppo prima di registrarle.")}</Text>
       : issue && !(tiled && told) && <Text style={{ color: choosing ? colors.onSurfaceVariant : colors.error }}>{t(issue)}</Text>}
   </RowBody> : null;
-  // Optional, and not kept by a shared expense.
-  const shop = row.kind !== 'shared';
-  const tiles = details.length + (shop ? 2 : 1);
+  const tiles = details.length + 2;
   const tile = (d: Detail, last: boolean) => {
     const accent = d.calm ? colors.primary : colors.error;
     return <StateLayerPressable key={d.key} layerColor={colors.onSurface} radius={radius.control} accessibilityRole="button" aria-haspopup={d.press ? undefined : 'dialog'} accessibilityLabel={d.name ?? `${d.label}: ${d.value}`}
@@ -158,7 +156,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
   const fields = <>
     <View style={[styles.grid, wide && styles.gridWide]}>
       <AmountTile value={row.amount} format={money ? money.local : formatAmount} sign={money ? money.sign : currencyUnit} large={wide} disabled={disabled} onChange={next => update({ amount: next })}
-        style={[styles.total, wide ? { gridRow: `span ${Math.ceil(tiles / 2) + (shop && suggestions.open ? 1 : 0)}` } as object : styles.pair]}
+        style={[styles.total, wide ? { gridRow: `span ${Math.ceil(tiles / 2) + (suggestions.open ? 1 : 0)}` } as object : styles.pair]}
         head={<View style={styles.totalHead}>
           <StateLayerPressable layerColor={colors.onPrimaryContainer} radius={radius.pill} bleed={spacing.sm} accessibilityRole="button" aria-haspopup="dialog" disabled={disabled}
             accessibilityLabel={`${t("Tipo")}: ${kind}`} onPress={() => setPicking('kind')} style={styles.kind}>
@@ -171,11 +169,11 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       </AmountTile>
       <TextTile icon={<View style={styles.tileIcon}><SvgIcon shape={iconShapes.pencil} size={22} color={unwritten ? colors.error : colors.primary} /></View>} label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")}
         value={row.description} missing={unwritten} disabled={disabled} style={styles.tile} missingStyle={styles.missing} onChange={next => update({ description: clipToLength(next, expensePolicy.maxDescriptionLength) })} />
-      {shop && <TextTile icon={<View style={styles.tileIcon}><SvgIcon shape={iconShapes.store} size={22} color={colors.primary} /></View>} label={t("Esercente")} accessibilityLabel={t("Esercente, facoltativo")}
+      <TextTile icon={<View style={styles.tileIcon}><SvgIcon shape={iconShapes.store} size={22} color={colors.primary} /></View>} label={t("Esercente")} accessibilityLabel={t("Esercente, facoltativo")}
         value={merchant} disabled={disabled} style={styles.tile} missingStyle={styles.missing} autoCapitalize="words" autoCorrect={false} onChange={next => { writeMerchant(next); suggestions.changed(); }}
-        onFocus={suggestions.focus} onBlur={suggestions.blur} onKeyPress={suggestions.onKeyPress} {...{ role: 'combobox', 'aria-expanded': suggestions.open } as object} {...suggestions.aria} />}
+        onFocus={suggestions.focus} onBlur={suggestions.blur} onKeyPress={suggestions.onKeyPress} {...{ role: 'combobox', 'aria-expanded': suggestions.open } as object} {...suggestions.aria} />
       {/* Across the two columns, under the row of the merchant. */}
-      {shop && suggestions.open && <View style={styles.pair}>{suggestions.list}</View>}
+      {suggestions.open && <View style={styles.pair}>{suggestions.list}</View>}
       {details.map((d, i) => tile(d, i === details.length - 1))}
     </View>
     {notes && <ListGroup>{notes}</ListGroup>}

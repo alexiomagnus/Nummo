@@ -37,13 +37,13 @@ import type { SavedEntries } from '../receipts/RegisteredReceipt';
 import { QuickEntry, type Written } from '../receipts/QuickEntry';
 import { useReceiptAi } from '../receipts/aiSettings';
 import type { RankedDescription } from '../../domain/description';
-import type { RankedMerchant } from '../../domain/merchant';
+import { merchantText, type RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
 import { TemplatePicker } from '../templates/TemplatePicker';
 import { currencyStep } from '../../domain/currency';
 import { equalShares, sortSharedGroups, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
 import { SyncedBadge } from '../shared/SyncedBadge';
-import { roomSaveFailed, type RoomSave } from '../shared/useRooms';
+import { roomMerchantRefused, roomSaveFailed, type RoomSave } from '../shared/useRooms';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
 import { Disclosure } from '../../components/Disclosure';
 import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
@@ -131,6 +131,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const [splitId, setSplitId] = useState(restored?.split ?? '');
   const [splitting, setSplitting] = useState(false);
   const [splitFailed, setSplitFailed] = useState(false);
+  const [merchantRefused, setMerchantRefused] = useState(false);
   // One ID per form, shared expense or not, kept with the draft: pressing "Salva" again after an uncertain outcome finds the same expense.
   const entryId = useRef('');
   entryId.current ||= restored?.expenseId ?? crypto.randomUUID();
@@ -264,12 +265,14 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const saveShared = async (group: SharedGroup, data: Parameters<ExpenseStore['submit']>[0]) => {
     const shares = equalShares(data.amount_minor, [group.self_id, ...group.people.map((person) => person.id)], currencyStep(currency));
     if (!shares || !split) { setErrors({ amount: 'L’importo è troppo piccolo per dividerlo.' }); return; }
+    const merchant = merchantText(draft.merchant ?? '', merchants);
     setSplitting(true);
     setSplitFailed(false);
     try {
       const saved = await split.save(entryId.current, { group_id: group.id, kind: 'expense', amount_minor: data.amount_minor, date: data.expense_date, description: data.description,
-        payer_id: group.self_id, shares, category_id: data.category_id, fund_id: data.fund_id ?? null });
-      if (saved === 'failed') { setSplitFailed(true); return; }
+        payer_id: group.self_id, shares, category_id: data.category_id, fund_id: data.fund_id ?? null, ...(merchant ? { merchant } : {}) });
+      setMerchantRefused(saved === 'refused');
+      if (saved === 'failed' || saved === 'refused') { setSplitFailed(true); return; }
       clear();
       if (saved === 'saved') notify("Spesa condivisa salvata.");
       else notify("Spesa salvata nel gruppo, ma categoria e fondo non sono stati registrati. Aprila da Condivise e confermali.", 'info');
@@ -277,9 +280,9 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   };
   const save = () => {
     if (splitWaiting) return;
-    // Today is resolved here, at save time, so a form left open past midnight is not stale. A shared expense has no merchant: it
-    // becomes the description when that is empty.
-    const result = validateDraft(splitGroup ? { ...current, description: current.description.trim() || (draft.merchant ?? ''), merchant: '' } : current, categories, undefined, funds, merchants, amountCurrency);
+    // Today is resolved here, at save time, so a form left open past midnight is not stale. The merchant of a shared expense is
+    // also its description when that is empty.
+    const result = validateDraft(splitGroup ? { ...current, description: current.description.trim() || (draft.merchant ?? '') } : current, categories, undefined, funds, merchants, amountCurrency);
     if (!result.ok) {
       setErrors({ ...result.errors, ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
       return;
@@ -388,8 +391,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
-      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Il gruppo riceve anche il nome della categoria. Il fondo lo vedi solo tu.")}</Text>}
-      {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? roomSaveFailed : split!.error!)}</HelperText>}
+      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Il gruppo riceve anche i nomi della categoria e dell’esercente. Il fondo lo vedi solo tu.")}</Text>}
+      {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? merchantRefused ? roomMerchantRefused : roomSaveFailed : split!.error!)}</HelperText>}
       {submission.status === 'rejected' && (
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
       )}

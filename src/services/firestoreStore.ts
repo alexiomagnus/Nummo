@@ -324,7 +324,7 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         if (previous ? saved?.revision !== previous.revision : current.exists()) throw conflict();
         const group = currentGroup.exists() ? parseSyncedSharedGroup(decodeSharedGroup(currentGroup.data(), currentGroup.id)) : null;
         const fields = storedSharedEntry(checkSharedEntry(data, group));
-        if (saved) tx.update(ref, { ...fields, revision: saved.revision + 1, updated_at: serverTimestamp() });
+        if (saved) tx.update(ref, { ...fields, ...(saved.merchant && !fields.merchant ? { merchant: deleteField() } : {}), revision: saved.revision + 1, updated_at: serverTimestamp() });
         else tx.set(ref, { ...fields, created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
         tx.update(groupRef, { revision: group!.revision + 1, updated_at: serverTimestamp() });
       });

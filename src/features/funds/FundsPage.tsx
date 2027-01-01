@@ -294,7 +294,7 @@ const styles = StyleSheet.create({
   actionsWide: { width: '100%', maxWidth: 420 },
   actionsDivider: { width: 1, height: 28 },
   action: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, minHeight: 54, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.md },
-  notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, padding: spacing.lg },
+  notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingVertical: spacing.lg, paddingHorizontal: spacing.xl },
   // Under this width the button goes below the text (large system text).
   noticeText: { flexGrow: 1, flexShrink: 1, flexBasis: 144, minWidth: 0 },
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).

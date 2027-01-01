@@ -97,7 +97,7 @@ test('backup v14: andata e ritorno, unione ripetibile, conflitto, file precedent
   const shared = { groups: [group], entries: [entry(1), settlement(2, marco, me, 1000)] };
   const file = JSON.parse(makeBackup({ expenses: [], categories, shared }, new Date(at)));
   const data = parseBackup(file);
-  assert.equal(file.version, 15);
+  assert.equal(file.version, 16);
   assert.equal(makeBackup(data, new Date(at)), makeBackup({ expenses: [], categories, shared }, new Date(at)));
   const empty = planImport(data, { expenses: [], categories: [] }, 'merge');
   assert.deepEqual([empty.addSharedGroups.length, empty.addSharedEntries.length], [1, 2]);
@@ -159,6 +159,29 @@ test('archivio locale: revisioni, ripetizione, persone in uso, eliminazione con 
   assert.equal(makeBackup(await store.exportSnapshot(), new Date(JSON.parse(json).exported_at)), json);
   await bring('replace', parseBackup(JSON.parse(makeBackup({ expenses: [], categories: [] }))));
   assert.deepEqual((await store.exportSnapshot()).shared, { groups: [], entries: [] });
+});
+
+test('esercente: facoltativo, solo nelle spese, in CSV e backup v16, aggiunto e tolto nell’archivio locale', async () => {
+  assert.equal(parseSharedEntryData(entry(1, { merchant: 'Da Mario' }))!.merchant, 'Da Mario');
+  assert.ok(!('merchant' in parseSharedEntryData(entry(1))!), 'le voci precedenti restano uguali');
+  for (const merchant of ['', ' Da Mario', 'Da  Mario', 'x'.repeat(61), 5 as never]) assert.equal(parseSharedEntryData(entry(1, { merchant })), null, String(merchant));
+  assert.equal(parseSharedEntryData(settlement(2, marco, me, 1000, { merchant: 'Da Mario' })), null);
+  const shared = { groups: [group], entries: [entry(1, { merchant: 'Da Mario' })] };
+  const categories = [{ id: food, label: 'Alimentari', icon: 'cart' as const }];
+  assert.match(exportCsv([], categories, '2026-12-26', [], [], shared), /Da Mario/);
+  const file = JSON.parse(makeBackup({ expenses: [], categories, shared }));
+  assert.equal(parseBackup(file).shared!.entries[0]!.merchant, 'Da Mario');
+  assert.throws(() => parseBackup({ ...file, version: 15 }), /versione 16/);
+  assert.ok(parseBackup({ ...JSON.parse(makeBackup({ expenses: [], categories, shared: { groups: [group], entries: [entry(1)] } })), version: 15 }));
+  const store = createLocalStore(createMemoryDatabase(), null);
+  const { id, created_at: _at, ...data } = group;
+  await store.saveSharedGroup(id, data);
+  const { id: entryId, created_at: _created, ...fields } = entry(1);
+  await store.saveSharedEntry(entryId, { ...fields, merchant: 'Da Mario' });
+  const saved = async () => (await store.exportSnapshot()).shared.entries[0]!;
+  assert.equal((await saved()).merchant, 'Da Mario');
+  await store.saveSharedEntry(entryId, fields, await saved());
+  assert.ok(!('merchant' in await saved()));
 });
 
 test('tocco sulle persone: divide, ha pagato, non divide, e qualcuno ha sempre pagato', () => {

@@ -667,7 +667,7 @@ test('template nel backup: v11 completo e ripetibile, unione con conflitto, sost
   await tick();
   const json = makeBackup(await first.store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 15);
+  assert.equal(file.version, 16);
   assert.equal(file.templates.length, 2);
   // Sorted by description; the merchant only when there is one.
   assert.deepEqual(Object.keys(file.templates[0]).sort(), ['amount_minor', 'category_id', 'created_at', 'date', 'description', 'fund_id', 'id']);
@@ -897,7 +897,7 @@ test('scontrini in locale: salvati solo con la spesa, eliminati con lei o da sol
   // Backup v12: round trip byte for byte, then the receipt alone, then with its expense.
   const json = makeBackup(await store.exportSnapshot());
   const file = JSON.parse(json);
-  assert.equal(file.version, 15);
+  assert.equal(file.version, 16);
   assert.deepEqual(Object.keys(file.receipts[0]).sort(), ['created_at', 'date', 'discount_minor', 'id', 'items', 'merchant', 'provider', 'total_minor']);
   const other = open();
   await restore(other.store, json, 'merge');

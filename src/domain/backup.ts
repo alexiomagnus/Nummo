@@ -11,7 +11,7 @@ import { merchantOfId, parseMerchant, type Merchant } from './merchant.ts';
 import { parseTrip, sameTrip, tripFields, type Trip } from './trip.ts';
 import { parseTemplate, sameTemplate, type TemplateRecord } from './template.ts';
 import { parseScannedReceipt, sameScannedReceipt, type ScannedReceipt } from './scannedReceipt.ts';
-import { entryFitsGroup, parseSharedEntry, parseSharedGroup, sameSharedEntry, sameSharedGroup, sharedEntryFields, sharedGroupFields, sharedSpending, type SharedArchive, type SharedEntry, type SharedGroup } from './sharedExpense.ts';
+import { entryFitsGroup, parseSharedEntry, parseSharedGroup, sameSharedEntry, sameSharedGroup, sharedEntryFields, sharedGroupFields, sharedMerchants, sharedSpending, type SharedArchive, type SharedEntry, type SharedGroup } from './sharedExpense.ts';
 
 // Two distinct outputs:
 // - CSV: a read-only table of the spending (one row per occurrence up to today) for spreadsheets. Imported only as single expenses (csvImport.ts).
@@ -46,7 +46,7 @@ export const backupFormat = 'nummo-backup';
 // v13 adds the optional list `total_mode` and the products' `price_minor`; older lists keep the total typed by hand.
 // v14 adds `shared` (groups of shared expenses and their entries); older files have none.
 // v15 adds `currency` (main currency of the archive; older files are in euros), `trips` and the expenses' `trip_id` and `original`.
-export const backupVersion = 15;
+export const backupVersion = 16;
 
 // --- JSON backup -----------------------------------------------------------------------------
 
@@ -254,6 +254,8 @@ const readers: Record<number, (file: Record<string, unknown>) => ImportData> = {
   14: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared),
   // v15: main currency and trips.
   15: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared, file.trips ?? []),
+  // v16: the merchant of a shared expense.
+  16: (file) => validateBackupData(file.expenses, file.categories, file.funds, file.movements, file.lists, file.general_budget, file.merchants ?? [], file.templates ?? [], file.receipts ?? [], file.shared, file.trips ?? []),
 };
 
 export function parseBackup(value: unknown): ImportData {
@@ -276,6 +278,9 @@ export function parseBackup(value: unknown): ImportData {
   if (file.version < 15 && ('trips' in file || (Array.isArray(file.expenses) && file.expenses.some((e: unknown) => e && typeof e === 'object' && ('trip_id' in e || 'original' in e)))))
     throw new Error('I viaggi richiedono un backup versione 15 o successiva.');
   if (file.version < 14 && 'shared' in file) throw new Error('Le spese condivise richiedono un backup versione 14 o successiva.');
+  const sharedEntries = (file.shared as { entries?: unknown } | null | undefined)?.entries;
+  if (file.version < 16 && Array.isArray(sharedEntries) && sharedEntries.some((e: unknown) => e && typeof e === 'object' && 'merchant' in e))
+    throw new Error('L’esercente nelle spese condivise richiede un backup versione 16 o successiva.');
   const reader = readers[file.version];
   if (!reader) throw new Error('Versione del backup non supportata.');
   return withCurrency(reader(file), file.version < 15 ? defaultCurrency : file.currency);
@@ -527,6 +532,7 @@ export function exportCsv(saved: readonly ExpenseRecord[], categories: readonly 
   const fundOf = new Map(expenses.map((e) => [e.id, e.fund_id ?? '']));
   const merchantNames = new Map(merchants.map((m) => [m.id, m.name]));
   const merchantOf = new Map(expenses.map((e) => [e.id, e.merchant_id ?? '']));
+  const sharedNames = sharedMerchants(shared);
   const abroad = new Map(saved.flatMap((e) => (e.trip_id || e.original ? [[e.id, e] as const] : [])));
   const tripNames = new Map(trips.map((trip) => [trip.id, trip.name]));
   const paid = (id: string) => { const e = abroad.get(id); return [csvText(tripNames.get(e?.trip_id ?? '') ?? ''), e?.original ? csvAmount(e.original.amount_minor) : '', e?.original?.currency ?? '', e?.original?.rate.replace('.', ',') ?? '']; };
@@ -534,6 +540,6 @@ export function exportCsv(saved: readonly ExpenseRecord[], categories: readonly 
     .sort((a, b) => a.date.localeCompare(b.date) || a.description.localeCompare(b.description) || a.key.localeCompare(b.key))
     .map((r) => [r.date, csvText(r.description), csvText(labels.get(r.category_id ?? '') ?? ''), csvAmount(r.amount_minor), currency,
       csvText(r.recurrence ? recurrenceLabels[r.recurrence] : ''), csvText(fundNames.get(fundOf.get(r.expenseId) ?? '') ?? ''),
-      csvText(merchantNames.get(merchantOf.get(r.expenseId) ?? '') ?? ''), ...(abroad.size ? paid(r.expenseId) : [])].join(';'));
+      csvText(sharedNames.get(r.expenseId) ?? merchantNames.get(merchantOf.get(r.expenseId) ?? '') ?? ''), ...(abroad.size ? paid(r.expenseId) : [])].join(';'));
   return '﻿' + [[...csvHeader, ...(abroad.size ? tripHeader : [])].join(';'), ...rows].join('\r\n') + '\r\n';
 }

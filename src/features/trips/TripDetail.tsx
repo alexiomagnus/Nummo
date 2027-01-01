@@ -177,7 +177,7 @@ const styles = StyleSheet.create({
   center: { textAlign: 'center' },
   total: { fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
   number: { fontVariant: ['tabular-nums'] },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, paddingLeft: spacing.lg, paddingRight: spacing.sm, paddingVertical: spacing.sm },
+  banner: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingLeft: spacing.xl, paddingRight: spacing.sm, paddingVertical: spacing.sm },
   bannerText: { flex: 1, minWidth: 0 },
   days: { gap: spacing.xl },
   day: { gap: spacing.sm },

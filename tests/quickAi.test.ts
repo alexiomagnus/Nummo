@@ -213,9 +213,12 @@ test('scansione: diventa una voce da controllare, registrata con esercente e sco
   const partial = scan({ merchant: 'Bar', total: '10.00', currency: 'USD' });
   assert.deepEqual([partial.amount, partial.foreign, partial.date, partial.description], ['', '10,00 USD', '', 'Bar']);
   assert.equal(typeof prepareQuickWrite(partial, ctx), 'string');
-  // Shared: neither merchant nor receipt.
+  // Shared: the name of the merchant, as a saved one is written, and no receipt.
   const shared = prepareQuickWrite({ ...read, kind: 'shared', groupId: 'group-id', payerId: 'self-id' }, ctx);
   assert.ok(typeof shared !== 'string' && 'shared' in shared && !('receipt' in shared) && !('merchant' in shared));
+  assert.equal(shared.shared.merchant, 'Spazio Conad');
+  const spelled = prepareQuickWrite({ ...read, merchant: 'ebay', kind: 'shared', groupId: 'group-id', payerId: 'self-id' }, { ...ctx, merchants: [{ id: 'm-ebay', name: 'eBay' }] });
+  assert.ok(typeof spelled !== 'string' && 'shared' in spelled && spelled.shared.merchant === 'eBay');
 });
 
 test('chat in viaggio: importi nella sua valuta, convertiti alla registrazione; quelli nella valuta dell’archivio restano tali', () => {

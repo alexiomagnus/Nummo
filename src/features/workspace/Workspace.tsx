@@ -44,7 +44,7 @@ import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
 import { rankDescriptions } from '../../domain/description';
 import { frequentCategories } from '../../domain/frequentCategories';
 import { categoryTiles } from '../expenses/OpenChoices';
-import { rankMerchants, type RankedMerchant } from '../../domain/merchant';
+import { merchantKey, rankMerchants, type RankedMerchant } from '../../domain/merchant';
 import { MerchantsPage } from '../merchants/MerchantsPage';
 import { InfoPage, type InfoView } from '../info/InfoPage';
 import { ExpenseList } from '../history/ExpenseList';
@@ -606,8 +606,15 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const listItems = useMemo(() => new Map(store.expenses.filter((e) => e.list_id).map((e) => [e.id, e.list_items])), [store.expenses]);
   const merchantNames = useMemo(() => {
     const names = new Map(merchants.map((m) => [m.id, m.name]));
-    return new Map(store.expenses.flatMap((e) => { const name = e.merchant_id ? names.get(e.merchant_id) : undefined; return name ? [[e.id, name] as const] : []; }));
-  }, [merchants, store.expenses]);
+    return new Map([...store.expenses.flatMap((e) => { const name = e.merchant_id ? names.get(e.merchant_id) : undefined; return name ? [[e.id, name] as const] : []; }), ...sharedState.merchants]);
+  }, [merchants, store.expenses, sharedState.merchants]);
+  // Suggestions of "Esercente" in a shared expense: also the names written only in the shared ones, which are not saved merchants.
+  const sharedShops = useMemo(() => {
+    const saved = new Set(merchants.map((m) => m.id));
+    const written = new Map([...sharedState.merchants.values()].map((name) => [merchantKey(name), name]));
+    const uses = sharedState.spending.flatMap((e) => { const name = sharedState.merchants.get(e.id); return name ? [{ merchant_id: merchantKey(name), expense_date: e.expense_date }] : []; });
+    return rankMerchants([...merchants.map(({ id, name }) => ({ id, name })), ...[...written].filter(([id]) => !saved.has(id)).map(([id, name]) => ({ id, name }))], [...store.expenses, ...uses], today);
+  }, [merchants, sharedState.merchants, sharedState.spending, store.expenses, today]);
   // System notifications (backup reminder in the Standard mode, spending summary, renewals and budgets in both) and the Notifications page.
   const notifications = useNotifications({ scope: uid, expenses: spending, funds: shownFunds, categories: categoryState.categories,
     ready: !starting && store.ready && categoryState.ready && (fundState.fundsReady || fundState.error !== null), archive: localArchive, timeZone: dashboardPreferences.timeZone });
@@ -688,9 +695,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage rooms={sharedState.rooms.rooms} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onOpenRoom={setRoomId} onNew={newGroup} onJoin={joinRoom} />
-        <Suspense fallback={null}><RoomPanel selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} merchants={sharedShops} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, sharedShops, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownOneOff, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;
@@ -758,7 +765,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       onAdd={() => openShared({ kind: 'entry', groupId: groupShown.id })} onEdit={() => openShared({ kind: 'group', groupId: groupShown.id })}
       onSettle={(id, debt) => settleDebt(groupShown, id, debt)}
       onOpen={(record) => openShared(record.kind === 'expense' ? { kind: 'entry', groupId: record.group_id, record } : { kind: 'settlement', groupId: record.group_id, record })} />}
-    {sharedEditor && <SharedEditors editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories} defaultCategoryId={preferred.expense}
+    {sharedEditor && <SharedEditors merchants={sharedShops} editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories} defaultCategoryId={preferred.expense}
       fundChoices={sharedFunds(sharedEditor.kind !== 'group' ? sharedEditor.record?.fund_id : null)} defaultFundId={defaultFundId} descriptions={descriptions} notify={notify} close={closeShared}
       profile={dashboardPreferences.userName} saveProfile={saveProfile} onHosted={setRoomId}
       onCreated={(id) => { if (sharedEditor.kind === 'group') setGroupId(id); }} />}
@@ -836,7 +843,7 @@ type SharedEditor = { kind: 'group'; groupId?: string } | { kind: 'entry'; group
 function SharedEditors({ editor, remote, ready, notify, close, onCreated, profile, saveProfile, onHosted, ...form }: {
   profile: string; saveProfile: (name: string) => void; onHosted: (id: string) => void;
   editor: SharedEditor; remote: RemoteShared; ready: boolean; notify: ReturnType<typeof useSnackbar>; close: () => void; onCreated: (id: string) => void;
-  categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: ReturnType<typeof rankDescriptions>;
+  categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: ReturnType<typeof rankDescriptions>; merchants: readonly RankedMerchant[];
 }) {
   const [group] = useState(() => remote.groups.find((g) => g.id === editor.groupId));
   const { currency } = useI18n();

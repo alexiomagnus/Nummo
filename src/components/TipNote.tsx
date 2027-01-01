@@ -36,7 +36,7 @@ export function TipNote({ id, icon, text }: { id: TipId; icon: ComponentProps<ty
 }
 
 const styles = StyleSheet.create({
-  root: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
+  root: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radius.pill },
   icon: { flexShrink: 0 },
   text: { flex: 1, minWidth: 0 },
   // A full touch target without making the card taller or its margin wider.

@@ -3,6 +3,7 @@
 ## Stato al 1 gennaio 2027
 
 - **Produzione** (`nummo-6b6e2`): Hosting `4ded9cd` del 1/1 e Rules `4fa81f8` del 29/12, verificati online. Rules da incollare negli altri progetti.
+- **Da pubblicare**: esercente nelle Condivise, backup v16. Prima le Rules (anche fix gruppi da 10), poi Hosting.
 - **Android**: Latest `android-v1.0.23` (62) del 29/12. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -20,9 +21,9 @@
 
 ## Funzioni da ricollaudare
 
-- Telefono 1.0.14-15: menu, scelte e fotocamera animate, splash e icona.
+- Telefono 1.0.14-15: menu, scelte, fotocamera, icona.
 - Fondo comune provato in emulatore con le Rules `127d1d1`. Resta il proprietario.
-- **Online**: menu desktop, Nuova spesa a due colonne, pagine vuote. Easter egg: microfono vero.
+- **Online**: menu desktop, Nuova spesa a due colonne, pagine vuote.
 - Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth, email.
@@ -30,7 +31,7 @@
 ## Attività aperte
 
 - "Modifica esercente" sale con la tastiera: telefono.
-- Barra di scorrimento e scatti: nessuna prova su Android.
+- Barra di scorrimento: Android.
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([guida](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.

@@ -10,6 +10,7 @@ import { SelectField } from '../../components/SelectField';
 import type { Category } from '../../domain/category';
 import type { RankedDescription } from '../../domain/description';
 import { isValidDate, normalizeDescription, parseAmountMinor, parseNonnegativeAmountMinor } from '../../domain/expense';
+import { merchantNameError, merchantText, type RankedMerchant } from '../../domain/merchant';
 import { noFund } from '../../domain/funds';
 import { currencyStep } from '../../domain/currency';
 import { expensePolicy, civilToday } from '../../domain/policy';
@@ -25,12 +26,12 @@ import { ShareTiles } from './ShareTiles';
 import { SplitPeople } from './SplitPeople';
 import { personName, removalText } from './sharedText';
 
-type Errors = Partial<Record<BaseField | 'shares', string>>;
+type Errors = Partial<Record<BaseField | 'shares' | 'merchant', string>>;
 
 // A shared expense: the fields of a normal one, then who paid and how it is split. The fund is asked only when the owner paid.
-export function SharedEntryEditor({ initialSuggestion, collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, ready, error, onSave, onDelete, close }: {
+export function SharedEntryEditor({ initialSuggestion, collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, merchants, ready, error, onSave, onDelete, close }: {
   initialSuggestion?: string; collaborative?: boolean; groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
-  categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[];
+  categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[]; merchants: readonly RankedMerchant[];
   ready: boolean; error: string | null; onSave: (id: string, data: SharedEntryData, suggestion?: string) => Promise<boolean>; onDelete?: (repayments?: readonly SyncedSharedEntry[]) => Promise<boolean>; close: () => void;
 }) {
   const { t, formatAmount, typedAmount, currency } = useI18n();
@@ -46,6 +47,7 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
     amount: record ? typedAmount(record.amount_minor) : '', description: record?.description ?? '',
     categoryId: existingCategory(record ? record.category_id ?? '' : defaultCategoryId, categories), date: record?.date ?? '',
   }));
+  const [merchant, setMerchant] = useState(record?.merchant ?? '');
   const [payerChoice, setPayer] = useState(record?.payer_id ?? group.self_id);
   // Who had paid before the last tap that moved the payment (tapPerson).
   const [previousPayer, setPreviousPayer] = useState<string | null>(null);
@@ -101,6 +103,8 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
     if (total === null) next.amount = values.amount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo.';
     const description = normalizeDescription(values.description);
     if (!description) next.description = 'Inserisci la descrizione.';
+    const merchantError = merchantNameError(merchant);
+    if (merchantError) next.merchant = merchantError;
     if (!collaborative && !existingCategory(values.categoryId, categories)) next.categoryId = 'Seleziona una categoria.';
     const today = civilToday();
     const date = values.date || today;
@@ -115,10 +119,12 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
     else shares = custom.filter((s): s is SharedShare => (s.amount_minor ?? 0) > 0);
     setErrors(next);
     if (Object.keys(next).length || total === null) return;
+    // Untouched, it stays as saved: somebody else in the group may have written it another way.
+    const shop = record?.merchant === merchant ? record.merchant : merchantText(merchant, merchants);
     setBusy(true);
     try {
       if (await onSave(id, { group_id: group.id, kind: 'expense', amount_minor: total, date, description, payer_id: payer, shares,
-        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null }, suggestion || undefined)) close();
+        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null, ...(shop ? { merchant: shop } : {}) }, suggestion || undefined)) close();
     } finally { setBusy(false); }
   };
 
@@ -155,6 +161,7 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
       <Dialog.Title>{record ? t("Modifica spesa condivisa") : t("Nuova spesa condivisa")}</Dialog.Title>
       <View style={styles.content}>
         <ExpenseFields category={suggested} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
+          merchant={{ value: merchant, merchants, error: errors.merchant, onChange: (next) => { setMerchant(next); setTouched(true); setErrors(({ merchant: _gone, ...rest }) => rest); } }}
           fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
           hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}

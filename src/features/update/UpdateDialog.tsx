@@ -197,6 +197,6 @@ const styles = StyleSheet.create({
   progressText: { flexDirection: 'row', justifyContent: 'space-between' },
   track: { height: 12, borderRadius: 6, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: 6 },
-  note: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
+  note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingVertical: spacing.md, paddingHorizontal: spacing.xl },
   noteText: { flex: 1, minWidth: 0 },
 });

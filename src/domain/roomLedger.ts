@@ -28,6 +28,7 @@ export function personalLines(group: SyncedSharedGroup, entries: readonly Synced
       id: old?.id ?? crypto.randomUUID(), group_id: group.id, kind: e.kind, amount_minor: total, date: e.date,
       description: e.description, payer_id, shares, category_id: old?.category_id ?? null,
       fund_id: unchanged ? old.fund_id : null, revision: e.revision, created_at: e.created_at, updated_at: e.updated_at,
+      ...(e.merchant ? { merchant: e.merchant } : {}),
     };
     result.push({ source: e.id, entry });
   }

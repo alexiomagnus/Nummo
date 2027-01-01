@@ -480,6 +480,6 @@ const styles = StyleSheet.create({
   zoomIcon: { position: 'absolute', top: spacing.sm, right: spacing.sm, width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
   progress: { height: 6, borderRadius: radius.pill },
   columns: { flexDirection: 'row', alignItems: 'stretch', gap: spacing.xl },
-  notice: { flexDirection: 'row', gap: spacing.md, padding: spacing.md, borderRadius: radius.card },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.xl, borderRadius: radius.pill },
   noticeText: { flex: 1, minWidth: 0, gap: spacing.xs },
 });

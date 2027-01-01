@@ -3,7 +3,7 @@ import type { Firestore, DocumentData } from 'firebase/firestore';
 import type { Currency } from '../../domain/currency';
 import { personalArchive, personalLines, withChosenFunds, type ChosenFund, type PersonalLine } from '../../domain/roomLedger';
 import { currentNames, parseMemberProfile, type MemberProfile } from '../../domain/memberProfile';
-import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedSpending, type SharedEntryData, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedMerchants, sharedSpending, type SharedEntryData, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
@@ -24,7 +24,9 @@ export type Room = LoadedRoom & { requests: readonly AccessRequest[] | null; pro
 // A copy under way, or already moved to another project: nothing is written here.
 export const roomLocked = (room: Pick<LoadedRoom, 'transfer'>) => room.transfer?.phase === 'copying' || room.transfer?.phase === 'moved';
 // `unassigned`: the group has the entry, but the personal fund or category was not recorded.
-export type RoomSave = 'saved' | 'unassigned' | 'failed';
+// `refused`: the Rules of the host's project said no to an entry with a merchant, which older ones do not know.
+export type RoomSave = 'saved' | 'unassigned' | 'refused' | 'failed';
+export const roomMerchantRefused = 'Il gruppo ha rifiutato la spesa. Prova senza esercente: chi ospita potrebbe dover aggiornare le regole Firebase.';
 export const roomSaveFailed = 'Operazione non riuscita. Verifica accesso, connessione e dati aggiornati.';
 const failure = 'Gruppo non disponibile. Controlla la connessione, gli accessi e le regole Firebase.';
 // How long a saved entry may take to come back from the server.
@@ -297,6 +299,7 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   const requestCount = Object.values(shown).reduce((sum, room) => sum + (room.requests?.length ?? 0), 0);
   const archive = useMemo(() => personalArchive(Object.values(lines).flat()), [lines]);
   const spending = useMemo(() => sharedSpending(archive, currency), [archive, currency]);
+  const merchants = useMemo(() => sharedMerchants(archive), [archive]);
   const cash = useMemo(() => sharedCash(archive), [archive]);
   async function assign(room: string, entry: SyncedSharedEntry, fund_id: string | null, category_id: string | null) {
     if (resetAt === null) throw Error();
@@ -331,12 +334,12 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
     try {
       const { changeEntry } = await import('../../services/rooms');
       await changeEntry(room.db, room.uid, group, id, data, previous, [], suggestion);
-    } catch { return 'failed'; }
+    } catch (reason) { return data.merchant && (reason as { code?: unknown } | null)?.code === 'permission-denied' ? 'refused' : 'failed'; }
     const involved = data.payer_id === group.self_id || (data.kind === 'settlement' && data.shares[0]?.person_id === group.self_id);
     const savedFund = previous && lines[room.cacheKey]?.find(l => l.source === id)?.entry.fund_id;
     if (!involved || (previous && !counts(previous)) || !(data.fund_id || savedFund || data.category_id)) return 'saved';
     return await chooseFund(group.id, id, (previous?.revision ?? 0) + 1, data.fund_id, data.category_id ?? undefined) ? 'saved' : 'unassigned';
   }
-  return { saveEntry, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
+  return { saveEntry, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, merchants, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
 }
 export type Rooms = ReturnType<typeof useRooms>;

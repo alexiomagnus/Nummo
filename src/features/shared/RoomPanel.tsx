@@ -1,16 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { View } from 'react-native';
-import { HelperText, Text } from 'react-native-paper';
+import { HelperText } from 'react-native-paper';
 import { ActionRow, ListGroup } from '../../components/ActionList';
-import { Button, CancelButton } from '../../components/Button';
-import { AppDialog as Dialog } from '../../components/AppDialog';
 import { DeleteDialog } from '../../components/DeleteAction';
-import { Portal } from '../../components/Portal';
-import { SelectField } from '../../components/SelectField';
 import { iconShapes } from '../../components/SvgIcon';
 import { civilToday } from '../../domain/policy';
-import { proposedCategory } from '../../domain/roomLedger';
-import { categoryNameError, findCategoryByName, type Category } from '../../domain/category';
+import type { RankedMerchant } from '../../domain/merchant';
+import type { Category } from '../../domain/category';
 import { type SharedEntryData, type SyncedSharedEntry } from '../../domain/sharedExpense';
 import { getDatabase } from '../../services/firebase';
 import { invitation } from '../../services/roomInvitation';
@@ -19,21 +14,18 @@ import { removeOriginalEntries } from '../../services/roomTransfer';
 import { changeEntry, disconnectGuests } from '../../services/rooms';
 import { signInError } from '../session/signInError';
 import { useI18n } from '../../i18n/I18nProvider';
-import { spacing } from '../../theme/tokens';
-import { FundField, noFund, type FundChoice } from '../funds/FundField';
+import { noFund, type FundChoice } from '../funds/FundField';
 import { RoomAccess } from './RoomAccess';
 import { RoomJoin, leaveInvitation } from './RoomJoin';
 import { SharedEntryEditor } from './SharedEntryEditor';
 import { SettlementEditor } from './SettlementEditor';
 import { SharedGroupDetail } from './SharedGroupDetail';
+import { SyncedEntryDetail } from './SyncedEntryDetail';
 import { PicturesContext } from './pictures';
-import { personName } from './sharedText';
-import { roomLocked, roomSaveFailed, type Room, type Rooms } from './useRooms';
+import { roomLocked, roomMerchantRefused, roomSaveFailed, type Room, type Rooms } from './useRooms';
 
-// The body of a panel, inside its edges.
-const body = { gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm };
 const failed = roomSaveFailed;
-type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; categories: readonly Category[]; funds: readonly FundChoice[]; allFunds: readonly FundChoice[]; defaultFundId: string };
+type Props = { createCategory: (id: string, label: string) => Promise<void>; state: Rooms; merchants: readonly RankedMerchant[]; categories: readonly Category[]; funds: readonly FundChoice[]; allFunds: readonly FundChoice[]; defaultFundId: string };
 // Why joining failed, in words: only bounded codes are shown, never the message of the SDK.
 function joinError(reason: unknown): string {
   const code = (reason as { code?: unknown } | null)?.code;
@@ -44,7 +36,7 @@ function joinError(reason: unknown): string {
   return failed;
 }
 // What the synced groups add to the list of Condivise: their notices, the screen to join one and the open group.
-export function RoomPanel({ selected, select, joining, join, profile, saveProfile, state, categories, funds, allFunds, defaultFundId, createCategory }: Props & { selected: string; select: (id: string) => void; joining: boolean; join: (open: boolean) => void; profile: string; saveProfile: (name: string) => void }) {
+export function RoomPanel({ selected, select, joining, join, profile, saveProfile, state, merchants, categories, funds, allFunds, defaultFundId, createCategory }: Props & { selected: string; select: (id: string) => void; joining: boolean; join: (open: boolean) => void; profile: string; saveProfile: (name: string) => void }) {
   const { t } = useI18n();
   const [url, setUrl] = useState(() => pendingJoin()?.url ?? (invitation(location.href) ? location.href : ''));
   // An invitation opens the screen by itself.
@@ -110,11 +102,11 @@ export function RoomPanel({ selected, select, joining, join, profile, saveProfil
       }} />}
     {showJoin && <RoomJoin url={url} onChangeUrl={(value) => { setUrl(value); fail(''); }} busy={busy} error={error || null} profile={profile} saveProfile={saveProfile} onJoin={(name) => enter(url, name)}
       close={() => { leaveInvitation(); setUrl(''); setShowJoin(false); fail(''); }} />}
-    {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} categories={categories} funds={funds} allFunds={allFunds} defaultFundId={defaultFundId} close={() => select('')} />}
+    {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} merchants={merchants} categories={categories} funds={funds} allFunds={allFunds} defaultFundId={defaultFundId} close={() => select('')} />}
   </>;
 }
 
-function RoomView({ room, state, categories, funds, allFunds, defaultFundId, close, createCategory }: Props & { room: Room; close: () => void }) {
+function RoomView({ room, state, merchants, categories, funds, allFunds, defaultFundId, close, createCategory }: Props & { room: Room; close: () => void }) {
   const { t } = useI18n();
   const { db, group, uid, entries } = room;
   const [manage, setManage] = useState(false);
@@ -136,6 +128,7 @@ function RoomView({ room, state, categories, funds, allFunds, defaultFundId, clo
   const save = async (id: string, data: SharedEntryData, suggestion?: string) => {
     warn(false); fail(null);
     const outcome = await state.saveEntry(id, data, record, suggestion);
+    if (outcome === 'refused') { fail(roomMerchantRefused); return false; }
     if (outcome === 'failed') { fail(failed); return false; }
     // The entry is saved by now: a fund left out is said in the group, never as a failed save.
     warn(outcome === 'unassigned');
@@ -157,48 +150,13 @@ function RoomView({ room, state, categories, funds, allFunds, defaultFundId, clo
         payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: null,
       }))} />
     {manage && <RoomAccess requests={requests} state={state} room={room} close={() => setManage(false)} />}
-    {!editing && record && <Personal createCategory={createCategory} room={room} state={state} funds={funds} categories={categories} entry={record} edit={() => edit(true)} close={dismiss} />}
+    {!editing && record && <SyncedEntryDetail key={record.id} group={group} entry={record} line={state.lines[room.cacheKey]?.find(l => l.source === record.id)?.entry}
+      suggestion={room.suggestions.get(record.id)} categories={categories} funds={funds} failed={failed} onCreateCategory={createCategory}
+      onAssign={(fund, category) => state.assign(group.id, record, fund, category)} close={dismiss}
+      onEdit={(!room.transfer || room.transfer.phase === 'offer') && (room.host || room.authors.get(record.id) === uid) ? () => edit(true) : undefined} />}
     {editing && (record?.kind === 'settlement'
       ? <SettlementEditor {...base} group={group} record={editable!} onDelete={remove} />
       : <SharedEntryEditor {...base} collaborative initialSuggestion={record && room.suggestions.get(record.id)} groups={[group]} groupId={group.id} entries={entries} record={editable} categories={categories}
-          defaultCategoryId="" defaultFundId={defaultFundId || noFund} descriptions={[]} onDelete={record && remove} />)}
+          defaultCategoryId="" defaultFundId={defaultFundId || noFund} descriptions={[]} merchants={merchants} onDelete={record && remove} />)}
   </PicturesContext.Provider>;
-}
-
-function Personal({ createCategory, state, room, entry, categories, funds, edit, close }: Omit<Props, 'allFunds' | 'defaultFundId'> & { room: Room; entry: SyncedSharedEntry; edit: () => void; close: () => void }) {
-  const { t, formatAmount } = useI18n();
-  const { group } = room;
-  const line = state.lines[room.cacheKey]?.find(l => l.source === entry.id)?.entry;
-  const [fund, pick] = useState(line?.fund_id ?? noFund);
-  const suggestion = room.suggestions.get(entry.id);
-  const match = suggestion && findCategoryByName(categories, suggestion);
-  const [selection, choose] = useState<string>();
-  const category = selection ?? proposedCategory(categories, line?.category_id ?? null, suggestion);
-  const [creationId] = useState(() => crypto.randomUUID());
-  const [creating, setCreating] = useState(false);
-  const [error, fail] = useState(false);
-  const mine = entry.payer_id === group.self_id || entry.kind === 'settlement';
-  return <Portal><Dialog visible onDismiss={close}>
-    <Dialog.Title>{entry.description || t("Rimborso")}</Dialog.Title>
-    <View style={body}>
-      <Text>{t("Ha pagato {p0}", { p0: personName(group, entry.payer_id, t) })} · {formatAmount(entry.amount_minor)}</Text>
-      {entry.shares.map(s => <Text key={s.person_id}>{personName(group, s.person_id, t)} · {formatAmount(s.amount_minor)}</Text>)}
-      {line && <><Text>{t("Scelte personali su questo dispositivo")}</Text>
-        {suggestion && <Text>{t("Categoria suggerita: {p0}", { p0: suggestion })}</Text>}
-        {suggestion && !match && !categoryNameError(suggestion, categories) && <Button disabled={creating} onPress={async () => {
-          setCreating(true);
-          try { await createCategory(creationId, suggestion); choose(creationId); }
-          catch { fail(true); } finally { setCreating(false); }
-        }}>{t("Crea categoria personale")}</Button>}
-        {entry.kind === 'expense' && <SelectField label={t("Categoria")} value={category} onChange={choose} options={[{ value: '', label: t("Senza categoria") }, ...categories.map(c => ({ value: c.id, label: c.label }))]} />}
-        {mine && funds.length > 0 && <FundField choices={funds} value={fund} onChange={pick} />}
-        <Button mode="contained" onPress={async () => {
-          try { await state.assign(group.id, entry, fund === noFund ? null : fund, category || null); close(); }
-          catch { fail(true); }
-        }}>{t("Conferma scelte personali")}</Button></>}
-      {error && <Text accessibilityRole="alert">{t(failed)}</Text>}
-      {(!room.transfer || room.transfer.phase === 'offer') && (room.host || room.authors.get(entry.id) === room.uid) && <Button onPress={edit}>{t("Modifica")}</Button>}
-    </View>
-    <Dialog.Actions><CancelButton onPress={close}>{t("Chiudi")}</CancelButton></Dialog.Actions>
-  </Dialog></Portal>;
 }

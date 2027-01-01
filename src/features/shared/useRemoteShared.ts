@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { sharedCash, sharedSpending, sortSharedGroups, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { sharedCash, sharedMerchants, sharedSpending, sortSharedGroups, type SharedEntryData, type SharedGroupData, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import type { Currency } from '../../domain/currency';
 import type { DataStore } from '../../services/dataStore';
 import { useRooms } from './useRooms';
@@ -24,13 +24,14 @@ export function useRemoteShared(backend: DataStore, currency: Currency, uid: str
     setEntries(s.records); setEntriesReady(true); setErrors((old) => snapshotReceived(old, 'sharedEntries')); setEntrySync({ fromCache: s.fromCache, pending: s.pending });
   }, (e) => { setEntries([]); setEntriesReady(false); setErrors((old) => listenerFailed(old, 'sharedEntries', message(e))); }), [backend]);
   const spending = useMemo(() => [...sharedSpending({ groups, entries }, currency), ...rooms.spending], [groups, entries, currency, rooms.spending]);
+  const merchants = useMemo(() => new Map([...sharedMerchants({ groups, entries }), ...rooms.merchants]), [groups, entries, rooms.merchants]);
   const cash = useMemo(() => [...sharedCash({ groups, entries }), ...rooms.cash], [groups, entries, rooms.cash]);
   const mutate = async (action: () => Promise<unknown>) => {
     try { await action(); setErrors(actionCleared); return true; }
     catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
   };
   return {
-    rooms, groups, entries, spending, cash, error: visibleError(errors), ready: groupsReady && entriesReady,
+    rooms, groups, entries, spending, merchants, cash, error: visibleError(errors), ready: groupsReady && entriesReady,
     sync: { fromCache: groupSync.fromCache || entrySync.fromCache, pending: groupSync.pending || entrySync.pending },
     clearError: () => setErrors(actionCleared),
     // The IDs come from the open editor, so a repeated press never adds a second record.

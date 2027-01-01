@@ -111,6 +111,13 @@ export function resolveMerchant(value: string, merchants: readonly Merchant[]): 
   return { merchant_id: id, create: { id, name: displayMerchantName(name) } };
 }
 
+// The same choice as a plain name, where there is no merchant to point at (shared expenses: the others have their own list).
+// A saved merchant keeps its spelling.
+export function merchantText(value: string, merchants: readonly Merchant[]): string | undefined {
+  const { merchant_id, create } = resolveMerchant(value, merchants);
+  return create?.name ?? merchants.find((m) => m.id === merchant_id)?.name;
+}
+
 // --- Suggestions ---------------------------------------------------------------------------------
 
 export type MerchantUse = Readonly<{ merchant_id?: string | null; expense_date: string }>;

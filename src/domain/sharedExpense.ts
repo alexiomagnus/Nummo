@@ -9,6 +9,7 @@ import { defaultCurrency, type Currency } from './currency.ts';
 import { isUtcTimestamp, isUuid, type ExpenseRecord } from './contract.ts';
 import { isValidDate, normalizeDescription } from './expense.ts';
 import type { FundCash } from './funds.ts';
+import { merchantKey, parseMerchant } from './merchant.ts';
 import { expensePolicy, civilToday } from './policy.ts';
 
 export const sharedPolicy = {
@@ -25,10 +26,11 @@ export type SharedGroup = Readonly<SharedGroupData & { id: string; created_at: s
 export type SharedShare = Readonly<{ person_id: string; amount_minor: number }>;
 // Expense: `payer_id` paid `amount_minor`, split into `shares` (positive, adding up to it). Settlement: money given back,
 // with one share, of whoever received it: the same arithmetic gives the balances of both. `category_id` and `fund_id` are
-// the owner's; the fund only when the owner's money moved.
+// the owner's; the fund only when the owner's money moved. `merchant`: the name of the shop, expenses only, absent = none. A name and
+// not a merchant ID, because everybody in a synced group has their own merchants.
 export type SharedEntryData = Readonly<{
   group_id: string; kind: 'expense' | 'settlement'; amount_minor: number; date: string; description: string;
-  payer_id: string; shares: readonly SharedShare[]; category_id: string | null; fund_id: string | null;
+  payer_id: string; shares: readonly SharedShare[]; category_id: string | null; fund_id: string | null; merchant?: string;
 }>;
 export type SharedEntry = Readonly<SharedEntryData & { id: string; created_at: string }>;
 export type SharedArchive = Readonly<{ groups: readonly SharedGroup[]; entries: readonly SharedEntry[] }>;
@@ -39,6 +41,7 @@ export type SyncedSharedEntry = SharedEntry & Readonly<{ revision: number; updat
 
 const oneLine = (value: unknown, max: number): value is string => typeof value === 'string' && value !== ''
   && normalizeCategoryName(value) === value && Array.from(value).length <= max;
+const merchantName = (value: unknown): value is string => typeof value === 'string' && parseMerchant({ id: merchantKey(value), name: value }) !== null;
 const nameKey = (name: string) => normalizeCategoryName(name).toLocaleLowerCase('it');
 const amount = (value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= expensePolicy.maxAmountMinor;
 
@@ -72,6 +75,7 @@ export function parseSharedEntryData(value: unknown): SharedEntryData | null {
     || typeof v.description !== 'string' || normalizeDescription(v.description) !== v.description || Array.from(v.description).length > expensePolicy.maxDescriptionLength
     || (v.kind === 'expense' && v.description === '') || !isUuid(v.payer_id)
     || !Array.isArray(v.shares) || v.shares.length < 1 || v.shares.length > sharedPolicy.maxPeople + 1
+    || (v.merchant !== undefined && !merchantName(v.merchant))
     || (v.category_id !== null && !isUuid(v.category_id)) || (v.fund_id !== null && !isUuid(v.fund_id))) return null;
   const shares: SharedShare[] = [];
   let total = 0;
@@ -82,9 +86,9 @@ export function parseSharedEntryData(value: unknown): SharedEntryData | null {
     shares.push({ person_id: s.person_id, amount_minor: s.amount_minor });
   }
   if (total !== v.amount_minor) return null;
-  if (v.kind === 'settlement' && (shares.length !== 1 || shares[0]!.person_id === v.payer_id || v.category_id !== null)) return null;
+  if (v.kind === 'settlement' && (shares.length !== 1 || shares[0]!.person_id === v.payer_id || v.category_id !== null || v.merchant !== undefined)) return null;
   return { group_id: v.group_id, kind: v.kind, amount_minor: v.amount_minor, date: v.date, description: v.description, payer_id: v.payer_id, shares,
-    category_id: v.category_id as string | null, fund_id: v.fund_id as string | null };
+    category_id: v.category_id as string | null, fund_id: v.fund_id as string | null, ...(v.merchant ? { merchant: v.merchant } : {}) };
 }
 
 const identified = (value: unknown): { id: string; created_at: string } | null => {
@@ -146,7 +150,7 @@ export function checkSharedGroup(value: unknown, previous: SharedGroup | null, e
 
 export const sharedGroupFields = (g: SharedGroupData) => ({ name: g.name, self_id: g.self_id, people: g.people.map((p) => ({ id: p.id, name: p.name })) });
 export const sharedEntryFields = (e: SharedEntryData) => ({ group_id: e.group_id, kind: e.kind, amount_minor: e.amount_minor, date: e.date, description: e.description,
-  payer_id: e.payer_id, shares: e.shares.map((s) => ({ person_id: s.person_id, amount_minor: s.amount_minor })), category_id: e.category_id, fund_id: e.fund_id });
+  payer_id: e.payer_id, shares: e.shares.map((s) => ({ person_id: s.person_id, amount_minor: s.amount_minor })), category_id: e.category_id, fund_id: e.fund_id, ...(e.merchant ? { merchant: e.merchant } : {}) });
 const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
 export const sameSharedGroupData = (a: SharedGroupData, b: SharedGroupData) => same(sharedGroupFields(a), sharedGroupFields(b));
 export const sameSharedEntryData = (a: SharedEntryData, b: SharedEntryData) => same(sharedEntryFields(a), sharedEntryFields(b));
@@ -265,6 +269,10 @@ export function sharedSpending(archive: SharedArchive, currency: Currency = defa
       fund_id: entry.payer_id === group.self_id ? entry.fund_id : null, list_id: null, list_items: [], source: 'web_app', schema_version: 1 });
   }
   return spending;
+}
+// The merchant of each expense that has one, by entry ID, as `sharedSpending` names them.
+export function sharedMerchants(archive: SharedArchive): Map<string, string> {
+  return new Map([...known(archive)].flatMap(([, entry]) => entry.merchant ? [[entry.id, entry.merchant] as const] : []));
 }
 // Money of the funds that is not the owner's spending: what was advanced for the others, and the settlements.
 export function sharedCash(archive: SharedArchive): FundCash[] {

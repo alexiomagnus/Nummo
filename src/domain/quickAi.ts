@@ -6,7 +6,7 @@ import { noFund } from './funds.ts';
 import { paidAbroad } from './trip.ts';
 import { clipToLength, isValidDate } from './policy.ts';
 import { isRecurrence } from './recurrence.ts';
-import { merchantPolicy, normalizeMerchantName, type Merchant } from './merchant.ts';
+import { merchantPolicy, merchantText, normalizeMerchantName, type Merchant } from './merchant.ts';
 import { amountText, type ReceiptProposal } from './receipt.ts';
 import type { AiProvider, AiSettings } from './receiptAi.ts';
 import { receiptFromScan, type ScannedReceiptData } from './scannedReceipt.ts';
@@ -203,8 +203,8 @@ export function prepareQuickWrite(row: QuickRow, ctx: QuickContext, now = new Da
   if (!ctx.categories.length) return 'Crea prima una categoria nella sezione Categorie.';
   if (!row.categoryId) return 'Seleziona una categoria.';
   if (!row.date) return 'Controlla la data.';
-  // A shared expense keeps neither merchant nor receipt, as from the form.
-  const checked = validateDraft({ ...row, repeat: row.kind === 'subscription', merchant: group ? '' : row.merchant,
+  // A shared expense keeps the name of the merchant and no receipt, as from the form.
+  const checked = validateDraft({ ...row, repeat: row.kind === 'subscription',
     fundId: mine && row.fundId !== noFund ? row.fundId : '' }, ctx.categories, now, ctx.funds, ctx.merchants, row.trip?.currency ?? ctx.currency);
   if (!checked.ok) return Object.values(checked.errors)[0]!;
   const home = ctx.currency ?? defaultCurrency;
@@ -220,7 +220,8 @@ export function prepareQuickWrite(row: QuickRow, ctx: QuickContext, now = new Da
   if (!people.includes(row.payerId)) return 'Scegli chi ha pagato.';
   const shares = equalShares(data.amount_minor, people, currencyStep(data.currency));
   if (!shares) return 'L’importo è troppo piccolo per dividerlo.';
+  const merchant = merchantText(row.merchant ?? '', ctx.merchants ?? []);
   return { id: row.id, shared: { kind: 'expense', group_id: group.id, shares, payer_id: row.payerId,
     category_id: data.category_id, date: data.expense_date, amount_minor: data.amount_minor,
-    description: data.description, fund_id: data.fund_id ?? null } };
+    description: data.description, fund_id: data.fund_id ?? null, ...(merchant ? { merchant } : {}) } };
 }

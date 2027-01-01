@@ -85,7 +85,7 @@ function Notice({ message, tone, action, visible, onClose }: { message: string; 
 const styles = StyleSheet.create({
   layer: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 1100, justifyContent: 'flex-end', alignItems: 'center', paddingHorizontal: spacing.lg },
   corner: { alignItems: 'flex-end', paddingHorizontal: spacing.xl },
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, maxWidth: 480, minHeight: 56, borderRadius: radius.group, borderWidth: 1,
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, maxWidth: 480, minHeight: 56, borderRadius: radius.pill, borderWidth: 1,
     paddingVertical: spacing.xs, paddingLeft: spacing.md, paddingRight: spacing.xs, boxShadow: '0 8px 24px rgba(0, 0, 0, 0.28)' } as ViewStyle,
   icon: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
   text: { flexShrink: 1, minWidth: 0, paddingVertical: spacing.sm, fontWeight: '500' },

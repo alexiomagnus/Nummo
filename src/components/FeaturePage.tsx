@@ -22,7 +22,7 @@ export function FeaturePage({ on, note, onEnable, children }: { on: boolean; not
 
 const styles = StyleSheet.create({
   root: { flexGrow: 1, gap: spacing.lg },
-  note: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.group, paddingVertical: spacing.md, paddingHorizontal: spacing.lg },
+  note: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingVertical: spacing.md, paddingHorizontal: spacing.xl },
   text: { flexGrow: 1, flexShrink: 1, flexBasis: 180, minWidth: 0 },
   pill: { borderRadius: radius.pill },
   page: { flexGrow: 1 },

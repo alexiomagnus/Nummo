@@ -575,7 +575,7 @@ const styles = StyleSheet.create({
   archivedDelete: { marginTop: spacing.md },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
-  notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.card, padding: spacing.lg },
+  notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingVertical: spacing.md, paddingHorizontal: spacing.xl },
   inlinePrice: { width: 104 + spacing.md },
   itemRow: { flexDirection: 'row', alignItems: 'center', minHeight: 56 },
   // Flush with the card on every side: the card clips the hover layer to its own corners (26 November, on request).

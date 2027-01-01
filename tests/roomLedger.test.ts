@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { proposedCategory, personalArchive, personalLines, readLines, withChosenFunds } from '../src/domain/roomLedger.ts';
-import { sharedCash, sharedSpending, type SyncedSharedEntry } from '../src/domain/sharedExpense.ts';
+import { sharedCash, sharedMerchants, sharedSpending, type SyncedSharedEntry } from '../src/domain/sharedExpense.ts';
 
 const id = () => crypto.randomUUID();
 const self = id(), other = id(), third = id(), fund = id();
@@ -26,6 +26,12 @@ test('only my share and confirmed cash survive without the roster', () => {
   assert.equal(changed[0]?.entry.amount_minor, 3000);
   assert.equal(changed[0]?.entry.fund_id, null);
   assert.throws(() => readLines([{ source: self, entry: {} }]));
+});
+
+test('the merchant reaches the personal copy, only for my expenses', () => {
+  const lines = readLines(personalLines(group, [{ ...dinner, merchant: 'Da Mario' }, { ...dinner, id: id(), merchant: 'Altrove', payer_id: other, shares: [{ person_id: third, amount_minor: 9000 }] }], []));
+  assert.deepEqual([...sharedMerchants(personalArchive(lines))], [[lines[0]!.entry.id, 'Da Mario']]);
+  assert.ok(!JSON.stringify(lines).includes('Altrove'));
 });
 
 test('repayments received affect only confirmed cash', () => {
