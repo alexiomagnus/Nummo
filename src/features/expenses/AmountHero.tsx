@@ -17,7 +17,8 @@ const smallest = 28;
 // The sign of the currency follows the figures in both languages (27 December, on request).
 // `tight` (phones): no spare height around the label and the figures. `unit`: the sign to write, when it is not enough to tell two currencies apart.
 // `largest`: the size of the figures where they have room, bigger in a zone of their own (large windows).
-// `start`: on the left, over the fields of its column, and not centred (Nuova spesa on wide windows).
+// `start`: on the left, over the fields of its column, and not centred, with its name as large as the titles of the choices beside it
+// (Nuova spesa on wide windows).
 // `onSubmit`: Enter, or the keyboard's own key on phones.
 export function AmountHero({ value, error, disabled, room, tight = false, largest = 64, start = false, unit, onChange, onBlur, onSubmit }: { value: string; error?: string; disabled?: boolean; room: number; tight?: boolean; largest?: number; start?: boolean; unit?: string; onChange: (value: string) => void; onBlur: () => void; onSubmit?: () => void }) {
   const { t, locale, currencyUnit, currencyDecimals, currencyName } = useI18n();
@@ -34,7 +35,7 @@ export function AmountHero({ value, error, disabled, room, tight = false, larges
   const ink = error ? colors.error : colors.onSurface;
   return (
     <View {...tourMark('amount')} style={[styles.root, start && styles.start]}>
-      <Text variant={tight ? 'bodyMedium' : 'bodyLarge'} style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{t("Importo")}</Text>
+      <Text variant={start ? 'titleSmall' : tight ? 'bodyMedium' : 'bodyLarge'} style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{t("Importo")}</Text>
       <View ref={swap.line} onLayout={swap.measure} style={styles.line}>
         <View ref={swap.figures}>
           <TextInput value={value} onChangeText={change} inputMode={currencyDecimals === 0 ? 'numeric' : 'decimal'} autoComplete="off" readOnly={disabled} aria-disabled={disabled} aria-invalid={Boolean(error)}

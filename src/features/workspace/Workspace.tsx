@@ -418,6 +418,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   // The page opens on the scans, and on its settings when asked from "Compila con AI".
   const [receiptsView, setReceiptsView] = useState<ReceiptsView>('scans');
   useEffect(() => { if (section !== 'receipts') setReceiptsView('scans'); }, [section]);
+  const openFunds = useCallback(() => onNavigate('funds'), [onNavigate]);
   const openAiSettings = useCallback(() => { onNavigate('receipts'); setReceiptsView('settings'); }, [onNavigate]);
   const clearArchivedFund = useCallback((id: string) => {
     if (defaultFundId === id) changePreferred({ fund: '' });
@@ -736,7 +737,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     <View style={formOpen ? styles.grow : styles.hidden}>
       {formLoading && formOpen && <View style={styles.startingOverlay}><Spinner label={t("Caricamento dei dati")} /></View>}
       <div data-new-expense inert={formLoading || !formOpen} aria-hidden={formLoading || !formOpen || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
-        <ExpenseForm wide={wideForm} shortcutSlot={formLoading ? null : shortcutSlot} frequentCategories={frequent} scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId}
+        <ExpenseForm wide={wideForm} shortcutSlot={formLoading ? null : shortcutSlot} frequentCategories={frequent} scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId} onFunds={fundsEnabled ? openFunds : undefined}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
           split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}

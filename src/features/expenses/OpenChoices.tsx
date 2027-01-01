@@ -10,7 +10,7 @@ import type { Category } from '../../domain/category';
 import { withChosen } from '../../domain/frequentCategories';
 import { civilToday, expensePolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
-import { radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { noFund, type FundChoice } from '../funds/FundField';
 
@@ -50,8 +50,8 @@ export function DateTiles({ value, error, disabled, onChange }: { value: string;
 // The `shown` ones as tiles, and all of them on a screen of their own when they are more. One chosen there stays among the tiles until
 // another is, so the others do not move at every tap.
 // `allowDeselect`: pressing the chosen one takes it back.
-function Tiles({ label, all, allowDeselect, columns, options, shown, value, error, disabled, onChange }: {
-  label: string; all: string; allowDeselect?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
+function Tiles({ label, all, allowDeselect, large, columns, options, shown, value, error, disabled, onChange }: {
+  label: string; all: string; allowDeselect?: boolean; large?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -60,7 +60,7 @@ function Tiles({ label, all, allowDeselect, columns, options, shown, value, erro
   const tiles = withChosen(shown, options.some((option) => option.value === extra) ? extra : '');
   return <FormSection label={label} error={error} action={options.length > shown.length &&
     <Button mode="text" disabled={disabled} style={styles.all} onPress={() => setOpen(true)}>{all}</Button>}>
-    <ChoiceChips label={label} allowDeselect={allowDeselect} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
+    <ChoiceChips label={label} allowDeselect={allowDeselect} large={large} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
       options={tiles.flatMap((id) => options.find((option) => option.value === id) ?? [])} />
     {open && <ChoiceScreen whole label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={() => setOpen(false)} />}
   </FormSection>;
@@ -70,8 +70,8 @@ export function CategoryTiles({ categories, frequent, value, error, disabled, on
   categories: readonly Category[]; frequent: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void;
 }) {
   const { t } = useI18n();
-  return <Tiles allowDeselect label={t("Categoria")} all={t("Tutte le categorie")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
-    options={categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={24} /> : undefined }))} />;
+  return <Tiles allowDeselect large label={t("Categoria")} all={t("Tutte le categorie")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
+    options={categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={28} /> : undefined }))} />;
 }
 
 export function FundTiles({ choices, value, error, disabled, onChange }: { choices: readonly FundChoice[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void }) {
@@ -81,10 +81,19 @@ export function FundTiles({ choices, value, error, disabled, onChange }: { choic
   return <Tiles label={t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
 }
 
+// No active fund yet: the section stays, with the way to make one (1 January 2027, on request: it looked missing).
+export function NoFundTiles({ disabled, onFunds }: { disabled: boolean; onFunds: () => void }) {
+  const { t } = useI18n();
+  return <FormSection label={t("Fondo")}>
+    <ChoiceChips label={t("Fondo")} disabled={disabled} value={noFund} onChange={() => undefined} options={[{ value: noFund, label: t("Nessun fondo") }]}
+      action={{ label: t("Nuovo fondo"), chosen: false, page: true, onPress: onFunds }} />
+  </FormSection>;
+}
+
 const styles = StyleSheet.create({
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 28, marginBottom: spacing.sm },
-  // "Tutte le categorie" is 48 dp tall, up to the tiles and never under them (1 January 2027, on request: easier to press).
-  headingAction: { height: 40, marginBottom: spacing.xs },
+  // "Tutte le categorie" has its 48 dp to itself, clear of the tiles above and below (1 January 2027, on request: easier to press).
+  headingAction: { height: layout.minTouch },
   // Its label ends with the tiles.
   all: { marginRight: -spacing.md, borderRadius: radius.pill },
 });

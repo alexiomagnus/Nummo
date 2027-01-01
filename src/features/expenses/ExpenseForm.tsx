@@ -23,7 +23,7 @@ import { AmountHero } from './AmountHero';
 import type { BaseField } from './ExpenseFields';
 import type { ExpenseStore } from './expenseStore';
 import { NewExpenseFields } from './NewExpenseFields';
-import { CategoryTiles, DateTiles, FundTiles } from './OpenChoices';
+import { CategoryTiles, DateTiles, FundTiles, NoFundTiles } from './OpenChoices';
 import { RepeatField, RepeatTiles } from './RepeatField';
 import { RepeatOptions } from './RepeatOptions';
 import { civilToday } from '../../domain/policy';
@@ -48,7 +48,8 @@ import { ChoiceScreen } from '../../components/ChoiceScreen';
 import { Disclosure } from '../../components/Disclosure';
 import { resolvePrefill, type PrefillLink } from '../../domain/prefillLink';
 
-// `fundChoices`: funds that can pay a new expense (active ones); none = the fund field is not shown.
+// `fundChoices`: funds that can pay a new expense (active ones); none = the fund field is not shown,
+// but on wide windows, where `onFunds` opens the Funds page (absent while the funds are hidden).
 // Categories are created only in the Categories page, never from this form.
 type Props = {
   // Two columns with the choices in sight (1 January 2027, chosen among six drawings; a panel beside the page before). `shortcutSlot`: where
@@ -56,7 +57,7 @@ type Props = {
   wide: boolean; shortcutSlot: HTMLElement | null; frequentCategories: readonly string[];
   // The archive (`local` or the UID): the unsaved form is kept on this device for it.
   scope: string; backend: DataStore; synchronized: boolean;
-  categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; fundNames: ReadonlyMap<string, string>; defaultFundId?: string;
+  categories: readonly Category[]; store: ExpenseStore; fundChoices?: readonly FundChoice[]; fundNames: ReadonlyMap<string, string>; defaultFundId?: string; onFunds?: () => void;
   // Preferred category from Settings: used while the draft has none of its own (also after each save).
   defaultCategoryId?: string;
   // Saved merchants ranked by use (suggestions of "Esercente").
@@ -91,7 +92,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -416,6 +417,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
           <DateTiles value={draft.date} error={errors.date} disabled={!enabled} onChange={(date) => update({ date })} />
           {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={(id) => { setCategoryCleared(id === ''); update({ categoryId: id }); }} />}
           {fundChoices.length > 0 && <FundTiles choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}
+          {fundChoices.length === 0 && onFunds && <NoFundTiles disabled={!enabled} onFunds={onFunds} />}
           {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown}>{repeat}</Disclosure>}
         </View>
       </>}

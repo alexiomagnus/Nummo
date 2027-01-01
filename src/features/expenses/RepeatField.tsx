@@ -6,7 +6,7 @@ import { FieldCard } from '../../components/ActionList';
 import { Disclosure } from '../../components/Disclosure';
 import { SwitchRow } from '../../components/SwitchRow';
 import type { Recurrence } from '../../domain/recurrence';
-import { groupGap, spacing } from '../../theme/tokens';
+import { spacing } from '../../theme/tokens';
 import { FormSection } from './OpenChoices';
 import { RecurrencePicker } from './RecurrencePicker';
 
@@ -31,7 +31,8 @@ export function RepeatTiles({ repeat, recurrence, error, disabled, onRepeatChang
       onRepeatChange(!taken);
       onRecurrenceChange(taken ? '' : chosen);
     }} />
-    {/* The options keep the padding they have in the card: taken back, they line up with the tiles. */}
+    {/* The options keep the padding they have in the card: taken back, they line up with the tiles.
+        A row apart from the frequencies, as from the fields below (1 January 2027, on request). */}
     <Disclosure grow gentle appear={false} open={repeat}><View style={styles.options}>{children}</View></Disclosure>
   </FormSection>;
 }
@@ -57,7 +58,7 @@ export function RepeatField({ repeat, recurrence, error, disabled, onRepeatChang
 }
 
 const styles = StyleSheet.create({
-  options: { marginHorizontal: -spacing.lg, paddingTop: groupGap },
+  options: { marginHorizontal: -spacing.lg, paddingTop: spacing.sm },
   frequency: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   helper: { paddingHorizontal: 0 },
 });

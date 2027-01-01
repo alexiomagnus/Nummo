@@ -22,16 +22,18 @@ type Props<T extends string> = {
   error?: boolean;
   // More rows of equal tiles, where they are many (Categoria and Fondo of Nuova spesa on wide windows).
   columns?: number;
+  // Taller tiles with a larger label, for the categories of Nuova spesa on wide windows (1 January 2027, on request).
+  large?: boolean;
   // A last tile that opens something instead of being a choice; `chosen`: what was chosen there, shown in its label. Not a radio: the arrow
-  // keys choose, and would open it in passing.
-  action?: { label: string; name?: string; chosen: boolean; onPress: () => void };
+  // keys choose, and would open it in passing. `page`: it goes to another page, not to a dialog.
+  action?: { label: string; name?: string; chosen: boolean; page?: boolean; onPress: () => void };
 };
 
 // A single choice among a few (Lingua, Tema, Carattere, Servizio AI…), as the connected tiles of Morphe's "Modalità tema"
 // (26 November, on request, in place of the wrapping filter chips with a check): equal tiles side by side, a little apart, the
 // outer corners of the row rounded and the inner ones small; the selected tile becomes a pill filled with the primary container
 // and outlined in the primary. An option's icon sits above its label. Long labels wrap on two lines, never cut.
-export function ChoiceChips<T extends string>({ options, value, onChange, allowDeselect, label, disabled, error, columns, action }: Props<T>) {
+export function ChoiceChips<T extends string>({ options, value, onChange, allowDeselect, label, disabled, error, columns, large = false, action }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const glass = glassOf(colors);
@@ -55,16 +57,16 @@ export function ChoiceChips<T extends string>({ options, value, onChange, allowD
             onPress={() => onChange(selected && allowDeselect ? '' : option.value)}
             accessibilityRole="radio" tabIndex={disabled ? undefined : radioTabIndex(selected, chosen, index)} aria-checked={selected} aria-disabled={disabled}
             accessibilityLabel={`${option.label}${selected ? t(", selezionata") : ''}`}
-            style={[styles.chip, corners, option.icon || option.shape ? styles.withIcon : null, selected
+            style={[styles.chip, corners, option.icon || option.shape ? styles.withIcon : null, large && styles.large, selected
               ? { backgroundColor: colors.primaryContainer, borderColor: colors.primary }
               : { backgroundColor: glass.glass, borderColor: edge }, shapeMorph]}>
             {option.shape ? <SvgIcon shape={option.shape} size={24} color={color} /> : option.icon}
-            <Text variant="labelLarge" style={[styles.label, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
+            <Text variant="labelLarge" style={[styles.label, large && styles.largeLabel, { color, fontWeight: selected ? '700' : '500' }, choiceLabel]}>{option.label}</Text>
           </StateLayerPressable>
         );
       })}
       {action && <StateLayerPressable layerColor={action.chosen ? colors.onPrimaryContainer : colors.onSurface} disabled={disabled} hitSlop={{ top: 2, bottom: 2 }} onPress={action.onPress}
-        accessibilityRole="button" aria-haspopup="dialog" aria-disabled={disabled} accessibilityLabel={action.name ?? action.label}
+        accessibilityRole="button" aria-haspopup={action.page ? undefined : 'dialog'} aria-disabled={disabled} accessibilityLabel={action.name ?? action.label}
         style={[styles.chip, action.chosen ? { borderRadius: chipPill, backgroundColor: colors.primaryContainer, borderColor: colors.primary } : [cornersOf(count - 1), { backgroundColor: glass.glass, borderColor: edge }], shapeMorph]}>
         <Text variant="labelLarge" style={[styles.label, { color: action.chosen ? colors.onPrimaryContainer : colors.onSurface, fontWeight: action.chosen ? '700' : '500' }, choiceLabel]}>{action.label}</Text>
       </StateLayerPressable>}
@@ -82,5 +84,8 @@ const styles = StyleSheet.create({
   chip: { flex: 1, minWidth: 0, minHeight: 48, alignItems: 'center', justifyContent: 'center', gap: spacing.xs,
     paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderWidth: 1 },
   withIcon: { minHeight: 64 },
+  // No taller than twice `chipPill`.
+  large: { minHeight: 72 },
+  largeLabel: { fontSize: 15 },
   label: { textAlign: 'center' },
 });
