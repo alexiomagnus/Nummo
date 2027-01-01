@@ -20,7 +20,7 @@ const noDescriptions: readonly RankedDescription[] = [];
 
 // The rows under the amount of Nuova spesa (25 December, on request, after a drawing): in two
 // columns where there is room; also of a template (27 December, on request), `withoutDate`. The other editors keep their own form (ExpenseFields).
-// `fund`: the fund row, when there are funds. `textOnly`: only description and merchant, one under the other; the
+// `fund`: the fund row, when there are funds. `textOnly`: only description and merchant, one under the other and larger; the
 // choices are beside them (OpenChoices), but for the categories not there yet.
 export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, textOnly = false, withoutDate = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
   values: Record<BaseField, string>; errors: Partial<Record<BaseField, string>>; categories: readonly Category[]; dataState: 'loading' | 'ready' | 'error'; disabled: boolean;
@@ -36,7 +36,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
       {/* First, on a row of its own (25 December, on request). */}
       <View style={columns ? styles.whole : undefined}>
-        <SuggestField label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} lines={1}
+        <SuggestField label={t("Descrizione")} accessibilityLabel={t("Descrizione, obbligatoria")} value={values.description} error={errors.description} disabled={disabled} lines={textOnly ? 2 : 1} large={textOnly}
           max={expensePolicy.maxDescriptionLength} suggestions={descriptionMatches} suggestionsLabel={t("Descrizioni già usate")} suggestionsIcon={iconShapes.clock}
           onChange={(text) => onChange('description', clipToLength(text, expensePolicy.maxDescriptionLength))} onBlur={() => onBlur('description')} />
       </View>
@@ -46,7 +46,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
       </View>}
       {/* Without the date, across the row: category and fund stay side by side. */}
       <View style={columns && withoutDate && fund ? styles.whole : cell}>
-        <MerchantField value={merchant} merchants={merchants} error={merchantError} disabled={disabled} onChange={onMerchant} />
+        <MerchantField large={textOnly} value={merchant} merchants={merchants} error={merchantError} disabled={disabled} onChange={onMerchant} />
       </View>
       {!(textOnly && dataState === 'ready' && categories.length > 0) && <View style={cell}>
         {dataState !== 'ready' ? <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>

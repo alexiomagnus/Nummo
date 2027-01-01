@@ -30,6 +30,8 @@ type Props = Omit<TextInputProps, 'style' | 'placeholder' | 'multiline' | 'numbe
   lines?: number;
   // The count of characters, always there in the corner of a field with `lines`.
   max?: number;
+  // Taller and with larger text, where there is room to spare (Nuova spesa on wide windows; 1 January 2027, on request).
+  large?: boolean;
   // Without a box of its own: it sits in one (MonthSearchCard). No outline on focus either (26 December, on request: a box inside the
   // box): the icon takes the accent, beside the caret.
   plain?: boolean;
@@ -38,17 +40,22 @@ type Props = Omit<TextInputProps, 'style' | 'placeholder' | 'multiline' | 'numbe
 };
 
 const lineHeight = 24;
+const largeLine = 28;
+const largeHeight = 72;
 const iconSize = 24;
 
 // Every field to type in (25 December, on request): the box of the rows of Nuova spesa (FieldBox), the name inside until something is
 // written, the text from the left edge. The name is also the accessible one unless a fuller one is given. What is drawn over the field
 // never takes the press: the whole box is the field.
-export function TextField({ label, shortLabel, keepLabel = false, example, value, error = false, disabled = false, icon, unit, trailing, lines, max, plain = false, style, textStyle, readOnly, accessibilityLabel, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, shortLabel, keepLabel = false, example, value, error = false, disabled = false, icon, unit, trailing, lines, max, large = false, plain = false, style, textStyle, readOnly, accessibilityLabel, onFocus, onBlur, ...input }: Props) {
   const { colors, fonts } = useTheme();
   const [focused, setFocused] = useState(false);
   const start = spacing.lg + (icon ? iconSize + spacing.md : 0);
   const end = trailing ? layout.minTouch : spacing.lg;
-  const name = useFittingText(shortLabel ? [label].concat(shortLabel) : [label], { variant: 'bodyLarge', inset: start + end + 2 });
+  const name = useFittingText(shortLabel ? [label].concat(shortLabel) : [label], { variant: 'bodyLarge', style: large && styles.largeText, inset: start + end + 2 });
+  const line = large ? largeLine : lineHeight;
+  // One line sits in the middle of the box.
+  const above = large ? (largeHeight - 2 - largeLine) / 2 : 13, below = max === undefined ? above : 28;
   const quiet = { color: error ? colors.error : colors.onSurfaceVariant };
   const showUnit = unit !== undefined && value !== '';
   return (
@@ -60,8 +67,8 @@ export function TextField({ label, shortLabel, keepLabel = false, example, value
           readOnly={disabled || readOnly} aria-disabled={disabled || readOnly} aria-invalid={error} accessibilityLabel={accessibilityLabel ?? label}
           onFocus={(event) => { setFocused(true); onFocus?.(event); }} onBlur={(event) => { setFocused(false); onBlur?.(event); }}
           style={[fonts.bodyLarge as object, styles.input, { color: colors.onSurface, caretColor: colors.primary } as object,
-            { paddingLeft: start + (showUnit && !keepLabel ? unitRoom(unit) : 0), paddingRight: end + (showUnit && keepLabel ? unitRoom(unit) : 0) }, keepLabel && styles.right, input.secureTextEntry && styles.secret,
-            lines !== undefined && [styles.lines, { minHeight: Math.max(70, lines * lineHeight + 13 + (max === undefined ? 13 : 28)), paddingBottom: max === undefined ? 13 : 28 } as object], textStyle]} />
+            { paddingLeft: start + (showUnit && !keepLabel ? unitRoom(unit) : 0), paddingRight: end + (showUnit && keepLabel ? unitRoom(unit) : 0) }, large && [styles.largeText, { minHeight: largeHeight - 2 }], keepLabel && styles.right, input.secureTextEntry && styles.secret,
+            lines !== undefined && [styles.lines, { minHeight: Math.max(70, lines * line + above + below), paddingTop: above, paddingBottom: below } as object], textStyle]} />
         {icon && <View aria-hidden pointerEvents="none" style={[styles.over, styles.icon]}>{typeof icon === 'string' ? <SvgIcon shape={icon} size={iconSize} color={plain && focused ? colors.primary : quiet.color} /> : icon}</View>}
         {keepLabel && <View aria-hidden pointerEvents="none" style={[styles.over, { left: start }]}><Text variant="bodyLarge" style={quiet}>{label}</Text></View>}
         {showUnit && <View aria-hidden pointerEvents="none" style={[styles.over, keepLabel ? { right: end } : { left: start }]}><Text variant="bodyLarge" style={quiet}>{unit}</Text></View>}
@@ -97,7 +104,8 @@ const styles = StyleSheet.create({
   right: { textAlign: 'right' },
   // A hidden value is all dots: the ellipsis of a long one looked like three dots of another size at its end (26 December, on report).
   secret: { textOverflow: 'clip' } as object,
-  lines: { paddingTop: 13, maxHeight: 240, resize: 'none', fieldSizing: 'content' } as object,
+  largeText: { fontSize: 20, lineHeight: largeLine },
+  lines: { maxHeight: 240, resize: 'none', fieldSizing: 'content' } as object,
   over: { position: 'absolute', top: 0, height: fieldRowHeight - 2, justifyContent: 'center' },
   icon: { left: spacing.lg },
   trailing: { position: 'absolute', right: 0, top: 0 },

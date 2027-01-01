@@ -5,9 +5,9 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { useSuggestions, type Suggestion } from './useSuggestions';
 
 // A text of an expense (Descrizione, Esercente) with the names already used proposed under it: a combobox over that list (useSuggestions).
-// `lines` and `max`: see TextField.
+// `lines`, `max` and `large`: see TextField.
 export function SuggestField({ value, error, suggestions: matches, suggestionsLabel, suggestionsIcon, disabled, onChange, onBlur, ...input }: {
-  label: string; accessibilityLabel: string; value: string; error?: string; disabled?: boolean; lines?: number; max?: number;
+  label: string; accessibilityLabel: string; value: string; error?: string; disabled?: boolean; lines?: number; max?: number; large?: boolean;
   suggestions: readonly Suggestion[]; suggestionsLabel: string; suggestionsIcon: string; autoCapitalize?: 'words'; autoCorrect?: boolean;
   onChange: (value: string) => void; onBlur?: () => void;
 }) {

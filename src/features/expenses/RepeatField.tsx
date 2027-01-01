@@ -21,11 +21,16 @@ type Props = {
   children?: ReactNode;
 };
 
-// The same choice with the frequencies in sight: "No" in place of the switch (wide windows).
+// The same choice with the frequencies in sight and no switch (wide windows): none chosen is no subscription, and pressing the chosen one
+// takes it back (1 January 2027, on request: a tile "No" before).
 export function RepeatTiles({ repeat, recurrence, error, disabled, onRepeatChange, onRecurrenceChange, children }: Props) {
   const { t } = useI18n();
   return <FormSection label={t("Abbonamento")} error={repeat ? error : undefined}>
-    <RecurrencePicker none={!repeat} onNone={() => onRepeatChange(false)} value={recurrence} error={repeat && Boolean(error)} disabled={disabled} onChange={(chosen) => { if (!repeat) onRepeatChange(true); onRecurrenceChange(chosen); }} />
+    <RecurrencePicker value={repeat ? recurrence : ''} error={repeat && Boolean(error)} disabled={disabled} onChange={(chosen) => {
+      const taken = repeat && chosen === recurrence;
+      onRepeatChange(!taken);
+      onRecurrenceChange(taken ? '' : chosen);
+    }} />
     {/* The options keep the padding they have in the card: taken back, they line up with the tiles. */}
     <Disclosure grow gentle appear={false} open={repeat}><View style={styles.options}>{children}</View></Disclosure>
   </FormSection>;

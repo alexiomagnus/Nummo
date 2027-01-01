@@ -253,11 +253,9 @@ export const english: Readonly<Record<string, string>> = {
 
   "Chiudi menu": "Close menu",
   "Altra data": "Another date",
-  "No": "No",
   "Data della spesa": "Expense date",
   "Tutte le categorie": "All categories",
   "Tutti i fondi": "All funds",
-  "Nessun abbonamento": "No subscription",
   "Mostra altre spese": "Show more expenses",
   "Mostrate {p0} di {p1} spese": "Showing {p0} of {p1} expenses",
 
@@ -350,6 +348,7 @@ export const english: Readonly<Record<string, string>> = {
   "Elimina {p0}": "Delete {p0}",
   "Stato dei dati: {p0}. Premi per i dettagli.": "Data status: {p0}. Press for details.",
   "Chiudi": "Close",
+  "Chiudi Nuova spesa": "Close New expense",
   "Oggi": "Today",
   "Ieri": "Yesterday",
   "Data della spesa: {p0}. Cambia data": "Expense date: {p0}. Change date",

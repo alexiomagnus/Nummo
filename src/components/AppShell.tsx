@@ -3,9 +3,9 @@ import { Logo } from './Logo';
 import { createContext, startTransition, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useOptimistic, useRef, useState, useSyncExternalStore, type ComponentRef, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Animated, Easing, ScrollView, StyleSheet, View, type ScrollViewInstance } from 'react-native';
-import { FAB, Text, ThemeProvider, useTheme } from 'react-native-paper';
+import { Text, ThemeProvider, useTheme } from 'react-native-paper';
 import { bottomInsetSpace, useInsets } from '../theme/insets';
-import { layerTransition, transitions } from '../theme/motion';
+import { fillTransition, layerTransition, transition, transitions } from '../theme/motion';
 import { detailSpring } from '../theme/containerTransform';
 import { springEasing } from '../theme/themeTransition';
 import { pauseBackground } from '../theme/background';
@@ -358,7 +358,7 @@ function HoverLayer({ state, color }: { state: { pressed: boolean; hovered?: boo
   return <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: color, opacity }, layerTransition]} />;
 }
 
-type Fab<T extends string> = { label: string; icon: string; target: T };
+type Fab<T extends string> = { label: string; closeLabel: string; icon: string; target: T };
 // The destination just pressed is marked at once, while its page is still being drawn. The state lives here and not in the shell: only the
 // navigation renders for it. React drops it when the page is in place, or if the page did not change (a screen that cannot close).
 function useMarked<T extends string>(selected: T | undefined, onSelect: (value: T) => void): [T | undefined, (value: T) => void] {
@@ -652,25 +652,28 @@ function useSlidingIndicator<T extends string>(destinations: readonly Destinatio
   };
 }
 
-// Icon of Paper's FAB. Paper cross-fades and rotates the icon (200 ms, a JS animation that ignores reduced motion) whenever
-// the `icon` prop changes identity: an inline function restarted it on every render of the shell (each page change).
-function useIconSource(shape: string | undefined) {
-  return useCallback(({ size, color }: { size: number; color: string }) => <SvgIcon shape={shape ?? ''} size={size} color={color} />, [shape]);
+// The primary action beside the pages. On its own page it turns grey and its plus into a cross: pressing it leaves the page (1 January 2027, on request).
+function useFabLook<T extends string>(fab: Fab<T> | undefined, selected: T | undefined) {
+  const { colors } = useTheme();
+  const open = fab !== undefined && selected === fab.target;
+  const ink = open ? colors.onSurfaceVariant : colors.onPrimary;
+  return { ink, fill: [fillTransition, { backgroundColor: open ? colors.surfaceVariant : colors.primary }], name: open ? fab.closeLabel : fab?.label,
+    icon: fab && <View style={[crossMotion, { transform: [{ rotate: open ? '45deg' : '0deg' }] }]}><SvgIcon shape={fab.icon} size={24} color={ink} /></View> };
 }
+const crossMotion = transition(['transform'], motion.long);
 
 function Rail<T extends string>({ entries, selected: shownPage, onSelect: openPage, fab }: NavProps<T>) {
   const [selected, onSelect] = useMarked(shownPage, openPage);
   const { t } = useI18n();
   const { colors } = useTheme();
-  const fabIcon = useIconSource(fab?.icon);
+  const look = useFabLook(fab, selected);
   return (
     <ScrollView role="navigation" aria-label={t("Sezioni")} style={styles.rail}
       contentContainerStyle={styles.railContent} keyboardShouldPersistTaps="handled">
       {fab && (
         <View {...tourMark(fab.target)} style={styles.railFabBox}>
-          <FAB mode="flat" icon={fabIcon} accessibilityLabel={fab.label}
-            onPress={() => onSelect(fab.target)} color={colors.onPrimary}
-            style={[styles.railFab, { backgroundColor: colors.primary }]} />
+          <StateLayerPressable layerColor={look.ink} radius={radius.button} accessibilityRole="button" accessibilityLabel={look.name}
+            onPress={() => onSelect(fab.target)} style={[styles.railFab, look.fill]}>{look.icon}</StateLayerPressable>
         </View>
       )}
       {entries.map(({ item, present, enter }) => {
@@ -719,7 +722,7 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
   const { t } = useI18n();
   const { colors } = useTheme();
   // The solid colour of the round button of the phones (1 January, on request), in the rail too.
-  const fabInk = colors.onPrimary;
+  const look = useFabLook(fab, selected);
   return (
     <View role="navigation" aria-label={t("Sezioni")} style={[styles.drawer, folded && styles.drawerFolded, drawerMotion]}>
       {entries.map(({ item, present, enter }) => {
@@ -737,11 +740,11 @@ function Drawer<T extends string>({ entries, selected: shownPage, onSelect: open
         );
       })}
       {/* Under the destinations (1 January, on request): at the top, in the colour of the page selected, it read as one more page. */}
-      {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={fabInk} accessibilityRole="button" accessibilityLabel={fab.label}
+      {fab && <StateLayerPressable {...tourMark(fab.target)} layerColor={look.ink} accessibilityRole="button" accessibilityLabel={look.name}
         radius={radius.pill} onPress={() => onSelect(fab.target)}
-        style={[styles.drawerItem, { borderColor: 'transparent', backgroundColor: colors.primary }]}>
-        <SvgIcon shape={fab.icon} size={24} color={fabInk} />
-        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: fabInk, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
+        style={[styles.drawerItem, { borderColor: 'transparent' }, look.fill]}>
+        {look.icon}
+        <Text variant="labelLarge" numberOfLines={1} aria-hidden style={[styles.drawerLabel, labelMotion, { color: look.ink, opacity: folded ? 0 : 1 }]}>{fab.label}</Text>
       </StateLayerPressable>}
       {onToggle && <DrawerToggle folded={folded} onToggle={onToggle} />}
     </View>
@@ -783,7 +786,7 @@ const styles = StyleSheet.create({
   rail: { width: layout.railWidth, flexGrow: 0, flexShrink: 0 },
   railContent: { paddingTop: spacing.lg, paddingBottom: spacing.lg, alignItems: 'center', gap: spacing.lg + 4 },
   railFabBox: { marginTop: spacing.lg, marginBottom: spacing.md },
-  railFab: { borderRadius: radius.button },
+  railFab: { width: 56, height: 56, alignItems: 'center', justifyContent: 'center', borderRadius: radius.button },
   railItem: { width: layout.railWidth - spacing.sm, alignItems: 'center', gap: spacing.xs, paddingVertical: 4 },
   railIndicator: { overflow: 'hidden', width: 56, height: 32, borderRadius: radius.pill, borderWidth: 1, borderColor: 'transparent', alignItems: 'center', justifyContent: 'center' },
   drawer: { width: layout.drawerWidth, padding: spacing.md, paddingTop: spacing.lg, gap: spacing.lg + 4, overflow: 'hidden' },

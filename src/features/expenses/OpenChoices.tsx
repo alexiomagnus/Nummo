@@ -10,7 +10,7 @@ import type { Category } from '../../domain/category';
 import { withChosen } from '../../domain/frequentCategories';
 import { civilToday, expensePolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
-import { spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { FundAvatar, NoFundAvatar } from '../funds/FundAvatar';
 import { noFund, type FundChoice } from '../funds/FundField';
 
@@ -23,7 +23,7 @@ export function FormSection({ label, error, action, children }: { label: string;
   const { t } = useI18n();
   const { colors } = useTheme();
   return <View>
-    <View style={styles.heading}>
+    <View style={[styles.heading, Boolean(action) && styles.headingAction]}>
       <Text variant="titleSmall" aria-hidden style={{ color: error ? colors.error : colors.onSurfaceVariant }}>{label}</Text>
       {action}
     </View>
@@ -33,16 +33,15 @@ export function FormSection({ label, error, action, children }: { label: string;
 }
 
 export function DateTiles({ value, error, disabled, onChange }: { value: string; error?: string; disabled: boolean; onChange: (date: string) => void }) {
-  const { t, locale, formatDate } = useI18n();
+  const { t, formatDate } = useI18n();
   const [picking, setPicking] = useState(false);
-  const today = civilToday(), yesterday = dayBefore(today), earlier = dayBefore(yesterday);
+  const today = civilToday(), yesterday = dayBefore(today);
   // An empty date is today, resolved at save time.
   const date = value === today ? '' : value;
-  const other = date !== '' && date !== yesterday && date !== earlier;
-  const weekday = formatDate(earlier, { weekday: 'long', day: 'numeric' });
+  const other = date !== '' && date !== yesterday;
   return <FormSection label={t("Data")} error={error}>
     <ChoiceChips label={t("Data della spesa")} disabled={disabled} error={Boolean(error)} value={other ? '' : date || today} onChange={(chosen) => onChange(chosen === today ? '' : chosen)}
-      options={[{ value: today, label: t("Oggi") }, { value: yesterday, label: t("Ieri") }, { value: earlier, label: weekday.charAt(0).toLocaleUpperCase(locale) + weekday.slice(1) }]}
+      options={[{ value: today, label: t("Oggi") }, { value: yesterday, label: t("Ieri") }]}
       action={{ label: other ? formatDate(date, { day: 'numeric', month: 'short', year: 'numeric' }) : t("Altra data"), name: other ? t("Data della spesa: {p0}. Cambia data", { p0: formatDate(date) }) : undefined, chosen: other, onPress: () => setPicking(true) }} />
     <DatePickerDialog visible={picking} value={value} minDate={expensePolicy.minDate} maxDate={today} onDismiss={() => setPicking(false)} onConfirm={(chosen) => { setPicking(false); onChange(chosen); }} />
   </FormSection>;
@@ -50,8 +49,9 @@ export function DateTiles({ value, error, disabled, onChange }: { value: string;
 
 // The `shown` ones as tiles, and all of them on a screen of their own when they are more. One chosen there stays among the tiles until
 // another is, so the others do not move at every tap.
-function Tiles({ label, all, columns, options, shown, value, error, disabled, onChange }: {
-  label: string; all: string; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
+// `allowDeselect`: pressing the chosen one takes it back.
+function Tiles({ label, all, allowDeselect, columns, options, shown, value, error, disabled, onChange }: {
+  label: string; all: string; allowDeselect?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -59,8 +59,8 @@ function Tiles({ label, all, columns, options, shown, value, error, disabled, on
   if (value && value !== extra && !shown.includes(value)) setExtra(value);
   const tiles = withChosen(shown, options.some((option) => option.value === extra) ? extra : '');
   return <FormSection label={label} error={error} action={options.length > shown.length &&
-    <Button mode="text" compact disabled={disabled} style={styles.all} onPress={() => setOpen(true)}>{all}</Button>}>
-    <ChoiceChips label={label} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
+    <Button mode="text" disabled={disabled} style={styles.all} onPress={() => setOpen(true)}>{all}</Button>}>
+    <ChoiceChips label={label} allowDeselect={allowDeselect} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
       options={tiles.flatMap((id) => options.find((option) => option.value === id) ?? [])} />
     {open && <ChoiceScreen whole label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={() => setOpen(false)} />}
   </FormSection>;
@@ -70,7 +70,7 @@ export function CategoryTiles({ categories, frequent, value, error, disabled, on
   categories: readonly Category[]; frequent: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void;
 }) {
   const { t } = useI18n();
-  return <Tiles label={t("Categoria")} all={t("Tutte le categorie")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
+  return <Tiles allowDeselect label={t("Categoria")} all={t("Tutte le categorie")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
     options={categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={24} /> : undefined }))} />;
 }
 
@@ -82,7 +82,9 @@ export function FundTiles({ choices, value, error, disabled, onChange }: { choic
 }
 
 const styles = StyleSheet.create({
-  // As tall with "Tutte le categorie", whose target reaches out of it, as without.
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 28, marginBottom: spacing.sm },
-  all: { marginRight: -spacing.sm },
+  // "Tutte le categorie" is 48 dp tall, up to the tiles and never under them (1 January 2027, on request: easier to press).
+  headingAction: { height: 40, marginBottom: spacing.xs },
+  // Its label ends with the tiles.
+  all: { marginRight: -spacing.md, borderRadius: radius.pill },
 });

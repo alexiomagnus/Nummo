@@ -108,6 +108,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const [restored] = useState(() => readExpenseDraft(scope));
   const [recovered, setRecovered] = useState(restored !== null);
   const [draft, setDraft] = useState<ExpenseDraft>(() => restored?.draft ?? newDraft());
+  // The category taken back by hand: the preferred one does not return by itself until the form is cleared.
+  const [categoryCleared, setCategoryCleared] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
   // Remounts the fields after a saved expense, so the "Altra data" field closes with the cleared draft.
   const [formKey, setFormKey] = useState(0);
@@ -170,6 +172,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const notify = useSnackbar();
   const clear = () => {
     setDraft(newDraft());
+    setCategoryCleared(false);
     setErrors({});
     setFormKey((key) => key + 1);
     setTemplateId('');
@@ -201,7 +204,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     ...(tripChoice ? { trip: { id: tripChoice, ...(paidAtHome ? { home: true } : {}), ...(ownRate ? { rate: ownRate } : {}) } } : {}) } : null); },
     [scope, editable, submission.status, draft, templateId, templateFill, splitId, tripChoice, paidAtHome, ownRate]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
-  const categoryId = existingCategory(draft.categoryId, categories) || existingCategory(defaultCategoryId, categories);
+  const categoryId = existingCategory(draft.categoryId, categories) || (categoryCleared ? '' : existingCategory(defaultCategoryId, categories));
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
   const pickedFund = resolveFund(draft.fundId, fundChoices, defaultFundId);
   const fundValue = pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
@@ -331,7 +334,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   );
 
   const shortcutRow = shortcuts > 0 && <View pointerEvents={templatesPending ? 'none' : 'auto'} aria-hidden={templatesPending || undefined}
-          style={[styles.shortcuts, wide && styles.besideTitle, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
+          style={[styles.shortcuts, enlarged && styles.wrap, rowFade, { opacity: templatesPending ? 0 : 1 }]}>
           {aiShown && <ShortcutTile {...look} tint={{ background: colors.primaryContainer, label: colors.onPrimaryContainer }} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
           {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
@@ -411,7 +414,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
         <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
         <View key={formKey} style={[styles.chosen, shortWindow && styles.chosenTight]}>
           <DateTiles value={draft.date} error={errors.date} disabled={!enabled} onChange={(date) => update({ date })} />
-          {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={(id) => update({ categoryId: id })} />}
+          {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={(id) => { setCategoryCleared(id === ''); update({ categoryId: id }); }} />}
           {fundChoices.length > 0 && <FundTiles choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}
           {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown}>{repeat}</Disclosure>}
         </View>
@@ -425,6 +428,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
 
 // Below this window height the desktop form takes tighter gaps.
 const comfortableHeight = 820;
+// Wide windows: the width of the right column (`styles.chosen`), for the shortcuts above it (1 January 2027, on request).
+export const chosenWidth = `calc((100% - ${spacing.xxl * 2 + 1}px) * 6 / 11)`;
 // Wide windows: what is not the two columns (drawer, margins, panel padding, the line between them).
 const wideFrame = 427;
 // The widest the amount gets on large windows.
@@ -453,9 +458,8 @@ const styles = StyleSheet.create({
   // All as long as one another (26 December, on request), in one row at every width.
   shortcuts: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm, width: '100%' },
   shortcut: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0, maxWidth: 192 },
-  // Beside the title: as long as their names.
-  besideTitle: { width: 'auto' },
-  labelled: { flexGrow: 0, flexBasis: 'auto', paddingHorizontal: spacing.lg },
+  // Beside the title, over the whole right column: each from the length of its name.
+  labelled: { flexBasis: 'auto', maxWidth: 'none' } as object,
   wrap: { flexWrap: 'wrap' },
   natural: { flexBasis: 'auto', maxWidth: '100%' },
   formDesktop: { gap: spacing.xl },

@@ -37,7 +37,7 @@ import { CategorySettings } from '../categories/CategorySettings';
 import { useRemoteCategories } from '../categories/useRemoteCategories';
 import type { DashboardPreferences, StartPage } from '../settings/preferences';
 import { Dashboard } from '../dashboard/Dashboard';
-import { ExpenseForm, type SplitTarget } from '../expenses/ExpenseForm';
+import { chosenWidth, ExpenseForm, type SplitTarget } from '../expenses/ExpenseForm';
 import { ExpenseEditor } from '../expenses/ExpenseEditor';
 import { useRemoteExpenses } from '../expenses/useRemoteExpenses';
 import { useRemoteMerchants } from '../expenses/useRemoteMerchants';
@@ -254,7 +254,15 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   const openTrips = useCallback(() => { setTrip(null); navigate('trips'); }, [navigate]);
   // "Nuova spesa" pressed inside a trip: that trip is chosen. Each press is a new object.
   const [tripRequest, setTripRequest] = useState<{ id: string } | null>(null);
-  const select = (next: Section) => { if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id }); navigate(next); };
+  const select = (next: Section) => {
+    // "Nuova spesa" pressed on its own page closes it: one step back, or Uscite when it was the first page. What was written stays.
+    if (next === 'expense' && section === 'expense') {
+      if (trail.length === 0) navigate('list'); else if (closeAllScreens()) goBack();
+      return;
+    }
+    if (next === 'expense' && section === 'trips' && trip) setTripRequest({ id: trip.id });
+    navigate(next);
+  };
   // "Fatto" of an account page: the page it was opened from, as a step back when that is the previous page (pageTrail.ts).
   const finish = useCallback(() => {
     if (!closeAllScreens()) return;
@@ -266,11 +274,12 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   // Back (Android, browser): exactly one step, to the page visited before (user's request, 22 November; before, every
   // destination went back to "Nuova spesa"). With nothing before it, to "Nuova spesa"; from there Back leaves the app.
   // The layer registers again after each step (`key`), since Back has already removed it from the stack.
-  useBackLayer(section !== 'expense' || trail.length > 0, backLevels.page, () => {
+  const goBack = () => {
     const step = stepBack(trail, section, 'expense');
     if (!step) return;
     startTransition(() => setNavigation((previous) => ({ ...previous, section: step.to, trail: step.trail })));
-  }, `${section}:${trail.length}`);
+  };
+  useBackLayer(section !== 'expense' || trail.length > 0, backLevels.page, goBack, `${section}:${trail.length}`);
   useRequest(categoriesRequest, () => navigate('categories'));
   // From the menu, always the list of the trips.
   useRequest(tripsRequest, openTrips);
@@ -284,7 +293,7 @@ function WorkspaceNavigation({ categoriesRequest = 0, tripsRequest = 0, receipts
   const { listsEnabled, fundsEnabled } = props.dashboardPreferences;
   useEffect(() => { if ((!listsEnabled && section === 'lists') || (!fundsEnabled && section === 'funds')) navigate('list'); }, [listsEnabled, fundsEnabled, section, navigate]);
   return <AppShell destinations={shownDestinations(listsEnabled, fundsEnabled).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={section} onSelect={select}
-    fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
+    fab={{ label: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), icon: iconShapes.plus, target: 'expense' }} drawerToggle={props.dashboardPreferences.drawerToggle}
     brand={{ label: t("Info"), onPress: () => navigate('info') }} actions={<><SyncChip status={status} />{topActions}</>}>
     <Sections {...props} section={section} onNavigate={navigate} onDone={finish} openTrip={trip} onTrip={openTrip} onTrips={openTrips} tripRequest={tripRequest} />
   </AppShell>;
@@ -310,7 +319,7 @@ export function StartupWorkspace({ start = 'expense', lists = true, funds = true
   const { colors } = useTheme();
   return (
     <AppShell destinations={shownDestinations(lists, funds).map((entry) => ({ ...entry, label: t(entry.label) }))} selected={start} onSelect={() => {}}
-      fab={{ label: t("Nuova spesa"), icon: iconShapes.plus, target: 'expense' }}
+      fab={{ label: t("Nuova spesa"), closeLabel: t("Chiudi Nuova spesa"), icon: iconShapes.plus, target: 'expense' }}
       actions={<><SyncChip status={loadingSync} />{topActions}
         {/* Where the account avatar will appear: the buttons beside it do not move. */}
         <View style={styles.avatarSlot}><View style={[styles.avatarDot, { backgroundColor: colors.primaryContainer }]} /></View></>}>
@@ -709,7 +718,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {section !== 'lists' && section !== 'settings' && (section !== 'funds' || starting) && !shownTrip && !(section === 'info' && infoView === 'inside') && <PageHeader title={heading}
       action={section === 'categories' || section === 'trips' || section === 'receipts' || section === 'backup' || section === 'merchants' || (section === 'info' && infoView === 'page') || section === 'notifications' ? (
         <DoneButton onPress={onDone} />
-      ) : wideForm && formOpen ? <div ref={setShortcutSlot} style={{ display: 'flex', flexShrink: 0 }} /> : undefined} />}
+      ) : wideForm && formOpen ? <div ref={setShortcutSlot} style={{ display: 'flex', flexShrink: 0, width: chosenWidth }} /> : undefined} />}
     {!!store.recovery?.length && (
       <Card style={[styles.alert, { backgroundColor: theme.colors.errorContainer }]}>
         <Text accessibilityRole="alert" style={{ color: theme.colors.onErrorContainer }}>{store.recovery.length === 1 ? t("Una spesa in attesa non risulta confermata") : t("{p0} spese in attesa non risultano confermate", { p0: store.recovery.length })} {t(" sul server. Scaricane una copia prima di chiudere o uscire.")}</Text>
