@@ -1,6 +1,6 @@
 import { googleId } from '../../src/services/roomTransfer.ts';
 import { emptyProfile, profileRef, saveProfile, seedProfile } from '../../src/services/profile.ts';
-import { accessRoom, approve, changeEntry, hostRoom, inviteRef, renewInvite, revoke, saveMemberProfile, suspendInvite } from '../../src/services/rooms.ts';
+import { accessRoom, approve, changeEntry, closeRoom, hostRoom, inviteRef, renameRoom, renewInvite, revoke, saveMemberProfile, suspendInvite } from '../../src/services/rooms.ts';
 import { encodeTrialPrices } from '../../src/domain/pricing.ts';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
@@ -199,8 +199,17 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.deepEqual((await getDocFromServer(remote)).data()!.people, people);
       assert.equal((await getDocFromServer(member)).data()!.person, person);
       await ask(randomUUID());
-      await denied(updateDoc(remote, { closed: true }));
-      await updateDoc(group, { closed: true });
+      // Only the host renames, one valid name at a time and never over a name not seen.
+      await denied(renameRoom(intruder.db, room, 'Casa', 'Mia'));
+      for (const name of ['', ' Casa', 'a\nb', 'x'.repeat(41), 5]) await denied(updateDoc(group, { name }));
+      await denied(updateDoc(group, { name: 'Casa nuova', currency: 'USD' }));
+      await renameRoom(owner.db, room, 'Casa', 'Casa nuova');
+      await renameRoom(owner.db, room, 'Casa', 'Casa nuova');
+      await assert.rejects(renameRoom(owner.db, room, 'Casa', 'Altra'));
+      assert.equal((await getDocFromServer(remote)).data()!.name, 'Casa nuova');
+      await denied(closeRoom(intruder.db, room));
+      await closeRoom(owner.db, room);
+      await denied(renameRoom(owner.db, room, 'Casa nuova', 'Casa'));
       await denied(getDocFromServer(entry));
       await denied(updateDoc(group, { closed: false }));
     });

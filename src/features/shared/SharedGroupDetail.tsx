@@ -25,9 +25,11 @@ const pageSize = 50;
 
 // Screen of one group: who pays whom, with the settlement of each debt, then all its expenses and repayments, newest first. The month card
 // with search and filters was here for a day (removed 26 December, on request).
-export function SharedGroupDetail({ manageLabel, group, entries, categories, canWrite, error, onAdd, onSettle, onOpen, onEdit, onClose }: {
-  manageLabel?: string; group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean; error: string | null;
-  onAdd: () => void; onSettle: (id: string, debt: SharedDebt) => Promise<boolean>; onOpen: (entry: SyncedSharedEntry) => void; onEdit: () => void; onClose: () => void;
+// `access`: only a synced group has it, with the members or the way out. `onEdit`: name and deletion, left out for who cannot change them.
+// No "Aggiungi" (2 January 2027, on request): an expense is split from Nuova spesa.
+export function SharedGroupDetail({ access, group, entries, categories, canWrite, error, onSettle, onOpen, onEdit, onClose }: {
+  access?: { label: string; open: () => void }; group: SyncedSharedGroup; entries: readonly SyncedSharedEntry[]; categories: readonly Category[]; canWrite: boolean; error: string | null;
+  onSettle: (id: string, debt: SharedDebt) => Promise<boolean>; onOpen: (entry: SyncedSharedEntry) => void; onEdit?: () => void; onClose: () => void;
 }) {
   const { t, formatAmount, formatDate } = useI18n();
   const { colors, dark } = useTheme();
@@ -67,9 +69,9 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
   const muted = { color: colors.onSurfaceVariant };
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
-      {!alone && <PrimaryAction label={t("Aggiungi")} accessibilityLabel={t("Aggiungi spesa")} icon={iconShapes.plus} onPress={onAdd} style={detailActions.part} />}
-      <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={onEdit} accessibilityLabel={manageLabel ?? t("Modifica {p0}", { p0: group.name })}
-        icon={({ size, color }) => <SvgIcon shape={manageLabel ? iconShapes.users : iconShapes.pencil} size={size} color={color} />}>{manageLabel ?? t("Modifica")}</Button></View>
+      {onEdit && <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: group.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />}
+      {access && <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={access.open}
+        icon={({ size, color }) => <SvgIcon shape={iconShapes.users} size={size} color={color} />}>{access.label}</Button></View>}
     </View>
     {!canWrite && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View></ScreenActionsContext.Provider>;
@@ -80,7 +82,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
         return <PersonCircle key={id} small person={id} name={personName(group, id, t)} background={index === 0 ? colors.primary : tint.background} label={index === 0 ? colors.onPrimary : tint.label} />;
       })}</View>}
       <Text variant="headlineSmall" accessibilityRole="header" aria-level={1} style={styles.center}>{group.name}</Text>
-      {manageLabel !== undefined && <SyncedBadge />}
+      {access && <SyncedBadge />}
       <Text variant="bodyMedium" style={[muted, styles.center]}>{[t("Tu"), ...group.people.map((p) => p.name)].join(', ')}</Text>
     </View>
     {alone ? <Text variant="bodyLarge" role="status" style={[muted, styles.center]}>{t("Per ora ci sei solo tu. Invita qualcuno per iniziare a dividere le spese.")}</Text>
@@ -105,7 +107,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
             ? { background: colors.secondaryContainer, label: colors.onSecondaryContainer } : { background: colors.surfaceVariant, label: colors.onSurfaceVariant };
           return <ListRow key={entry.id} outlined dense opens iconless={repayment !== null} icon={repayment ? null : icons.get(entry.category_id ?? '') ?? null} title={title}
             subtitle={repayment ? undefined : paid}
-            titleExtra={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
+            subtitleBelow={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
             onPress={() => onOpen(entry)}
             pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: title, p1: [formatAmount(entry.amount_minor), formatDate(entry.date), paid, quota].filter(Boolean).join(', ') })}
             trailing={<Text variant="titleMedium" style={listRowStyles.amount}>{formatAmount(entry.amount_minor)}</Text>} />;
@@ -116,8 +118,8 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
 }
 
 const styles = StyleSheet.create({
-  // The direction of a repayment, a small pill beside the person's name.
-  repayment: { flexShrink: 1, minWidth: 0, marginVertical: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
+  // The direction of a repayment, a small pill under the person's name (2 January 2027, on request).
+  repayment: { alignSelf: 'flex-start', maxWidth: '100%', marginVertical: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
   head: { gap: spacing.xs },
   // Synced groups: everybody's picture above the names.
   faces: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm, marginBottom: spacing.sm },

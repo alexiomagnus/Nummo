@@ -15,7 +15,7 @@ I link per persona della prima versione, usati solo nelle prove, si leggono anco
 
 ## Da fare
 
-- Pubblicare le Rules del 1° gennaio 2027, prima dell’Hosting e in ogni progetto che ospita. Ammettono l’esercente e correggono le spese divise tra 10 persone, che quelle precedenti rifiutano per il limite di 1000 espressioni (`share`, `active` e le voci con `let` in `rooms`).
+- Pubblicare le Rules del 2 gennaio 2027, prima dell’Hosting e in ogni progetto che ospita. Permettono a chi ospita di cambiare il nome del gruppo (senza, “Elimina” funziona e il nuovo nome viene rifiutato). Comprendono quelle del 1° gennaio: esercente e spese divise tra 10 persone, prima rifiutate per il limite di 1000 espressioni (`share`, `active` e le voci con `let` in `rooms`).
 - iPhone con Nummo nella schermata Home (segnalazione del 31 dicembre): l’accesso restava in attesa senza fine. Correzione con reindirizzamento online (`7fde759`), con l’[URI OAuth](firebase-personale.md) aggiunto. Provata solo in Chromium con gli emulatori, resta la prova su un iPhone.
 - Nome, avatar e foto Google: da riprovare con account reali e due dispositivi.
 - Avviso a chi ospita quando arriva una richiesta: dentro l’app è online, da provare con account reali. La notifica ad app chiusa è in [TODO](../TODO.md).

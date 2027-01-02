@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { glassSurface } from '../theme/theme';
-import { groupGap, layout, radius, spacing } from '../theme/tokens';
+import { groupGap, radius, spacing } from '../theme/tokens';
 import type { CategoryIcon } from '../domain/category';
 import { useInCard } from './ActionList';
 import { CategoryGlyph, useIconStyle } from './CategoryGlyph';
@@ -24,12 +24,10 @@ export function IconTile({ icon, size = 36 }: { icon: CategoryIcon | null; size?
 type Props = {
   icon: CategoryIcon | null;
   title: string;
-  // Beside the title, under it only when there is no room: a lower row of one line (a repayment of a group, 2 January 2027, on request).
-  titleExtra?: ReactNode;
   subtitle?: string;
   // On the subtitle line, after it (Spese: the merchant beside the date); shrinks before the subtitle does.
   subtitleExtra?: ReactNode;
-  // A line of its own under the subtitle (Analisi details on phones: the fund).
+  // A line of its own under the subtitle, or under the title (Analisi details on phones: the fund; a group: the direction of a repayment).
   subtitleBelow?: ReactNode;
   // Between title and subtitle (phones put the amount here).
   meta?: ReactNode;
@@ -60,7 +58,7 @@ type Props = {
 
 // The one list row of the app (Spese, Categorie): icon tile, title + subtitle, trailing slot, hairline divider.
 // Every row has the same minimum height and centres its content vertically.
-export function ListRow({ nativeID, icon, title, titleExtra, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
+export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
   const { colors } = useTheme();
   // Directly in a card of a group: the target fills the card, which clips the hover/pressed layer to its own corners.
   const flush = useInCard() && !outlined && onPress !== undefined;
@@ -69,8 +67,7 @@ export function ListRow({ nativeID, icon, title, titleExtra, subtitle, meta, tra
   const content = <>
     {!iconless && <IconTile icon={icon} />}
     <View style={styles.text}>
-      {titleExtra ? <View style={styles.titleLine}><Text variant="bodyLarge" numberOfLines={2} style={styles.titleText}>{title}</Text>{titleExtra}</View>
-        : <Text variant="bodyLarge" numberOfLines={dense ? 2 : 3}>{title}</Text>}
+      <Text variant="bodyLarge" numberOfLines={dense ? 2 : 3}>{title}</Text>
       {meta}
       {subtitleExtra ? <View style={styles.subtitleLine}>
         {subtitle ? <Text variant="bodySmall" style={[styles.subtitle, { color: colors.onSurfaceVariant }]}>{subtitle}</Text> : null}
@@ -92,7 +89,7 @@ export function ListRow({ nativeID, icon, title, titleExtra, subtitle, meta, tra
   // Outlined rows keep their padding inside the target, so the hover/pressed layer fills the card (clipped by its corners),
   // square bottom while an expanded panel continues below it.
   // The padding moves inside the target with the minimum height, so the row keeps its previous height.
-  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, outlined && iconless && styles.iconlessMain, { minHeight: titleExtra ? layout.minTouch : (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
+  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, outlined && iconless && styles.iconlessMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
   const hasChildren = children !== undefined && children !== null && children !== false;
   return (
     <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }) } }}
@@ -134,8 +131,6 @@ const styles = StyleSheet.create({
   dense: { minHeight: denseHeight },
   main: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: rowHeight },
   text: { flex: 1, minWidth: 0 },
-  titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: spacing.sm, minWidth: 0 },
-  titleText: { flexShrink: 1, minWidth: 0 },
   subtitleLine: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minWidth: 0 },
   subtitle: { flexShrink: 0 },
   trailing: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 0 },

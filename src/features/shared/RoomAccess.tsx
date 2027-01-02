@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { getAuth } from 'firebase/auth';
-import { collection, doc, onSnapshot, updateDoc } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { DeleteBox, ListGrid, ListGroup, PlainRow, RowBody } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
@@ -141,10 +141,7 @@ export function RoomAccess({ room, close, state, requests }: { requests: readonl
             trailing={actions.length > 0 && <MoreMenu title={p.name} label={t("Altre azioni per {p0}", { p0: p.name })} actions={actions} />} />;
         })}
       </ListGroup>}
-      {host ? !move && <DeleteBox label={t("Chiudi gruppo")} disabled={working} onDelete={() => ask({ icon: iconShapes.lock, title: t("Chiudere il gruppo {p0}?", { p0: group.name }),
-        text: t("La chiusura è definitiva. I dati restano nel progetto Firebase e il gruppo non sarà più accessibile dall’app."), confirm: t("Chiudi gruppo"),
-        run: () => act(() => updateDoc(doc(db, 'rooms', group.id), { closed: true })) })} />
-        : !locked && !recipient && <DeleteBox label={t("Abbandona gruppo")} disabled={working} onDelete={() => ask({ icon: iconShapes.logout, title: t("Abbandonare il gruppo {p0}?", { p0: group.name }),
+      {!host && !locked && !recipient && <DeleteBox label={t("Abbandona gruppo")} disabled={working} onDelete={() => ask({ icon: iconShapes.logout, title: t("Abbandonare il gruppo {p0}?", { p0: group.name }),
           text: t("Restano le quote e i movimenti personali già sincronizzati."), confirm: t("Abbandona gruppo"), run: () => act(() => leave(db, group.id, uid, group.self_id)) })} />}
     </ListGrid>
     {question && <DeleteDialog visible={asking} name={group.name} icon={question.icon} title={question.title} description={question.text} confirmLabel={question.confirm}

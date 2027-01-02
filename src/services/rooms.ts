@@ -1,6 +1,6 @@
 import { getApps, initializeApp } from 'firebase/app';
 import { browserPopupRedirectResolver, browserLocalPersistence, connectAuthEmulator, getRedirectResult, GoogleAuthProvider, initializeAuth, signInWithCredential, signInWithPopup, signInWithRedirect, signOut, type User } from 'firebase/auth';
-import { collection, connectFirestoreEmulator, deleteDoc, doc, initializeFirestore, runTransaction, serverTimestamp, setDoc, writeBatch, type Firestore } from 'firebase/firestore';
+import { collection, connectFirestoreEmulator, deleteDoc, doc, initializeFirestore, runTransaction, serverTimestamp, setDoc, updateDoc, writeBatch, type Firestore } from 'firebase/firestore';
 import { googleId } from './roomTransfer.ts';
 import type { Invitation } from './roomInvitation.ts';
 import type { MemberProfile } from '../domain/memberProfile.ts';
@@ -112,6 +112,20 @@ export async function hostRoom(db: Firestore, id: string, self: string, name: st
     tx.set(ref, { ...group, closed: false, currency, hostName, ids: [self], created_at: serverTimestamp() });
   });
 }
+
+// `seen`: the name on screen, so a change made meanwhile on another device is not overwritten.
+export async function renameRoom(db: Firestore, room: string, seen: string, name: string) {
+  const ref = doc(db, 'rooms', room);
+  await runTransaction(db, async tx => {
+    const saved = (await tx.get(ref)).data()?.name;
+    // A lost answer: the same change is already there.
+    if (saved === name) return;
+    if (saved !== seen) throw Error();
+    tx.update(ref, { name });
+  });
+}
+// Deleted for everybody and never open again. The documents stay in the project of the host.
+export const closeRoom = (db: Firestore, room: string) => updateDoc(doc(db, 'rooms', room), { closed: true });
 
 // One invitation per group: a new code replaces the old one, no document means that nobody can ask. The Rules refuse requests with
 // another code or after `inviteDays`.

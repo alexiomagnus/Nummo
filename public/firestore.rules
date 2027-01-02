@@ -485,6 +485,9 @@ service cloud.firestore {
       }
       function personName(name) { return name is string && name.size() > 0 && name.size() <= 40 && name == name.trim() && !name.matches('.*[\\t\\r\\n].*'); }
       allow update: if host() && writable() && grows(resource.data, request.resource.data);
+      // The name alone, not while the ownership is moving: the copy is compared with the original.
+      allow update: if host() && open() && phase() == 'active' && personName(request.resource.data.name)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']);
       // The code of the common invitation. Only the host reads it: a request is compared with it here.
       match /invites/{invite} {
         allow read, delete: if host();

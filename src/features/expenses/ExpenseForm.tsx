@@ -75,8 +75,6 @@ type Props = {
   prefill?: PrefillLink | null;
   // "Dividi", given while the shared expenses are switched on (it shows with at least one group).
   split?: SplitTarget;
-  // "Aggiungi" pressed in a group: that group is chosen, and what was written stays.
-  splitRequest: { id: string } | null;
   // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`, unless `tripPreselected` is off.
   // `shown`: the page is the one on screen and there are trips; without any it never changes, so moving between pages does not draw the form again.
   trips: readonly Trip[]; tripRequest: { id: string } | null; tripPreselected: boolean; shown: boolean; today: string;
@@ -99,7 +97,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, splitRequest, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, currency, formatAmount } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -194,15 +192,6 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   }, [tripRequest]);
 
   const notify = useSnackbar();
-  const splitAsked = useRef(splitRequest);
-  useEffect(() => {
-    if (!splitRequest || splitRequest === splitAsked.current || !editable) return;
-    splitAsked.current = splitRequest;
-    // The amount was in the currency of the trip: said, because the same figure now means something else.
-    if (abroad && draft.amount.trim()) notify("Il viaggio è stato tolto: controlla l’importo, ora è nella tua valuta.", 'info');
-    if (trip) chooseTrip('');
-    changeSplit(splitRequest.id);
-  }, [splitRequest]);
   const clear = () => {
     setDraft(newDraft());
     setCategoryCleared(false);
