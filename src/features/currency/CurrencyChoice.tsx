@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
@@ -10,6 +10,7 @@ import { SelectField } from '../../components/SelectField';
 import { Spinner } from '../../components/Spinner';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { useSlowBusy } from '../../components/useSlowBusy';
 import { currencies, currencyLocked, defaultCurrency, mainCurrencies, type Currency } from '../../domain/currency';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { Language } from '../../i18n/translate';
@@ -40,14 +41,21 @@ export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean
   const { t } = useI18n();
   const [value, setValue] = useState<Currency>(defaultCurrency);
   const [busy, setBusy] = useState(false);
+  const saving = useRef(false);
+  const slow = useSlowBusy(busy && visible);
   const [error, setError] = useState<string | null>(null);
   const save = async () => {
-    if (busy) return;
+    if (saving.current) return;
+    saving.current = true;
     setBusy(true); setError(null);
+    // Saved: it stays busy while the dialog leaves, "Continua" does not light up again on its way out.
     try { await onSave(value); onClose(); }
-    // Amounts arrived meanwhile from another device: that archive has its currency.
-    catch (reason) { const text = message(reason); if (text === currencyLocked) onClose(); else setError(text); }
-    finally { setBusy(false); }
+    catch (reason) {
+      const text = message(reason);
+      // Amounts arrived meanwhile from another device: that archive has its currency.
+      if (text === currencyLocked) { onClose(); return; }
+      setError(text); setBusy(false); saving.current = false;
+    }
   };
   return <Portal>
     <Dialog variant="alert" label={t("Che valuta usi ogni giorno?")} visible={visible} dismissable={false} onDismiss={onClose} style={{ maxWidth: 440 }}>
@@ -55,13 +63,13 @@ export function CurrencyWelcome({ visible, onSave, onClose }: { visible: boolean
       <Dialog.Content>
         <View style={{ gap: spacing.lg }}>
           <Text variant="bodyMedium">{t("Nummo la userà per spese, fondi e totali. Potrai cambiarla dalle Impostazioni solo finché non registri un importo.")}</Text>
-          <CurrencyField value={value} disabled={busy} onChange={setValue} />
+          <CurrencyField value={value} disabled={slow} onChange={setValue} />
           {error && <HelperText type="error" accessibilityRole="alert" padding="none">{t(error)}</HelperText>}
         </View>
       </Dialog.Content>
       <Dialog.Actions style={dialogActionsRow}>
-        {error && <CancelButton disabled={busy} onPress={onClose}>{t("Più tardi")}</CancelButton>}
-        <ConfirmButton loading={busy} disabled={busy} onPress={() => void save()}>{t(error ? "Riprova" : "Continua")}</ConfirmButton>
+        {error && <CancelButton disabled={slow} onPress={onClose}>{t("Più tardi")}</CancelButton>}
+        <ConfirmButton loading={slow} disabled={slow} onPress={() => void save()}>{t(error ? "Riprova" : "Continua")}</ConfirmButton>
       </Dialog.Actions>
     </Dialog>
   </Portal>;
