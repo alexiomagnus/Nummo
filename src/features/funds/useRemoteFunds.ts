@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
 import type { SyncedExpense, SyncedFund, SyncedMovement } from '../../domain/firestore';
+import type { SyncedSharedEntry } from '../../domain/sharedExpense';
 import { parseSyncedFund } from '../../domain/firestore';
 import type { FundData, MovementData } from '../../domain/funds';
 import type { DataStore } from '../../services/dataStore';
 import { message } from '../expenses/useRemoteExpenses';
 import { actionCleared, actionFailed, listenerFailed, noDataErrors, snapshotReceived, visibleError } from '../workspace/dataErrors';
 
-// Funds and movements of the account, from two listeners (movements of earlier versions still count in fundInUse). Every
+// Funds and movements of the account, from two listeners. Every
 // mutation is a server transaction: it reports success only
 // after the server has confirmed it (offline it fails with a clear message instead of queuing silently).
 export function useRemoteFunds(backend: DataStore) {
@@ -43,12 +44,12 @@ export function useRemoteFunds(backend: DataStore) {
     clearError: () => setErrors(actionCleared),
     createFund: (data: FundData) => mutate(() => backend.saveFund(crypto.randomUUID(), data)),
     updateFund: (expected: SyncedFund, data: FundData) => mutate(() => backend.saveFund(expected.id, data, checked(expected))),
-    removeFund: (expected: SyncedFund) => mutate(() => backend.removeFund(checked(expected))),
+    removeFund: (expected: SyncedFund, movements: readonly SyncedMovement[]) => mutate(() => backend.removeFund(checked(expected), movements)),
     // The ID comes from the dialog (one per opening), so a repeated press never adds a second movement.
     createMovement: (id: string, data: MovementData) => mutate(() => backend.createMovement(id, data)),
     updateMovement: (expected: SyncedMovement, data: MovementData) => mutate(() => backend.updateMovement(expected, data)),
     removeMovement: (expected: SyncedMovement) => mutate(() => backend.removeMovement(expected)),
-    assignFund: (records: readonly SyncedExpense[], fundId: string) => mutate(() => backend.assignFund(records, fundId)),
+    assignFund: (records: readonly SyncedExpense[], fundId: string, shared: readonly SyncedSharedEntry[]) => mutate(() => backend.assignFund(records, fundId, shared)),
   };
 }
 export type RemoteFunds = ReturnType<typeof useRemoteFunds>;

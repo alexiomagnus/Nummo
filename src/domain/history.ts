@@ -159,11 +159,12 @@ export const noFund = 'none';
 export function effectiveFundFilter(filter: string, fundIds: Iterable<string>): string {
   return filter === allFunds || filter === noFund || new Set(fundIds).has(filter) ? filter : allFunds;
 }
-export function matchesFund(item: Readonly<{ fund_id?: string | null }>, filter: string): boolean {
-  return filter === allFunds || (filter === noFund ? !item.fund_id : item.fund_id === filter);
+// `known`: the saved funds. The expenses of a deleted one are without a fund.
+export function matchesFund(item: Readonly<{ fund_id?: string | null }>, filter: string, known: ReadonlySet<string>): boolean {
+  return filter === allFunds || (filter === noFund ? !item.fund_id || !known.has(item.fund_id) : item.fund_id === filter);
 }
-export function filterByFund<T extends Readonly<{ fund_id?: string | null }>>(items: readonly T[], filter: string): readonly T[] {
-  return filter === allFunds ? items : items.filter((item) => matchesFund(item, filter));
+export function filterByFund<T extends Readonly<{ fund_id?: string | null }>>(items: readonly T[], filter: string, known: ReadonlySet<string>): readonly T[] {
+  return filter === allFunds ? items : items.filter((item) => matchesFund(item, filter, known));
 }
 
 export function addDays(date: string, days: number): string {

@@ -69,7 +69,7 @@ export function MovementDialog({ funds, sources, balances, holding, kind: initia
     const text = normalizeDescription(note);
     if (Array.from(text).length > fundPolicy.maxNoteLength) next.note = `Usa al massimo ${fundPolicy.maxNoteLength} caratteri.`;
     if (Object.keys(next).length) { setErrors(next); return; }
-    if (kind === 'transfer' && !holding.has(to) && !confirmed) { setWarning(true); return; }
+    if (kind === 'transfer' && to !== record?.to_fund_id && !holding.has(to) && !confirmed) { setWarning(true); return; }
     setWarning(false);
     setBusy(true);
     try {
@@ -99,7 +99,7 @@ export function MovementDialog({ funds, sources, balances, holding, kind: initia
         {kind === 'transfer' && <View style={styles.field}>
           <SelectField panel whole keepLabel label={t("Dal fondo")} value={from} options={optionsOf(sources)} disabled={blocked} error={errors.from}
             onChange={(next) => { setFrom(next); setErrors({ ...errors, from: undefined, to: undefined }); }} />
-          {value !== null && from && value > fromBalance && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
+          {value !== null && balances.has(from) && value > fromBalance && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
             {t("Il fondo di origine scenderà sotto zero ({p0}).", { p0: formatAmount(fromBalance - value) })}</Text>}
         </View>}
         <SelectField panel whole keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={optionsOf(funds)} disabled={blocked} error={errors.to}

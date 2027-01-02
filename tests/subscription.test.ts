@@ -219,11 +219,14 @@ test('annullamento datato: mai prima dell’ultima variazione, due variazioni ne
 
 test('filtro per fondo: tutti, senza fondo o un fondo; un fondo scomparso vale "tutti"', () => {
   const items = [{ id: 'a', fund_id: 'f1' }, { id: 'b', fund_id: null }, { id: 'c' }, { id: 'd', fund_id: 'f2' }];
-  const ids = (filter: string) => filterByFund(items, filter).map((item) => item.id);
+  const known = new Set(['f1', 'f2']);
+  const ids = (filter: string) => filterByFund(items, filter, known).map((item) => item.id);
   assert.deepEqual(ids(allFunds), ['a', 'b', 'c', 'd']);
   assert.deepEqual(ids(noFund), ['b', 'c']);
   assert.deepEqual(ids('f1'), ['a']);
-  assert.equal(matchesFund({ fund_id: 'f2' }, 'f1'), false);
+  assert.equal(matchesFund({ fund_id: 'f2' }, 'f1', known), false);
+  // The expenses of a deleted fund are without one.
+  assert.deepEqual(filterByFund(items, noFund, new Set(['f1'])).map((item) => item.id), ['b', 'c', 'd']);
   assert.equal(effectiveFundFilter('f9', ['f1', 'f2']), allFunds);
   assert.equal(effectiveFundFilter('f2', ['f1', 'f2']), 'f2');
   assert.equal(effectiveFundFilter(noFund, []), noFund);

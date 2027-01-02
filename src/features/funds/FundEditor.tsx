@@ -32,9 +32,9 @@ type Props = {
   settled?: boolean;
   onSave: (data: FundData) => Promise<boolean>;
   close: () => void;
-  // Editing an existing fund: "Elimina" on the row of the actions (22 November, user's request: before, in the card). `blocked`
-  // says why a fund in use cannot be deleted (the dialog then offers only "Chiudi").
-  remove?: { blocked?: string; onDelete: () => Promise<boolean> };
+  // Editing an existing fund: "Elimina" on the row of the actions (22 November, user's request: before, in the card). `description`
+  // says what happens to its expenses and movements.
+  remove?: { description: string; onDelete: () => Promise<boolean> };
 };
 type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmount' | 'rechargeDay' | 'form', string>>;
 
@@ -184,8 +184,7 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
       {/* Buttons (or Views) as direct children of Dialog.Actions (it clones each one): never a Fragment. */}
       {record && remove ? <Dialog.Actions style={dialogActionsRow}>
         <View style={styles.remove}><DeleteAction labeled="wide" disabled={busy || !ready} name={record.name} onOpenChange={setDeleting}
-          title={remove.blocked ? t("Il fondo {p0} è in uso", { p0: record.name }) : t("Eliminare il fondo {p0}?", { p0: record.name })}
-          description={t("Il fondo non ha spese collegate. L’operazione non può essere annullata.")} blocked={remove.blocked}
+          title={t("Eliminare il fondo {p0}?", { p0: record.name })} description={remove.description}
           onDelete={async () => { const removed = await remove.onDelete(); if (removed) close(); return removed; }} /></View>
         <View style={dialogActionPair}>
           <CancelButton narrowOnPhone disabled={busy || deleting} onPress={close}>{t("Annulla")}</CancelButton>

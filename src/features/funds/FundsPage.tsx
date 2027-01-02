@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
@@ -14,12 +14,13 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
+import { parseSyncedExpense, type SyncedExpense, type SyncedFund, type SyncedMovement } from '../../domain/firestore';
 import {
-  addMonths, balanceSettled, firstOverviewMonth, fundInUse, fundTransactions, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
-  type FundCash, type FundMonth, type Movement, type MovementKind,
+  addMonths, balanceSettled, emptyFund, firstOverviewMonth, fundRemoval, fundTransactions, hasBalanceData, lostFund, monthOf, monthOverview, unassignedExpenses,
+  type Fund, type FundCash, type FundMonth, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
+import type { SyncedSharedEntry } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { groupGap, radius, spacing } from '../../theme/tokens';
 import { useSizeClass } from '../../theme/useSizeClass';
@@ -36,12 +37,16 @@ type Props = {
   remote: RemoteFunds;
   expenses: readonly ExpenseRecord[];
   // The expenses and the owner's share of the shared ones, and the money those moved beyond it (sharedExpense.ts).
-  spending: readonly ExpenseRecord[]; cash: readonly FundCash[]; sharedReady: boolean;
+  spending: readonly ExpenseRecord[]; cash: readonly FundCash[];
+  // The shared expenses that name a fund; those of the synced groups have it on this device only, so they are moved there.
+  shared: Readonly<{ own: readonly SyncedSharedEntry[]; synced: readonly SyncedSharedEntry[] }>;
+  onMoveSynced: (entries: readonly SyncedSharedEntry[], fundId: string) => Promise<void>;
   today: string;
   // Writes need a complete, confirmed view of the data (online, nothing pending, not from cache).
   canWrite: boolean;
   defaultFundId: string;
-  onFundArchived: (id: string) => void;
+  // Archived or deleted: no longer the preferred one.
+  onFundGone: (id: string) => void;
   notify: Notify;
   // Display preference (Settings → Features): offers the archived funds.
   showArchivedFunds: boolean;
@@ -51,13 +56,13 @@ type Props = {
 
 export const FundsPage = memo(FundsPageView);
 
-function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, canWrite, defaultFundId, onFundArchived, notify, showArchivedFunds, entryActions }: Props) {
+function FundsPageView({ remote, expenses, spending, cash, shared, onMoveSynced, today, canWrite, defaultFundId, onFundGone, notify, showArchivedFunds, entryActions }: Props) {
   const { t, formatAmount, currency } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const [month, setMonth] = useState(monthOf(today));
   const [editing, setEditing] = useState<SyncedFund | 'new' | null>(null);
-  const [moving, setMoving] = useState<{ kind: MovementKind; to?: string; record?: Movement } | null>(null);
+  const [moving, setMoving] = useState<{ kind: MovementKind; to?: string; record?: SyncedMovement } | null>(null);
   // Kept while the panel closes; `request` gives each opening a new form.
   const [assigning, setAssigning] = useState<{ request: number; open: boolean } | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -65,27 +70,23 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const [detailId, setDetailId] = useState<string | null>(null);
   const { funds, movements } = remote;
   const sources = useMemo(() => ({ funds, movements, expenses: spending, cash }), [funds, movements, spending, cash]);
-  // A fund with expenses (subscriptions too) or movements is never deleted (it is archived): the delete dialog says why, with
-  // "Chiudi" only (22 November, user's request). Checked again at the confirmation on the latest data (the dialog keeps the
-  // action seen when it opened, so a ref).
-  const usageText = (fundId: string, archived = false): string | undefined => {
-    // A shared expense is in both lists, a settlement only in the cash: counted once.
-    const spent = new Set([...spending, ...cash].filter((e) => e.fund_id === fundId).map((e) => e.id)).size;
-    const moved = movements.filter((m) => m.to_fund_id === fundId || m.from_fund_id === fundId).length;
-    if (spent + moved === 0) return undefined;
-    const parts = [spent ? (spent === 1 ? t("1 spesa") : t("{p0} spese", { p0: spent })) : '', moved ? (moved === 1 ? t("1 movimento") : t("{p0} movimenti", { p0: moved })) : ''].filter(Boolean);
-    const users = parts.length === 2 ? t("{p0} e {p1}", { p0: parts[0] ?? '', p1: parts[1] ?? '' }) : parts[0] ?? '';
-    return archived ? t("Lo usano {p0}, quindi non si può eliminare: resta archiviato.", { p0: users })
-      : t("Lo usano {p0}, quindi non si può eliminare. Se non ti serve più, archivialo dalla sua scheda.", { p0: users });
-  };
-  const latestSources = useRef({ sources, sharedReady });
-  latestSources.current = { sources, sharedReady };
-  const removeIfUnused = async (fund: SyncedFund) => {
-    // Not deleted either while the shared expenses are unknown: one of them may use it.
-    if (!latestSources.current.sharedReady || fundInUse(fund.id, latestSources.current.sources)) { notify("Il fondo è in uso: non è stato eliminato.", 'error'); return false; }
-    const done = await remote.removeFund(fund);
-    if (done) notify("Fondo eliminato.");
-    return done;
+  // Any fund can be deleted (2 January 2027, on request): the dialog says what its expenses and movements become (`fundRemoval`). The
+  // movements deleted are those seen when it opened (DeleteAction keeps that action); one changed meanwhile stops the deletion.
+  const removal = (fund: SyncedFund) => {
+    const { expenses: spent, removed, kept } = fundRemoval(fund.id, { funds, movements, expenses, shared: [...shared.own, ...shared.synced] });
+    const parts = [
+      spent === 1 ? t("1 spesa resterà senza fondo: potrai assegnarla a un altro.") : spent > 1 && t("{p0} spese resteranno senza fondo: potrai assegnarle a un altro.", { p0: spent }),
+      removed.length === 1 ? t("1 movimento verrà eliminato.") : removed.length > 1 && t("{p0} movimenti verranno eliminati.", { p0: removed.length }),
+      kept === 1 ? t("1 trasferimento resterà nell’altro fondo.") : kept > 1 && t("{p0} trasferimenti resteranno negli altri fondi.", { p0: kept }),
+      t("L’operazione non può essere annullata.")].filter(Boolean);
+    return {
+      description: parts.length === 1 ? t("Il fondo non ha spese collegate. L’operazione non può essere annullata.") : parts.join(' '),
+      onDelete: async () => {
+        const done = await remote.removeFund(fund, removed);
+        if (done) { onFundGone(fund.id); notify("Fondo eliminato."); }
+        return done;
+      },
+    };
   };
   const overview = useMemo(() => monthOverview(sources, month, today), [sources, month, today]);
   const active = overview.funds.filter((item) => !item.fund.archived);
@@ -97,8 +98,13 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const movableFunds = activeFunds.filter((fund) => balanceFunds.has(fund.id));
   const balances = useMemo(() => new Map(overview.funds.map((item) => [item.fund.id, item.balance])), [overview]);
   const orphans = useMemo(() => unassignedExpenses(expenses, funds), [expenses, funds]);
-  // Only saved expenses can be given a fund: the shares paid by others, which have none yet, are not among them.
-  const orphansSpent = useMemo(() => monthOverview({ funds: [], movements: [], expenses: orphans }, month, today).unassigned.spent, [orphans, month, today]);
+  // Of the shared ones, only those whose fund was deleted.
+  const lost = useMemo(() => ({ own: lostFund(shared.own, funds), synced: lostFund(shared.synced, funds) }), [shared, funds]);
+  const orphanCount = orphans.length + lost.own.length + lost.synced.length;
+  const orphansSpent = useMemo(() => {
+    const ids = new Set([...orphans, ...lost.own, ...lost.synced].map((entry) => entry.id));
+    return monthOverview({ funds: [], movements: [], expenses: spending.filter((entry) => ids.has(entry.id)) }, month, today).unassigned.spent;
+  }, [orphans, lost, spending, month, today]);
   // Earliest month with data (first fund start or oldest expense), up to one year ahead (forecasts only).
   const first = useMemo(() => firstOverviewMonth(funds, spending, today), [funds, spending, today]);
   const last = addMonths(monthOf(today), 12);
@@ -107,7 +113,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
   useEffect(() => { if (detailId && !detail) setDetailId(null); }, [detailId, detail]);
 
-  const removeMovement = async (movement: Movement) => {
+  const removeMovement = async (movement: SyncedMovement) => {
     const done = await remote.removeMovement(movement);
     if (done) notify(movement.kind === 'transfer' ? "Trasferimento eliminato." : "Entrata eliminata.");
     return done;
@@ -117,12 +123,14 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
     if (record) setMoving({ kind: record.kind, record });
   } }), [entryActions, movements]);
   // The funds of the movement being changed stay among the choices, archived ones too.
-  const withOwn = (list: readonly SyncedFund[], own: string | null | undefined) => own && !list.some((fund) => fund.id === own) ? [...list, ...funds.filter((fund) => fund.id === own)] : list;
+  // So does a deleted one, the other side of a transfer.
+  const withOwn = (list: readonly SyncedFund[], own: string | null | undefined): readonly Fund[] => !own || list.some((fund) => fund.id === own) ? list
+    : [...list, funds.find((fund) => fund.id === own) ?? { ...emptyFund(t("Fondo eliminato"), today, 0), id: own, created_at: '' }];
 
   const archive = async (fund: SyncedFund, value: boolean) => {
     const { id: _id, created_at: _c, revision: _r, updated_at: _u, ...data } = fund;
     if (await remote.updateFund(fund, { ...data, archived: value })) {
-      if (value) onFundArchived(fund.id);
+      if (value) onFundGone(fund.id);
       notify(value ? "Fondo archiviato." : "Fondo ripristinato.");
     }
   };
@@ -147,9 +155,9 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
       </View>}
       {!canWrite && <Text variant="bodySmall" style={muted}>{t("Le modifiche ai fondi richiedono la connessione e dati sincronizzati.")}</Text>}
 
-      {funds.length > 0 && orphans.length > 0 && <View style={[styles.notice, glassSurface(colors)]}>
+      {funds.length > 0 && orphanCount > 0 && <View style={[styles.notice, glassSurface(colors)]}>
         <View style={styles.noticeText}>
-          <Text variant="titleSmall">{orphans.length === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphans.length })}</Text>
+          <Text variant="titleSmall">{orphanCount === 1 ? t("Una spesa senza fondo") : t("{p0} spese senza fondo", { p0: orphanCount })}</Text>
           <Text variant="bodyMedium" style={muted}>{t("Restano valide. Nel mese in corso: {p0}.", { p0: formatAmount(orphansSpent) })}</Text>
         </View>
         <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning((last) => ({ request: (last?.request ?? 0) + 1, open: true }))}>{t("Assegna a un fondo")}</Button>
@@ -183,16 +191,14 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
         canWrite={canWrite} onClose={() => { setDetailId(null); setMonth(monthOf(today)); }}
         onEdit={() => setEditing(detail.fund as SyncedFund)}
         onArchive={(value) => void archive(detail.fund as SyncedFund, value)}
-        remove={{ blocked: usageText(detail.fund.id, true),
-          title: usageText(detail.fund.id) ? t("Il fondo {p0} è in uso", { p0: detail.fund.name }) : t("Eliminare il fondo {p0}?", { p0: detail.fund.name }),
-          description: t("Il fondo non ha spese collegate. L’operazione non può essere annullata."), onDelete: () => removeIfUnused(detail.fund as SyncedFund) }} />}
+        remove={removal(detail.fund as SyncedFund)} />}
       {editing && <FundEditor record={editing === 'new' ? undefined : editing} funds={funds} ready={canWrite} error={remote.error} settled={editing !== 'new' && balanceSettled(editing, movements, today)}
         onSave={async (data) => {
           const saved = editing === 'new' ? await remote.createFund(data) : await remote.updateFund(editing, data);
           if (saved) notify(editing === 'new' ? "Fondo creato." : "Fondo aggiornato.");
           return saved;
         }} close={() => { setEditing(null); remote.clearError(); }}
-        remove={editing === 'new' ? undefined : { blocked: usageText(editing.id), onDelete: () => removeIfUnused(editing) }} />}
+        remove={editing === 'new' ? undefined : removal(editing)} />}
       {moving && <MovementDialog record={moving.record} funds={withOwn(moving.kind === 'transfer' ? activeFunds : movableFunds, moving.record?.to_fund_id)} sources={withOwn(movableFunds, moving.record?.from_fund_id)} balances={balances} holding={balanceFunds} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
         onSave={async (id, data) => {
           const saved = moving.record ? await remote.updateMovement(moving.record, data) : await remote.createMovement(id, data);
@@ -200,10 +206,13 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
           return saved;
         }} onDelete={moving.record && (async () => { const done = await removeMovement(moving.record!); if (done) setMoving(null); return done; })}
         close={() => { setMoving(null); remote.clearError(); }} />}
-      {assigning && <AssignDialog key={assigning.request} visible={assigning.open} funds={activeFunds} orphans={orphans} ready={canWrite} error={remote.error} defaultFundId={defaultFundId}
+      {assigning && <AssignDialog key={assigning.request} visible={assigning.open} funds={activeFunds} orphans={orphans} shared={lost.own.length + lost.synced.length} ready={canWrite} error={remote.error} defaultFundId={defaultFundId}
         onAssign={async (fundId) => {
           const records = orphans.map((record) => parseSyncedExpense(record)).filter((r): r is SyncedExpense => r !== null);
-          const saved = await remote.assignFund(records, fundId);
+          const saved = await remote.assignFund(records, fundId, lost.own);
+          if (saved && lost.synced.length) {
+            try { await onMoveSynced(lost.synced, fundId); } catch { notify("Le spese dei gruppi sincronizzati non sono state assegnate. Riprova.", 'error'); return true; }
+          }
           if (saved) notify("Spese assegnate al fondo.");
           return saved;
         }} close={() => { setAssigning((last) => last && { ...last, open: false }); remote.clearError(); }} />}
@@ -267,8 +276,8 @@ function FundCard({ item, isDefault, hasBalance, onOpen }: { item: FundMonth; is
 }
 
 // In the small centred panel of the change of mode (24 December, on request; it was a full screen).
-function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, onAssign, close }: {
-  visible: boolean;  funds: readonly SyncedFund[]; orphans: readonly ExpenseRecord[]; ready: boolean; error: string | null; defaultFundId: string;
+function AssignDialog({ visible, funds, orphans, shared, ready, error, defaultFundId, onAssign, close }: {
+  visible: boolean;  funds: readonly SyncedFund[]; orphans: readonly ExpenseRecord[]; shared: number; ready: boolean; error: string | null; defaultFundId: string;
   onAssign: (fundId: string) => Promise<boolean>; close: () => void;
 }) {
   const { t } = useI18n();
@@ -277,8 +286,9 @@ function AssignDialog({ visible, funds, orphans, ready, error, defaultFundId, on
   const [busy, setBusy] = useState(false);
   // The assigned expenses leave `orphans` before the panel has closed: its text keeps the count it was opened with.
   const [count, setCount] = useState({ all: 0, series: 0 });
+  const total = orphans.length + shared;
   const series = orphans.filter((e) => e.recurrence !== null).length;
-  if (visible && !busy && (count.all !== orphans.length || count.series !== series)) setCount({ all: orphans.length, series });
+  if (visible && !busy && (count.all !== total || count.series !== series)) setCount({ all: total, series });
   return (
     <DialogFrame visible={visible} role="dialog" title={t("Assegna le spese senza fondo")} onDismiss={() => { if (!busy) close(); }} actions={<>
       <CancelButton style={dialogFrameStyles.equal} disabled={busy} onPress={close}>{t("Annulla")}</CancelButton>

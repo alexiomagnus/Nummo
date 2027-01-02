@@ -51,7 +51,7 @@ export type FundDetailProps = {
   onEdit: () => void;
   onArchive: (archived: boolean) => void;
   // Only for archived funds (active ones are deleted from their edit screen).
-  remove: { blocked?: string; title: string; description: string; onDelete: () => Promise<boolean> };
+  remove: { description: string; onDelete: () => Promise<boolean> };
 };
 
 export function FundDetail(props: FundDetailProps) {
@@ -75,7 +75,7 @@ function FundActions({ item, canWrite, onEdit, onArchive, remove, actionsRef }: 
         <View ref={actionsRef} style={detailActions.line}>
         {fund.archived ? <>
           <PrimaryAction label={t("Ripristina")} icon={iconShapes.archive} onPress={() => onArchive(false)} style={detailActions.part} />
-          <View style={detailActions.part}><DeleteAction labeled disabled={!canWrite} name={fund.name} blocked={remove.blocked} title={remove.title} description={remove.description}
+          <View style={detailActions.part}><DeleteAction labeled disabled={!canWrite} name={fund.name} title={t("Eliminare il fondo {p0}?", { p0: fund.name })} description={remove.description}
             onDelete={remove.onDelete} /></View>
         </> : <>
           <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: fund.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />

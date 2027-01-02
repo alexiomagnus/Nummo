@@ -231,8 +231,26 @@ test('fondi, movimenti e budget locali: revisioni, data di inizio fissa, movimen
   await store.removeMovement(updated!);
   await assert.rejects(store.removeMovement(updated!), /altra scheda/);
   await assert.rejects(store.updateMovement(updated!, movement), /altra scheda/);
-  await store.removeFund((await store.exportSnapshot()).funds[0]!);
-  assert.deepEqual((await store.exportSnapshot()).funds, []);
+  // A fund in use goes with its incomes, all or nothing; its expenses stay untouched and take another fund afterwards.
+  await store.createMovement(movements[0]!.id, movement);
+  const used = await store.exportSnapshot();
+  await assert.rejects(store.removeFund(used.funds[0]!, [{ ...used.movements[0]!, amount_minor: 1 }]), /altra scheda/);
+  assert.deepEqual((await store.exportSnapshot()).funds, used.funds);
+  await store.removeFund(used.funds[0]!, used.movements);
+  const left = await store.exportSnapshot();
+  assert.deepEqual([left.funds, left.movements, left.expenses], [[], [], used.expenses]);
+  const group = { name: 'Casa', self_id: randomUUID(), people: [{ id: randomUUID(), name: 'Marco' }] };
+  const [groupId, sharedId, newFund] = [randomUUID(), randomUUID(), randomUUID()];
+  await store.saveSharedGroup(groupId, group);
+  await store.saveSharedEntry(sharedId, { group_id: groupId, kind: 'expense', amount_minor: 1000, date: today, description: 'Cena', payer_id: group.self_id,
+    shares: [{ person_id: group.self_id, amount_minor: 500 }, { person_id: group.people[0]!.id, amount_minor: 500 }], category_id: null, fund_id: fundId });
+  const shared = (await store.exportSnapshot()).shared.entries;
+  await assert.rejects(store.assignFund(left.expenses, newFund, [{ ...shared[0]!, revision: 9 }]), /altra scheda/);
+  assert.deepEqual((await store.exportSnapshot()).expenses, left.expenses);
+  assert.equal(await store.assignFund(left.expenses, newFund, shared), 3);
+  const moved = await store.exportSnapshot();
+  assert.ok([...moved.expenses, ...moved.shared.entries].every((r) => r.fund_id === newFund));
+  assert.deepEqual([moved.shared.entries[0]!.amount_minor, moved.shared.entries[0]!.revision], [1000, 2]);
 });
 
 test('prodotti locali: due schede conservano rinomina e spunta sulla stessa copia osservata', async () => {

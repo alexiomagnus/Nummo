@@ -462,11 +462,16 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
           : { id, ...fundFields(data), created_at: time, updated_at: time, revision: 1 });
       });
     },
-    // Only for funds nothing refers to (the caller checks movements and expenses; otherwise it archives).
-    async removeFund(previous) {
-      await commit(['funds'], async (tx) => {
+    // With its incomes, all or nothing. The expenses keep the ID of a fund that is gone, which reads as no fund.
+    async removeFund(previous, movements = []) {
+      await commit(['funds', 'movements'], async (tx) => {
         const current = await tx.get('funds', previous.id);
         if (!current || current.revision !== previous.revision) throw conflict();
+        for (const movement of movements) {
+          const saved = parseSyncedMovement(await tx.get('movements', movement.id));
+          if (!saved || !sameMovementData(saved, movement)) throw conflict();
+          tx.delete('movements', movement.id);
+        }
         tx.delete('funds', previous.id);
       });
     },
@@ -501,15 +506,20 @@ export function createLocalStore(db: LocalDatabase, channel: ChangeChannel | nul
         tx.delete('movements', previous.id);
       });
     },
-    // Explicit assignment of a fund to expenses saved without one: all of them or none.
-    async assignFund(records, fundId) {
-      return commit(['expenses'], async (tx) => {
+    // Explicit assignment of a fund to expenses saved without one, and to shared ones whose fund was deleted: all of them or none.
+    async assignFund(records, fundId, shared = []) {
+      return commit(['expenses', 'sharedEntries'], async (tx) => {
         const time = now();
         for (const record of records) {
           const current = await currentExpense(tx, record);
           tx.put('expenses', { ...current, fund_id: fundId, revision: record.revision + 1, updated_at: time });
         }
-        return records.length;
+        for (const entry of shared) {
+          const current = await tx.get('sharedEntries', entry.id);
+          if (!current || current.revision !== entry.revision) throw conflict();
+          tx.put('sharedEntries', { ...current, fund_id: fundId, revision: entry.revision + 1, updated_at: time });
+        }
+        return records.length + shared.length;
       });
     },
 

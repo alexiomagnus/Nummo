@@ -46,7 +46,7 @@ for (const size of sizes) {
     fundsSame: time(() => monthOverview({ funds: data.funds, movements: data.movements, expenses: data.expenses }, monthOf(today), today)),
     usage: time(() => categoryUsage(data.expenses)),
     renewals: time(() => monthRenewals(data.expenses, monthOf(today), today)),
-    oneOff: time(() => filterByFund(occurrences.filter((item) => item.recurrence === null), 'all')),
+    oneOff: time(() => filterByFund(occurrences.filter((item) => item.recurrence === null), 'all', new Set())),
     listMonth: time(() => searchAndSort(oneOff.filter((item) => item.date.slice(0, 7) === '2026-11'), '', 'date-desc')),
     listSearch: time(() => searchAndSort(oneOff, 'spesa', 'date-desc')),
     listMonths: time(() => expenseMonths(oneOff)),

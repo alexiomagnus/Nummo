@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto';
 import test from 'node:test';
 import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
 import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
-import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
+import { emptyFund, fundMonth, fundRemoval, lostFund, type Fund } from '../src/domain/funds.ts';
 import { repaymentFund, checkSharedEntry, checkSharedGroup, memberName, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
   settlements, sharedBalances, sharedCash, sharedSpending, type SharedEntry, type SharedGroup } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
@@ -64,7 +64,10 @@ test('quota e cassa: la spesa è la mia quota, il fondo segue i soldi, il rimbor
   const forOthers = entry(6, { shares: [{ person_id: marco, amount_minor: 3000 }] });
   assert.deepEqual(sharedSpending({ groups: [group], entries: [forOthers] }), []);
   assert.equal(month([forOthers]).balance, 97000);
-  assert.equal(fundInUse(fundId, { movements: [], expenses: [], cash: sharedCash({ groups: [group], entries: [forOthers] }) }), true);
+  // Deleting the fund counts it, and then it is offered for another one; an entry that never had a fund is not.
+  assert.equal(fundRemoval(fundId, { funds: [{ id: fundId }], movements: [], expenses: [], shared: [forOthers, theirs, { ...theirs, fund_id: null }] }).expenses, 2);
+  assert.deepEqual(lostFund([forOthers, { ...theirs, fund_id: null }], []), [forOthers]);
+  assert.deepEqual(lostFund([forOthers], [{ id: fundId }]), []);
   // Left behind by a deleted group: ignored.
   assert.deepEqual([sharedSpending({ groups: [], entries: [entry(1)] }), sharedCash({ groups: [], entries: [entry(1)] })], [[], []]);
 });

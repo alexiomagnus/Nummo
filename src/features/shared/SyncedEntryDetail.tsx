@@ -33,7 +33,7 @@ export function SyncedEntryDetail({ group, entry, line, suggestion, categories, 
   const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const repayment = entry.kind === 'settlement' ? repaymentText(group, entry, t) : null;
-  const [fund, pick] = useState(line?.fund_id ?? noFund);
+  const [fund, pick] = useState(line?.fund_id && (funds.length === 0 || funds.some((choice) => choice.fund.id === line.fund_id)) ? line.fund_id : noFund);
   const [selection, choose] = useState<string>();
   const category = selection ?? proposedCategory(categories, line?.category_id ?? null, suggestion);
   const [creationId] = useState(() => crypto.randomUUID());

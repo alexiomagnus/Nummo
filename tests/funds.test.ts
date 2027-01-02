@@ -4,7 +4,7 @@ import { backupVersion, makeBackup, parseBackup, planImport } from '../src/domai
 import type { ExpenseRecord } from '../src/domain/contract.ts';
 import { applyPriceEdit, dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
-  balanceAt, balanceSettled, budgetExceededOn, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
+  balanceAt, balanceSettled, budgetExceededOn, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundMonth, fundRemoval,
   fundFromForm, fundNameError, fundOutgoing, fundTransactions, hasBalanceData, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
   setRecharge, setRecurringBudget, sortMovements, spentInTotal, unassignedExpenses, type Fund, type Movement,
 } from '../src/domain/funds.ts';
@@ -252,8 +252,21 @@ test('spese senza fondo: nessun saldo cambia, sono conteggiate nello speso total
   assert.equal(overview.spent, 5000 + 1000);
   assert.equal(balanceAt(sources, university.id, '2026-02-28', '2026-02-28'), 50000 + 2 * 30000 - 1000);
   assert.deepEqual(unassignedExpenses(sources.expenses, sources.funds).map((e) => e.id), [orphan.id, unknown.id]);
-  assert.equal(fundInUse(university.id, sources), true);
-  assert.equal(fundInUse(uuid(9), sources), false);
+});
+
+test('eliminare un fondo: le spese restano, le entrate si eliminano, i trasferimenti con un fondo che esiste restano e il suo saldo non cambia', () => {
+  const other = fund(2, { initial_minor: 10000 });
+  const income = movement(1, { kind: 'income', to_fund_id: university.id, from_fund_id: null });
+  const sent = movement(2, { kind: 'transfer', amount_minor: 3000, to_fund_id: other.id, from_fund_id: university.id });
+  const orphaned = movement(3, { kind: 'transfer', to_fund_id: university.id, from_fund_id: uuid(88) });
+  const elsewhere = movement(4, { kind: 'income', to_fund_id: other.id, from_fund_id: null, amount_minor: 500 });
+  const sources = { funds: [university, other], movements: [income, sent, orphaned, elsewhere], expenses: [expense(1, { fund_id: university.id }), expense(2, { fund_id: null })] };
+  const plan = fundRemoval(university.id, { ...sources, shared: [{ fund_id: university.id }, { fund_id: null }] });
+  assert.deepEqual([plan.expenses, plan.removed, plan.kept], [2, [income, orphaned], 1]);
+  const after = { funds: [other], movements: [sent, elsewhere], expenses: sources.expenses };
+  assert.equal(balanceAt(after, other.id, '2026-12-31', '2026-12-31'), balanceAt(sources, other.id, '2026-12-31', '2026-12-31'));
+  assert.equal(unassignedExpenses(after.expenses, after.funds).length, 2);
+  assert.deepEqual(fundRemoval(uuid(9), { ...sources, shared: [] }), { expenses: 0, removed: [], kept: 0 });
 });
 
 test('codifica Firestore e validazione: stringhe compatte, valori invalidi rifiutati', () => {

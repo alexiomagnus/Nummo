@@ -513,19 +513,20 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [subscriptionMonth, setSubscriptionMonth] = useState(() => monthOf(today));
   const fundFilterShown = fundsEnabled && fundState.funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, fundState.funds.map((fund) => fund.id)) : allFunds;
+  const knownFunds = useMemo(() => new Set(fundState.funds.map((fund) => fund.id)), [fundState.funds]);
   const selectedFund = fundState.funds.find((fund) => fund.id === fundFilter);
   const fundFiltered = fundFilter === noFund || selectedFund !== undefined;
   // The available months describe the archive, so a filter cannot disable navigation to another month.
   const expenseMonthLimits = useMemo(() => monthRange(spending, today, false), [spending, today]);
   const subscriptionMonthLimits = useMemo(() => monthRange(subscriptions.map((item) => item.entry), today, true), [subscriptions, today]);
-  const shownSpending = useMemo(() => filterByFund(occurrences, fundFilter), [occurrences, fundFilter]);
+  const shownSpending = useMemo(() => filterByFund(occurrences, fundFilter, knownFunds), [occurrences, fundFilter, knownFunds]);
   // Category filter of the subscriptions view (28 November, on request): narrows the list and, like Fondo, the month's renewals card.
   const [subCategoryChoice, setSubCategoryChoice] = useState(allCategories);
   const subCategory = subCategoryChoice === allCategories || categoryState.categories.some((category) => category.id === subCategoryChoice) ? subCategoryChoice : allCategories;
   const inCategory = (item: { category_id?: string | null }) => subCategory === allCategories || item.category_id === subCategory;
-  const shownSubscriptions = useMemo(() => subscriptions.filter((item) => matchesFund(item.entry, fundFilter) && inCategory(item.entry)), [subscriptions, fundFilter, subCategory]);
+  const shownSubscriptions = useMemo(() => subscriptions.filter((item) => matchesFund(item.entry, fundFilter, knownFunds) && inCategory(item.entry)), [subscriptions, fundFilter, knownFunds, subCategory]);
   // The total of the month's renewals follows the month of the bar and the page's filters (fund, category).
-  const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter), [store.expenses, fundFilter]);
+  const shownEntries = useMemo(() => filterByFund(store.expenses, fundFilter, knownFunds), [store.expenses, fundFilter, knownFunds]);
   const renewalEntries = useMemo(() => shownEntries.filter(inCategory), [shownEntries, subCategory]);
   const renewals = useMemo(() => monthRenewals(renewalEntries, subscriptionMonth, today), [renewalEntries, subscriptionMonth, today]);
   const renewalsTotal = useMemo(() => renewals.reduce((sum, item) => sum + item.occurrence.amount_minor, 0), [renewals]);
@@ -810,8 +811,8 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting} prepared={prepared > 3}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
       fundChoices={listFundChoices} defaultFundId={defaultFundId} canRegister={synchronized && listState.ready} notify={notify}
       showArchivedLists={dashboardPreferences.showArchivedLists} defaultUnchecked={dashboardPreferences.listUnchecked} defaultTotalMode={dashboardPreferences.listTotalMode} /></VisitedSection>}
-    {fundsEnabled && <VisitedSection active={section === 'funds' && !starting} prepared={prepared > 2}><FundsPage remote={fundState} expenses={store.expenses} spending={spending} cash={sharedState.cash} sharedReady={sharedState.ready} today={today} canWrite={synchronized}
-      defaultFundId={defaultFundId} onFundArchived={clearArchivedFund} notify={notify} entryActions={entryActions}
+    {fundsEnabled && <VisitedSection active={section === 'funds' && !starting} prepared={prepared > 2}><FundsPage remote={fundState} expenses={store.expenses} spending={spending} cash={sharedState.cash} shared={sharedState.funded} onMoveSynced={sharedState.rooms.moveToFund} today={today} canWrite={synchronized}
+      defaultFundId={defaultFundId} onFundGone={clearArchivedFund} notify={notify} entryActions={entryActions}
       showArchivedFunds={dashboardPreferences.showArchivedFunds} /></VisitedSection>}
     <VisitedSection active={section === 'dashboard' && !starting} prepared={prepared > 1}><Dashboard occurrences={occurrences} categories={categoryState.categories} funds={shownFunds}
       preferences={dashboardPreferences} onChangePreferences={onChangeDashboardPreferences} /></VisitedSection>

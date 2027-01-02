@@ -989,6 +989,26 @@ test('Firestore personale: sicurezza, CRUD, sincronizzazione e migrazione', { ti
       assert.equal(final.movements.filter((m) => m.id === importedMovement.id).length, 1);
       await owner.store.removeMovement(final.movements.find((m) => m.id === movementId)!);
       assert.equal((await getDocFromServer(movementRef(movementId))).exists(), false);
+      // A fund in use goes with its incomes, or nothing does; its expenses, a shared one too, take another fund afterwards.
+      const spent = { ...expense(), fund_id: importedFund.id };
+      await owner.store.createExpense(spent);
+      const group = { name: 'Casa', self_id: randomUUID(), people: [{ id: randomUUID(), name: 'Marco' }] };
+      const [groupId, sharedId] = [randomUUID(), randomUUID()];
+      await owner.store.saveSharedGroup(groupId, group);
+      await owner.store.saveSharedEntry(sharedId, { group_id: groupId, kind: 'expense', amount_minor: 1000, date: today, description: 'Cena', payer_id: group.self_id,
+        shares: [{ person_id: group.self_id, amount_minor: 500 }, { person_id: group.people[0]!.id, amount_minor: 500 }], category_id: null, fund_id: importedFund.id });
+      const used = await owner.store.exportSnapshot();
+      const gone = used.funds.find((f) => f.id === importedFund.id)!, income = used.movements.find((m) => m.id === importedMovement.id)!;
+      await assert.rejects(owner.store.removeFund(gone, [{ ...income, amount_minor: 1 }]), /altra sessione/);
+      assert.ok((await owner.store.exportSnapshot()).funds.some((f) => f.id === gone.id));
+      await owner.store.removeFund(gone, [income]);
+      const left = await owner.store.exportSnapshot();
+      assert.ok(!left.funds.some((f) => f.id === gone.id) && !left.movements.some((m) => m.id === income.id));
+      assert.equal(await owner.store.assignFund(left.expenses.filter((e) => e.fund_id === gone.id), other, left.shared.entries.filter((e) => e.fund_id === gone.id)), 2);
+      const moved = await owner.store.exportSnapshot();
+      const [one, two] = [moved.expenses.find((e) => e.id === spent.expense_id)!, moved.shared.entries.find((e) => e.id === sharedId)!];
+      assert.deepEqual([one.fund_id, one.revision, two.fund_id, two.revision, two.amount_minor], [other, 2, other, 2, 1000]);
+      await owner.store.removeSharedGroup(moved.shared.groups.find((g) => g.id === groupId)!);
     });
     await t.test('prodotti: rinomina offline e spunta da due client sulla stessa copia', async () => {
       const id = randomUUID();

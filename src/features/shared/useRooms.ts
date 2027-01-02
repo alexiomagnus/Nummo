@@ -301,6 +301,14 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
   const spending = useMemo(() => sharedSpending(archive, currency), [archive, currency]);
   const merchants = useMemo(() => sharedMerchants(archive), [archive]);
   const cash = useMemo(() => sharedCash(archive), [archive]);
+  const funded = useMemo(() => archive.entries.filter(entry => entry.fund_id !== null), [archive]);
+  // Another fund for entries of any group, here only: the ones of a deleted fund.
+  async function moveToFund(entries: readonly SyncedSharedEntry[], fund_id: string) {
+    if (resetAt === null) throw Error();
+    const seen = new Map(entries.map(entry => [entry.id, entry.fund_id]));
+    for (const key of Object.keys(lines).filter(k => lines[k]!.some(l => seen.has(l.entry.id))))
+      setLines(await ledger(scope, resetAt, key, old => old.map(l => seen.has(l.entry.id) && seen.get(l.entry.id) === l.entry.fund_id ? { ...l, entry: { ...l.entry, fund_id } } : l)));
+  }
   async function assign(room: string, entry: SyncedSharedEntry, fund_id: string | null, category_id: string | null) {
     if (resetAt === null) throw Error();
     chosen.current.delete(entry.id);
@@ -341,6 +349,6 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
     if (!involved || (previous && !counts(previous)) || !(data.fund_id || savedFund || data.category_id)) return 'saved';
     return await chooseFund(group.id, id, (previous?.revision ?? 0) + 1, data.fund_id, data.category_id ?? undefined) ? 'saved' : 'unassigned';
   }
-  return { saveEntry, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, merchants, cash, host, saveLink, assign, retry: () => refresh(v => v + 1) };
+  return { saveEntry, counts, rooms: shown, requestCount, links, originals, redirects, messages: resetError ? { ...messages, reset: failure } : storageError ? { ...messages, storage: cacheError } : messages, lines, spending, merchants, cash, funded, host, saveLink, assign, moveToFund, retry: () => refresh(v => v + 1) };
 }
 export type Rooms = ReturnType<typeof useRooms>;

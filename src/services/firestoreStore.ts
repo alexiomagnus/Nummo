@@ -614,14 +614,23 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
         else tx.set(ref, { ...storedFund(data), created_at: serverTimestamp(), updated_at: serverTimestamp(), revision: 1 });
       });
     },
-    // Only for funds nothing refers to (the caller checks movements and expenses; otherwise it archives).
-    async removeFund(previous: SyncedFund) {
-      await runTransaction(db, async (tx) => {
-        const ref = doc(funds, previous.id);
-        const current = await tx.get(ref);
-        if (!current.exists() || current.data().revision !== previous.revision) throw conflict();
-        tx.delete(ref);
-      });
+    // With its incomes: groups of 400, the fund in the last one, so an interruption leaves the fund there and can be repeated. The
+    // expenses keep the ID of a fund that is gone, which reads as no fund.
+    async removeFund(previous: SyncedFund, removed: readonly SyncedMovement[] = []) {
+      const ref = doc(funds, previous.id);
+      for (let i = 0; i === 0 || i < removed.length; i += 400) {
+        const group = removed.slice(i, i + 400);
+        await runTransaction(db, async (tx) => {
+          const [current, ...found] = await Promise.all([ref, ...group.map((m) => doc(movements, m.id))].map((target) => tx.get(target)));
+          if (!current!.exists() || current!.data().revision !== previous.revision) throw conflict();
+          group.forEach((movement, index) => {
+            const saved = found[index]!.exists() ? parseSyncedMovement(decode(found[index]!.data()!, movement.id)) : null;
+            if (!saved || !sameMovementData(saved, movement)) throw conflict();
+          });
+          for (const movement of group) tx.delete(doc(movements, movement.id));
+          if (i + 400 >= removed.length) tx.delete(ref);
+        });
+      }
     },
     // One document per income or transfer, created in a server transaction with the ID chosen when the dialog opened:
     // repeating the same request after an uncertain outcome finds it and never writes a second movement.
@@ -662,14 +671,16 @@ export function createFirestoreStore(db: Firestore, uid: string): DataStore {
     },
     // Explicit migration: assign a fund to expenses saved without one. Groups of 100 transactions, each on the
     // revisions seen; an expense changed meanwhile stops the group (earlier groups stay assigned, repeat to finish).
-    async assignFund(records: readonly SyncedExpense[], fundId: string) {
+    // `shared`: the shared ones whose fund was deleted.
+    async assignFund(records: readonly SyncedExpense[], fundId: string, shared: readonly SyncedSharedEntry[] = []) {
+      const all = [...records.map(({ id, revision }) => ({ ref: doc(expenses, id), revision })), ...shared.map(({ id, revision }) => ({ ref: doc(sharedEntries, id), revision }))];
       let done = 0;
-      for (let i = 0; i < records.length; i += 100) {
-        const group = records.slice(i, i + 100);
+      for (let i = 0; i < all.length; i += 100) {
+        const group = all.slice(i, i + 100);
         await runTransaction(db, async (tx) => {
-          const current = await Promise.all(group.map((r) => tx.get(doc(expenses, r.id))));
+          const current = await Promise.all(group.map((r) => tx.get(r.ref)));
           group.forEach((r, index) => { if (!current[index]!.exists() || current[index]!.data()!.revision !== r.revision) throw conflict(); });
-          group.forEach((r) => tx.update(doc(expenses, r.id), { fund_id: fundId, revision: r.revision + 1, updated_at: serverTimestamp() }));
+          group.forEach((r) => tx.update(r.ref, { fund_id: fundId, revision: r.revision + 1, updated_at: serverTimestamp() }));
         });
         done += group.length;
       }

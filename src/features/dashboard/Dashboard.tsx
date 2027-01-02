@@ -67,7 +67,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const fundFilterShown = funds.length > 0;
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, funds.map((fund) => fund.id)) : allFunds;
   const selectedFund = funds.find((fund) => fund.id === fundFilter);
-  const occurrences = useMemo(() => filterByFund(all, fundFilter), [all, fundFilter]);
+  const occurrences = useMemo(() => filterByFund(all, fundFilter, new Set(funds.map((fund) => fund.id))), [all, fundFilter, funds]);
   const [detail, setDetail] = useState<{ title: string; items: readonly Occurrence[] } | null>(null);
   const steppable = isSteppablePeriod(period);
   // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the reach of "Azzera filtri".

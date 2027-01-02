@@ -550,15 +550,25 @@ export function monthOverview(sources: Sources, month: Month, today: string): Mo
 }
 
 // A fund can be deleted only while nothing refers to it; otherwise it is archived (history and balances stay).
-export function fundInUse(fundId: string, sources: Pick<Sources, 'movements' | 'expenses' | 'cash'>): boolean {
-  return sources.movements.some((m) => m.to_fund_id === fundId || m.from_fund_id === fundId)
-    || sources.expenses.some((e) => e.fund_id === fundId) || Boolean(sources.cash?.some((c) => c.fund_id === fundId));
+// What the deletion of a fund does (2 January 2027, on request: until then a fund in use could only be archived). Its expenses, shared
+// ones included, stay as they are and count as without a fund. `removed`: the movements no other fund has a part in, its incomes, deleted with
+// it. `kept`: the transfers with a fund that exists, whose balance must not change.
+export function fundRemoval<M extends Movement>(fundId: string, sources: Readonly<{ funds: readonly Pick<Fund, 'id'>[]; movements: readonly M[]; expenses: readonly { fund_id?: string | null }[]; shared: readonly { fund_id: string | null }[] }>): { expenses: number; removed: M[]; kept: number } {
+  const others = new Set(sources.funds.map((fund) => fund.id).filter((id) => id !== fundId));
+  const own = sources.movements.filter((m) => m.to_fund_id === fundId || m.from_fund_id === fundId);
+  const removed = own.filter((m) => !others.has(m.to_fund_id) && (m.from_fund_id === null || !others.has(m.from_fund_id)));
+  return { expenses: [...sources.expenses, ...sources.shared].filter((e) => e.fund_id === fundId).length, removed, kept: own.length - removed.length };
 }
 
 // Expenses without a (known) fund: the migration offers to assign them explicitly, never automatically.
 export function unassignedExpenses<T extends { id: string; fund_id?: string | null }>(expenses: readonly T[], funds: readonly Pick<Fund, 'id'>[]): T[] {
   const known = new Set(funds.map((fund) => fund.id));
   return expenses.filter((expense) => !expense.fund_id || !known.has(expense.fund_id));
+}
+// The shared expenses whose fund was deleted. One that never had a fund is not among them: it may be left so on purpose.
+export function lostFund<T extends { fund_id: string | null }>(entries: readonly T[], funds: readonly Pick<Fund, 'id'>[]): T[] {
+  const known = new Set(funds.map((fund) => fund.id));
+  return entries.filter((entry) => entry.fund_id !== null && !known.has(entry.fund_id));
 }
 
 // Deterministic colour slot for a new fund: the first slot not used by another fund, cycling afterwards.

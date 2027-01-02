@@ -103,12 +103,13 @@ export type DataStore = {
   erase(clearDevice: () => void): Promise<void>;
   saveBudget(budgets: readonly BudgetChange[], previous: SyncedBudget | null): Promise<void>;
   saveFund(id: string, data: FundData, previous?: SyncedFund): Promise<void>;
-  removeFund(previous: SyncedFund): Promise<void>;
+  // `movements`: the ones deleted with it (`fundRemoval`), still equal to those seen. Its expenses are not written: they count as without a fund.
+  removeFund(previous: SyncedFund, movements?: readonly SyncedMovement[]): Promise<void>;
   createMovement(id: string, data: MovementData): Promise<void>;
   // Change or deletion of a movement still equal to the one seen (it has no revision); the kind and the creation time stay.
   updateMovement(previous: SyncedMovement, data: MovementData): Promise<void>;
   removeMovement(previous: SyncedMovement): Promise<void>;
-  assignFund(records: readonly SyncedExpense[], fundId: string): Promise<number>;
+  assignFund(records: readonly SyncedExpense[], fundId: string, shared?: readonly SyncedSharedEntry[]): Promise<number>;
   // Checklist edits: validated at once (they throw), saved in the background; a failed save reaches this handler.
   onQueuedWriteError(handler: (reason: unknown) => void): Unsubscribe;
   createList(id: string, data: Pick<ShoppingListData, 'name' | 'category_id' | 'fund_id' | 'unchecked' | 'total_mode'>, items?: readonly { name: string; position: number; price_minor?: number | null }[]): void;

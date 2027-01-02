@@ -26,12 +26,17 @@ export function useRemoteShared(backend: DataStore, currency: Currency, uid: str
   const spending = useMemo(() => [...sharedSpending({ groups, entries }, currency), ...rooms.spending], [groups, entries, currency, rooms.spending]);
   const merchants = useMemo(() => new Map([...sharedMerchants({ groups, entries }), ...rooms.merchants]), [groups, entries, rooms.merchants]);
   const cash = useMemo(() => [...sharedCash({ groups, entries }), ...rooms.cash], [groups, entries, rooms.cash]);
+  // The entries that name a fund, in the personal groups and on this device for the synced ones: what the deletion of a fund leaves without one.
+  const funded = useMemo(() => {
+    const known = new Set(groups.map((group) => group.id));
+    return { own: entries.filter((entry) => entry.fund_id !== null && known.has(entry.group_id)), synced: rooms.funded };
+  }, [groups, entries, rooms.funded]);
   const mutate = async (action: () => Promise<unknown>) => {
     try { await action(); setErrors(actionCleared); return true; }
     catch (e) { setErrors((old) => actionFailed(old, message(e))); return false; }
   };
   return {
-    rooms, groups, entries, spending, merchants, cash, error: visibleError(errors), ready: groupsReady && entriesReady,
+    rooms, groups, entries, spending, merchants, cash, funded, error: visibleError(errors), ready: groupsReady && entriesReady,
     sync: { fromCache: groupSync.fromCache || entrySync.fromCache, pending: groupSync.pending || entrySync.pending },
     clearError: () => setErrors(actionCleared),
     // The IDs come from the open editor, so a repeated press never adds a second record.
