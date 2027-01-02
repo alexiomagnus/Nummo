@@ -72,18 +72,31 @@ test('fondo di sole spese: totale dalla prima spesa, abbonamenti compresi, senza
   assert.equal(spentInTotal(fundTransactions(sources, uuid(2), '2026-02-10')), null);
 });
 
-test('tipo di fondo: lo dicono i dati, il solo saldo iniziale si può togliere, ricariche e movimenti no', () => {
+test('tipo di fondo: lo dicono i dati, saldo iniziale e ricarica mai accreditata si possono togliere, ricariche ricevute e movimenti no', () => {
   const today = '2026-02-10';
   const form = { name: 'Casa', icon: null, color: 0, budget: 30000 };
   const spending = { ...fundFromForm(undefined, { ...form, balance: { initial_minor: 0, recharge: null } }, today)!, id: uuid(1) };
   assert.equal(hasBalanceData(spending, []), false);
   const opened = { ...fundFromForm(spending, { ...form, balance: { initial_minor: 5000, recharge: null } }, today)!, id: uuid(1) };
   assert.equal(hasBalanceData(opened, []), true);
-  assert.equal(balanceSettled(opened, []), false);
+  assert.equal(balanceSettled(opened, [], today), false);
   const back = { ...fundFromForm(opened, { ...form, balance: { initial_minor: 0, recharge: null } }, today)!, id: uuid(1) };
   assert.deepEqual(back, spending);
-  assert.equal(balanceSettled(spending, [movement(1, {})]), true);
-  assert.equal(balanceSettled(fund(1, { recharges: [{ month: '2026-01', amount_minor: 100, day: 1, active: false }] }), []), true);
+  assert.equal(balanceSettled(spending, [movement(1, {})], today), true);
+  // A recharge still to come: a balance, but nothing received yet. Turned off, its schedule goes away.
+  const planned = { ...fundFromForm(spending, { ...form, balance: { initial_minor: 0, recharge: { amount_minor: 100, day: 20 } } }, today)!, id: uuid(1) };
+  assert.equal(hasBalanceData(planned, []), true);
+  assert.equal(balanceSettled(planned, [], today), false);
+  assert.deepEqual({ ...fundFromForm(planned, { ...form, balance: { initial_minor: 0, recharge: null } }, today)!, id: uuid(1) }, spending);
+  // From the day of the first credit it stays, also once paused.
+  assert.equal(balanceSettled(planned, [], '2026-02-20'), true);
+  const paused = { ...fundFromForm(planned, { ...form, balance: { initial_minor: 0, recharge: null } }, '2026-02-20')!, id: uuid(1) };
+  assert.equal(paused.recharges.length, 2);
+  assert.equal(balanceSettled(paused, [], '2026-04-01'), true);
+  // A paused entry left by an earlier version, never on before: spending only again.
+  const leftover = { ...spending, recharges: [{ month: '2026-01', amount_minor: 1, day: 1, active: false }] };
+  assert.equal(hasBalanceData(leftover, []), false);
+  assert.equal(balanceSettled(leftover, [], today), false);
 });
 
 test('riepilogo del fondo: spesa del mese divisa in abbonamenti e spese singole (previsione per i mesi futuri)', () => {

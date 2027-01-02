@@ -134,8 +134,8 @@ export function setRecharge(fund: Pick<Fund, 'start_date' | 'recharges'>, next: 
   // a change never adds a credit dated in the past.
   const missed = Boolean(next?.active && base === current && dueDate(current, next.day) < today);
   const month = credited || missed ? addMonths(current, 1) : base;
-  // A fund that never had a recharge and keeps none.
-  if (!next && fund.recharges.length === 0) return [];
+  // A fund that never received a recharge and keeps none: there is no history to preserve, so no paused entry is left behind.
+  if (!next && rechargeCredits({ ...fund, id: '' }, fund.start_date, today).length === 0) return [];
   const entry: RechargeChange = next ? { month, ...next } : { month, amount_minor: inForceNow?.amount_minor ?? 1, day: inForceNow?.day ?? 1, active: false };
   const kept = fund.recharges.filter((change) => change.month < month);
   const result = [...kept, entry];
@@ -574,17 +574,18 @@ export function emptyFund(name: string, start_date: string, color: number): Fund
 export const sameBudgets = (a: readonly BudgetChange[], b: readonly BudgetChange[]): boolean =>
   a.length === b.length && a.every((change, i) => change.month === b[i]!.month && change.amount_minor === b[i]!.amount_minor);
 
-// A fund that keeps balance accounting: an initial balance, a recharge schedule (even paused) or a money movement. There is no
+// A fund that keeps balance accounting: an initial balance, a recharge schedule (even paused, unless it was never on) or a money movement. There is no
 // separate flag: the optional initial balance and monthly recharge of the fund form write exactly these data, and funds without
-// them are plain spending groups (issue #7). Once a fund has movements or recharges its balance stays: those data are never
+// them are plain spending groups (issue #7). Once a fund has movements or received recharges its balance stays: those data are never
 // deleted or rewritten in the past.
 export function hasBalanceData(fund: Pick<Fund, 'id' | 'initial_minor' | 'recharges'>, movements: readonly Pick<Movement, 'to_fund_id' | 'from_fund_id'>[]): boolean {
-  return fund.initial_minor > 0 || fund.recharges.length > 0 || movements.some((m) => m.to_fund_id === fund.id || m.from_fund_id === fund.id);
+  return fund.initial_minor > 0 || fund.recharges.some((change) => change.active) || movements.some((m) => m.to_fund_id === fund.id || m.from_fund_id === fund.id);
 }
 
-// The balance can no longer be turned off: a recharge schedule or a movement is never rewritten in the past. With an opening balance alone it can.
-export const balanceSettled = (fund: Pick<Fund, 'id' | 'recharges'>, movements: readonly Pick<Movement, 'to_fund_id' | 'from_fund_id'>[]): boolean =>
-  hasBalanceData({ id: fund.id, initial_minor: 0, recharges: fund.recharges }, movements);
+// The balance can no longer be turned off: a recharge already received or a movement is never rewritten in the past. With an opening
+// balance alone, or a recharge that never credited anything, it can (setRecharge then drops the schedule).
+export const balanceSettled = (fund: Pick<Fund, 'id' | 'start_date' | 'recharges'>, movements: readonly Pick<Movement, 'to_fund_id' | 'from_fund_id'>[], today: string): boolean =>
+  rechargeCredits(fund, fund.start_date, today).length > 0 || hasBalanceData({ id: fund.id, initial_minor: 0, recharges: [] }, movements);
 
 type FundBalanceForm = Readonly<{ initial_minor: number; recharge: Readonly<{ amount_minor: number; day: number }> | null }>;
 

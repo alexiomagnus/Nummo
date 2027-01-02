@@ -186,7 +186,7 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
         remove={{ blocked: usageText(detail.fund.id, true),
           title: usageText(detail.fund.id) ? t("Il fondo {p0} è in uso", { p0: detail.fund.name }) : t("Eliminare il fondo {p0}?", { p0: detail.fund.name }),
           description: t("Il fondo non ha spese collegate. L’operazione non può essere annullata."), onDelete: () => removeIfUnused(detail.fund as SyncedFund) }} />}
-      {editing && <FundEditor record={editing === 'new' ? undefined : editing} funds={funds} ready={canWrite} error={remote.error} settled={editing !== 'new' && balanceSettled(editing, movements)}
+      {editing && <FundEditor record={editing === 'new' ? undefined : editing} funds={funds} ready={canWrite} error={remote.error} settled={editing !== 'new' && balanceSettled(editing, movements, today)}
         onSave={async (data) => {
           const saved = editing === 'new' ? await remote.createFund(data) : await remote.updateFund(editing, data);
           if (saved) notify(editing === 'new' ? "Fondo creato." : "Fondo aggiornato.");

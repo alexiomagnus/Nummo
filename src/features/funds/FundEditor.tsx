@@ -15,7 +15,7 @@ import { SwitchRow } from '../../components/SwitchRow';
 import type { CategoryIcon } from '../../domain/category';
 import { parseAmountMinor } from '../../domain/expense';
 import type { SyncedFund } from '../../domain/firestore';
-import { budgetFor, currentRecharge, fundFromForm, fundNameError, fundPolicy, monthOf, nextFundColor, parseMoneyMinor, type Fund, type FundData } from '../../domain/funds';
+import { budgetFor, currentRecharge, fundFromForm, fundNameError, fundPolicy, hasBalanceData, monthOf, nextFundColor, parseMoneyMinor, type Fund, type FundData } from '../../domain/funds';
 import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
@@ -30,7 +30,7 @@ type Props = {
   funds: readonly Fund[];
   ready: boolean;
   error: string | null;
-  // The fund has a recharge schedule or movements (`balanceSettled`): it cannot go back to spending only.
+  // The fund has received recharges or has movements (`balanceSettled`): it cannot go back to spending only.
   settled?: boolean;
   onSave: (data: FundData) => Promise<boolean>;
   close: () => void;
@@ -43,7 +43,7 @@ type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmou
 
 // Create or edit a fund: name, spending only or with a balance (opening balance, monthly recharge), an optional monthly budget, colour
 // and icon. Fields the form does not show (start date, per-month budget exceptions) are written back exactly as they were.
-// Budget and recharge change from now on only (fundFromForm); past recharges are never deleted.
+// Budget and recharge change from now on only (fundFromForm); recharges already received are never deleted.
 export function FundEditor({ record, funds, ready, error, settled = false, onSave, close, remove }: Props) {
   const { t, typedAmount, formatDate } = useI18n();
   const { colors, dark } = useTheme();
@@ -60,7 +60,7 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
   // keeps the last amount, or one cent when there never was one (setRecharge), and that cent showed up here.
   const last = record ? currentRecharge(record) : null;
   const recharge = last?.active ? last : null;
-  const [withBalance, setWithBalance] = useState(settled || Boolean(record && record.initial_minor > 0));
+  const [withBalance, setWithBalance] = useState(settled || Boolean(record && hasBalanceData(record, [])));
   const [initial, setInitial] = useState(record && record.initial_minor > 0 ? typedAmount(record.initial_minor) : '');
   const [rechargeOn, setRechargeOn] = useState(recharge !== null);
   const [rechargeAmount, setRechargeAmount] = useState(recharge ? typedAmount(recharge.amount_minor) : '');
