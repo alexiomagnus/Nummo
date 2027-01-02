@@ -979,7 +979,6 @@ export const english: Readonly<Record<string, string>> = {
   "Il fondo ha già ricariche o altri movimenti.": "The fund already has recharges or other movements.",
   "Con saldo": "With a balance",
   "Parti da una somma: le spese la fanno scendere.": "Start from an amount: expenses bring it down.",
-  "Quanto c’è adesso": "How much is in it now",
   "Del {p0}": "On {p0}",
   "Scrivi il saldo o attiva la ricarica mensile.": "Enter the balance or turn on the monthly recharge.",
   "Colore e icona": "Colour and icon",

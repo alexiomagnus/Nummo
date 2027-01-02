@@ -122,7 +122,7 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
         <View>
           <Disclosure open={withBalance} grow gentle appear={false}><View style={styles.balance}><ListGroup join="below">
             <View>
-              <PlainRow icon={iconShapes.wallet} title={record ? t("Saldo iniziale") : t("Quanto c’è adesso")} subtitle={record && t("Del {p0}", { p0: formatDate(record.start_date) })}
+              <PlainRow icon={iconShapes.wallet} title={t("Saldo iniziale")} subtitle={record && t("Del {p0}", { p0: formatDate(record.start_date) })}
                 trailing={<AmountField label={t("Importo")} example={typedAmount(0)} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
                   disabled={blocked} error={Boolean(errors.initial)} style={{ width: 116 + 12 * currencyUnit.length }} textStyle={styles.right}
                   onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />} />
