@@ -55,7 +55,7 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
           <FieldRow label={t("Categoria")} value={t("Nessuna")} error={Boolean(errors.categoryId)} />
           <HelperText type={errors.categoryId ? 'error' : 'info'} accessibilityRole={errors.categoryId ? 'alert' : undefined} style={{ color: errors.categoryId ? colors.error : colors.onSurfaceVariant }}>
             {t("Serve almeno una categoria per salvare la spesa: creala nella pagina Categorie.")}</HelperText>
-        </View> : <SelectField panel whole label={t("Categoria")} emptyLabel={t("Nessuna")} options={options} value={values.categoryId}
+        </View> : <SelectField panel whole search={t("Cerca categoria")} label={t("Categoria")} emptyLabel={t("Nessuna")} options={options} value={values.categoryId}
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>}
       {fund && <View style={cell}>{fund}</View>}

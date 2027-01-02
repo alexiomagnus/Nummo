@@ -50,6 +50,8 @@ type Props<T extends string> = {
   panel?: boolean;
   // With `panel`: opens to the full height on phones instead of in peek.
   whole?: boolean;
+  // With `panel`: name of a search field above the choices.
+  search?: string;
   // With `panel`: the trigger is a settings row (icon, title, the current choice below, chevron) in place of the outlined field, as in
   // Morphe's "Animazione dello sfondo" (28 November, on request). `icon` is the shape shown, usually the current choice's.
   // `beside`: from medium the choice is on the right instead of below. `empty`: said while there is no choice.
@@ -63,7 +65,7 @@ type Props<T extends string> = {
 // Compact single-choice selector: a 50 dp field showing the caption and the current value. Used where chips would eat
 // too much width (sort, filters). On phones the choices open in a modal bottom sheet, as in SelectField; from medium
 // width in a Material 3 menu below the field (or above it when there is no room), which returns focus to the field.
-export function MenuSelect<T extends string>({ label, icon, options, value, onChange, style, matchFieldWidth, large, iconOnPhones, panel = false, whole = false, row, disabled }: Props<T>) {
+export function MenuSelect<T extends string>({ label, icon, options, value, onChange, style, matchFieldWidth, large, iconOnPhones, panel = false, whole = false, search, row, disabled }: Props<T>) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
@@ -126,7 +128,7 @@ export function MenuSelect<T extends string>({ label, icon, options, value, onCh
         </View>
       </View>
       {panel
-        ? open && <ChoiceScreen label={label} options={options} value={value} selectedSuffix={t(", selezionato")} onChoose={onChange} onClose={closeMenu} whole={whole} />
+        ? open && <ChoiceScreen label={label} options={options} value={value} selectedSuffix={t(", selezionato")} onChoose={onChange} onClose={closeMenu} whole={whole} search={search} />
         : compact
         ? <BottomSheet visible={open} onDismiss={closeMenu} title={label}>{rows}</BottomSheet>
         : <AnchoredMenu visible={open} onDismiss={closeMenu} anchor={anchor} width={matchFieldWidth ? anchor.width : Math.max(anchor.width, contentWidth)} label={label}>{rows}</AnchoredMenu>}

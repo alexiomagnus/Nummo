@@ -87,7 +87,7 @@ export function SubscriptionList({ subscriptions: allSeries, categories, error, 
   const sortIcons: Record<SubscriptionSort, string> = { renewal: iconShapes.sortNewest, 'amount-desc': iconShapes.sortAmountHigh, 'amount-asc': iconShapes.sortAmountLow, name: iconShapes.sort };
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request).
   const categoryRow = (
-    <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: categoryFilter !== allCategories }}
+    <MenuSelect panel whole search={t("Cerca categoria")} label={t("Categoria")} icon={iconShapes.tag} value={categoryFilter} onChange={onCategoryFilter} row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: categoryFilter !== allCategories }}
       options={[{ value: allCategories, label: t("Tutte"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
         ...categories.map((category) => ({ value: category.id, label: category.label, icon: category.icon ? <CategoryGlyph icon={category.icon} size={20} /> : undefined }))]} />
   );

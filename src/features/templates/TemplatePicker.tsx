@@ -49,12 +49,12 @@ export function TemplatePicker({ templates, categories, fundNames, value, onChan
 }
 
 // The cards of the page Templates (27 December, on request, chosen among six drawings; before, the rows of every other choice).
-// A panel on phones, a screen over the content panel from medium.
+// A screen with Back: on phones too, no handle to drag (2 January 2027, on request); over the content panel from medium.
 function TemplateChoice({ templates, categories, fundNames, chosen, onChoose, onClose }: Pick<Props, 'templates' | 'categories' | 'fundNames'> & { chosen: string; onChoose: (id: string) => void; onClose: () => void }) {
   const { t } = useI18n();
   const small = useSizeClass() !== 'compact';
   const detailsOf = useTemplateDetails(categories, fundNames);
-  return <Portal><ScreenLayer label={t("Template")} title={t("Template")} backLabel={t("Indietro")} onBack={onClose} onEscape={onClose} detents="panel">
+  return <Portal><ScreenLayer label={t("Template")} title={t("Template")} backLabel={t("Indietro")} onBack={onClose} onEscape={onClose}>
     <View role="list" aria-label={t("Templates")} style={[templateGrid.grid, small && templateGrid.wide]}>
       {templates.map((item) => <TemplateCard key={item.id} template={item} details={detailsOf(item)} compact={small} chosen={item.id === chosen} onPress={() => onChoose(item.id)} />)}
     </View>

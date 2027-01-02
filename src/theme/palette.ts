@@ -280,6 +280,12 @@ export const templateTints = {
 // the accent. ≥ 4.5:1 (tests/theme.test.ts).
 export const personTints = [{ background: '#F2B8A0', label: '#4A1D0B' }, { background: '#A8C7FA', label: '#0B2B5C' }, { background: '#E6C36A', label: '#3D2E00' },
   { background: '#D3BBFF', label: '#37185F' }, { background: '#8FDAD0', label: '#00382F' }] as const;
+// The same tints for the ring of "Dividi" (2 January 2027), where two parts touch: without the ones that look like the accent, which is the owner's.
+const channelsOf = (color: string) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+export const ringTints = (accent: string) => personTints.filter(({ background }) => {
+  const other = channelsOf(accent);
+  return Math.hypot(...channelsOf(background).map((value, i) => value - other[i]!)) >= 50;
+});
 // Camera viewfinder of the receipt scan (CameraViewfinder.tsx): always dark, in either theme, like a camera app, so the
 // picture is judged against black and the white controls read over any frame. Fixed values, not tied to the accent.
 export const viewfinderColors = {

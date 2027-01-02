@@ -63,7 +63,7 @@ export function ListEditor({ record, copying = false, categories, defaultCategor
           onChangeText={(value) => { setName(clipToLength(value, listPolicy.maxNameLength)); setError(null); }} onSubmitEditing={save} accessibilityLabel={t("Nome della lista, obbligatorio")} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
-      <SelectField panel whole label={t("Categoria")} options={options} value={categoryId} error={showCategoryError ? "Scegli una categoria per la lista." : undefined}
+      <SelectField panel whole search={t("Cerca categoria")} label={t("Categoria")} options={options} value={categoryId} error={showCategoryError ? "Scegli una categoria per la lista." : undefined}
         onChange={(value) => { setCategoryId(value); setShowCategoryError(false); }} />
       {fundsShown && funds.length > 0 && <FundField choices={funds} value={fundId} onChange={setFundId} />}
       <View style={styles.unchecked}>

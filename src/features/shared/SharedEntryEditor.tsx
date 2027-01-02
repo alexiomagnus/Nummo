@@ -88,12 +88,12 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, group, rec
 
   // In a synced group the others receive only the name: the same field as "Categoria", in its place.
   const labels = [...new Set([...categories.map((c) => c.label), ...(initialSuggestion ? [initialSuggestion] : [])])];
-  const suggested = collaborative ? <SelectField panel whole label={t("Categoria suggerita")} emptyLabel={t("Nessuna")} value={suggestion} disabled={blocked}
+  const suggested = collaborative ? <SelectField panel whole search={t("Cerca categoria")} label={t("Categoria suggerita")} emptyLabel={t("Nessuna")} value={suggestion} disabled={blocked}
     options={[{ value: '', label: t("Nessun suggerimento") }, ...labels.map((label) => {
       const icon = categories.find((c) => c.label === label)?.icon;
       return { value: label, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined };
     })]} onChange={(value) => { suggest(value); setTouched(true); }} /> : undefined;
-  const people = <SplitFields table group={group} state={split} view={view} disabled={blocked} error={errors.shares}
+  const people = <SplitFields group={group} state={split} view={view} disabled={blocked} error={errors.shares}
     onChange={(next) => { setSplit(next); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} />;
   // Repayments are not deleted with an expense by themselves: the confirmation says what is left, and offers it when they are surely its own.
   const after = entryRemoval(group, entries, record);

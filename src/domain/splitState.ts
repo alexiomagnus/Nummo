@@ -73,3 +73,49 @@ export function parseSplitState(value: unknown): SplitState | null {
   if (typed !== null && (typeof typed !== 'object' || Array.isArray(typed) || !Object.entries(typed as object).every(([key, text]) => id(key) && id(text)))) return null;
   return { payer: v.payer, previous: v.previous, excluded: v.excluded, typed: typed as SplitState['typed'] };
 }
+
+// ---- The ring of "Dividi" (SplitRing) ----
+
+// Left out of the equal parts, or with a zero typed for somebody left out. Somebody who splits stays in while their amount is being typed.
+export const leftOut = (state: SplitState, person: Readonly<{ id: string; included: boolean }>): boolean => !person.included && state.excluded.includes(person.id);
+
+// In or out of the split, whoever paid. Parts set by hand start again from equal ones: there is no right place to take the missing part from.
+// The last one left stays in.
+export function toggleShare(state: SplitState, view: SplitView, person: string): SplitState {
+  const out = new Set(view.people.filter((p) => leftOut(state, p)).map((p) => p.id));
+  if (!out.delete(person)) out.add(person);
+  return out.size === view.people.length ? state : { ...state, previous: null, excluded: [...out], typed: null };
+}
+
+// An amount typed for one person. Between two people the other part follows; with more, `left` says what is missing.
+export function typeShare(state: SplitState, view: SplitView, person: string, value: string, text: (amount: number) => string): SplitState {
+  const typed: Record<string, string> = { ...(state.typed ?? toggleCustomSplit(state, view, text).typed), [person]: value };
+  const others = view.people.filter((p) => p.id !== person && !leftOut(state, p));
+  const amount = value.trim() ? parseNonnegativeAmountMinor(value) : 0;
+  if (others.length === 1 && view.total !== null && amount !== null && amount <= view.total) typed[others[0]!.id] = text(view.total - amount);
+  return { ...state, typed };
+}
+
+// Round steps for a finger on the ring: 1, 2 or 5 and zeros, at most 200 in the whole amount.
+export function shareSnap(total: number, step: 1 | 100): number {
+  for (let unit: number = step; ; unit *= 10) for (const times of [1, 2, 5]) if (total / (unit * times) <= 200) return unit * times;
+}
+
+// The border between two neighbours of the ring, moved so that `from` has about `wanted`: what one gains the other loses. It stops at the
+// equal part, and before either part gets too thin to hold (a part already thinner can only grow). All parts equal = equal parts again.
+export function moveShare(state: SplitState, view: SplitView, from: string, to: string, wanted: number, step: 1 | 100, text: (amount: number) => string): SplitState {
+  const amountOf = (id: string) => view.people.find((p) => p.id === id)?.amount ?? 0;
+  const total = view.total;
+  if (total === null) return state;
+  const a = amountOf(from), b = amountOf(to), snap = shareSnap(total, step);
+  const sharing = view.people.filter((p) => p.included).map((p) => p.id);
+  const equal = new Map(equalShares(total, sharing, step)?.map((s) => [s.person_id, s.amount_minor]));
+  const fair = equal.get(from);
+  const least = Math.min(Math.ceil(total / 20 / snap) * snap, a, b);
+  const rounded = fair !== undefined && Math.abs(wanted - fair) < snap ? fair : Math.round(wanted / snap) * snap;
+  const value = Math.min(Math.max(rounded, least), a + b - least);
+  const parts = new Map(view.people.map((p) => [p.id, p.id === from ? value : p.id === to ? a + b - value : p.amount ?? 0]));
+  const excluded = view.people.filter((p) => !p.included).map((p) => p.id);
+  const even = sharing.every((id) => parts.get(id) === equal.get(id));
+  return { ...state, excluded, typed: even ? null : Object.fromEntries([...parts].map(([id, amount]) => [id, text(amount)])) };
+}

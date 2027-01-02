@@ -50,8 +50,8 @@ export function DateTiles({ value, error, disabled, onChange }: { value: string;
 // The `shown` ones as tiles, and all of them on a screen of their own when they are more. One chosen there stays among the tiles until
 // another is, so the others do not move at every tap.
 // `allowDeselect`: pressing the chosen one takes it back.
-function Tiles({ label, all, allowDeselect, large, small, columns, options, shown, value, error, disabled, onChange }: {
-  label: string; all: string; allowDeselect?: boolean; large?: boolean; small?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
+function Tiles({ label, all, search, allowDeselect, large, small, columns, options, shown, value, error, disabled, onChange }: {
+  label: string; all: string; search?: string; allowDeselect?: boolean; large?: boolean; small?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -62,7 +62,7 @@ function Tiles({ label, all, allowDeselect, large, small, columns, options, show
     <Button mode="text" disabled={disabled} style={styles.all} onPress={() => setOpen(true)}>{all}</Button>}>
     <ChoiceChips label={label} allowDeselect={allowDeselect} large={large} small={small} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
       options={tiles.flatMap((id) => options.find((option) => option.value === id) ?? [])} />
-    {open && <ChoiceScreen whole label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={() => setOpen(false)} />}
+    {open && <ChoiceScreen whole label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={() => setOpen(false)} search={search} />}
   </FormSection>;
 }
 
@@ -70,7 +70,7 @@ export function CategoryTiles({ categories, frequent, value, error, disabled, on
   categories: readonly Category[]; frequent: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void;
 }) {
   const { t } = useI18n();
-  return <Tiles allowDeselect large label={t("Categoria")} all={t("Tutte le categorie")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
+  return <Tiles allowDeselect large label={t("Categoria")} all={t("Tutte le categorie")} search={t("Cerca categoria")} columns={3} shown={frequent} value={value} error={error} disabled={disabled} onChange={onChange}
     options={categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={28} /> : undefined }))} />;
 }
 

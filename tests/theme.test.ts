@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { accents, buildScheme, cardColor, contrastRatio, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, templateTints, warningColors, withAlpha } from '../src/theme/palette.ts';
+import { accents, buildScheme, cardColor, contrastRatio, dialogColors, glassColors, mixColors, personTints, positiveColors, receivedTints, ringTints, templateTints, warningColors, withAlpha } from '../src/theme/palette.ts';
 import { sizeClassOf, type Scheme } from '../src/theme/tokens.ts';
 
 // WCAG 2.x relative luminance and contrast ratio.
@@ -139,4 +139,10 @@ test("etichetta di un rimborso ricevuto: testo leggibile sul suo verde", () => {
 
 test('persone di un gruppo: iniziale leggibile sul suo cerchio', () => {
   for (const { background, label } of personTints) assert.ok(contrast(label, background) >= 4.5, `${label} su ${background}`);
+});
+
+test('anello di Dividi: con ogni colore dell’app restano almeno tre tinte, nessuna simile a quella del proprietario', () => {
+  assert.equal(ringTints('#EDBE8F').some((tint) => tint.background === '#F2B8A0'), false);
+  for (const accent of accents) for (const mode of ['palette', 'mono'] as const) for (const dark of [true, false])
+    assert.ok(ringTints(buildScheme(accent, mode, dark).primary).length >= 3, `${accent} ${mode} ${dark}`);
 });

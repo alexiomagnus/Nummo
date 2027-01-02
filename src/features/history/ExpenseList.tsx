@@ -119,7 +119,7 @@ function ExpenseListView({ occurrences, categories, error, onOpen, onOpenSeries,
   );
   // The same choices as rows of one group (the "Filtri" panel of the phones, 4 December, on request): icon, title, current choice.
   const categoryRow = (
-    <MenuSelect panel whole label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
+    <MenuSelect panel whole search={t("Cerca categoria")} label={t("Categoria")} icon={iconShapes.tag} options={categoryChoices} value={filter}
       row={{ title: t("Categoria"), icon: iconShapes.tag, useOptionIcon: true, changed: filter !== ALL }} onChange={(value) => { setCategoryFilter(value); setVisibleCount(pageSize); }} />
   );
   const sortRow = (

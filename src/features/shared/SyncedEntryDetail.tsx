@@ -89,7 +89,7 @@ export function SyncedEntryDetail({ group, entry, line, suggestion, categories, 
     {!repayment && <View style={styles.section}>{heading(t("Quote"))}<InfoGroup rows={people} /></View>}
     {choices && <View style={styles.section}>
       {heading(t("Scelte personali su questo dispositivo"))}
-      {!repayment && <SelectField panel whole label={t("Categoria")} value={category} disabled={busy} emptyLabel={t("Nessuna")} emptyValue="" onChange={choose}
+      {!repayment && <SelectField panel whole search={t("Cerca categoria")} label={t("Categoria")} value={category} disabled={busy} emptyLabel={t("Nessuna")} emptyValue="" onChange={choose}
         options={[{ value: '', label: t("Senza categoria"), icon: <SvgIcon shape={iconShapes.tag} size={20} color={colors.onSurfaceVariant} /> },
           ...categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined }))]} />}
       {!repayment && missing && <View style={styles.suggestion}>
