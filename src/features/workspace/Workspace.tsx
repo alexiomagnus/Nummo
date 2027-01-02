@@ -469,6 +469,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [joining, setJoining] = useState(false);
   const joinRoom = useCallback(() => setJoining(true), []);
   const saveProfile = useCallback((userName: string) => { onChangeDashboardPreferences({ userName }); announceProfile({ scope: uid, name: userName }); }, [onChangeDashboardPreferences, uid]);
+  // "Aggiungi" of a group: Nuova spesa with that group already chosen (2 January 2027, on request). Each press is a new object. Coming
+  // straight back, the group is open again.
+  const [splitRequest, setSplitRequest] = useState<{ id: string } | null>(null);
+  const addedTo = useRef<string | null>(null);
+  const addTo = useCallback((id: string) => { addedTo.current = id; setSplitRequest({ id }); onNavigate('expense'); }, [onNavigate]);
   const newGroup = useCallback(() => setSharedEditor({ kind: 'group' }), []);
   // "Dividi" of Nuova spesa, in personal and synced groups. The personal mutation depends only on the store, which lasts as long as the
   // workspace; the other on the groups on screen. Left out: groups being moved and those with nobody else yet.
@@ -478,6 +483,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     const rooms = Object.values(sharedState.rooms.rooms);
     return { groups: sharedState.groups, ready: splitReady, error: sharedState.error,
       synced: rooms.filter((room) => !roomLocked(room) && room.group.people.length > 0).map((room) => room.group), syncedReady: connected,
+      pictures: new Map(rooms.map((room) => [room.group.id, room.pictures])),
       entries: { has: (id: string) => sharedEntries.has(id) || rooms.some((room) => room.entries.some((entry) => entry.id === id)) },
       save: async (id: string, data: SharedEntryData) => rooms.some((room) => room.group.id === data.group_id)
         ? sharedState.rooms.saveEntry(id, data, undefined, categoryState.categories.find((category) => category.id === data.category_id)?.label)
@@ -730,9 +736,9 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       </>}
       {listView === 'shared' && <><SharedPage rooms={sharedState.rooms.rooms} groups={sharedState.groups} entries={sharedState.entries} ready={sharedState.ready} error={sharedState.error} canWrite={synchronized}
         onOpen={setGroupId} onOpenRoom={setRoomId} onNew={newGroup} onJoin={joinRoom} />
-        <Suspense fallback={null}><RoomPanel selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} merchants={sharedShops} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
+        <Suspense fallback={null}><RoomPanel onAdd={addTo} selected={roomId} select={setRoomId} joining={joining} join={setJoining} profile={dashboardPreferences.userName} saveProfile={saveProfile} createCategory={(id, label) => backend.saveCategory(id, label, null)} state={sharedState.rooms} merchants={sharedShops} categories={categoryState.categories} funds={fundChoices} allFunds={listFundChoices} defaultFundId={defaultFundId} /></Suspense></>}
     </View>
-  ), [t, sharedState.rooms, sharedShops, roomId, joining, joinRoom, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownSpending, categoryState.categories, error, openDetail,
+  ), [t, sharedState.rooms, sharedShops, roomId, joining, joinRoom, addTo, saveProfile, fundChoices, listFundChoices, defaultFundId, listView, sharedEnabled, subscriptionsEnabled, dashboardPreferences.userName, onChangeDashboardPreferences, dashboardPreferences.tripCard, resetFund, expenseMonth, expenseMonthLimits, today, fundFiltered, fundFilterRow, shownSpending, categoryState.categories, error, openDetail,
     listItems, merchantNames, store.pendingIds, fundFilter, dashboardPreferences.showCancelledSubscriptions, renewals, renewalsTotal, subscriptionMonth,
     subscriptionMonthLimits, subCategory, shownSubscriptions, openSeries, sharedIds, sharedState.groups, sharedState.entries, sharedState.ready, sharedState.error, synchronized, newGroup, underway, tripExpenses, tripNotes, openFromOutgoings, onTrips]);
   const backupShown = section === 'backup' && !starting;
@@ -753,7 +759,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const sharedShown = section === 'list' && listView === 'shared' && !starting;
   const groupShown = sharedShown ? openGroup : null;
   // Only on leaving the page: in Avanzata a group just created is confirmed before it reaches the list, and opens when it does.
-  useEffect(() => { if (!sharedShown) { setGroupId(null); setRoomId(''); } }, [sharedShown]);
+  useEffect(() => {
+    if (!sharedShown) { setGroupId(null); setRoomId(''); }
+    else if (addedTo.current) { if (sharedState.groups.some((g) => g.id === addedTo.current)) setGroupId(addedTo.current); else setRoomId(addedTo.current); }
+    if (section !== 'expense') addedTo.current = null;
+  }, [sharedShown, section]);
   const sharedFunds = (current?: string | null) => fundSummary.funds.filter((item) => !item.fund.archived || item.fund.id === current).map(choiceOf);
   const listNote = editing?.list_id ? (listState.lists.some((l) => l.id === editing.list_id && l.expense_id === editing.id) ? 'linked' : 'unlinked') : undefined;
   return <FundsShownContext.Provider value={fundsEnabled}>
@@ -781,7 +791,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       <div data-new-expense inert={formLoading || !formOpen} aria-hidden={formLoading || !formOpen || undefined} style={{ display: 'flex', flexDirection: 'column', flexGrow: 1, visibility: formLoading ? 'hidden' : 'visible' }}>
         <ExpenseForm wide={wideForm} shortcutSlot={formLoading ? null : shortcutSlot} frequentCategories={frequent} scope={uid} backend={backend} synchronized={synchronized} categories={categoryState.categories} fundChoices={fundChoices} fundNames={fundNames} defaultFundId={defaultFundId} onFunds={fundsEnabled ? openFunds : undefined}
           defaultCategoryId={preferred.expense} store={formStore} merchants={merchants} descriptions={descriptions} prefill={prefill}
-          split={split} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
+          split={split} splitRequest={splitRequest} trips={activeTrips} tripRequest={tripRequest} tripPreselected={dashboardPreferences.tripPreselected} subscriptions={dashboardPreferences.subscriptionsEnabled} shown={activeTrips.length > 0 && formOpen} today={today} savedEntries={savedEntries} onAiSettings={openAiSettings}
           templates={templatesShown && templateState.templates.length > 0 ? templateState.templates : undefined}
           templatesPending={templatesShown && !templateState.ready && !templateState.error} />
       </div>
@@ -797,11 +807,11 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
       onEdit={edit} onSetStatus={changeStatus} onRemovePayment={removePayment} />
     {editing && <ExpenseEditor record={editing} categories={categoryState.categories} store={store} close={() => setEditing(null)} trips={trips.filter((trip) => !trip.archived || trip.id === editing.trip_id)} fundChoices={editorFundChoices} listNote={listNote} merchants={merchants} descriptions={descriptions} />}
     {groupShown && <SharedGroupDetail group={groupShown} entries={sharedState.entries} categories={categoryState.categories} canWrite={synchronized && sharedState.ready} error={sharedEditor ? null : sharedState.error} onClose={() => { setGroupId(null); sharedState.clearError(); }}
-      onAdd={() => openShared({ kind: 'entry', groupId: groupShown.id })} onEdit={() => openShared({ kind: 'group', groupId: groupShown.id })}
+      onAdd={() => addTo(groupShown.id)} onEdit={() => openShared({ kind: 'group', groupId: groupShown.id })}
       onSettle={(id, debt) => settleDebt(groupShown, id, debt)}
       onOpen={(record) => openShared(record.kind === 'expense' ? { kind: 'entry', groupId: record.group_id, record } : { kind: 'settlement', groupId: record.group_id, record })} />}
-    {sharedEditor && <SharedEditors merchants={sharedShops} editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories} defaultCategoryId={preferred.expense}
-      fundChoices={sharedFunds(sharedEditor.kind !== 'group' ? sharedEditor.record?.fund_id : null)} defaultFundId={defaultFundId} descriptions={descriptions} notify={notify} close={closeShared}
+    {sharedEditor && <SharedEditors merchants={sharedShops} editor={sharedEditor} remote={sharedState} ready={synchronized && sharedState.ready} categories={categoryState.categories}
+      fundChoices={sharedFunds(sharedEditor.kind !== 'group' ? sharedEditor.record.fund_id : null)} defaultFundId={defaultFundId} descriptions={descriptions} notify={notify} close={closeShared}
       profile={dashboardPreferences.userName} saveProfile={saveProfile} onHosted={setRoomId}
       onCreated={(id) => { if (sharedEditor.kind === 'group') setGroupId(id); }} />}
     {dashboardPreferences.listsEnabled && <VisitedSection active={section === 'lists' && !starting} prepared={prepared > 3}><ListsPage remote={listState} categories={categoryState.categories} defaultCategoryId={preferred.list} expenses={store.expenses}
@@ -871,14 +881,14 @@ function TripEditors({ trip, remote, used, ready, notify, close, onCreated, onRe
 
 const noChoices: readonly FundChoice[] = [];
 const noFunds: RemoteFunds['funds'] = [];
-type SharedEditor = { kind: 'group'; groupId?: string } | { kind: 'entry'; groupId: string; record?: SyncedSharedEntry }
+type SharedEditor = { kind: 'group'; groupId?: string } | { kind: 'entry'; groupId: string; record: SyncedSharedEntry }
   | { kind: 'settlement'; groupId: string; record: SyncedSharedEntry };
 
 // The editors of the shared expenses with their messages. The record is the one the editor opened: a newer one is a conflict.
 function SharedEditors({ editor, remote, ready, notify, close, onCreated, profile, saveProfile, onHosted, ...form }: {
   profile: string; saveProfile: (name: string) => void; onHosted: (id: string) => void;
   editor: SharedEditor; remote: RemoteShared; ready: boolean; notify: ReturnType<typeof useSnackbar>; close: () => void; onCreated: (id: string) => void;
-  categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: ReturnType<typeof rankDescriptions>; merchants: readonly RankedMerchant[];
+  categories: readonly Category[]; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: ReturnType<typeof rankDescriptions>; merchants: readonly RankedMerchant[];
 }) {
   const [group] = useState(() => remote.groups.find((g) => g.id === editor.groupId));
   const { currency } = useI18n();
@@ -899,16 +909,19 @@ function SharedEditors({ editor, remote, ready, notify, close, onCreated, profil
       return saved;
     }}
     onDelete={group && (async () => { const done = await remote.removeGroup(group); if (done) { notify("Gruppo eliminato."); close(); } return done; })} />;
+  // As it is now: somebody may join a group while one of its entries is open.
+  const shown = remote.groups.find((g) => g.id === editor.groupId) ?? group;
+  if (!shown) return null;
   const { record } = editor;
   const expense = editor.kind === 'entry';
   const save = async (id: string, data: Parameters<RemoteShared['saveEntry']>[1]) => {
     const saved = await remote.saveEntry(id, data, record);
-    if (saved) { notify(expense ? (record ? "Spesa condivisa aggiornata." : "Spesa condivisa salvata.") : "Rimborso aggiornato."); if (!record) onCreated(id); }
+    if (saved) notify(expense ? "Spesa condivisa aggiornata." : "Rimborso aggiornato.");
     return saved;
   };
-  const remove = record && (async (repayments: readonly SyncedSharedEntry[] = []) => { const done = await remote.removeEntry(record, repayments); if (done) { notify(!expense ? "Rimborso eliminato." : repayments.length > 0 ? "Spesa e rimborsi eliminati." : "Spesa condivisa eliminata."); close(); } return done; });
-  if (editor.kind === 'entry') return remote.groups.length === 0 ? null : <SharedEntryEditor {...base} {...form} groups={remote.groups} groupId={editor.groupId} record={record} entries={remote.entries} onSave={save} onDelete={remove} />;
-  return group && remove ? <SettlementEditor {...base} fundChoices={form.fundChoices} group={group} record={editor.record} onSave={save} onDelete={() => remove()} /> : null;
+  const remove = async (repayments: readonly SyncedSharedEntry[] = []) => { const done = await remote.removeEntry(record, repayments); if (done) { notify(!expense ? "Rimborso eliminato." : repayments.length > 0 ? "Spesa e rimborsi eliminati." : "Spesa condivisa eliminata."); close(); } return done; };
+  if (editor.kind === 'entry') return <SharedEntryEditor {...base} {...form} group={shown} record={record} entries={remote.entries} onSave={save} onDelete={remove} />;
+  return <SettlementEditor {...base} fundChoices={form.fundChoices} group={shown} record={editor.record} onSave={save} onDelete={() => remove()} />;
 }
 
 // Once the first page is in use, the destinations are drawn hidden one at a time while the browser is idle: the first visit of a page

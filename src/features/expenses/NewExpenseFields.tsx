@@ -21,16 +21,16 @@ const noDescriptions: readonly RankedDescription[] = [];
 // The rows under the amount of Nuova spesa (25 December, on request, after a drawing): in two
 // columns where there is room; also of a template (27 December, on request), `withoutDate`. The other editors keep their own form (ExpenseFields).
 // `fund`: the fund row, when there are funds. `textOnly`: only description and merchant, one under the other and larger; the
-// choices are beside them (OpenChoices), but for the categories not there yet.
-export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, textOnly = false, withoutDate = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
+// choices are beside them (OpenChoices), but for the categories not there yet. `optionalCategory`: it can be left out.
+export function NewExpenseFields({ values, errors, categories, dataState, disabled, columns, textOnly = false, withoutDate = false, optionalCategory = false, fund, merchant, merchants, merchantError, descriptions = noDescriptions, onChange, onMerchant, onBlur }: {
   values: Record<BaseField, string>; errors: Partial<Record<BaseField, string>>; categories: readonly Category[]; dataState: 'loading' | 'ready' | 'error'; disabled: boolean;
-  columns: boolean; textOnly?: boolean; withoutDate?: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
+  columns: boolean; textOnly?: boolean; withoutDate?: boolean; optionalCategory?: boolean; fund?: ReactNode; merchant: string; merchants: readonly RankedMerchant[]; merchantError?: string; descriptions?: readonly RankedDescription[];
   onChange: (field: BaseField, value: string) => void; onMerchant: (value: string) => void; onBlur: (field: BaseField) => void;
 }) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const descriptionMatches = useMemo(() => suggestDescriptions(descriptions, values.description), [descriptions, values.description]);
-  const options = useMemo(() => categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined })), [categories]);
+  const options = useMemo(() => [...(optionalCategory ? [{ value: '', label: t("Senza categoria") }] : []), ...categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined }))], [categories, optionalCategory, t]);
   const cell = columns ? styles.cell : undefined;
   return (
     <View style={[styles.rows, columns && styles.columns]} aria-busy={dataState === 'loading'}>
@@ -51,11 +51,11 @@ export function NewExpenseFields({ values, errors, categories, dataState, disabl
       {!(textOnly && dataState === 'ready' && categories.length > 0) && <View style={cell}>
         {dataState !== 'ready' ? <View role="group" aria-label={dataState === 'loading' ? t("Categoria: caricamento in corso") : t("Categoria: dati non disponibili")}>
           <FieldRow label={t("Categoria")} value={dataState === 'loading' ? t("Caricamento…") : t("Dati non disponibili")} disabled />
-        </View> : categories.length === 0 ? <View role="group" aria-label={t("Categoria")}>
+        </View> : categories.length === 0 && !optionalCategory ? <View role="group" aria-label={t("Categoria")}>
           <FieldRow label={t("Categoria")} value={t("Nessuna")} error={Boolean(errors.categoryId)} />
           <HelperText type={errors.categoryId ? 'error' : 'info'} accessibilityRole={errors.categoryId ? 'alert' : undefined} style={{ color: errors.categoryId ? colors.error : colors.onSurfaceVariant }}>
             {t("Serve almeno una categoria per salvare la spesa: creala nella pagina Categorie.")}</HelperText>
-        </View> : <SelectField panel whole label={t("Categoria")} options={options} value={values.categoryId}
+        </View> : <SelectField panel whole label={t("Categoria")} emptyLabel={t("Nessuna")} options={options} value={values.categoryId}
           onChange={(id) => onChange('categoryId', id)} disabled={disabled} error={errors.categoryId} />}
       </View>}
       {fund && <View style={cell}>{fund}</View>}

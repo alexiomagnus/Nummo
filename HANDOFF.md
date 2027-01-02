@@ -4,7 +4,7 @@
 
 - **Produzione** (`nummo-6b6e2`): Hosting `633e4a6` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
 - **Online** (1/1), da provare sul telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
-- **Online** (2/1): "Fondo per il rimborso", riepilogo
+- **Online** (2/1): "Fondo per il rimborso", riepilogo. **Da pubblicare**: logo del fondo, quote in "Dividi": Avanzata, telefono
 - **Android**: `android-v1.0.23` (62) del 29/12. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
@@ -23,15 +23,14 @@
 
 - Telefono 1.0.14-15: menu, scelte, fotocamera, icona.
 - Fondo comune provato in emulatore, Rules `127d1d1`. Resta proprietario.
-- **Online**: menu desktop, Nuova spesa a due colonne, pagine vuote.
-- Desktop: calendario, navigazione da 244 dp e grafici di Analisi. Resta Windows 11.
+- **Online**: menu desktop, due colonne, pagine vuote.
+- Windows 11: calendario, navigazione, Analisi.
 - Telefono: ricerca scansioni, barra rapida, filtri, ricerca, totale e riga nuova di Liste, backup v13, categoria obbligatoria, prezzo in riga, easter egg, suggerimenti.
 - Termini e Informativa: resta l’accesso OAuth, email.
 
 ## Attività aperte
 
-- "Modifica esercente" sale con la tastiera: telefono.
-- Barra di scorrimento: Android.
+- Android: "Modifica esercente" con la tastiera, barra di scorrimento.
 - Pixel 8: splash, fogli, accesso Google, tre pulsanti ([guida](docs/android-tastiera.md)).
 - `f7ff96d`: riga in fondo, camera, dialoghi.
 - [Sicurezza](docs/SECURITY_AUDIT.md): privacy online, check push locale, npm 5 moderate. [Audit](docs/audit-tecnico.md): R5 due dispositivi, R6 Avanzata.

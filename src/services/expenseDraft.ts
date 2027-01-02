@@ -8,11 +8,12 @@ import { isRate } from '../domain/exchange.ts';
 import { newDraft, type ExpenseDraft } from '../domain/expense.ts';
 import { isValidDate } from '../domain/policy.ts';
 import { isRecurrence } from '../domain/recurrence.ts';
+import { parseSplitState, type SplitState } from '../domain/splitState.ts';
 import type { TemplateFill } from '../domain/template.ts';
 
 // `templateId` and `templateFill`: the template it came from; `split`: the group of
-// "Dividi", so that a form brought back is never saved whole by mistake; `trip`: the trip, or none, with the currency and the rate of the amount written.
-export type SavedDraft = Readonly<{ expenseId?: string; draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string; trip?: DraftTrip }>;
+// "Dividi", so that a form brought back is never saved whole by mistake, and `parts`, who paid and how it is split when not in the plain way; `trip`: the trip, or none, with the currency and the rate of the amount written.
+export type SavedDraft = Readonly<{ expenseId?: string; draft: ExpenseDraft; templateId: string; templateFill: TemplateFill; split?: string; parts?: SplitState; trip?: DraftTrip }>;
 // `home`: the amount is in the archive's currency. `rate`: changed for this expense alone.
 export type DraftTrip = Readonly<{ id: string; home?: boolean; rate?: string }>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -40,10 +41,12 @@ export function parseExpenseDraft(raw: string | null): SavedDraft | null {
   if ((draft.recurrence !== '' && !isRecurrence(draft.recurrence)) || [draft.date, draft.firstPaymentDate].some((date) => date !== '' && !isValidDate(date)) || isEmptyDraft(draft)) return null;
   const fill = object(saved.templateFill) ?? {};
   const trip = object(saved.trip);
+  const split = typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? saved.split : null;
+  const parts = split && parseSplitState(saved.parts);
   return { ...(isUuid(saved.expenseId) ? { expenseId: saved.expenseId } : {}), draft,
     templateId: typeof saved.templateId === 'string' && saved.templateId.length <= maxText ? saved.templateId : '',
     templateFill: Object.fromEntries((['amount', 'merchant'] as const).flatMap((key) => typeof fill[key] === 'string' ? [[key, fill[key]]] : [])),
-    ...(typeof saved.split === 'string' && saved.split !== '' && saved.split.length <= maxText ? { split: saved.split } : {}),
+    ...(split ? { split } : {}), ...(parts ? { parts } : {}),
     ...(trip && isUuid(trip.id) ? { trip: { id: trip.id, ...(trip.home === true ? { home: true } : {}), ...(isRate(trip.rate) ? { rate: trip.rate } : {}) } } : {}) };
 }
 

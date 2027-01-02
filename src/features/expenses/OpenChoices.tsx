@@ -74,11 +74,12 @@ export function CategoryTiles({ categories, frequent, value, error, disabled, on
     options={categories.map(({ id, label, icon }) => ({ value: id, label, icon: icon ? <CategoryGlyph icon={icon} size={28} /> : undefined }))} />;
 }
 
-export function FundTiles({ choices, value, error, disabled, onChange }: { choices: readonly FundChoice[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void }) {
+// `repay`: somebody else paid, so the fund gives the owner's share back.
+export function FundTiles({ repay = false, choices, value, error, disabled, onChange }: { repay?: boolean; choices: readonly FundChoice[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void }) {
   const { t } = useI18n();
   const options = [{ value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={24} /> },
     ...choices.map(({ fund }) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))];
-  return <Tiles label={t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
+  return <Tiles label={repay ? t("Fondo per il rimborso") : t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
 }
 
 // No active fund yet: the section stays, with the way to make one (1 January 2027, on request: it looked missing).

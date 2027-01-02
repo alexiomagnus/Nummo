@@ -36,7 +36,8 @@ function joinError(reason: unknown): string {
   return failed;
 }
 // What the synced groups add to the list of Condivise: their notices, the screen to join one and the open group.
-export function RoomPanel({ selected, select, joining, join, profile, saveProfile, state, merchants, categories, funds, allFunds, defaultFundId, createCategory }: Props & { selected: string; select: (id: string) => void; joining: boolean; join: (open: boolean) => void; profile: string; saveProfile: (name: string) => void }) {
+// `onAdd`: a new expense of a group, written in Nuova spesa.
+export function RoomPanel({ onAdd, selected, select, joining, join, profile, saveProfile, state, merchants, categories, funds, allFunds, defaultFundId, createCategory }: Props & { onAdd: (id: string) => void; selected: string; select: (id: string) => void; joining: boolean; join: (open: boolean) => void; profile: string; saveProfile: (name: string) => void }) {
   const { t } = useI18n();
   const [url, setUrl] = useState(() => pendingJoin()?.url ?? (invitation(location.href) ? location.href : ''));
   // An invitation opens the screen by itself.
@@ -102,11 +103,11 @@ export function RoomPanel({ selected, select, joining, join, profile, saveProfil
       }} />}
     {showJoin && <RoomJoin url={url} onChangeUrl={(value) => { setUrl(value); fail(''); }} busy={busy} error={error || null} profile={profile} saveProfile={saveProfile} onJoin={(name) => enter(url, name)}
       close={() => { leaveInvitation(); setUrl(''); setShowJoin(false); fail(''); }} />}
-    {room && <RoomView createCategory={createCategory} key={selected} room={room} state={state} merchants={merchants} categories={categories} funds={funds} allFunds={allFunds} defaultFundId={defaultFundId} close={() => select('')} />}
+    {room && <RoomView onAdd={() => onAdd(room.group.id)} createCategory={createCategory} key={selected} room={room} state={state} merchants={merchants} categories={categories} funds={funds} allFunds={allFunds} defaultFundId={defaultFundId} close={() => select('')} />}
   </>;
 }
 
-function RoomView({ room, state, merchants, categories, funds, allFunds, defaultFundId, close, createCategory }: Props & { room: Room; close: () => void }) {
+function RoomView({ room, state, merchants, categories, funds, allFunds, defaultFundId, close, createCategory, onAdd }: Props & { room: Room; onAdd: () => void; close: () => void }) {
   const { t } = useI18n();
   const { db, group, uid, entries } = room;
   const [manage, setManage] = useState(false);
@@ -153,15 +154,15 @@ function RoomView({ room, state, merchants, categories, funds, allFunds, default
   return <PicturesContext.Provider value={room.pictures}>
     <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error ?? (unfunded ? "Voce salvata, ma il fondo non è stato registrato. Apri la voce e conferma il fondo." : room.requests ? null : failed)} onClose={close}
       manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
-      onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={settle} />
+      onAdd={() => { if (!locked) onAdd(); }} onOpen={setRecord} onSettle={settle} />
     {manage && <RoomAccess requests={requests} state={state} room={room} close={() => setManage(false)} />}
     {!editing && record && <SyncedEntryDetail key={record.id} group={group} entry={record} line={state.lines[room.cacheKey]?.find(l => l.source === record.id)?.entry}
       suggestion={room.suggestions.get(record.id)} categories={categories} funds={funds} failed={failed} onCreateCategory={createCategory}
       onAssign={(fund, category) => state.assign(group.id, record, fund, category)} close={dismiss}
       onEdit={(!room.transfer || room.transfer.phase === 'offer') && (room.host || room.authors.get(record.id) === uid) ? () => edit(true) : undefined} />}
-    {editing && (record?.kind === 'settlement'
-      ? <SettlementEditor {...base} group={group} record={editable!} onDelete={remove} />
-      : <SharedEntryEditor {...base} collaborative initialSuggestion={record && room.suggestions.get(record.id)} groups={[group]} groupId={group.id} entries={entries} record={editable} categories={categories}
-          defaultCategoryId="" defaultFundId={defaultFundId || noFund} descriptions={[]} merchants={merchants} onDelete={record && remove} />)}
+    {editing && editable && (editable.kind === 'settlement'
+      ? <SettlementEditor {...base} group={group} record={editable} onDelete={remove} />
+      : <SharedEntryEditor {...base} collaborative initialSuggestion={room.suggestions.get(editable.id)} group={group} entries={entries} record={editable} categories={categories}
+          defaultFundId={defaultFundId || noFund} descriptions={[]} merchants={merchants} onDelete={remove} />)}
   </PicturesContext.Provider>;
 }

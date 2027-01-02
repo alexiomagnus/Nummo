@@ -17,8 +17,9 @@ export const personColors = (colors: MD3Colors, index: number): readonly [string
 // The people of a shared expense (26 December, chosen by the user among drawings): the icon is the only control, and each tap moves
 // it on (tapPerson). The badge says the state, never the colour alone: the currency's sign paid, tick splits,
 // cross left out. In words only for screen readers (26 December, on request: state and part under each name were too much).
-export function SplitPeople({ people, hint, disabled, onPress }: {
-  people: readonly SplitPerson[]; hint: string; disabled: boolean; onPress: (id: string) => void;
+// `parts`: the part under each name, where no table says it (Nuova spesa, 2 January 2027, on request).
+export function SplitPeople({ people, hint, disabled, parts = false, onPress }: {
+  people: readonly SplitPerson[]; hint: string; disabled: boolean; parts?: boolean; onPress: (id: string) => void;
 }) {
   const { t, formatAmount, currencyUnit } = useI18n();
   const { colors } = useTheme();
@@ -47,6 +48,7 @@ export function SplitPeople({ people, hint, disabled, onPress }: {
             </View>
           </View>
           <Text variant="titleSmall" numberOfLines={1} style={styles.center}>{name}</Text>
+          {parts && <Text aria-hidden variant="bodySmall" numberOfLines={1} style={[styles.center, styles.part, muted]}>{included ? (amount === null ? '–' : formatAmount(amount)) : t("Non divide")}</Text>}
         </View>;
       })}
     </View>
@@ -69,5 +71,6 @@ const styles = StyleSheet.create({
   euro: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   longUnit: { fontSize: 11, lineHeight: 16 },
   center: { textAlign: 'center', maxWidth: '100%' },
+  part: { fontVariant: ['tabular-nums'] },
   disabled: { opacity: stateOpacity.disabled },
 });

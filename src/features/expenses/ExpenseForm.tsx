@@ -41,7 +41,10 @@ import { merchantText, type RankedMerchant } from '../../domain/merchant';
 import { draftOfTemplate, templateOptionalFields, type TemplateFill, type TemplateRecord } from '../../domain/template';
 import { TemplatePicker } from '../templates/TemplatePicker';
 import { currencyStep } from '../../domain/currency';
-import { equalShares, sortSharedGroups, type SharedEntryData, type SharedGroup } from '../../domain/sharedExpense';
+import { sortSharedGroups, type SharedEntryData, type SharedGroup, type SharedShare } from '../../domain/sharedExpense';
+import { evenSplit, splitShares, viewSplit } from '../../domain/splitState';
+import { PicturesContext } from '../shared/pictures';
+import { SplitFields } from '../shared/SplitFields';
 import { SyncedBadge } from '../shared/SyncedBadge';
 import { roomMerchantRefused, roomSaveFailed, type RoomSave } from '../shared/useRooms';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
@@ -72,6 +75,8 @@ type Props = {
   prefill?: PrefillLink | null;
   // "Dividi", given while the shared expenses are switched on (it shows with at least one group).
   split?: SplitTarget;
+  // "Aggiungi" pressed in a group: that group is chosen, and what was written stays.
+  splitRequest: { id: string } | null;
   // The trips a new expense can belong to (not archived), and the one "Nuova spesa" was opened from. Without a choice, the one under way `today`, unless `tripPreselected` is off.
   // `shown`: the page is the one on screen and there are trips; without any it never changes, so moving between pages does not draw the form again.
   trips: readonly Trip[]; tripRequest: { id: string } | null; tripPreselected: boolean; shown: boolean; today: string;
@@ -85,6 +90,8 @@ type Props = {
 // `groups`: the personal ones. `ready`: they are loaded and a shared expense can be written now (it needs the server in Avanzata).
 // `synced`: the synced ones on hand, `syncedReady` with a network (1 January 2027, on request). `error`: of the personal ones.
 export type SplitTarget = Readonly<{ groups: readonly SharedGroup[]; ready: boolean; synced: readonly SharedGroup[]; syncedReady: boolean; error: string | null;
+  // The people's pictures, by group.
+  pictures: ReadonlyMap<string, ReadonlyMap<string, string>>;
   entries: Readonly<{ has: (id: string) => boolean }>; save: (id: string, data: SharedEntryData) => Promise<RoomSave> }>;
 
 
@@ -92,7 +99,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 
 const noMerchants: readonly RankedMerchant[] = [];
 
-function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
+function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, splitRequest, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
   const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
@@ -127,8 +134,11 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // Locked while sending and while the outcome is uncertain: a retry must resend the same data.
   const busy = submission.status === 'sending' || submission.status === 'uncertain';
   const dataState = store.ready ? 'ready' : store.error ? 'error' : 'loading';
-  // "Dividi": the group chosen ('' = not split). The expense is then saved as a shared one, paid by the owner, in equal parts.
+  // "Dividi": the group chosen ('' = not split). The expense is then saved as a shared one: paid by the owner, in equal parts, until
+  // another payer, somebody left out or other amounts are chosen under it (2 January 2027, on request: expenses are written only here).
   const [splitId, setSplitId] = useState(restored?.split ?? '');
+  const [parts, setParts] = useState(restored?.parts ?? evenSplit);
+  const [partsError, setPartsError] = useState<string | null>(null);
   const [splitting, setSplitting] = useState(false);
   const [splitFailed, setSplitFailed] = useState(false);
   const [merchantRefused, setMerchantRefused] = useState(false);
@@ -143,6 +153,9 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // The group not loaded, gone or without a connection: the save waits, or the whole amount would be recorded as the owner's.
   const splitWaiting = split !== undefined && splitId !== '' && !(splitGroup && splitReady(splitId));
   const splitOn = split !== undefined && (splitGroup !== undefined || splitWaiting);
+  const splitView = splitGroup && viewSplit(splitGroup, parts, parseAmountMinor(draft.amount), currencyStep(currency));
+  // Without a share and without having paid, the owner has no fund to choose; in a synced group, no category either.
+  const involved = !splitView || splitView.mine || splitView.owes;
   const enabled = dataState === 'ready' && !busy && !splitting;
   const editable = !splitting && (submission.status === 'draft' || submission.status === 'rejected');
   // The trip: null while nobody chose (the one under way), then its ID or '' for none. Writing settles it, so the currency of what is
@@ -162,7 +175,13 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // The last one stays drawn while it closes, when the trip is already gone.
   const rateLine = useRef<ReactNode>(null);
   if (abroad) rateLine.current = <RateLine amount={parseAmountMinor(draft.amount)} currency={trip.currency} home={currency} rate={rate} money={money} disabled={!enabled} onRate={setOwnRate} />;
-  const chooseTrip = (id: string) => { setTripChoice(id); setPaidAtHome(false); setOwnRate(''); if (id) { setSplitId(''); setSplitFailed(false); } };
+  const changeSplit = (id: string) => {
+    setSplitFailed(false);
+    setPartsError(null);
+    if (id !== splitId) setParts(evenSplit);
+    setSplitId(id);
+  };
+  const chooseTrip = (id: string) => { setTripChoice(id); setPaidAtHome(false); setOwnRate(''); if (id) changeSplit(''); };
   // "Nuova spesa" pressed inside a trip.
   const requested = useRef(tripRequest);
   useEffect(() => {
@@ -172,6 +191,15 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   }, [tripRequest]);
 
   const notify = useSnackbar();
+  const splitAsked = useRef(splitRequest);
+  useEffect(() => {
+    if (!splitRequest || splitRequest === splitAsked.current || !editable) return;
+    splitAsked.current = splitRequest;
+    // The amount was in the currency of the trip: said, because the same figure now means something else.
+    if (abroad && draft.amount.trim()) notify("Il viaggio è stato tolto: controlla l’importo, ora è nella tua valuta.", 'info');
+    if (trip) chooseTrip('');
+    changeSplit(splitRequest.id);
+  }, [splitRequest]);
   const clear = () => {
     setDraft(newDraft());
     setCategoryCleared(false);
@@ -180,8 +208,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     setTemplateId('');
     setTemplateFill({});
     setRecovered(false);
-    setSplitId('');
-    setSplitFailed(false);
+    changeSplit('');
     setTripChoice(null);
     setPaidAtHome(false);
     setOwnRate('');
@@ -202,21 +229,23 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     && (store.expenses.some((expense) => expense.id === entryId.current) || Boolean(split?.entries.has(entryId.current)));
   useEffect(() => { if (alreadySaved) clear(); }, [alreadySaved]);
   // Kept while it can still be edited; from "Salva" on only a definitive refusal brings it back (services/expenseDraft.ts).
-  useEffect(() => { writeExpenseDraft(scope, editable ? { expenseId: entryId.current, draft, templateId, templateFill, ...(splitId ? { split: splitId } : {}),
+  useEffect(() => { writeExpenseDraft(scope, editable ? { expenseId: entryId.current, draft, templateId, templateFill, ...(splitId ? { split: splitId, ...(parts === evenSplit ? {} : { parts }) } : {}),
     ...(tripChoice ? { trip: { id: tripChoice, ...(paidAtHome ? { home: true } : {}), ...(ownRate ? { rate: ownRate } : {}) } } : {}) } : null); },
-    [scope, editable, submission.status, draft, templateId, templateFill, splitId, tripChoice, paidAtHome, ownRate]);
+    [scope, editable, submission.status, draft, templateId, templateFill, splitId, parts, tripChoice, paidAtHome, ownRate]);
   // A category deleted in the other section simply stops being selected; without one, the preferred category if it exists.
   const categoryId = existingCategory(draft.categoryId, categories) || (categoryCleared ? '' : existingCategory(defaultCategoryId, categories));
   // Likewise a fund archived or deleted elsewhere; "Nessun fondo" stays an explicit choice.
   const pickedFund = resolveFund(draft.fundId, fundChoices, defaultFundId);
-  const fundValue = pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
+  const fundShown = fundChoices.length > 0 && involved;
+  const fundValue = !fundShown ? '' : pickedFund === noFund || fundChoices.some((choice) => choice.fund.id === pickedFund) ? pickedFund : '';
   // Neither a trip nor a shared expense is a subscription: the field is hidden and what was chosen in it comes back afterwards.
   const repeatShown = !trip && !splitOn;
   const current = { ...draft, categoryId, fundId: fundValue === noFund ? '' : fundValue, repeat: draft.repeat && repeatShown && subscriptions };
   const funds = fundChoices.map((choice) => choice.fund);
-  const fundMissing = fundChoices.length > 0 && fundValue === '' ? { fundId: "Scegli il fondo che paga la spesa, oppure Nessun fondo." } : {};
+  const fundMissing = fundShown && fundValue === '' ? { fundId: "Scegli il fondo che paga la spesa, oppure Nessun fondo." } : {};
 
   const update = (patch: Partial<ExpenseDraft>) => {
+    if ('amount' in patch) setPartsError(null);
     if (tripChoice === null) setTripChoice(underway);
     setDraft((previous) => ({ ...previous, ...patch }));
     setErrors((previous) => {
@@ -262,15 +291,15 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     setErrors((previous) => ({ ...previous, [field]: result.ok ? undefined : result.errors[field] }));
   };
   const categoryMissing = categories.length === 0 ? "Crea prima una categoria nella sezione Categorie." : "Seleziona una categoria.";
-  const saveShared = async (group: SharedGroup, data: Parameters<ExpenseStore['submit']>[0]) => {
-    const shares = equalShares(data.amount_minor, [group.self_id, ...group.people.map((person) => person.id)], currencyStep(currency));
-    if (!shares || !split) { setErrors({ amount: 'L’importo è troppo piccolo per dividerlo.' }); return; }
+  const categoryOptional = splitOn && isSynced(splitId) && !involved;
+  const saveShared = async (group: SharedGroup, payer: string, shares: readonly SharedShare[], data: Parameters<ExpenseStore['submit']>[0]) => {
+    if (!split) return;
     const merchant = merchantText(draft.merchant ?? '', merchants);
     setSplitting(true);
     setSplitFailed(false);
     try {
       const saved = await split.save(entryId.current, { group_id: group.id, kind: 'expense', amount_minor: data.amount_minor, date: data.expense_date, description: data.description,
-        payer_id: group.self_id, shares, category_id: data.category_id, fund_id: data.fund_id ?? null, ...(merchant ? { merchant } : {}) });
+        payer_id: payer, shares, category_id: data.category_id, fund_id: data.fund_id ?? null, ...(merchant ? { merchant } : {}) });
       setMerchantRefused(saved === 'refused');
       if (saved === 'failed' || saved === 'refused') { setSplitFailed(true); return; }
       clear();
@@ -283,18 +312,15 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     // Today is resolved here, at save time, so a form left open past midnight is not stale. The merchant of a shared expense is
     // also its description when that is empty.
     const result = validateDraft(splitGroup ? { ...current, description: current.description.trim() || (draft.merchant ?? '') } : current, categories, undefined, funds, merchants, amountCurrency);
-    if (!result.ok) {
-      setErrors({ ...result.errors, ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
-      return;
-    }
-    if (!current.categoryId || fundMissing.fundId) {
-      setErrors({ ...(current.categoryId ? {} : { categoryId: categoryMissing }), ...fundMissing });
-      return;
-    }
+    const shared = splitView && splitShares(splitView);
+    setPartsError(shared?.error ?? null);
+    const missing = { ...(current.categoryId || categoryOptional ? {} : { categoryId: categoryMissing }), ...fundMissing };
+    if (!result.ok || Object.keys(missing).length > 0) { setErrors({ ...(result.ok ? {} : result.errors), ...missing }); return; }
+    if (shared?.error) return;
     const paid = paidAbroad(result.data.amount_minor, amountCurrency, rate, currency);
     if (!paid) { setErrors({ amount: 'L’importo convertito è troppo grande.' }); return; }
     writeExpenseDraft(scope, null);
-    if (splitGroup) { void saveShared(splitGroup, result.data); return; }
+    if (splitGroup && splitView && shared?.shares) { void saveShared(splitGroup, splitView.payer, shared.shares, result.data); return; }
     store.submit({ ...result.data, ...paid, ...(trip ? { trip_id: trip.id } : {}) }, result.merchant, entryId.current);
   };
 
@@ -314,11 +340,11 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const shortcut = [styles.shortcut, enlarged && styles.natural, wide && styles.labelled];
   const look = { named: !tiles, tight: crowded, style: tiles ? undefined : shortcut };
   const heroGap = roomy ? spacing.md : spacing.sm;
-  const chooseSplit = (id: string) => { setChoosingGroup(false); setSplitFailed(false); setSplitId(id); };
+  const chooseSplit = (id: string) => { setChoosingGroup(false); changeSplit(id); };
   // One group: a plain switch. More: the button asks which one, or none.
   const severalGroups = splitGroups.length > 1;
   const splitName = severalGroups && splitGroup ? splitGroup.name : t("Dividi");
-  const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi in parti uguali con un gruppo");
+  const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi con un gruppo");
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !splitGroups.some((group) => splitReady(group.id)));
   const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
   // Abbonamento is as far from the fields above as they are from one another.
@@ -326,8 +352,17 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const formGap = roomy ? spacing.xl : spacing.sm;
   const startDate = draft.date || civilToday();
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
-  const fundField = fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
+  const fundField = fundShown ? <FundField repay={splitView?.owes} choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
+  // Who paid and the parts, right under "Dividi". The last ones stay drawn while they close, when the group is already gone.
+  const people = useRef<ReactNode>(null);
+  if (splitGroup && splitView) people.current = <PicturesContext.Provider value={split?.pictures.get(splitGroup.id) ?? null}>
+    <SplitFields group={splitGroup} state={parts} view={splitView} disabled={!enabled} error={partsError} onChange={(next) => { setParts(next); setPartsError(null); }} />
+  </PicturesContext.Provider>;
+  const splitFields = (gap: number) => <Disclosure grow gentle appear={false} open={splitGroup !== undefined} style={{ marginTop: -gap }}>
+    <View style={{ paddingTop: gap }}>{people.current}</View>
+  </Disclosure>;
+  const pickCategory = (id: string) => { setCategoryCleared(id === ''); update({ categoryId: id }); };
   const Repeat = wide ? RepeatTiles : RepeatField;
   const repeat = (
     <Repeat repeat={draft.repeat} recurrence={draft.recurrence}
@@ -350,9 +385,9 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
         </View>;
   const fields = <>
       <View>
-        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={columns}
+        <NewExpenseFields key={formKey} values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={columns} optionalCategory={categoryOptional}
           fund={fundField ?? undefined} merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
-          onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
+          onChange={(field, value) => { if (field === 'categoryId') pickCategory(value); else update({ [field]: value }); }} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} />
         {/* On the first row. On desktop it lies on the panel alone. */}
         <SnowPile radius={radius.input} />
       </View>
@@ -385,13 +420,14 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
         </Disclosure>
         {!wide && shortcutRow}
       </View>
-      {wide ? <NewExpenseFields key={formKey} textOnly values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={false}
+      {!wide && splitFields(formGap)}
+      {wide ? <NewExpenseFields key={formKey} textOnly values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={false} optionalCategory={categoryOptional}
         merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
-        onChange={(field, value) => update({ [field]: value })} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} /> : fields}
+        onChange={(field, value) => { if (field === 'categoryId') pickCategory(value); else update({ [field]: value }); }} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} /> : fields}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
-      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Il gruppo riceve anche i nomi della categoria e dell’esercente. Il fondo lo vedi solo tu.")}</Text>}
+      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{involved ? t("Il gruppo riceve anche i nomi della categoria e dell’esercente. Il fondo lo vedi solo tu.") : t("Il gruppo riceve anche i nomi della categoria e dell’esercente.")}</Text>}
       {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? merchantRefused ? roomMerchantRefused : roomSaveFailed : split!.error!)}</HelperText>}
       {submission.status === 'rejected' && (
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
@@ -417,9 +453,10 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
       {wide && <>
         <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
         <View key={formKey} style={[styles.chosen, shortWindow && styles.chosenTight]}>
+          {splitFields(shortWindow ? spacing.sm : spacing.xl)}
           <DateTiles value={draft.date} error={errors.date} disabled={!enabled} onChange={(date) => update({ date })} />
-          {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={(id) => { setCategoryCleared(id === ''); update({ categoryId: id }); }} />}
-          {fundChoices.length > 0 && <FundTiles choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}
+          {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={pickCategory} />}
+          {fundShown && <FundTiles repay={splitView?.owes} choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}
           {fundChoices.length === 0 && onFunds && <NoFundTiles disabled={!enabled} onFunds={onFunds} />}
           {subscriptions && <Disclosure grow gentle appear={false} open={repeatShown}>{repeat}</Disclosure>}
         </View>
