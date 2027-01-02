@@ -2,7 +2,7 @@
 
 ## Stato al 2/1/2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `e40e675`, Rules `4340928` del 2/1. Rules da incollare negli altri progetti.
+- **Produzione** (`nummo-6b6e2`): Hosting `c4e92a4`, Rules `4340928` del 2/1. Rules da incollare negli altri progetti.
 - Online (1/1), telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
 - Online (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, tipo di gruppo, pulsanti, "Dividi", tipo di fondo: Avanzata, telefono
 - Online, telefono: Indietro in "Template", cerca categoria, anello, icone tonde
@@ -13,7 +13,7 @@
 - Online (27/12): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): online. Home e avviso QR: iPhone.
 - Online: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, da valutare. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
-- Da pubblicare: `CreateRow`. Telefono: Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`.
+- Telefono: `CreateRow`, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`.
 - Da provare: Condivise, accesso, inviti, scorciatoie, fondo e "Dividi" nei gruppi sincronizzati, mesi a barre, invito animato, viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti.
 - [Integrità](reports/qa/integrita-2026-12-27.md): arresto forzato
 - Online: tour, firma, Elimina, Invio: telefono. Moto tour, Frequenze
