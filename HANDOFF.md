@@ -2,9 +2,9 @@
 
 ## Stato al 2/1/2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `ce679b8` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
+- **Produzione** (`nummo-6b6e2`): Hosting `ec9b237` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
 - **Online** (1/1), da provare sul telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
-- **Online** (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, quote in "Dividi": restano Avanzata, telefono
+- **Online** (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, quote in "Dividi", tipo di gruppo: Avanzata, telefono
 - **Android**: `android-v1.0.23` (62) del 29/12. Da provare sul Pixel.
 - **Online**: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4 e B6 corretti; M2 e M4 ok sul Pixel. M1: resta una notifica vera.
 - **Worker push** `nummo-push`: versione `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta la consegna reale.
