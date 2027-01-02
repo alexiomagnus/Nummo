@@ -5,7 +5,7 @@ import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport }
 import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
 import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
 import { repaymentFund, checkSharedEntry, checkSharedGroup, memberName, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
-  settlements, sharedBalances, sharedCash, sharedSpending, tapPerson, type SharedEntry, type SharedGroup, type SplitChoice } from '../src/domain/sharedExpense.ts';
+  settlements, sharedBalances, sharedCash, sharedSpending, type SharedEntry, type SharedGroup } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
 import { repaymentText } from '../src/features/shared/sharedText.ts';
@@ -182,23 +182,6 @@ test('esercente: facoltativo, solo nelle spese, in CSV e backup v16, aggiunto e 
   assert.equal((await saved()).merchant, 'Da Mario');
   await store.saveSharedEntry(entryId, fields, await saved());
   assert.ok(!('merchant' in await saved()));
-});
-
-test('tocco sulle persone: divide, ha pagato, non divide, e qualcuno ha sempre pagato', () => {
-  const taps = (...people: string[]) => {
-    const { payer, excluded } = people.reduce<SplitChoice>(tapPerson, { payer: me, previous: null, excluded: new Set() });
-    return { payer, excluded: [...excluded] };
-  };
-  assert.deepEqual(taps(marco), { payer: marco, excluded: [] });
-  assert.deepEqual(taps(marco, marco), { payer: me, excluded: [marco] }); // The payment goes back to who had it.
-  assert.deepEqual(taps(marco, marco, marco), { payer: me, excluded: [] });
-  // Nobody paid before: the payer stays, and only stops splitting.
-  assert.deepEqual(taps(me), { payer: me, excluded: [me] });
-  assert.deepEqual(taps(me, me), { payer: me, excluded: [] });
-  // Leaving out one person after another keeps the payer.
-  assert.deepEqual(taps(marco, marco, sara, sara), { payer: me, excluded: [marco, sara] });
-  // The payment goes back to the last payer, not to the first.
-  assert.deepEqual(taps(marco, sara, sara), { payer: marco, excluded: [sara] });
 });
 
 test('eliminare una spesa: i rimborsi vanno con lei solo se sono sicuramente i suoi', () => {

@@ -93,7 +93,7 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, group, rec
       const icon = categories.find((c) => c.label === label)?.icon;
       return { value: label, label, icon: icon ? <CategoryGlyph icon={icon} size={20} /> : undefined };
     })]} onChange={(value) => { suggest(value); setTouched(true); }} /> : undefined;
-  const people = <SplitFields group={group} state={split} view={view} disabled={blocked} error={errors.shares}
+  const people = <SplitFields table group={group} state={split} view={view} disabled={blocked} error={errors.shares}
     onChange={(next) => { setSplit(next); setTouched(true); setErrors(({ shares: _gone, ...rest }) => rest); }} />;
   // Repayments are not deleted with an expense by themselves: the confirmation says what is left, and offers it when they are surely its own.
   const after = entryRemoval(group, entries, record);

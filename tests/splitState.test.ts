@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { evenSplit, leftOut, moveShare, parseSplitState, shareSnap, splitOfEntry, splitShares, tapSplit, toggleCustomSplit, toggleShare, typeShare, viewSplit, type SplitState } from '../src/domain/splitState.ts';
+import { evenSplit, leftOut, moveShare, paidBy, parseSplitState, shareSnap, splitOfEntry, splitShares, toggleShare, typeShare, viewSplit, type SplitState } from '../src/domain/splitState.ts';
 
 const group = { self_id: 'me', people: [{ id: 'marco', name: 'Marco' }, { id: 'sara', name: 'Sara' }] };
 const text = (amount: number) => (amount / 100).toFixed(2).replace('.', ',');
 const view = (state: SplitState, total: number | null = 1000) => viewSplit(group, state, total, 1);
-const tap = (state: SplitState, ...people: string[]) => people.reduce((now, person) => tapSplit(now, view(now), person), state);
+const without = (state: SplitState, person: string) => toggleShare(state, view(state), person);
 const amounts = (state: SplitState, total?: number | null) => splitShares(view(state, total)).shares?.map((s) => [s.person_id, s.amount_minor]);
 
 test('Dividi senza toccare nulla: parti uguali tra tutti, pagato dal proprietario', () => {
@@ -16,30 +16,29 @@ test('Dividi senza toccare nulla: parti uguali tra tutti, pagato dal proprietari
 });
 
 test('Dividi: un altro paga, qualcuno è escluso, il proprietario può non partecipare', () => {
-  const paid = tap(evenSplit, 'marco');
+  const paid = paidBy(evenSplit, 'marco');
   assert.deepEqual([view(paid).payer, view(paid).mine, view(paid).owes], ['marco', false, true]);
-  const without = tap(paid, 'sara', 'sara');
-  assert.equal(view(without).payer, 'marco');
-  assert.deepEqual(amounts(without), [['me', 500], ['marco', 500]]);
+  const two = without(paid, 'sara');
+  assert.equal(view(two).payer, 'marco');
+  assert.deepEqual(amounts(two), [['me', 500], ['marco', 500]]);
   // The owner neither pays nor has a part: no fund to choose.
-  const out = tap(paid, 'me', 'me');
+  const out = without(paid, 'me');
   assert.deepEqual([view(out).payer, view(out).mine, view(out).owes], ['marco', false, false]);
   assert.deepEqual(amounts(out), [['marco', 500], ['sara', 500]]);
 });
 
 test('importi diversi: partono dalle parti a schermo, la somma deve tornare', () => {
-  const state = tap(evenSplit, 'sara', 'sara');
-  const custom = toggleCustomSplit(state, view(state), text);
+  const state = without(evenSplit, 'sara');
+  const custom = typeShare(state, view(state), 'me', '5,00', text);
   assert.deepEqual(custom.typed, { me: '5,00', marco: '5,00', sara: '0,00' });
   assert.deepEqual(amounts(custom), [['me', 500], ['marco', 500]]);
   const short = { ...custom, typed: { ...custom.typed, me: '3' } };
   assert.equal(view(short).left, 200);
   assert.match(splitShares(view(short)).error!, /somma delle quote/);
   assert.match(splitShares(view({ ...custom, typed: { ...custom.typed, me: 'x' } })).error!, /Importo non valido/);
-  // A tap moves only the payment; without a part, nothing to give back.
-  const other = tapSplit({ ...custom, typed: { me: '', marco: '10', sara: '' } }, view(custom), 'marco');
+  // Who paid changes only the payment; without a part, nothing to give back.
+  const other = paidBy({ ...custom, typed: { me: '', marco: '10', sara: '' } }, 'marco');
   assert.deepEqual([view(other).payer, view(other).owes, view(other).left], ['marco', false, 0]);
-  assert.deepEqual(toggleCustomSplit(custom, view(custom), text), state);
 });
 
 test('divisione impossibile: nessuno, importo troppo piccolo, importo ancora da scrivere', () => {

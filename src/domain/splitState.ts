@@ -1,9 +1,9 @@
 // How a shared expense is being split while it is written: the same rules in Nuova spesa ("Dividi") and in the editor of a saved one.
 // Plain data, so that the draft of Nuova spesa keeps it as it is (services/expenseDraft.ts).
 import { parseNonnegativeAmountMinor } from './expense.ts';
-import { equalShares, isEqualSplit, tapPerson, type SharedDebt, type SharedEntryData, type SharedGroupData, type SharedShare } from './sharedExpense.ts';
+import { equalShares, isEqualSplit, type SharedDebt, type SharedEntryData, type SharedGroupData, type SharedShare } from './sharedExpense.ts';
 
-// `payer` '': the owner. `previous`: who had paid before the last tap that moved the payment (tapPerson). `excluded`: left out of the
+// `payer` '': the owner. `previous`: always null now, kept because saved drafts hold it. `excluded`: left out of the
 // equal parts, so a new person joins by default. `typed`: the amounts written for each person; null = equal parts.
 export type SplitState = Readonly<{ payer: string; previous: string | null; excluded: readonly string[]; typed: Readonly<Record<string, string>> | null }>;
 export const evenSplit: SplitState = { payer: '', previous: null, excluded: [], typed: null };
@@ -42,17 +42,7 @@ export function viewSplit(group: People, state: SplitState, total: number | null
       .map((person) => ({ from: person.id, to: payer, amount_minor: person.amount ?? 0 })) };
 }
 
-// With amounts typed by hand the amounts say who splits: a tap only moves the payment.
-export function tapSplit(state: SplitState, view: SplitView, person: string): SplitState {
-  if (state.typed) return { ...state, payer: person, previous: null };
-  const next = tapPerson({ payer: view.payer, previous: state.previous, excluded: new Set(state.excluded) }, person);
-  return { ...state, payer: next.payer, previous: next.previous, excluded: [...next.excluded] };
-}
-
-// The amounts start from the equal parts on screen, with zero for who is left out.
-export function toggleCustomSplit(state: SplitState, view: SplitView, text: (amount: number) => string): SplitState {
-  return { ...state, typed: state.typed ? null : Object.fromEntries(view.people.map((person) => [person.id, person.amount === null ? '' : text(person.amount)])) };
-}
+export const paidBy = (state: SplitState, person: string): SplitState => ({ ...state, payer: person, previous: null });
 
 // The shares to save, or why they cannot be. Without a total there is nothing to say here: the amount has its own error.
 export function splitShares(view: SplitView): { shares: readonly SharedShare[]; error?: undefined } | { shares?: undefined; error: string } {
@@ -89,7 +79,9 @@ export function toggleShare(state: SplitState, view: SplitView, person: string):
 
 // An amount typed for one person. Between two people the other part follows; with more, `left` says what is missing.
 export function typeShare(state: SplitState, view: SplitView, person: string, value: string, text: (amount: number) => string): SplitState {
-  const typed: Record<string, string> = { ...(state.typed ?? toggleCustomSplit(state, view, text).typed), [person]: value };
+  const typed: Record<string, string> = { ...(state.typed
+    // From the equal parts on screen, with zero for who is left out.
+    ?? Object.fromEntries(view.people.map((p) => [p.id, p.amount === null ? '' : text(p.amount)]))), [person]: value };
   const others = view.people.filter((p) => p.id !== person && !leftOut(state, p));
   const amount = value.trim() ? parseNonnegativeAmountMinor(value) : 0;
   if (others.length === 1 && view.total !== null && amount !== null && amount <= view.total) typed[others[0]!.id] = text(view.total - amount);
