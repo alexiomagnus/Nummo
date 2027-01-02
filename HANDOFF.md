@@ -2,7 +2,7 @@
 
 ## Stato al 2/1/2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `f6724b7` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
+- **Produzione** (`nummo-6b6e2`): Hosting `2cb5d9e` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
 - **Online** (1/1), da provare sul telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
 - **Online** (2/1): "Fondo per il rimborso", riepilogo
 - **Android**: `android-v1.0.23` (62) del 29/12. Da provare sul Pixel.
