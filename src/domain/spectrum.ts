@@ -3,13 +3,30 @@
 export const lowestHz = 20;
 export const highestHz = 20_000;
 
-// Where a frequency falls along the axis (0-1): equal steps for equal musical intervals.
-export const axisPosition = (hz: number): number => Math.log(hz / lowestHz) / Math.log(highestHz / lowestHz);
+// The frequencies written under the bars (2 January, on request), evenly spaced: between one and the next, equal steps for equal
+// musical intervals. `inset`: how far inside the axis (0-1) the middle of the first and last label is, as their text stays within it.
+export const axisStops = [lowestHz, 100, 1000, 5000, 10_000, highestHz] as const;
+const lastStop = axisStops.length - 1;
+const stopPosition = (stop: number, inset: number) => stop === 0 ? 0 : stop === lastStop ? 1 : inset + stop * (1 - 2 * inset) / lastStop;
+
+// Where a frequency falls along the axis (0-1), and the frequency at a point of it.
+export function axisPosition(hz: number, inset = 0): number {
+  let stop = 0;
+  while (stop < lastStop - 1 && hz >= axisStops[stop + 1]!) stop++;
+  const from = stopPosition(stop, inset), low = axisStops[stop]!;
+  return from + (stopPosition(stop + 1, inset) - from) * Math.log(hz / low) / Math.log(axisStops[stop + 1]! / low);
+}
+export function axisHz(position: number, inset = 0): number {
+  let stop = 0;
+  while (stop < lastStop - 1 && position >= stopPosition(stop + 1, inset)) stop++;
+  const from = stopPosition(stop, inset), low = axisStops[stop]!;
+  return low * (axisStops[stop + 1]! / low) ** ((position - from) / (stopPosition(stop + 1, inset) - from));
+}
 
 // The level (0-1) of each of `count` bars. `binHz`: the width of one bin. A bar narrower than a bin reads between the two nearest.
-export function barLevels(bins: ArrayLike<number>, binHz: number, count: number): number[] {
+export function barLevels(bins: ArrayLike<number>, binHz: number, count: number, inset = 0): number[] {
   const at = (index: number) => bins[Math.min(bins.length - 1, Math.max(0, index))] ?? 0;
-  const edge = (bar: number) => lowestHz * (highestHz / lowestHz) ** (bar / count) / binHz;
+  const edge = (bar: number) => axisHz(bar / count, inset) / binHz;
   return Array.from({ length: count }, (_, bar) => {
     const from = edge(bar), to = edge(bar + 1);
     const first = Math.ceil(from), last = Math.ceil(to) - 1;

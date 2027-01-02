@@ -4,7 +4,7 @@ import { Text, useTheme } from 'react-native-paper';
 import { useHiddenNavigation } from '../../components/AppShell';
 import { BackHeader } from '../../components/BackHeader';
 import { ConfirmButton } from '../../components/Button';
-import { axisPosition, barLevels, levelDb, strongestHz } from '../../domain/spectrum';
+import { axisStops, barLevels, levelDb, strongestHz } from '../../domain/spectrum';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassOf, glassSurface } from '../../theme/theme';
 import { radius, spacing } from '../../theme/tokens';
@@ -21,7 +21,8 @@ const axisHeight = 24;
 const historySeconds = 8;
 const barsShare = 0.54;
 const trailWidth = 1920;
-const ticks = [20, 100, 300, 1000, 3000, 10_000, 20_000];
+// Half the width of the first and last label of the axis.
+const labelInset = 18;
 const problems: Partial<Record<MicrophoneState, string>> = {
   refused: "Microfono non consentito. Controlla i permessi del browser o dell’app.",
   missing: "Microfono non disponibile su questo dispositivo.",
@@ -55,11 +56,14 @@ export function Spectrum({ onBack }: { onBack: () => void }) {
   const button = <ConfirmButton style={gameStyles.again} disabled={state === 'asking'} onPress={() => { if (on) stop(); else void start(); }}>
     {on ? t("Ferma") : t("Avvia")}</ConfirmButton>;
   const axis = <div aria-hidden style={{ position: 'relative', height: axisHeight }}>
-    {ticks.map((tick, index) => <div key={tick} style={{ position: 'absolute', bottom: 0, left: `${axisPosition(tick) * 100}%`,
-      // Across the whole page the ends stay inside it.
-      transform: `translateX(${!stage ? -50 : index === 0 ? 0 : index === ticks.length - 1 ? -100 : -50}%)` }}>
-      <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{tick < 1000 ? tick : `${tick / 1000}k`}</Text>
-    </div>)}
+    {axisStops.map((hz, index) => {
+      const last = axisStops.length - 1;
+      // The ends stay inside the bars; the others where axisPosition puts them.
+      return <div key={hz} style={{ position: 'absolute', bottom: 0, whiteSpace: 'nowrap',
+        ...(index === 0 ? { left: 0 } : index === last ? { right: 0 } : { left: `calc(${labelInset}px + (100% - ${2 * labelInset}px) * ${index / last})`, transform: 'translateX(-50%)' }) }}>
+        <Text variant="labelSmall" style={{ color: colors.onSurfaceVariant }}>{hz < 1000 ? `${hz} Hz` : `${hz / 1000} kHz`}</Text>
+      </div>;
+    })}
   </div>;
   return (
     <View role="article" aria-label={t("Visualizzatore di frequenze")} style={gameStyles.root} {...{ dataSet: { gamePage: 'true' } }}>
@@ -164,7 +168,7 @@ function Bars({ analyser, on, height, count, onRead, axis, history = 0, idle }: 
       drawn = time;
       source.getByteFrequencyData(bins);
       const binHz = source.context.sampleRate / source.fftSize;
-      const levels = barLevels(bins, binHz, count);
+      const levels = barLevels(bins, binHz, count, labelInset / width);
       paint(levels);
       scroll(levels, elapsed);
       // Slow enough to be read.
