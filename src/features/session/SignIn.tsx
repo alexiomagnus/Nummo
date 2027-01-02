@@ -12,9 +12,9 @@ import { Guide } from './Guide';
 import { PublicFooter } from './PublicFooter';
 import { LegalDocument, type LegalKind } from '../legal/LegalDocument';
 
-// `onUseStandard`: opens the archive of the device (24 December, on request: it used to stop at the choice of the mode).
+// `onChooseMode`: back to the choice of the mode, which explains both (2 January, on request: since 24 December it opened Standard at once).
 // `firebase`: the project connected from this browser (null: the demo's built-in one) and the way to change it.
-type Props = { error: string | null; onSignIn: () => void; onUseStandard?: () => void;
+type Props = { error: string | null; onSignIn: () => void; onChooseMode: () => void;
   firebase?: { connected: string | null; onOpen: () => void }; firebaseNeedsUpdate?: boolean };
 
 // The public pages live in the fragment (no router in the app): the guide at `#guida`, the terms at `#termini` and the
@@ -70,7 +70,7 @@ export function PublicPageView({ page, onBack }: { page: PublicPage | null; onBa
   return null;
 }
 
-export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeedsUpdate }: Props) {
+export function SignIn({ error, onSignIn, onChooseMode, firebase, firebaseNeedsUpdate }: Props) {
   const { t } = useI18n();
   const { colors } = useTheme();
   const { page, openPage, closePage } = usePublicPage();
@@ -97,8 +97,7 @@ export function SignIn({ error, onSignIn, onUseStandard, firebase, firebaseNeeds
       <View style={styles.tiles}>
         {firebase && <LinkTile icon={iconShapes.cloud} title={firebase.connected ? t("Cambia progetto Firebase") : t("Usa il tuo progetto Firebase")}
           text={firebase.connected ? t("Collegato: {p0}", { p0: firebase.connected }) : t("Collega un progetto tuo")} end={iconShapes.chevronRight} onPress={firebase.onOpen} />}
-        {onUseStandard && <LinkTile icon={iconShapes.swap} title={t("Usa Nummo senza account")} text={t("Apri la modalità Standard su questo dispositivo")}
-          end={iconShapes.chevronRight} onPress={onUseStandard} />}
+        <LinkTile icon={iconShapes.arrowLeft} title={t("Torna all’inizio")} text={t("Scegli tra Standard e Avanzata")} onPress={onChooseMode} />
       </View>
       {firebaseNeedsUpdate && <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Aggiorna l’app Android per collegare il tuo progetto Firebase.")}</Text>}
       <PublicFooter onOpen={openPage} />

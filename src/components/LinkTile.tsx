@@ -5,8 +5,8 @@ import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon } from './SvgIcon';
 
 // Secondary choice of the screens before access (mode choice, sign-in): an outlined tile, all of it the control, that shares a
-// wrapping row with others. `end`: the icon that says what happens (a chevron, a download). `link`: it leaves the app.
-export function LinkTile({ icon, title, text, end, link = false, onPress }: { icon: string; title: string; text: string; end: string; link?: boolean; onPress: () => void }) {
+// wrapping row with others. `end`: the icon that says what happens (a chevron, a download), none when it goes back. `link`: it leaves the app.
+export function LinkTile({ icon, title, text, end, link = false, onPress }: { icon: string; title: string; text: string; end?: string; link?: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <View style={[styles.tile, { borderColor: colors.outlineVariant }]}>
@@ -17,7 +17,7 @@ export function LinkTile({ icon, title, text, end, link = false, onPress }: { ic
           <Text variant="titleMedium">{title}</Text>
           <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{text}</Text>
         </View>
-        <SvgIcon shape={end} size={24} color={colors.onSurfaceVariant} />
+        {end && <SvgIcon shape={end} size={24} color={colors.onSurfaceVariant} />}
       </StateLayerPressable>
     </View>
   );
