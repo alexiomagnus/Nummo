@@ -43,8 +43,8 @@ import { TemplatePicker } from '../templates/TemplatePicker';
 import { currencyStep } from '../../domain/currency';
 import { sortSharedGroups, type SharedEntryData, type SharedGroup, type SharedShare } from '../../domain/sharedExpense';
 import { evenSplit, splitShares, viewSplit } from '../../domain/splitState';
-import { PicturesContext } from '../shared/pictures';
-import { SplitFields } from '../shared/SplitFields';
+import { SplitScreen } from '../shared/SplitScreen';
+import { personName } from '../shared/sharedText';
 import { SyncedBadge } from '../shared/SyncedBadge';
 import { roomMerchantRefused, roomSaveFailed, type RoomSave } from '../shared/useRooms';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
@@ -100,7 +100,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 const noMerchants: readonly RankedMerchant[] = [];
 
 function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, splitRequest, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
-  const { t, currency } = useI18n();
+  const { t, currency, formatAmount } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
   const size = useSizeClass();
@@ -146,6 +146,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const entryId = useRef('');
   entryId.current ||= restored?.expenseId ?? crypto.randomUUID();
   const [choosingGroup, setChoosingGroup] = useState(false);
+  // Who paid and the parts, on a screen of their own (2 January 2027, on request: before, they opened inside the form).
+  const [sharing, setSharing] = useState(false);
   const splitGroups = split ? sortSharedGroups([...split.groups, ...split.synced]) : [];
   const splitGroup = splitGroups.find((group) => group.id === splitId);
   const isSynced = (id: string) => split?.synced.some((group) => group.id === id) ?? false;
@@ -180,6 +182,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     setPartsError(null);
     if (id !== splitId) setParts(evenSplit);
     setSplitId(id);
+    if (!id) setSharing(false);
   };
   const chooseTrip = (id: string) => { setTripChoice(id); setPaidAtHome(false); setOwnRate(''); if (id) changeSplit(''); };
   // "Nuova spesa" pressed inside a trip.
@@ -316,7 +319,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
     setPartsError(shared?.error ?? null);
     const missing = { ...(current.categoryId || categoryOptional ? {} : { categoryId: categoryMissing }), ...fundMissing };
     if (!result.ok || Object.keys(missing).length > 0) { setErrors({ ...(result.ok ? {} : result.errors), ...missing }); return; }
-    if (shared?.error) return;
+    // The reason is written on the screen of the parts.
+    if (shared?.error) { setSharing(true); return; }
     const paid = paidAbroad(result.data.amount_minor, amountCurrency, rate, currency);
     if (!paid) { setErrors({ amount: 'L’importo convertito è troppo grande.' }); return; }
     writeExpenseDraft(scope, null);
@@ -331,22 +335,22 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const splitShown = split !== undefined && (splitGroups.length > 0 || splitOn);
   const tripShown = trips.length > 0;
   const shortcuts = [aiShown, templateShown, splitShown, tripShown].filter(Boolean).length;
-  // Three with their names in little room: less padding, and no icon where there is an arrow.
+  // Three with their names in little room: less padding.
   const crowded = size === 'compact' && shortcuts === 3;
   // Large system text: each as wide as its label, on more rows, instead of cut.
   const enlarged = useTextScale() > 1.15 && size === 'compact';
-  // Three or four on a phone: icons only, and the one that is on widens with its name (ShortcutTile).
+  // Three or four on a phone: icons only (ShortcutTile).
   const tiles = size === 'compact' && shortcuts >= 3 && !enlarged;
   const shortcut = [styles.shortcut, enlarged && styles.natural, wide && styles.labelled];
   const look = { named: !tiles, tight: crowded, style: tiles ? undefined : shortcut };
   const heroGap = roomy ? spacing.md : spacing.sm;
-  const chooseSplit = (id: string) => { setChoosingGroup(false); changeSplit(id); };
-  // One group: a plain switch. More: the button asks which one, or none.
+  const chooseSplit = (id: string) => { setChoosingGroup(false); changeSplit(id); if (id) setSharing(true); };
+  // Opens the screen of the parts; with more than one group and none chosen, it asks which one first. A group that is gone is taken off or changed.
   const severalGroups = splitGroups.length > 1;
   const splitName = severalGroups && splitGroup ? splitGroup.name : t("Dividi");
-  const splitLabel = splitOn ? (severalGroups && splitGroup ? t("Diviso con {p0}. Cambia gruppo", { p0: splitGroup.name }) : t("Non dividere")) : t("Dividi con un gruppo");
+  const splitLabel = splitGroup ? t("Diviso con {p0}. Cambia divisione", { p0: splitGroup.name }) : splitOn && !severalGroups ? t("Non dividere") : t("Dividi con un gruppo");
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !splitGroups.some((group) => splitReady(group.id)));
-  const pressSplit = () => { if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
+  const pressSplit = () => { if (splitGroup) setSharing(true); else if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
   // Abbonamento is as far from the fields above as they are from one another.
   const columns = size !== 'compact';
   const formGap = roomy ? spacing.xl : spacing.sm;
@@ -354,14 +358,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundShown ? <FundField repay={splitView?.owes} choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
-  // Who paid and the parts, right under "Dividi". The last ones stay drawn while they close, when the group is already gone.
-  const people = useRef<ReactNode>(null);
-  if (splitGroup && splitView) people.current = <PicturesContext.Provider value={split?.pictures.get(splitGroup.id) ?? null}>
-    <SplitFields group={splitGroup} state={parts} view={splitView} disabled={!enabled} error={partsError} onChange={(next) => { setParts(next); setPartsError(null); }} />
-  </PicturesContext.Provider>;
-  const splitFields = (gap: number) => <Disclosure grow gentle appear={false} open={splitGroup !== undefined} style={{ marginTop: -gap }}>
-    <View style={{ paddingTop: gap }}>{people.current}</View>
-  </Disclosure>;
+  // The owner's part; null while the amount is missing.
+  const ownPart = splitView?.people[0]?.amount ?? null;
   const pickCategory = (id: string) => { setCategoryCleared(id === ''); update({ categoryId: id }); };
   const Repeat = wide ? RepeatTiles : RepeatField;
   const repeat = (
@@ -377,9 +375,11 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
           {aiShown && <ShortcutTile {...look} tint={{ background: colors.primaryContainer, label: colors.onPrimaryContainer }} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
           {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
-          {/* One tap splits in equal parts among the whole group (26 December, on request); again, it does not. One-off only: a subscription is not split. */}
-          {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />}
+          {/* A tap splits in equal parts among the whole group (26 December, on request) and opens who paid and the parts. One-off only: a subscription is not split. */}
+          {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={splitGroup !== undefined || severalGroups || !splitOn} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />}
           {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
+          {sharing && splitGroup && splitView && <SplitScreen group={splitGroup} state={parts} view={splitView} pictures={split?.pictures.get(splitGroup.id) ?? null} disabled={!enabled} error={partsError}
+            onGroup={severalGroups ? () => setChoosingGroup(true) : undefined} onChange={(next) => { setParts(next); setPartsError(null); }} onRemove={() => changeSplit('')} onClose={() => setSharing(false)} />}
           {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
             options={[{ value: '', label: t("Non dividere") }, ...splitGroups.map((group) => ({ value: group.id, label: group.name, ...(isSynced(group.id) ? { trailing: <SyncedBadge />, spoken: t("Sincronizzato") } : {}) }))]} />}
         </View>;
@@ -420,13 +420,17 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
         </Disclosure>
         {!wide && shortcutRow}
       </View>
-      {!wide && splitFields(formGap)}
       {wide ? <NewExpenseFields key={formKey} textOnly values={current} errors={errors} categories={categories} dataState={dataState} disabled={!enabled} columns={false} optionalCategory={categoryOptional}
         merchant={draft.merchant ?? ''} merchants={merchants} merchantError={errors.merchant} descriptions={descriptions}
         onChange={(field, value) => { if (field === 'categoryId') pickCategory(value); else update({ [field]: value }); }} onMerchant={(merchant) => update({ merchant })} onBlur={validateField} /> : fields}
       {store.error && <HelperText type="error" accessibilityRole="alert">{t(store.error)}</HelperText>}
       {/* Why "Salva spesa" is off. */}
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
+      {/* The button has only its icon: the trip, which may have been chosen by itself, is named here. */}
+      {tiles && trip && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{t("Viaggio: {p0}", { p0: trip.name })}</Text>}
+      {/* What the screen of the parts holds, now that it is out of sight. */}
+      {splitView && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{[tiles && severalGroups && splitGroup!.name, t("Paga: {p0}", { p0: personName(splitGroup, splitView.payer, t) }),
+        ownPart !== null && t("La tua quota: {p0}", { p0: formatAmount(ownPart) })].filter(Boolean).join(' · ')}</Text>}
       {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{involved ? t("Il gruppo riceve anche i nomi della categoria e dell’esercente. Il fondo lo vedi solo tu.") : t("Il gruppo riceve anche i nomi della categoria e dell’esercente.")}</Text>}
       {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? merchantRefused ? roomMerchantRefused : roomSaveFailed : split!.error!)}</HelperText>}
       {submission.status === 'rejected' && (
@@ -453,7 +457,6 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
       {wide && <>
         <View style={[styles.line, { backgroundColor: colors.outlineVariant }]} />
         <View key={formKey} style={[styles.chosen, shortWindow && styles.chosenTight]}>
-          {splitFields(shortWindow ? spacing.sm : spacing.xl)}
           <DateTiles value={draft.date} error={errors.date} disabled={!enabled} onChange={(date) => update({ date })} />
           {dataState === 'ready' && categories.length > 0 && <CategoryTiles categories={categories} frequent={frequentCategories} value={categoryId} error={errors.categoryId} disabled={!enabled} onChange={pickCategory} />}
           {fundShown && <FundTiles repay={splitView?.owes} choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled} onChange={(fundId) => update({ fundId })} />}

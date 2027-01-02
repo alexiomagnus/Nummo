@@ -10,7 +10,7 @@ import { ShareTiles } from './ShareTiles';
 import { SplitPeople } from './SplitPeople';
 import { personName } from './sharedText';
 
-// Who paid and how an expense is split: under "Dividi" in Nuova spesa and in the editor of a shared expense (2 January 2027, on request:
+// Who paid and how an expense is split: on the screen of "Dividi" in Nuova spesa (SplitScreen) and in the editor of a shared expense (2 January 2027, on request:
 // one place to write expenses). `table`: who owes whom, in the editor; in Nuova spesa, shorter, the part is under each name.
 export function SplitFields({ group, state, view, disabled, table = false, error, onChange }: {
   group: SharedGroupData; state: SplitState; view: SplitView; disabled: boolean; table?: boolean; error?: string | null; onChange: (state: SplitState) => void;

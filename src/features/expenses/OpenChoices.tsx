@@ -50,8 +50,8 @@ export function DateTiles({ value, error, disabled, onChange }: { value: string;
 // The `shown` ones as tiles, and all of them on a screen of their own when they are more. One chosen there stays among the tiles until
 // another is, so the others do not move at every tap.
 // `allowDeselect`: pressing the chosen one takes it back.
-function Tiles({ label, all, allowDeselect, large, columns, options, shown, value, error, disabled, onChange }: {
-  label: string; all: string; allowDeselect?: boolean; large?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
+function Tiles({ label, all, allowDeselect, large, small, columns, options, shown, value, error, disabled, onChange }: {
+  label: string; all: string; allowDeselect?: boolean; large?: boolean; small?: boolean; columns: number; options: readonly Choice<string>[]; shown: readonly string[]; value: string; error?: string; disabled: boolean; onChange: (value: string) => void;
 }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
@@ -60,7 +60,7 @@ function Tiles({ label, all, allowDeselect, large, columns, options, shown, valu
   const tiles = withChosen(shown, options.some((option) => option.value === extra) ? extra : '');
   return <FormSection label={label} error={error} action={options.length > shown.length &&
     <Button mode="text" disabled={disabled} style={styles.all} onPress={() => setOpen(true)}>{all}</Button>}>
-    <ChoiceChips label={label} allowDeselect={allowDeselect} large={large} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
+    <ChoiceChips label={label} allowDeselect={allowDeselect} large={large} small={small} columns={columns} disabled={disabled} error={Boolean(error)} value={value} onChange={onChange}
       options={tiles.flatMap((id) => options.find((option) => option.value === id) ?? [])} />
     {open && <ChoiceScreen whole label={label} options={options} value={value} selectedSuffix={t(", selezionata")} onChoose={onChange} onClose={() => setOpen(false)} />}
   </FormSection>;
@@ -77,9 +77,9 @@ export function CategoryTiles({ categories, frequent, value, error, disabled, on
 // `repay`: somebody else paid, so the fund gives the owner's share back.
 export function FundTiles({ repay = false, choices, value, error, disabled, onChange }: { repay?: boolean; choices: readonly FundChoice[]; value: string; error?: string; disabled: boolean; onChange: (id: string) => void }) {
   const { t } = useI18n();
-  const options = [{ value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={24} /> },
-    ...choices.map(({ fund }) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))];
-  return <Tiles label={repay ? t("Fondo per il rimborso") : t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
+  const options = [{ value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={20} /> },
+    ...choices.map(({ fund }) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={20} /> }))];
+  return <Tiles small label={repay ? t("Fondo per il rimborso") : t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
 }
 
 // No active fund yet: the section stays, with the way to make one (1 January 2027, on request: it looked missing).

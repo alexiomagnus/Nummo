@@ -24,7 +24,11 @@ export function DebtCard({ group, debt, disabled, onSettle }: { group: SyncedSha
     const tint = personTints[Math.max(0, group.people.findIndex((p) => p.id === id)) % personTints.length]!;
     return <PersonCircle small person={id} name={personName(group, id, t)} background={id === group.self_id ? colors.primary : tint.background} label={id === group.self_id ? colors.onPrimary : tint.label} />;
   };
-  const name = (id: string) => <Text variant="titleMedium" numberOfLines={2} style={styles.name}>{personName(group, id, t)}</Text>;
+  // A short name ("Tu") keeps its width: beside a very long one it was broken in the middle. Only the long one wraps.
+  const name = (id: string) => {
+    const label = personName(group, id, t);
+    return <Text variant="titleMedium" numberOfLines={2} style={[styles.name, label.length <= shortName && styles.whole]}>{label}</Text>;
+  };
   const amount = <Text variant="titleLarge" numberOfLines={1} style={styles.amount}>{formatAmount(debt.amount_minor)}</Text>;
   // Long names or a large amount on a phone: the amount takes a line of its own, so that the names stay readable.
   const long = compact && (personName(group, debt.from, t) + personName(group, debt.to, t) + formatAmount(debt.amount_minor)).length * characterWidth > width - fixedWidth;
@@ -44,6 +48,8 @@ export function DebtCard({ group, debt, disabled, onSettle }: { group: SyncedSha
 
 // What a phone leaves to the names and the amount: the window less circles, arrow, shortest lines, gaps and margins; and a generous average character.
 const fixedWidth = 226, characterWidth = 10.5;
+// Two of these fit side by side on a phone 360 wide.
+const shortName = 6;
 const styles = StyleSheet.create({
   card: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.md, borderRadius: radius.group },
   stacked: { flexDirection: 'column', alignItems: 'stretch', gap: spacing.md },
@@ -51,6 +57,7 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minWidth: 0 },
   below: { alignItems: 'center', marginTop: spacing.xs },
   name: { flexShrink: 1, minWidth: 0 },
+  whole: { flexShrink: 0 },
   line: { flex: 1, minWidth: spacing.sm, height: 0, borderTopWidth: 2, borderStyle: 'dashed' },
   amount: { flexShrink: 0, fontWeight: '600' },
   button: { borderRadius: radius.pill },

@@ -22,7 +22,7 @@ export function TripPicker({ trips, value, onChange, disabled, tight = false, ti
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const chosen = trips.find((trip) => trip.id === value);
-  // A single trip is a switch, like "Dividi" with a single group (27 December, on request): its name stays, a tap takes it on and off.
+  // A single trip is a switch (27 December, on request): its name stays, a tap takes it on and off.
   const only = trips.length === 1 ? trips[0] : undefined;
   const name = (only ?? chosen)?.name ?? t("Viaggio");
   const label = only ? (chosen ? t("Viaggio: {p0}. Togli viaggio", { p0: only.name }) : t("Aggiungi al viaggio {p0}", { p0: only.name }))

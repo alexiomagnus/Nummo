@@ -105,7 +105,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
             ? { background: colors.secondaryContainer, label: colors.onSecondaryContainer } : { background: colors.surfaceVariant, label: colors.onSurfaceVariant };
           return <ListRow key={entry.id} outlined dense opens iconless={repayment !== null} icon={repayment ? null : icons.get(entry.category_id ?? '') ?? null} title={title}
             subtitle={repayment ? undefined : paid}
-            subtitleExtra={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
+            titleExtra={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
             onPress={() => onOpen(entry)}
             pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: title, p1: [formatAmount(entry.amount_minor), formatDate(entry.date), paid, quota].filter(Boolean).join(', ') })}
             trailing={<Text variant="titleMedium" style={listRowStyles.amount}>{formatAmount(entry.amount_minor)}</Text>} />;
@@ -116,7 +116,7 @@ export function SharedGroupDetail({ manageLabel, group, entries, categories, can
 }
 
 const styles = StyleSheet.create({
-  // The direction of a repayment, a small pill under the person's name.
+  // The direction of a repayment, a small pill beside the person's name.
   repayment: { flexShrink: 1, minWidth: 0, marginVertical: 2, paddingHorizontal: spacing.sm, paddingVertical: 2, borderRadius: radius.pill },
   head: { gap: spacing.xs },
   // Synced groups: everybody's picture above the names.

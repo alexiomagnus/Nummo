@@ -23,7 +23,7 @@ type Props = {
   onChange: (id: string) => void;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
-  // Little room: without the icon.
+  // Little room: less padding.
   tight?: boolean;
   // Three or four shortcuts on a phone (ShortcutTile).
   tile?: boolean;
@@ -31,7 +31,7 @@ type Props = {
 
 // "Template" of Nuova spesa (user's request, 21 November): a button beside "Scansiona acquisto" (or in its place when the
 // scan is off), so that the form no longer pushes "Salva" under the navigation on phones. The look is that of the other shortcuts (ShortcutTile). The
-// name never changes once a template is chosen (user's request, 21 November): always the template icon and "Template"; the button takes
+// name never changes once a template is chosen (user's request, 21 November): always "Template"; the button takes
 // the colour of the chosen card (1 January 2027, on request), and the choice shows in the filled fields and in the list.
 export function TemplatePicker({ templates, categories, fundNames, value, onChange, disabled, style, tight = false, tile = false }: Props) {
   const { t } = useI18n();
