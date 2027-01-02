@@ -10,19 +10,22 @@ import { StateLayerPressable } from './StateLayerPressable';
 import { SvgIcon, iconShapes } from './SvgIcon';
 
 // Fixed-size slot showing a category glyph (or a neutral placeholder): keeps every row aligned.
-export function IconTile({ icon, size = 36 }: { icon: CategoryIcon | null; size?: number }) {
+// `shape`: a drawing of the app in place of the category's (a repayment).
+export function IconTile({ icon, shape, size = 36 }: { icon: CategoryIcon | null; shape?: string; size?: number }) {
   const { colors } = useTheme();
   // The filled colourful and pixel drawings need a little more room than thin outlines to read at list size.
   const glyph = size - (useIconStyle() === 'minimal' ? 16 : 12);
   return (
     <View style={[styles.tile, { width: size, height: size }]}>
-      {icon ? <CategoryGlyph icon={icon} size={glyph} color={colors.onSurfaceVariant} /> : <SvgIcon shape={iconShapes.tag} size={size - 18} color={colors.onSurfaceVariant} />}
+      {icon ? <CategoryGlyph icon={icon} size={glyph} color={colors.onSurfaceVariant} /> : <SvgIcon shape={shape ?? iconShapes.tag} size={size - (shape ? 16 : 18)} color={colors.onSurfaceVariant} />}
     </View>
   );
 }
 
 type Props = {
   icon: CategoryIcon | null;
+  // Without a category: the drawing in its place, else the neutral tag.
+  shape?: string;
   title: string;
   subtitle?: string;
   // On the subtitle line, after it (Spese: the merchant beside the date); shrinks before the subtitle does.
@@ -52,20 +55,18 @@ type Props = {
   opens?: boolean;
   // Tighter vertical rhythm for dense lists (title up to two lines).
   dense?: boolean;
-  // No icon tile: every row of the list would show the same icon (Analisi details of one category).
-  iconless?: boolean;
 };
 
 // The one list row of the app (Spese, Categorie): icon tile, title + subtitle, trailing slot, hairline divider.
 // Every row has the same minimum height and centres its content vertically.
-export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow, iconless }: Props) {
+export function ListRow({ nativeID, icon, shape, title, subtitle, meta, trailing, divider = true, outlined, children, onPress, pressLabel, expanded, controls, opens, dense, subtitleExtra, subtitleBelow }: Props) {
   const { colors } = useTheme();
   // Directly in a card of a group: the target fills the card, which clips the hover/pressed layer to its own corners.
   const flush = useInCard() && !outlined && onPress !== undefined;
   const expandable = onPress !== undefined && expanded !== undefined;
   const opening = onPress !== undefined && opens === true && !expandable;
   const content = <>
-    {!iconless && <IconTile icon={icon} />}
+    <IconTile icon={icon} shape={shape} />
     <View style={styles.text}>
       <Text variant="bodyLarge" numberOfLines={dense ? 2 : 3}>{title}</Text>
       {meta}
@@ -89,7 +90,7 @@ export function ListRow({ nativeID, icon, title, subtitle, meta, trailing, divid
   // Outlined rows keep their padding inside the target, so the hover/pressed layer fills the card (clipped by its corners),
   // square bottom while an expanded panel continues below it.
   // The padding moves inside the target with the minimum height, so the row keeps its previous height.
-  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, outlined && iconless && styles.iconlessMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
+  const inset = (outlined || flush) && [outlined ? styles.outlinedMain : styles.flushMain, { minHeight: (dense ? denseHeight : rowHeight) + 2 * spacing.xs }];
   const hasChildren = children !== undefined && children !== null && children !== false;
   return (
     <View role="listitem" nativeID={nativeID} {...{ dataSet: { ...(outlined && { glassItem: 'true' }) } }}
@@ -116,8 +117,6 @@ const styles = StyleSheet.create({
   noDivider: { borderBottomWidth: 0 },
   outlined: { borderWidth: outlineWidth, borderBottomWidth: outlineWidth, borderRadius: radius.group, paddingVertical: 0, gap: 0, marginBottom: groupGap, overflow: 'hidden' },
   outlinedMain: { paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
-  // Without the icon the text is clear of the card's large corners (1 January 2027, on request).
-  iconlessMain: { paddingLeft: spacing.xl },
   // No gap and no side padding: a divider drawn at the top of the children spans the hover layer edge to edge and
   // starts exactly where it ends. The children pad their own content (spacing.md, like the row).
   outlinedChildren: { paddingBottom: spacing.xs },

@@ -4,10 +4,11 @@ import { Text, useTheme } from 'react-native-paper';
 import { useHaptics } from '../../components/Haptics';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useTextScale } from '../../theme/useTextScale';
+import { ringPath } from './ringPath';
 
 export type RingPart = Readonly<{ id: string; name: string; color: string; amount: number }>;
 
-const size = 236, stroke = 30, middle = size / 2, radius = 101, hit = 48, grip = 26, gap = 5;
+const size = 236, stroke = 30, middle = size / 2, radius = 101, hit = 48, grip = 26, gap = 4;
 const turn = 2 * Math.PI;
 
 // The expense as a ring shared among the people (2 January 2027, chosen by the user among six drawings): a handle on every border, dragged to move
@@ -64,23 +65,17 @@ export function SplitRing({ parts, even, total, caption, movable, snap, onMove, 
     onDone(true);
   };
 
-  const length = turn * radius;
   let at = from;
   const arcs = parts.map((part, index) => { const begin = at; at += shares[index]!; return { ...part, begin, share: shares[index]! }; });
+  // What nobody has yet, while the parts are being typed: after the last one.
+  const rest = { id: 'rest', color: colors.surfaceVariant, begin: at, share: from + 1 - at };
   const amount = total === null ? null : formatAmount(total);
   // Inside the hole at any length and text size.
   const figure = amount === null ? 0 : Math.min(31, 250 / (amount.length * scale));
   return <div ref={root} style={{ position: 'relative', width: size, height: size, alignSelf: 'center', flexShrink: 0 }}>
     <svg aria-hidden width={size} height={size} style={{ display: 'block' }}>
-      <circle cx={middle} cy={middle} r={radius} fill="none" stroke={colors.surfaceVariant} strokeWidth={stroke} />
-      {arcs.filter((arc) => arc.share > 0).map((arc) => {
-        const space = arc.share > 0.999 ? 0 : gap;
-        const drawn = Math.max(1, arc.share * length - space);
-        return <g key={arc.id} transform={`rotate(${arc.begin * 360 - 90} ${middle} ${middle})`}>
-          <circle cx={middle} cy={middle} r={radius} fill="none" stroke={colors.background} strokeWidth={stroke + 2} strokeDasharray={`${arc.share * length} ${length}`} />
-          <circle cx={middle} cy={middle} r={radius} fill="none" stroke={arc.color} strokeWidth={stroke} strokeDasharray={`${drawn} ${length}`} strokeDashoffset={-space / 2} />
-        </g>;
-      })}
+      {[...arcs, rest].filter((arc) => arc.share > 1e-6).map((arc) => <path key={arc.id} fill={arc.color} fillRule="evenodd"
+        d={ringPath(middle, radius + stroke / 2, radius - stroke / 2, arc.begin, arc.share, gap)} />)}
     </svg>
     <View pointerEvents="none" style={styles.center}>
       {amount === null ? <Text variant="titleMedium">{t("Nessun importo")}</Text>

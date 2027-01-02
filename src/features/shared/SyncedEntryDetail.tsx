@@ -71,12 +71,13 @@ export function SyncedEntryDetail({ group, entry, line, suggestion, categories, 
     : [person(entry.payer_id, entry.payer_id === group.self_id ? t("Hai pagato tu") : t("Ha pagato"), shares.get(entry.payer_id) ?? 0),
       ...entry.shares.filter((s) => s.person_id !== entry.payer_id).map((s) => person(s.person_id, undefined, s.amount_minor))];
   const heading = (text: string) => <Text variant="titleSmall" accessibilityRole="header" aria-level={2} style={[styles.heading, muted]}>{text}</Text>;
+  // The main action is on the right, as "Fatto" in "Dividi" (2 January 2027, on request).
   const footer = choices || onEdit ? <ScreenActionsContext.Provider value><View style={detailActions.line}>
-    {choices && <PrimaryAction label={t("Salva")} icon={iconShapes.check} style={detailActions.part}
-      onPress={() => void act(async () => { await onAssign(fund === noFund ? null : fund, category || null); close(); })} />}
     {onEdit && (choices ? <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel}
       accessibilityLabel={t("Modifica {p0}", { p0: title })} onPress={onEdit} icon={({ size, color }) => <SvgIcon shape={iconShapes.pencil} size={size} color={color} />}>{t("Modifica")}</Button></View>
       : <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: title })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />)}
+    {choices && <PrimaryAction label={t("Salva")} icon={iconShapes.check} style={detailActions.part}
+      onPress={() => void act(async () => { await onAssign(fund === noFund ? null : fund, category || null); close(); })} />}
   </View></ScreenActionsContext.Provider> : undefined;
   return <Portal><ScreenLayer label={t("Dettagli di {p0}", { p0: title })} backLabel={t("Torna al gruppo")} onBack={close} onEscape={close} footer={footer}>
     <DetailHero largeIconTile icon={categories.find((c) => c.id === category)?.icon ?? null} shape={repayment ? iconShapes.wallet : undefined} title={title} amount={formatAmount(entry.amount_minor)}>

@@ -67,11 +67,12 @@ export function SharedGroupDetail({ access, group, entries, categories, canWrite
   }, [own, visible]);
   const dayName = useDayName(today);
   const muted = { color: colors.onSurfaceVariant };
+  // The main action is on the right, as "Fatto" in "Dividi" (2 January 2027, on request).
   const footer = <ScreenActionsContext.Provider value><View style={styles.actions}>
     <View style={detailActions.line}>
-      {onEdit && <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: group.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />}
       {access && <View style={[styles.row, detailActions.part]}><Button mode="outlined" style={styles.half} contentStyle={outlinedActionContent} labelStyle={primaryActionLabel} onPress={access.open}
         icon={({ size, color }) => <SvgIcon shape={iconShapes.users} size={size} color={color} />}>{access.label}</Button></View>}
+      {onEdit && <PrimaryAction label={t("Modifica")} accessibilityLabel={t("Modifica {p0}", { p0: group.name })} icon={iconShapes.pencil} onPress={onEdit} style={detailActions.part} />}
     </View>
     {!canWrite && <Text variant="bodySmall" style={[muted, styles.center]}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View></ScreenActionsContext.Provider>;
@@ -105,7 +106,7 @@ export function SharedGroupDetail({ access, group, entries, categories, canWrite
           const quota = repayment ? null : mine === 0 ? t("Non partecipi") : t("Tua quota: {p0}", { p0: formatAmount(mine) });
           const tint = repayment?.way === 'received' ? receivedTints[dark ? 'dark' : 'light'] : repayment?.way === 'given'
             ? { background: colors.secondaryContainer, label: colors.onSecondaryContainer } : { background: colors.surfaceVariant, label: colors.onSurfaceVariant };
-          return <ListRow key={entry.id} outlined dense opens iconless={repayment !== null} icon={repayment ? null : icons.get(entry.category_id ?? '') ?? null} title={title}
+          return <ListRow key={entry.id} outlined dense opens shape={repayment ? iconShapes.wallet : undefined} icon={repayment ? null : icons.get(entry.category_id ?? '') ?? null} title={title}
             subtitle={repayment ? undefined : paid}
             subtitleBelow={repayment && <View style={[styles.repayment, { backgroundColor: tint.background }]}><Text variant="labelMedium" numberOfLines={1} style={{ color: tint.label }}>{paid}</Text></View>}
             onPress={() => onOpen(entry)}
