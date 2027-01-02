@@ -26,7 +26,7 @@ export type SharedGroup = Readonly<SharedGroupData & { id: string; created_at: s
 export type SharedShare = Readonly<{ person_id: string; amount_minor: number }>;
 // Expense: `payer_id` paid `amount_minor`, split into `shares` (positive, adding up to it). Settlement: money given back,
 // with one share, of whoever received it: the same arithmetic gives the balances of both. `category_id` and `fund_id` are
-// the owner's; the fund only when the owner's money moved. `merchant`: the name of the shop, expenses only, absent = none. A name and
+// the owner's. On an expense somebody else paid, the fund is the one that will give the share back: no money has moved yet. `merchant`: the name of the shop, expenses only, absent = none. A name and
 // not a merchant ID, because everybody in a synced group has their own merchants.
 export type SharedEntryData = Readonly<{
   group_id: string; kind: 'expense' | 'settlement'; amount_minor: number; date: string; description: string;
@@ -246,6 +246,21 @@ export function entryRemoval<T extends SharedEntry>(group: SharedGroup, entries:
   const linked = repayments.length > 0 && repayments.length === others.length && repayments.every((r) => r.payer_id !== expense.payer_id && r.shares[0]!.person_id === expense.payer_id)
     && [...given].every(([person, value]) => expense.shares.some((s) => s.person_id === person && s.amount_minor === value));
   return { repayments, linked, debts: settlements(sharedBalances(group, others)) };
+}
+
+// The fund for giving back the owner's whole debt: the one chosen on the expenses others paid since the owner was last even (by time of
+// recording: an older date added later still belongs to the open debt). Undefined: none of them has one. Null: they differ, so it stays to choose.
+export function repaymentFund(group: SharedGroupData & { id: string }, entries: readonly SharedEntry[], fundOf: (entry: SharedEntry) => string | null = (entry) => entry.fund_id): string | null | undefined {
+  let balance = 0;
+  const funds = new Set<string | null>();
+  for (const entry of entries.filter((e) => e.group_id === group.id).sort((a, b) => a.created_at.localeCompare(b.created_at) || a.id.localeCompare(b.id))) {
+    const own = ownShare(group, entry), paid = entry.payer_id === group.self_id;
+    balance += (paid ? entry.amount_minor : 0) - own;
+    if (entry.kind === 'expense' && !paid && own > 0) funds.add(fundOf(entry));
+    if (balance >= 0) funds.clear();
+  }
+  const [first = null] = funds;
+  return funds.size > 1 ? null : first ?? undefined;
 }
 
 // ---- What the rest of the app counts ----

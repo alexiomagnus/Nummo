@@ -107,7 +107,8 @@ import { TripDetail } from '../trips/TripDetail';
 import { TripEditor } from '../trips/TripEditor';
 import { moneyOf } from '../trips/tripText';
 import { sortTrips, tripFields, tripsUnderway } from '../../domain/trip';
-import type { SharedDebt, SharedEntryData, SyncedSharedEntry, SyncedSharedGroup } from '../../domain/sharedExpense';
+import { repaymentFund, type SharedDebt, type SharedEntryData, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { paidByOthers } from '../../domain/roomLedger';
 import { ReceiptsPage, type ReceiptsView } from '../receipts/ReceiptsPage';
 import { useRemoteReceipts, type RemoteReceipts } from '../receipts/useRemoteReceipts';
 
@@ -449,10 +450,12 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
   const [sharedEditor, setSharedEditor] = useState<SharedEditor | null>(null);
   const closeShared = () => { setSharedEditor(null); sharedState.clearError(); };
   const openShared = (editor: SharedEditor) => { sharedState.clearError(); setSharedEditor(editor); };
-  // The whole debt, today; with the owner on either side the preferred fund, as in any new record.
+  // The whole debt, today; with the owner on either side the preferred fund, as in any new record, unless the expenses to give back have their own.
   const settleDebt = async (group: SyncedSharedGroup, id: string, debt: SharedDebt) => {
     const involved = debt.from === group.self_id || debt.to === group.self_id;
-    const fund = involved && fundChoices.some((choice) => choice.fund.id === defaultFundId) ? defaultFundId : null;
+    const planned = debt.from === group.self_id ? repaymentFund(group, sharedState.entries) : undefined;
+    const wanted = planned === undefined ? defaultFundId : planned;
+    const fund = involved && fundChoices.some((choice) => choice.fund.id === wanted) ? wanted : null;
     const saved = await sharedState.saveEntry(id, { group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
       payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: fund });
     if (saved) notify("Rimborso registrato.");
@@ -678,13 +681,22 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
     const record = store.expenses.find((expense) => expense.id === id);
     return { trip: record?.trip_id ? trips.find((trip) => trip.id === record.trip_id)?.name : undefined, original: record?.original };
   }, [store.expenses, trips]);
+  // The fund that will give back a share somebody else paid: the derived expense has none, because no money has moved yet.
+  const repayOf = useCallback((id: string) => {
+    const own = sharedOf(id);
+    if (own) return own.entry.payer_id === own.group.self_id ? undefined : { fund_id: own.entry.fund_id };
+    const line = Object.values(sharedState.rooms.lines).flat().find((item) => item.entry.id === id);
+    return line && paidByOthers(line) ? { fund_id: line.entry.fund_id } : undefined;
+  }, [sharedOf, sharedState.rooms.lines]);
+  const repayFundId = detailShown ? repayOf(detailShown.expenseId)?.fund_id : undefined;
   const expenseDetail = useMemo<ExpenseDetailValue | null>(() => detailShown && {
     item: detailShown, category: categoryState.categories.find((c) => c.id === detailShown.category_id),
-    fund: fundsEnabled && funds.length > 0 ? funds.find((f) => f.id === detailShown.fund_id) ?? null : undefined,
+    fund: fundsEnabled && funds.length > 0 ? funds.find((f) => f.id === (repayFundId === undefined ? detailShown.fund_id : repayFundId)) ?? null : undefined,
+    repay: repayFundId !== undefined,
     merchant: merchantNames.get(detailShown.expenseId), products: listItems.get(detailShown.expenseId),
     pending: store.pendingIds?.has(detailShown.expenseId) ?? false, shared: sharedOf(detailShown.expenseId),
     ...tripOf(detailShown.expenseId),
-  }, [detailShown, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf, tripOf]);
+  }, [detailShown, repayFundId, categoryState.categories, funds, fundsEnabled, merchantNames, listItems, store.pendingIds, sharedOf, tripOf]);
   const seriesShown = (section === 'funds' || (section === 'list' && listView !== 'shared')) && !starting && seriesId
     ? subscriptions.find((item) => item.entry.id === seriesId) ?? null : null;
   useEffect(() => { if (seriesId && !seriesShown) setSeriesId(null); }, [seriesId, seriesShown]);

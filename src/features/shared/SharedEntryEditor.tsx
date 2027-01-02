@@ -28,7 +28,8 @@ import { personName, removalText } from './sharedText';
 
 type Errors = Partial<Record<BaseField | 'shares' | 'merchant', string>>;
 
-// A shared expense: the fields of a normal one, then who paid and how it is split. The fund is asked only when the owner paid.
+// A shared expense: the fields of a normal one, then who paid and how it is split. The fund pays it when the owner paid, and gives
+// the owner's share back when somebody else did.
 export function SharedEntryEditor({ initialSuggestion, collaborative, groups, groupId, record, entries, categories, defaultCategoryId, fundChoices, defaultFundId, descriptions, merchants, ready, error, onSave, onDelete, close }: {
   initialSuggestion?: string; collaborative?: boolean; groups: readonly SyncedSharedGroup[]; groupId: string; record?: SyncedSharedEntry; entries: readonly SyncedSharedEntry[];
   categories: readonly Category[]; defaultCategoryId: string; fundChoices: readonly FundChoice[]; defaultFundId: string; descriptions: readonly RankedDescription[]; merchants: readonly RankedMerchant[];
@@ -53,10 +54,10 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
   const [previousPayer, setPreviousPayer] = useState<string | null>(null);
   const payer = everybody.includes(payerChoice) ? payerChoice : group.self_id;
   const mine = payer === group.self_id;
-  const [fundId, setFundId] = useState(() => {
-    const wanted = record ? (record.payer_id === group.self_id ? record.fund_id ?? noFund : defaultFundId) : defaultFundId;
-    return fundChoices.some((choice) => choice.fund.id === wanted) ? wanted : noFund;
-  });
+  const [fundPick, setFundId] = useState<string>();
+  // Until one is chosen: the saved one, or the preferred one for a new expense and for one that becomes paid by the owner.
+  const wantedFund = fundPick ?? (!record || (mine && record.payer_id !== group.self_id && !record.fund_id) ? defaultFundId : record.fund_id ?? noFund);
+  const fundId = fundChoices.some((choice) => choice.fund.id === wantedFund) ? wantedFund : noFund;
   const [mode, setMode] = useState<'equal' | 'custom'>(record && !isEqualSplit(record, step) ? 'custom' : 'equal');
   // People left out of the equal parts (a new person joins by default); amounts typed for the custom ones.
   const [excluded, setExcluded] = useState<ReadonlySet<string>>(() => new Set(record ? everybody.filter((person) => !record.shares.some((s) => s.person_id === person)) : []));
@@ -73,6 +74,8 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
   const custom = everybody.map((person) => ({ person_id: person, amount_minor: typed[person]?.trim() ? parseNonnegativeAmountMinor(typed[person]!) : 0 }));
   const assigned = custom.reduce((sum, s) => sum + (s.amount_minor ?? 0), 0);
   const left = (total ?? 0) - assigned;
+  // The owner has a share to give back.
+  const owes = !mine && (mode === 'equal' ? included.includes(group.self_id) : (custom.find((s) => s.person_id === group.self_id)?.amount_minor ?? 0) > 0);
   // What this expense alone leaves to give back. With custom amounts everybody but the payer keeps a row, whatever is typed:
   // the fields below the table must not move while typing.
   const debts = (mode === 'equal' ? parts ?? [] : custom).filter((s) => s.person_id !== payer).map((s) => ({ from: s.person_id, to: payer, amount_minor: s.amount_minor ?? 0 }));
@@ -124,7 +127,7 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
     setBusy(true);
     try {
       if (await onSave(id, { group_id: group.id, kind: 'expense', amount_minor: total, date, description, payer_id: payer, shares,
-        category_id: collaborative ? null : values.categoryId, fund_id: mine && fundId !== noFund ? fundId : null, ...(shop ? { merchant: shop } : {}) }, suggestion || undefined)) close();
+        category_id: collaborative ? null : values.categoryId, fund_id: (mine || owes) && fundId !== noFund ? fundId : null, ...(shop ? { merchant: shop } : {}) }, suggestion || undefined)) close();
     } finally { setBusy(false); }
   };
 
@@ -162,7 +165,7 @@ export function SharedEntryEditor({ initialSuggestion, collaborative, groups, gr
       <View style={styles.content}>
         <ExpenseFields category={suggested} dense editor values={values} errors={errors} categories={categories} disabled={blocked} descriptions={descriptions}
           merchant={{ value: merchant, merchants, error: errors.merchant, onChange: (next) => { setMerchant(next); setTouched(true); setErrors(({ merchant: _gone, ...rest }) => rest); } }}
-          fund={fundsShown && mine && fundChoices.length > 0 ? <FundField choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
+          fund={fundsShown && (mine || owes) && fundChoices.length > 0 ? <FundField repay={owes} choices={fundChoices} value={fundId} disabled={blocked} onChange={(next) => { setFundId(next); setTouched(true); }} /> : undefined}
           hero extra={people} onChange={(field, value) => change({ [field]: value })} onBlur={() => {}} />
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>

@@ -3,7 +3,7 @@ import type { Firestore, DocumentData } from 'firebase/firestore';
 import type { Currency } from '../../domain/currency';
 import { personalArchive, personalLines, withChosenFunds, type ChosenFund, type PersonalLine } from '../../domain/roomLedger';
 import { currentNames, parseMemberProfile, type MemberProfile } from '../../domain/memberProfile';
-import { entryFitsGroup, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedMerchants, sharedSpending, type SharedEntryData, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
+import { entryFitsGroup, ownShare, parseSyncedSharedEntry, parseSyncedSharedGroup, sharedCash, sharedMerchants, sharedSpending, type SharedEntryData, type SharedPerson, type SyncedSharedEntry, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { activeFirebaseConfig, backendMode } from '../../services/backendConfig';
 import type { Transfer } from '../../services/roomTransfer';
 import { invitation, recoveryLink } from '../../services/roomInvitation';
@@ -335,7 +335,8 @@ export function useRooms(uid: string, local: boolean, currency: Currency) {
       const { changeEntry } = await import('../../services/rooms');
       await changeEntry(room.db, room.uid, group, id, data, previous, [], suggestion);
     } catch (reason) { return data.merchant && (reason as { code?: unknown } | null)?.code === 'permission-denied' ? 'refused' : 'failed'; }
-    const involved = data.payer_id === group.self_id || (data.kind === 'settlement' && data.shares[0]?.person_id === group.self_id);
+    // Who neither paid nor has a share has no personal line to record the fund in.
+    const involved = data.payer_id === group.self_id || ownShare(group, data) > 0;
     const savedFund = previous && lines[room.cacheKey]?.find(l => l.source === id)?.entry.fund_id;
     if (!involved || (previous && !counts(previous)) || !(data.fund_id || savedFund || data.category_id)) return 'saved';
     return await chooseFund(group.id, id, (previous?.revision ?? 0) + 1, data.fund_id, data.category_id ?? undefined) ? 'saved' : 'unassigned';

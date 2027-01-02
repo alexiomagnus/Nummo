@@ -850,6 +850,7 @@ export const english: Readonly<Record<string, string>> = {
   "Crea un fondo o ripristinane uno archiviato.": "Create a fund or restore an archived one.",
   "Crea un fondo per assegnargli le spese.": "Create a fund to assign expenses to it.",
   "Fondo": "Fund",
+  "Fondo per il rimborso": "Repayment fund",
   "Rinnovi di {p0}": "Renewals in {p0}",
   "Pagati a {p0}": "Paid in {p0}",
   "Pagati ad {p0}": "Paid in {p0}",

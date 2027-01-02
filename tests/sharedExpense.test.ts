@@ -4,7 +4,7 @@ import test from 'node:test';
 import { alignCategoriesByName, exportCsv, makeBackup, parseBackup, planImport } from '../src/domain/backup.ts';
 import { csvOverlap, csvToImport } from '../src/domain/csvImport.ts';
 import { emptyFund, fundInUse, fundMonth, type Fund } from '../src/domain/funds.ts';
-import { checkSharedEntry, checkSharedGroup, memberName, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
+import { repaymentFund, checkSharedEntry, checkSharedGroup, memberName, decodePeople, decodeShares, encodePeople, encodeShares, entryRemoval, equalShares, isEqualSplit, parseSharedEntryData, parseSharedGroupData,
   settlements, sharedBalances, sharedCash, sharedSpending, tapPerson, type SharedEntry, type SharedGroup, type SplitChoice } from '../src/domain/sharedExpense.ts';
 import { createMemoryDatabase } from '../src/services/localDatabase.ts';
 import { createLocalStore } from '../src/services/localStore.ts';
@@ -238,4 +238,23 @@ test("rimborso in elenco: l'altra persona e il verso dei soldi", () => {
   assert.deepEqual(way('a', 'me'), { person: 'Emma', label: 'Ti ha rimborsato', way: 'received' });
   assert.deepEqual(way('me', 'b'), { person: 'Leo', label: 'Rimborso dato', way: 'given' });
   assert.deepEqual(way('a', 'b'), { person: 'Emma', label: 'Ha rimborsato Leo', way: 'others' });
+});
+
+test('the repayment leaves the fund planned on the expenses others paid since the owner was last even', () => {
+  const other = uuid(77), when = (n: number) => `2026-12-${String(n).padStart(2, '0')}T10:00:00.000Z`;
+  const theirs = (n: number, fund_id: string | null, patch: Partial<SharedEntry> = {}) => entry(n, { payer_id: marco, fund_id, created_at: when(n), ...patch });
+  assert.equal(repaymentFund(group, []), undefined);
+  assert.equal(repaymentFund(group, [theirs(1, null)]), undefined);
+  assert.equal(repaymentFund(group, [theirs(1, fundId), theirs(2, fundId)]), fundId);
+  // Different funds, or one still without: nothing is guessed.
+  assert.equal(repaymentFund(group, [theirs(1, fundId), theirs(2, other)]), null);
+  assert.equal(repaymentFund(group, [theirs(1, fundId), theirs(2, null)]), null);
+  // Already given back: only what came after counts, also with an older date.
+  const settled = { ...settlement(3, me, marco, 1000), created_at: when(3) };
+  assert.equal(repaymentFund(group, [theirs(1, other), settled, theirs(4, fundId, { date: '2026-11-01' })]), fundId);
+  assert.equal(repaymentFund(group, [theirs(1, other), settled]), undefined);
+  // Expenses without a share of the owner and those of other groups do not count.
+  assert.equal(repaymentFund(group, [theirs(1, fundId), theirs(2, other, { shares: [{ person_id: sara, amount_minor: 3000 }] }), theirs(4, other, { group_id: uuid(99) })]), fundId);
+  // In a synced group the fund is kept apart from the entry.
+  assert.equal(repaymentFund(group, [theirs(1, null)], () => fundId), fundId);
 });

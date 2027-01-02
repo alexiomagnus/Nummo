@@ -25,6 +25,8 @@ export type ExpenseDetailValue = {
   item: Occurrence; category?: Category;
   // undefined: no funds at all (no row); null: the expense has no fund (or a fund no longer listed).
   fund?: Fund | null;
+  // Somebody else paid: the fund is the one that will give the share back.
+  repay?: boolean;
   merchant?: string; products?: readonly string[]; pending: boolean;
   // A shared expense: the item is the owner's share of this entry.
   shared?: { entry: SharedEntry; group: SharedGroup };
@@ -40,7 +42,7 @@ export function ExpenseDetail({ value, backLabel, onClose, onEdit, onOpenGroup }
   </DetailScreen>;
 }
 
-function ExpenseContent({ item, category, fund, merchant, products, pending, shared, trip, original, onEdit, onOpenGroup }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void; onOpenGroup?: () => void }) {
+function ExpenseContent({ item, category, fund, repay, merchant, products, pending, shared, trip, original, onEdit, onOpenGroup }: ExpenseDetailValue & { onEdit?: (expenseId: string) => void; onOpenGroup?: () => void }) {
   const { t, language, formatAmount, formatDate, currency } = useI18n();
   const { colors } = useTheme();
   const [showProducts, setShowProducts] = useState(false);
@@ -52,9 +54,8 @@ function ExpenseContent({ item, category, fund, merchant, products, pending, sha
     <InfoRow key="category" icon={category?.icon ? <CategoryGlyph icon={category.icon} size={28} color={muted} />
       : <SvgIcon shape={iconShapes.tag} size={28} color={muted} />} label={t("Categoria")} value={category?.label ?? t("Senza categoria")} />,
   ];
-  // No fund yet for a share someone else paid: it is chosen with the settlement.
-  if (fund !== undefined && (!shared || shared.entry.payer_id === shared.group.self_id)) rows.push(<InfoRow key="fund" icon={fund ? <FundAvatar fund={fund} size={32} /> : <NoFundAvatar size={32} />}
-    label={t("Fondo")} value={fund ? fund.name : t("Nessun fondo")} />);
+  if (fund !== undefined) rows.push(<InfoRow key="fund" icon={fund ? <FundAvatar fund={fund} size={32} /> : <NoFundAvatar size={32} />}
+    label={repay ? t("Fondo per il rimborso") : t("Fondo")} value={fund ? fund.name : t("Nessun fondo")} />);
   // The share is the large amount above (its mark says so): here only the group and the whole amount with who paid it.
   if (shared) rows.push(<InfoRow key="group" icon={<SvgIcon shape={iconShapes.users} size={28} color={muted} />} label={t("Gruppo")} value={shared.group.name} />,
     <InfoRow key="paid" icon={<SvgIcon shape={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} size={28} color={muted} />} value={formatAmount(shared.entry.amount_minor)}

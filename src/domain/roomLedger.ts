@@ -43,6 +43,8 @@ export function withChosenFunds(lines: PersonalLine[], chosen: ReadonlyMap<strin
     return choice?.revision === line.entry.revision ? { ...line, entry: { ...line.entry, fund_id: choice.fund_id, category_id: choice.category_id ?? line.entry.category_id } } : line;
   });
 }
+// Somebody else paid: the fund of the line is the one for giving the share back.
+export const paidByOthers = (line: PersonalLine) => line.entry.kind === 'expense' && line.entry.payer_id !== self;
 export function personalArchive(lines: PersonalLine[]) {
   return {
     groups: [...new Set(lines.map(l => l.entry.group_id))].map(id => ({

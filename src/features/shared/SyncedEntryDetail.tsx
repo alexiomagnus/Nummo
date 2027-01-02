@@ -46,7 +46,8 @@ export function SyncedEntryDetail({ group, entry, line, suggestion, categories, 
   };
   const title = entry.description || t("Rimborso");
   const mine = ownShare(group, entry);
-  const fundable = (entry.payer_id === group.self_id || repayment !== null) && funds.length > 0;
+  const repay = !repayment && entry.payer_id !== group.self_id;
+  const fundable = (!repay || mine > 0) && funds.length > 0;
   const choices = line !== undefined && (repayment === null || fundable);
   const missing = suggestion && !findCategoryByName(categories, suggestion) && !categoryNameError(suggestion, categories) ? suggestion : undefined;
   const muted = { color: colors.onSurfaceVariant };
@@ -95,7 +96,7 @@ export function SyncedEntryDetail({ group, entry, line, suggestion, categories, 
         <Mark icon={iconShapes.tag} label={t("Categoria suggerita: {p0}", { p0: missing })} background={colors.secondaryContainer} color={colors.onSecondaryContainer} />
         <Button disabled={busy} onPress={() => void act(async () => { await onCreateCategory(creationId, missing); choose(creationId); })}>{t("Crea categoria personale")}</Button>
       </View>}
-      {fundable && <FundField choices={funds} value={fund} disabled={busy} onChange={pick} />}
+      {fundable && <FundField repay={repay} choices={funds} value={fund} disabled={busy} onChange={pick} />}
     </View>}
     {error && <Text variant="bodyMedium" accessibilityRole="alert" style={{ color: colors.error }}>{t(failed)}</Text>}
   </ScreenLayer></Portal>;

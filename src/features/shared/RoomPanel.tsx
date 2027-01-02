@@ -6,7 +6,7 @@ import { iconShapes } from '../../components/SvgIcon';
 import { civilToday } from '../../domain/policy';
 import type { RankedMerchant } from '../../domain/merchant';
 import type { Category } from '../../domain/category';
-import { type SharedEntryData, type SyncedSharedEntry } from '../../domain/sharedExpense';
+import { repaymentFund, type SharedDebt, type SharedEntryData, type SyncedSharedEntry } from '../../domain/sharedExpense';
 import { getDatabase } from '../../services/firebase';
 import { invitation } from '../../services/roomInvitation';
 import { forgetJoin, pendingJoin } from '../../services/roomSignIn';
@@ -137,6 +137,14 @@ function RoomView({ room, state, merchants, categories, funds, allFunds, default
   const base = { ready: !locked, error, close: dismiss, onSave: save,
     // All of them even with the funds hidden, so the one in use is kept.
     fundChoices: fundable ? allFunds.filter(({ fund }) => !fund.archived || fund.id === savedFund) : [] };
+  // "Segna pagato": the owner's debt leaves the fund chosen on the expenses, kept in the personal lines.
+  const settle = (id: string, debt: SharedDebt) => {
+    const planned = new Map(state.lines[room.cacheKey]?.map((l) => [l.source, l.entry.fund_id]));
+    const wanted = debt.from === group.self_id ? repaymentFund(group, entries, (entry) => planned.get(entry.id) ?? null) : null;
+    return save(id, { group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
+      payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null,
+      fund_id: funds.some(({ fund }) => fund.id === wanted) ? wanted! : null });
+  };
   const remove = async (payments?: readonly SyncedSharedEntry[]) => {
     const ok = !!record && await run(() => changeEntry(db, uid, group, record.id, null, record, payments));
     if (ok) dismiss();
@@ -145,10 +153,7 @@ function RoomView({ room, state, merchants, categories, funds, allFunds, default
   return <PicturesContext.Provider value={room.pictures}>
     <SharedGroupDetail group={group} entries={entries} categories={categories} canWrite={!locked} error={locked ? "Trasferimento in corso. Il gruppo è in sola lettura." : error ?? (unfunded ? "Voce salvata, ma il fondo non è stato registrato. Apri la voce e conferma il fondo." : room.requests ? null : failed)} onClose={close}
       manageLabel={!room.host ? t("Accesso") : requests.length ? t("Partecipanti ({p0})", { p0: requests.length }) : t("Partecipanti")} onEdit={() => setManage(true)}
-      onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={(id, debt) => run(() => changeEntry(db, uid, group, id, {
-        group_id: group.id, kind: 'settlement', amount_minor: debt.amount_minor, date: civilToday(), description: '',
-        payer_id: debt.from, shares: [{ person_id: debt.to, amount_minor: debt.amount_minor }], category_id: null, fund_id: null,
-      }))} />
+      onAdd={() => { if (!locked) edit(true); }} onOpen={setRecord} onSettle={settle} />
     {manage && <RoomAccess requests={requests} state={state} room={room} close={() => setManage(false)} />}
     {!editing && record && <SyncedEntryDetail key={record.id} group={group} entry={record} line={state.lines[room.cacheKey]?.find(l => l.source === record.id)?.entry}
       suggestion={room.suggestions.get(record.id)} categories={categories} funds={funds} failed={failed} onCreateCategory={createCategory}
