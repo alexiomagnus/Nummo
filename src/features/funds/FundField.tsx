@@ -12,7 +12,8 @@ export { noFund };
 
 // Fund paying the expense. Shown only when at least one fund exists, so the form is unchanged for those who do not use
 // funds. Nothing is written below it (no remaining or exceeded budget since 17 November); nothing is ever blocked.
-// `repay`: somebody else paid, so the fund is the one that will give the share back and the field says it, also once chosen.
+// `repay`: somebody else paid, so the fund is the one that will give the share back. The field says it until a fund is chosen,
+// then shows only its picture and name on the left, like any other fund (user's request, 2 January 2027).
 export function FundField({ repay = false, choices, value, error, disabled, onChange }: {
   repay?: boolean; choices: readonly FundChoice[]; value: string; error?: string; disabled?: boolean; onChange: (value: string) => void;
 }) {
@@ -25,7 +26,7 @@ export function FundField({ repay = false, choices, value, error, disabled, onCh
   ];
   return (
     <View>
-      <SelectField panel whole emptyLabel={t("Nessuno")} emptyValue={noFund} keepLabel={repay} label={repay ? t("Fondo per il rimborso") : t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
+      <SelectField panel whole emptyLabel={t("Nessuno")} emptyValue={noFund} label={repay ? t("Fondo per il rimborso") : t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
       {/* No budget line under the field: "Budget residuo del mese" and "Budget del mese superato" were removed on request (17 November). */}
     </View>
   );
