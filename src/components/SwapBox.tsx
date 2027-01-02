@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { View, type ViewStyle } from 'react-native';
+import { useEffect, useState, type ReactNode } from 'react';
+import { StyleSheet, View, type ViewStyle } from 'react-native';
 import { transitions } from '../theme/motion';
 import { motion, radius, spacing } from '../theme/tokens';
 import { useReducedMotion } from '../theme/useSizeClass';
@@ -16,6 +16,8 @@ const resize = transitions([['height', swapMs, swapEasing]]);
 const enter = transitions([['opacity', 260, motion.easing], ['transform', swapMs, swapEasing]]);
 const leave = transitions([['opacity', leaveMs, [0.4, 0, 0.6, 1]]]);
 
+// Only while they swap is the box clipped and its height eased: at rest content that grows (a person added to a new group) shows at once, and
+// outlines are whole.
 export function SwapBox({ second, first, other }: { second: boolean; first: ReactNode; other: ReactNode }) {
   const [heights, setHeights] = useState<readonly [number, number]>([0, 0]);
   const height = heights[second ? 1 : 0];
@@ -23,8 +25,17 @@ export function SwapBox({ second, first, other }: { second: boolean; first: Reac
   // Until the incoming content is measured the box keeps the height it had.
   const held = height || heights[second ? 0 : 1];
   const animate = !useReducedMotion();
-  // The cards keep their round corners against the moving edge.
-  return <View style={[{ position: 'relative', overflow: 'hidden', borderRadius: radius.group }, held > 0 && { height: held }, animate && resize]}>
+  const [side, setSide] = useState(second);
+  const [swapping, setSwapping] = useState(false);
+  if (side !== second) { setSide(second); setSwapping(true); }
+  useEffect(() => {
+    if (!swapping) return;
+    // A little longer than the movement, which starts when the incoming content has been measured.
+    const timer = setTimeout(() => setSwapping(false), swapMs + 120);
+    return () => clearTimeout(timer);
+  }, [second, swapping]);
+  // The cards keep their round corners against the moving edge, the lower one: the upper one is still, and would cut a heading.
+  return <View style={[{ position: 'relative' }, held > 0 && { height: held }, swapping && styles.moving, swapping && animate && resize]}>
     <Layer open={!second} placed={held > 0} onHeight={measure(0)}>{first}</Layer>
     <Layer open={second} placed={held > 0} onHeight={measure(1)}>{other}</Layer>
   </View>;
@@ -43,3 +54,7 @@ function Layer({ open, placed, onHeight, children }: { open: boolean; placed: bo
     {children}
   </View>;
 }
+
+const styles = StyleSheet.create({
+  moving: { overflow: 'hidden', borderBottomLeftRadius: radius.group, borderBottomRightRadius: radius.group },
+});

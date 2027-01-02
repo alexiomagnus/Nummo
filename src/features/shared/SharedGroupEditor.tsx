@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { FieldCard, ListGroup, PlainRow, ToggleRow } from '../../components/ActionList';
+import { ListGroup, PlainRow } from '../../components/ActionList';
 import { Portal } from '../../components/Portal';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { iconShapes } from '../../components/SvgIcon';
+import { SwapBox } from '../../components/SwapBox';
 import { TextField } from '../../components/TextField';
 import { normalizeCategoryName } from '../../domain/category';
 import { clipToLength } from '../../domain/policy';
 import { sharedNameError, sharedPolicy, type SharedEntry, type SharedGroupData, type SyncedSharedGroup } from '../../domain/sharedExpense';
 import { useI18n } from '../../i18n/I18nProvider';
 import { spacing } from '../../theme/tokens';
+import { GroupKindCards } from './GroupKindCards';
 import { AddPersonTile, OwnerTile, PersonTile } from './PersonTile';
 import { TileGrid } from './TileGrid';
 import { useProfileName } from './useProfileName';
@@ -23,7 +25,7 @@ type Row = { id: string; name: string; tint: number };
 // What a synced group needs besides its name. `host` undefined: this archive cannot host one (Standard).
 export type Syncing = { profile: string; saveProfile: (name: string) => void; host?: (id: string, self: string, name: string, who: string) => Promise<boolean> };
 
-// A new group is personal or, with the switch, synced (1 January 2027, on request: two buttons and two screens before): then the others come in by
+// A new group is personal or synced, chosen on two cards (GroupKindCards): then the others come in by
 // invitation, so there is nobody to write.
 // A group: its name and the other people. A person with expenses stays (the balances name them); the owner is always in it.
 export function SharedGroupEditor({ record, entries, ready, error, syncing, onSave, onDelete, close }: {
@@ -96,15 +98,16 @@ export function SharedGroupEditor({ record, entries, ready, error, syncing, onSa
             onChangeText={(value) => { setName(clipToLength(value, sharedPolicy.maxNameLength)); forget('name'); }} />
           {errors.name && <HelperText type="error" accessibilityRole="alert">{t(errors.name)}</HelperText>}
         </View>
-        {!record && <FieldCard><ToggleRow icon={iconShapes.cloud} title={t("Sincronizzato")} value={synced} disabled={blocked || !syncing.host} onChange={(value) => { setSynced(value); setRefused(false); setErrors({}); }}
-          subtitle={!syncing.host ? t("Crearne uno richiede la modalità Avanzata.") : synced ? t("Ognuno registra dal proprio dispositivo.") : t("Solo tu lo vedi e lo aggiorni.")} /></FieldCard>}
-        {synced ? <>
+        {!record && <GroupKindCards synced={synced} canSync={Boolean(syncing.host)} disabled={blocked}
+          onChange={(value) => { setSynced(value); setRefused(false); setErrors({}); setAdded(null); }} />}
+        {/* The people and what a synced group needs take turns in one box. */}
+        <SwapBox second={synced} other={<View style={styles.synced}>
           <ListGroup>
             <PlainRow icon={iconShapes.scan} title={t("Inviti dopo la creazione")} subtitle={t("Con un link o un codice QR")} />
             <PlainRow icon={iconShapes.users} title={t("Approvi tu chi entra")} subtitle={t("Serve un account Google")} />
           </ListGroup>
           {host.field}
-        </> : <View style={styles.people}>
+        </View>} first={<View style={styles.people}>
           <View style={styles.heading}>
             <Text variant="titleSmall" style={styles.grow}>{t("Con chi dividi")}</Text>
             <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("{p0} persone", { p0: people.length + 1 })}</Text>
@@ -118,7 +121,7 @@ export function SharedGroupEditor({ record, entries, ready, error, syncing, onSa
             {people.length < sharedPolicy.maxPeople && <AddPersonTile key="add" disabled={blocked} onPress={add} />}
           </TileGrid>
           {people.some((p) => used.has(p.id)) && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Chi ha spese nel gruppo non si può togliere.")}</Text>}
-        </View>}
+        </View>} />
         {refused && <HelperText type="error" accessibilityRole="alert">{t("Gruppo non creato. Controlla la connessione e che le regole Firebase siano aggiornate.")}</HelperText>}
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
@@ -141,6 +144,7 @@ export function SharedGroupEditor({ record, entries, ready, error, syncing, onSa
 
 const styles = StyleSheet.create({
   content: { minHeight: 0, paddingHorizontal: spacing.xl, paddingVertical: spacing.sm, gap: spacing.xl },
+  synced: { gap: spacing.xl },
   people: { gap: spacing.md },
   heading: { flexDirection: 'row', alignItems: 'baseline', gap: spacing.md },
   grow: { flex: 1, minWidth: 0 },
