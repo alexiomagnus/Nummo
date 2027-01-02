@@ -1,7 +1,8 @@
-import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SearchField } from '../../components/TextField';
 import { ArchiveRow, CreateFirst, CreateRow } from '../../components/CreateItem';
+import { Disclosure, gentle } from '../../components/Disclosure';
 import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, useWindowDimensions, type ViewStyle, TextInput as NativeInput } from 'react-native';
@@ -25,9 +26,9 @@ import { newDraft, parseAmountMinor, parseNonnegativeAmountMinor, validateDraft 
 import type { SyncedList, SyncedListItem } from '../../domain/firestore';
 import { duplicateItemNameError, itemNameError, listState, progress, purchasedNames, searchItems, sumListPrices, type ListState, type ListTotalMode, type UncheckedMode } from '../../domain/shoppingList';
 import { useI18n } from '../../i18n/I18nProvider';
-import { transition } from '../../theme/motion';
+import { bezier, transition } from '../../theme/motion';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
-import { useSizeClass } from '../../theme/useSizeClass';
+import { useReducedMotion, useSizeClass } from '../../theme/useSizeClass';
 import { useTextScale } from '../../theme/useTextScale';
 import type { FundChoice } from '../funds/FundField';
 import { useFundsShown } from '../funds/fundsShown';
@@ -420,7 +421,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
 
   // Both labels take about 190 as designed and 130 of margins, icon and page: enlarged on a narrow phone, only "+" stays.
   const named = width - 130 >= 190 * textScale;
-  const footer = priced && <View style={styles.checkout}>
+  const footer = editable && <Disclosure grow gentle appear={false} open={priced}><View style={styles.checkout}>
     {registerError && <HelperText type="error" accessibilityRole="alert">{t(registerError)}</HelperText>}
     <View style={styles.actions}>
       <Button mode="contained-tonal" accessibilityLabel={t("Aggiungi prodotto")} style={[styles.addAction, !named && styles.iconAction]} contentStyle={screenActionStyles.content} labelStyle={[screenActionStyles.label, named ? styles.addLabel : styles.noLabel]}
@@ -428,7 +429,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       <Button mode="contained" style={styles.registerAction} contentStyle={screenActionStyles.content} labelStyle={[screenActionStyles.label, styles.actionLabel]}
         loading={registering} disabled={registering} onPress={() => void register()}>{t("Registra spesa")}</Button>
     </View>
-  </View>;
+  </View></Disclosure>;
 
   return (
     <Portal><ScreenLayer label={list.name} title={list.name} backLabel={t("Torna alle liste")} onBack={onBack} onEscape={onBack} footer={footer} subtitle={subtitle}
@@ -439,10 +440,10 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
       ]} />}>
     <View style={styles.root}>
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
-      {priced && <ListTotal caption={caption} count={bought} onShown={setTotalShown}>
+      <Part open={priced}><ListTotal caption={caption} count={bought} onShown={setTotalShown}>
         {checkout ? <TotalFigure amount={formatAmount(checkout.total)} />
           : <TotalField field={totalField} value={totalText} error={totalError} onChange={changeTotal} onSave={saveTotal} onSubmit={() => void register()} />}
-      </ListTotal>}
+      </ListTotal></Part>
       <ProgressBar done={done} total={total} />
 
       {state !== 'active' && <View style={[styles.notice, { backgroundColor: colors.secondaryContainer }]}>
@@ -457,8 +458,8 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
 
       </View>}
 
-      {items.length === 0 && <Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text>}
-      {(items.length >= searchFrom || query !== '') && <SearchField label={t("Cerca prodotto")} value={query} onChange={search} />}
+      <Part open={items.length === 0}><Text variant="bodyMedium" style={muted}>{editable ? t("La lista è vuota: aggiungi il primo prodotto.") : t("Nessun prodotto.")}</Text></Part>
+      <Part open={items.length >= searchFrom || query !== ''}><SearchField label={t("Cerca prodotto")} value={query} onChange={search} /></Part>
       {searching && found.length === 0 && items.length > 0 && <EmptyNote icon={iconShapes.search} title={t("Nessun risultato.")} />}
       <View style={styles.products}>
         {/* The products as grouped glass rows (26 November, on request, after Morphe): each a card of its own, 3 apart. */}
@@ -474,6 +475,7 @@ function ListDetail({ list, items, state, expense, remote, categories, fundChoic
             onLeave={() => { if (name.trim() === '' && priceText === '') { setAdding(false); setNameError(null); } }} />}
         </View>}
         {writing && <KeepInView row={newRow} count={shownItems.length} error={nameError} />}
+        <FirstProductMotion row={newRow} empty={items.length === 0} />
       </View>
 
       {!editable && remaining > 0 && <View style={styles.start}>
@@ -503,6 +505,44 @@ function KeepInView({ row, count, error }: { row: RefObject<ComponentRef<typeof 
     const node = row.current as unknown as HTMLElement | null;
     if (node?.contains(document.activeElement)) node.scrollIntoView({ block: 'nearest' });
   }, [row, count, error]);
+  // The total or the search opening above pushes the row down little by little: it is followed.
+  useEffect(() => {
+    const content = (row.current as unknown as HTMLElement | null)?.closest('[data-screen-scroll]')?.firstElementChild;
+    if (!content || typeof ResizeObserver === 'undefined') return undefined;
+    const observer = new ResizeObserver(() => {
+      const node = row.current as unknown as HTMLElement | null;
+      if (node?.contains(document.activeElement)) node.scrollIntoView({ block: 'nearest' });
+    });
+    observer.observe(content);
+    return () => observer.disconnect();
+  }, [row]);
+  return null;
+}
+
+// A part of the open list that comes and goes with its products (the total, the note of an empty list, the search): it opens in height and
+// what is below slides (2 January 2027, on request). The gap of the page is inside it, so nothing is left of it once closed.
+function Part({ open, children }: { open: boolean; children: ReactNode }) {
+  return <Disclosure grow gentle appear={false} open={open} style={styles.part}><View style={styles.partInner}>{children}</View></Disclosure>;
+}
+
+// From an empty list to one with products and back: the new row slides to its new place, over the first product that surfaces where it was.
+// Transform and opacity only. Inside the screen like KeepInView, and after it, which measures the row at rest.
+function FirstProductMotion({ row, empty }: { row: RefObject<ComponentRef<typeof View> | null>; empty: boolean }) {
+  const animate = !useReducedMotion();
+  const before = useRef<{ empty: boolean; node: HTMLElement | null; above: number }>({ empty, node: null, above: 0 });
+  useLayoutEffect(() => {
+    const node = row.current as unknown as HTMLElement | null;
+    const list = node?.previousElementSibling as HTMLElement | null | undefined;
+    const old = before.current;
+    const above = list ? list.offsetHeight + groupGap : 0;
+    before.current = { empty, node, above };
+    if (!animate || !node || old.empty === empty || typeof node.animate !== 'function') return;
+    const timing = { duration: gentle.enter, easing: bezier(gentle.easing) };
+    if (!empty) list?.animate({ opacity: [0, 1] }, timing);
+    // A row that was not there has no place to come from.
+    if (old.node === node) node.animate({ transform: [`translateY(${old.above - above}px)`, 'none'] }, timing);
+    else if (empty) node.animate({ opacity: [0, 1] }, timing);
+  });
   return null;
 }
 
@@ -576,6 +616,8 @@ const styles = StyleSheet.create({
   overview: { width: '100%', gap: spacing.lg },
   root: { width: '100%', gap: spacing.lg },
   products: { gap: groupGap },
+  part: { marginBottom: -spacing.lg },
+  partInner: { paddingBottom: spacing.lg },
   // List cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
   loading: { alignItems: 'center', padding: spacing.xxl },

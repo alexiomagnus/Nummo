@@ -11,6 +11,7 @@ import { useEscape, useFocusHandoff, useOverlayMotion } from './Overlay';
 import { isTextEntry, revealFocusedField } from '../theme/viewport';
 import { useI18n } from '../i18n/I18nProvider';
 import { detailGestureOwner, detentOutcome, fittedPeek, heightWithoutKeyboard, peekOffset, recentVelocity, sheetDragOutcome, sheetDragSlop, sheetGestureOwner, type Detent, type DragSample } from './menuGeometry';
+import { Disclosure } from './Disclosure';
 import { FastScrollbar } from './FastScrollbar';
 import { StateLayerPressable } from './StateLayerPressable';
 import { coverPageBackground } from './Orbs';
@@ -518,10 +519,9 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
               layerColor={button.color} radius={radius.pill} style={[styles.back, { backgroundColor: button.background, borderColor: button.border }]}>
               <SvgIcon shape={iconShapes.chevronLeft} size={28} color={button.color} />
             </StateLayerPressable>}
-            {title !== undefined && subtitle === undefined && <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={[styles.title, tone && { color: tone.content }]}>{title}</Text>}
-            {title !== undefined && subtitle !== undefined && <View style={styles.titleBlock}>
+            {title !== undefined && <View style={styles.titleBlock}>
               <Text variant="titleLarge" accessibilityRole="header" aria-level={1} numberOfLines={2} style={tone && { color: tone.content }}>{title}</Text>
-              <Text variant="bodySmall" aria-live="polite" style={{ color: tone?.content ?? colors.onSurfaceVariant }}>{subtitle}</Text>
+              <Subtitle text={subtitle} color={tone?.content ?? colors.onSurfaceVariant} />
             </View>}
             {headerActions !== undefined && <View style={styles.headerActions}>{headerActions}</View>}
           </View></>}
@@ -541,6 +541,13 @@ export function ScreenLayer({ label, title, subtitle, headerActions, backLabel, 
     </View>
   </>
   );
+}
+
+// The line under the title opens and closes, so the title slides instead of jumping (2 January 2027, on request). Closing, it keeps its last words.
+function Subtitle({ text, color }: { text: string | undefined; color: string }) {
+  const last = useRef(text);
+  if (text !== undefined) last.current = text;
+  return <Disclosure grow gentle appear={false} open={text !== undefined}><Text variant="bodySmall" aria-live="polite" style={{ color }}>{last.current}</Text></Disclosure>;
 }
 
 // Drag of a screen or a sheet. Touch: from anywhere on `surface`; the gesture goes to the screen only when `owner` says so
@@ -901,7 +908,6 @@ const styles = StyleSheet.create({
   grow: { flex: 1, minHeight: 0 },
   topBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingBottom: spacing.sm },
   back: { width: 52, height: 52, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', flexShrink: 0, borderWidth: 1 },
-  title: { flex: 1, minWidth: 0 },
   titleBlock: { flex: 1, minWidth: 0 },
   headerActions: { flexDirection: 'row', gap: spacing.sm, marginLeft: 'auto' },
   scroll: { flexGrow: 1, gap: spacing.xl, paddingTop: spacing.sm },

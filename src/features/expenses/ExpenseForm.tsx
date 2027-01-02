@@ -374,7 +374,7 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
           {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
           {sharing && splitGroup && splitView && <SplitScreen group={splitGroup} state={parts} view={splitView} pictures={split?.pictures.get(splitGroup.id) ?? null} disabled={!enabled} error={partsError}
             onGroup={severalGroups ? () => setChoosingGroup('tap') : undefined} onChange={(next) => { setParts(next); setPartsError(null); }} onRemove={() => changeSplit('')} onClose={() => setSharing(false)} />}
-          {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(null)}
+          {choosingGroup && split && <ChoiceScreen whole search={t("Cerca gruppo")} selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(null)}
             options={[{ value: '', label: t("Non dividere") }, ...splitGroups.map((group) => ({ value: group.id, label: group.name, ...(isSynced(group.id) ? { trailing: <SyncedBadge />, spoken: t("Sincronizzato") } : {}) }))]} />}
         </View>;
   const fields = <>

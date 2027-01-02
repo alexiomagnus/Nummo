@@ -19,7 +19,11 @@ export function ListTotal({ caption, count, onShown, children }: { caption: stri
     // Against the scroller, not the window: the screen slides in from below, where nothing is in view yet.
     const root = node?.closest('[data-screen-scroll]');
     if (!node || !root) return undefined;
-    const observer = new IntersectionObserver((entries) => onShown(entries[entries.length - 1]!.isIntersecting), { root });
+    // Out of view only above the top edge: while the total opens (the first product of a list) it has no height yet.
+    const observer = new IntersectionObserver((entries) => {
+      const entry = entries[entries.length - 1]!;
+      onShown(entry.isIntersecting || entry.boundingClientRect.bottom > (entry.rootBounds?.top ?? 0));
+    }, { root });
     observer.observe(node);
     return () => { observer.disconnect(); onShown(true); };
   }, [onShown]);

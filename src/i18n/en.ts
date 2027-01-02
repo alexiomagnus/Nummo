@@ -619,6 +619,7 @@ export const english: Readonly<Record<string, string>> = {
   "Cerca categoria": "Search categories",
   "Cerca fondo": "Search funds",
   "Cerca prodotto": "Search products",
+  "Cerca gruppo": "Search groups",
   "Nessuna categoria.": "No categories.",
   "Ripristina le categorie predefinite": "Restore the default categories",
   "Le categorie predefinite ci sono già.": "The default categories are already there.",
