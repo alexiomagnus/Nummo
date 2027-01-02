@@ -3,15 +3,14 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
 import { AmountField, TextField } from '../../components/TextField';
-import { ListGroup } from '../../components/ActionList';
+import { ActionRow, ListGroup, PlainRow, ToggleRow } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
-import { Disclosure } from '../../components/Disclosure';
+import { Disclosure, gentle } from '../../components/Disclosure';
 import { DeleteAction } from '../../components/DeleteAction';
 import { KindCards } from '../../components/KindCards';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { SwitchRow } from '../../components/SwitchRow';
 import type { CategoryIcon } from '../../domain/category';
 import { parseAmountMinor } from '../../domain/expense';
 import type { SyncedFund } from '../../domain/firestore';
@@ -19,10 +18,9 @@ import { budgetFor, currentRecharge, fundFromForm, fundNameError, fundPolicy, ha
 import { civilToday } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { paletteColor } from '../../theme/chartPalette';
-import { radius, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
 import { useReducedMotion } from '../../theme/useSizeClass';
 import { IconPicker } from '../categories/IconPicker';
-import { glassSurface } from '../../theme/theme';
 import { FundAvatar } from './FundAvatar';
 
 type Props = {
@@ -45,7 +43,7 @@ type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmou
 // and icon. Fields the form does not show (start date, per-month budget exceptions) are written back exactly as they were.
 // Budget and recharge change from now on only (fundFromForm); recharges already received are never deleted.
 export function FundEditor({ record, funds, ready, error, settled = false, onSave, close, remove }: Props) {
-  const { t, typedAmount, formatDate } = useI18n();
+  const { t, typedAmount, formatDate, currencyUnit } = useI18n();
   const { colors, dark } = useTheme();
   const [deleting, setDeleting] = useState(false);
   const today = civilToday();
@@ -115,76 +113,70 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
         </View>
         {/* What the fund is for (2 January 2027, on request, chosen among six drawings): spending only, or money that goes down. Not saved as
             such: a fund keeps a balance when it has an opening balance, a recharge or a movement (`hasBalanceData`). */}
+        <KindCards label={t("Cosa vuoi sapere dal fondo")} second={withBalance} disabled={blocked} onChange={(value) => { setWithBalance(value); setErrors({}); }} choices={[
+          { icon: iconShapes.receipt, title: t("Solo spese"), line: settled ? t("Il fondo ha già ricariche o altri movimenti.") : t("Vedi quanto spendi nel mese e in totale."), disabled: settled },
+          { icon: iconShapes.wallet, title: t("Con saldo"), line: t("Parti da una somma: le spese la fanno scendere.") },
+        ]} />
+        {/* Everything else in one group of rows (2 January 2027, on request, chosen among six drawings): the balance opens above the budget and the
+            look, which are always there. The look is last and closed: a new fund already has a colour of its own. */}
         <View>
-          <KindCards label={t("Cosa vuoi sapere dal fondo")} second={withBalance} disabled={blocked} onChange={(value) => { setWithBalance(value); setErrors({}); }} choices={[
-            { icon: iconShapes.receipt, title: t("Solo spese"), line: settled ? t("Il fondo ha già ricariche o altri movimenti.") : t("Vedi quanto spendi nel mese e in totale."), disabled: settled },
-            { icon: iconShapes.wallet, title: t("Con saldo"), line: t("Parti da una somma: le spese la fanno scendere.") },
-          ]} />
-          <Disclosure open={withBalance} grow gentle appear={false}><View style={styles.balance}>
+          <Disclosure open={withBalance} grow gentle appear={false}><View style={styles.balance}><ListGroup join="below">
             <View>
-              <AmountField label={record ? t("Saldo iniziale") : t("Quanto c’è adesso")} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
-                disabled={blocked} error={Boolean(errors.initial)}
-                onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
-              {field('initial')}
-              {record && !errors.initial && <HelperText type="info">{t("Il saldo del {p0}. Tutte le spese del fondo lo fanno scendere.", { p0: formatDate(record.start_date) })}</HelperText>}
+              <PlainRow icon={iconShapes.wallet} title={record ? t("Saldo iniziale") : t("Quanto c’è adesso")} subtitle={record && t("Del {p0}", { p0: formatDate(record.start_date) })}
+                trailing={<AmountField label={t("Importo")} example={typedAmount(0)} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
+                  disabled={blocked} error={Boolean(errors.initial)} style={{ width: 116 + 12 * currencyUnit.length }} textStyle={styles.right}
+                  onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />} />
+              {errors.initial && <View style={styles.optionFields}>{field('initial')}</View>}
             </View>
-            <ListGroup>
-              <View>
-                <SwitchRow label={t("Ricarica mensile")} supporting={t("Denaro aggiunto al fondo ogni mese, ad esempio una paghetta o uno stipendio.")}
-                  value={rechargeOn} disabled={blocked} onChange={(value) => { setRechargeOn(value); setErrors({ ...errors, initial: undefined }); }} />
-                {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
-                  <View style={styles.grow}>
-                    <AmountField label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount}
-                      disabled={blocked} error={Boolean(errors.rechargeAmount)}
-                      onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
-                    {field('rechargeAmount')}
-                  </View>
-                  <View style={styles.day}>
-                    <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
-                      disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
-                      onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
-                    {field('rechargeDay')}
-                  </View>
-                </View>}
-              </View>
-            </ListGroup>
-          </View></Disclosure>
-        </View>
-        <ListGroup>
-          <View>
-            <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite indicativo per il mese su spese e trasferimenti inviati, non blocca nulla.")}
-              value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
-            {budgetOn && <View ref={budgetFields} style={styles.optionFields}>
-              <AmountField label={t("Importo")} accessibilityLabel={t("Importo del budget")} value={budgetAmount}
-                disabled={blocked} error={Boolean(errors.budgetAmount)}
-                onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
-              {field('budgetAmount')}
-            </View>}
-            {keptExceptions > 0 && <Text variant="bodySmall" style={[styles.optionFields, { color: colors.onSurfaceVariant }]}>
-              {t("Eccezioni programmate per singoli mesi: {p0}. Restano attive.", { p0: keptExceptions })}</Text>}
-          </View>
-        </ListGroup>
-        {/* The look last, closed: a new fund already has a colour of its own. */}
-        <View style={[styles.look, glassSurface(colors)]}>
-          <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={blocked} onPress={() => setStyling(!styling)}
-            accessibilityRole="button" aria-expanded={styling} accessibilityLabel={t("Colore e icona")} style={styles.lookRow}>
-            <SvgIcon shape={iconShapes.palette} size={24} color={colors.onSurfaceVariant} />
-            <Text variant="titleMedium" style={styles.lookTitle}>{t("Colore e icona")}</Text>
-            <SvgIcon shape={styling ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onSurfaceVariant} />
-          </StateLayerPressable>
-          <Disclosure open={styling} grow gentle><View style={styles.lookBody}>
-            <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
-              {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
-                <StateLayerPressable key={slot} layerColor={colors.onSurface} radius={radius.pill} disabled={blocked} onPress={() => setColor(slot)}
-                  accessibilityRole="radio" aria-checked={slot === color} accessibilityLabel={t("Colore {p0}", { p0: slot + 1 })} style={styles.swatchTarget}>
-                  <View style={[styles.swatch, { backgroundColor: paletteColor(slot, dark) }, slot === color && { borderColor: colors.onSurface, borderWidth: 3 }]}>
-                    {slot === color && <SvgIcon shape={iconShapes.check} size={18} color={colors.surface} />}
-                  </View>
-                </StateLayerPressable>
-              ))}
+            <View>
+              <ToggleRow icon={iconShapes.sync} title={t("Ricarica mensile")} subtitle={t("Si aggiunge ogni mese")}
+                value={rechargeOn} disabled={blocked} onChange={(value) => { setRechargeOn(value); setErrors({ ...errors, initial: undefined }); }} />
+              <Disclosure open={rechargeOn} grow gentle appear={false}><View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
+                <View style={styles.grow}>
+                  <AmountField label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount}
+                    disabled={blocked} error={Boolean(errors.rechargeAmount)}
+                    onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
+                  {field('rechargeAmount')}
+                </View>
+                <View style={styles.day}>
+                  <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
+                    disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
+                    onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
+                  {field('rechargeDay')}
+                </View>
+              </View></Disclosure>
             </View>
-            <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
-          </View></Disclosure>
+          </ListGroup></View></Disclosure>
+          <ListGroup join={withBalance ? 'above' : 'none'}>
+            <View>
+              <ToggleRow icon={iconShapes.flag} title={t("Budget mensile")} subtitle={t("Limite indicativo")}
+                value={budgetOn} disabled={blocked} onChange={setBudgetOn} />
+              <Disclosure open={budgetOn} grow gentle appear={false}><View ref={budgetFields} style={styles.optionFields}>
+                <AmountField label={t("Importo")} accessibilityLabel={t("Importo del budget")} value={budgetAmount}
+                  disabled={blocked} error={Boolean(errors.budgetAmount)}
+                  onChangeText={(value) => { setBudgetAmount(value); setErrors({ ...errors, budgetAmount: undefined }); }} />
+                {field('budgetAmount')}
+              </View></Disclosure>
+              {keptExceptions > 0 && <Text variant="bodySmall" style={[styles.optionFields, { color: colors.onSurfaceVariant }]}>
+                {t("Eccezioni programmate per singoli mesi: {p0}. Restano attive.", { p0: keptExceptions })}</Text>}
+            </View>
+            <View>
+              <ActionRow icon={iconShapes.palette} title={t("Colore e icona")} expanded={styling} disabled={blocked} onPress={() => setStyling(!styling)} />
+              <Disclosure open={styling} grow gentle><View style={styles.lookBody}>
+                <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
+                  {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
+                    <StateLayerPressable key={slot} layerColor={colors.onSurface} radius={radius.pill} disabled={blocked} onPress={() => setColor(slot)}
+                      accessibilityRole="radio" aria-checked={slot === color} accessibilityLabel={t("Colore {p0}", { p0: slot + 1 })} style={styles.swatchTarget}>
+                      <View style={[styles.swatch, { backgroundColor: paletteColor(slot, dark) }, slot === color && { borderColor: colors.onSurface, borderWidth: 3 }]}>
+                        {slot === color && <SvgIcon shape={iconShapes.check} size={18} color={colors.surface} />}
+                      </View>
+                    </StateLayerPressable>
+                  ))}
+                </View>
+                <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
+              </View></Disclosure>
+            </View>
+          </ListGroup>
         </View>
         {field('form')}
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
@@ -218,8 +210,8 @@ function useRevealOnEnable(on: boolean, reduced: boolean) {
     const element = node.current;
     if (!pending.current || !element) return;
     pending.current = false;
-    // After layout, so the scroll area already includes the new fields.
-    requestAnimationFrame(() => element.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }));
+    // Once they are open (Disclosure), so the scroll area already includes the new fields.
+    setTimeout(() => element.scrollIntoView?.({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }), reduced ? 0 : gentle.enter);
   }, [reduced]);
   useEffect(() => {
     if (on && !was.current) { pending.current = true; reveal(); }
@@ -228,6 +220,8 @@ function useRevealOnEnable(on: boolean, reduced: boolean) {
   return useCallback((view: ComponentRef<typeof View> | null) => { node.current = view as unknown as HTMLElement | null; reveal(); }, [reveal]);
 }
 
+// The side padding of the rows of a group (ActionList).
+const rowSide = 18;
 const styles = StyleSheet.create({
   // As in the other edit dialogs: natural width, so on a narrow phone the row wraps with Elimina above.
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
@@ -235,13 +229,11 @@ const styles = StyleSheet.create({
   content: { paddingVertical: spacing.sm, gap: spacing.xl },
   identity: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
   name: { flex: 1, minWidth: 0 },
-  // The distance from the cards is inside, so it opens and closes with the fields.
-  balance: { paddingTop: spacing.xl, gap: spacing.xl },
-  look: { borderRadius: radius.group, overflow: 'hidden' },
-  lookRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, padding: spacing.lg },
-  lookTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
-  lookBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
-  optionFields: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
+  // The gap to the next row is inside, so it opens and closes with the rows.
+  balance: { paddingBottom: groupGap },
+  right: { textAlign: 'right' },
+  lookBody: { paddingHorizontal: rowSide, paddingBottom: spacing.lg, gap: spacing.lg },
+  optionFields: { paddingHorizontal: rowSide, paddingBottom: spacing.lg },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   swatchTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   swatch: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },

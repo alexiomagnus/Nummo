@@ -16,14 +16,16 @@ import { SvgIcon, iconShapes } from './SvgIcon';
 // every direct child of the group, and every item of a `role="list"` inside it, becomes a card). The groups of a page are stacked
 // in one column, the whole width of the panel, on every size. Rows are `ActionRow` (icon, title, one line of explanation, chevron:
 // the whole row presses), `ToggleRow`, `OptionRow` or `StatusRow`; other content goes in a `RowBody`.
-export function ListGroup({ label, icon, plain = false, children, footer }: { label?: string; icon?: string; plain?: boolean; children: ReactNode; footer?: ReactNode }) {
+// `join`: two groups that read as one, the first of which opens and closes (the editor of a fund): the corners where they meet are small. The second
+// one is 'none' while it is alone, so its corners move with the opening.
+export function ListGroup({ label, icon, plain = false, join, children, footer }: { label?: string; icon?: string; plain?: boolean; join?: 'above' | 'below' | 'none'; children: ReactNode; footer?: ReactNode }) {
   return (
     <View style={styles.group} {...({ role: 'region', 'aria-label': label } as object)}>
       {label !== undefined && (plain
         ? <Text variant="titleMedium" style={styles.plainLabel} accessibilityRole="header" aria-level={2}>{label}</Text>
         : <SectionLabel label={label} icon={icon} />)}
       <GlassCardTheme>
-        <View {...{ dataSet: { glassGroup: 'true' } }} style={styles.box}><InCard.Provider value>{children}</InCard.Provider></View>
+        <View {...{ dataSet: { glassGroup: 'true', glassJoin: join } }} style={styles.box}><InCard.Provider value>{children}</InCard.Provider></View>
       </GlassCardTheme>
       {footer}
     </View>
@@ -75,17 +77,17 @@ function RowContent({ icon, tone = 'primary', title, subtitle, trailing, leading
   </>;
 }
 
-// Pressable row. `value`: the current choice, on the right before the chevron. `busy` shows a spinner in place of the chevron (the action is running); `disabled` dims it.
-export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, leading, value, ...content }: Content & { label?: string; value?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean; leading?: ReactNode }) {
+// Pressable row. `value`: the current choice, on the right before the chevron. `expanded`: it opens something under itself, and the chevron turns. `busy` shows a spinner in place of the chevron (the action is running); `disabled` dims it.
+export function ActionRow({ label, disabled, busy, busyLabel, onPress, arrow = true, expanded, leading, value, ...content }: Content & { label?: string; value?: string; busyLabel?: string; disabled?: boolean; busy?: boolean; onPress: () => void; arrow?: boolean; expanded?: boolean; leading?: ReactNode }) {
   const { colors } = useTheme();
   return (
-    <StateLayerPressable layerColor={colors.onSurface} role="button" accessibilityLabel={label ?? content.title} disabled={disabled || busy}
+    <StateLayerPressable layerColor={colors.onSurface} role="button" aria-expanded={expanded} accessibilityLabel={label ?? content.title} disabled={disabled || busy}
       onPress={onPress} style={styles.row}>
       <RowContent {...content} leading={leading} trailing={busy
         ? <Spinner size={20} label={busyLabel ?? content.title} />
         : <>
           {value ? <Text variant="bodyLarge" style={[styles.value, { color: colors.onSurfaceVariant }]}>{value}</Text> : null}
-          {arrow && <SvgIcon shape={iconShapes.chevronRight} size={22} color={colors.onSurfaceVariant} />}
+          {arrow && <SvgIcon shape={expanded === undefined ? iconShapes.chevronRight : expanded ? iconShapes.chevronUp : iconShapes.chevronDown} size={22} color={colors.onSurfaceVariant} />}
         </>} />
     </StateLayerPressable>
   );
