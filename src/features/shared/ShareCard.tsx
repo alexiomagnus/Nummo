@@ -12,8 +12,9 @@ import { PersonCircle } from './PersonTile';
 
 // A person under the ring of "Dividi": one thing to touch for each choice (the double tap on a face was hard to guess). The card says who
 // paid, the tick who splits, the field how much. `text` null: no amount to split yet.
-export function ShareCard({ id, name, tint, owner, payer, out, onlyOne, text, invalid, disabled, onPay, onToggle, onType }: {
-  id: string; name: string; tint: Readonly<{ background: string; label: string }>; owner: boolean; payer: boolean; out: boolean; onlyOne: boolean;
+// `low`: the name beside the picture, on low windows.
+export function ShareCard({ low = false, id, name, tint, owner, payer, out, onlyOne, text, invalid, disabled, onPay, onToggle, onType }: {
+  low?: boolean; id: string; name: string; tint: Readonly<{ background: string; label: string }>; owner: boolean; payer: boolean; out: boolean; onlyOne: boolean;
   text: string | null; invalid: boolean; disabled: boolean; onPay: () => void; onToggle: () => void; onType: (text: string) => void;
 }) {
   const { t, typedAmount, currencyDecimals } = useI18n();
@@ -23,10 +24,10 @@ export function ShareCard({ id, name, tint, owner, payer, out, onlyOne, text, in
   const muted = { color: colors.onSurfaceVariant };
   return <View role="listitem" style={[styles.card, { backgroundColor: out ? colors.background : mixColors(tint.background, colors.background, dark || owner ? 0.2 : 0.4),
     borderColor: payer ? colors.primary : out ? colors.outline : 'transparent' }, out && !payer && dashedOutline]}>
-    <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={disabled} onPress={onPay} style={styles.press}
+    <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={disabled} onPress={onPay} style={[styles.press, low && styles.pressLow]}
       accessibilityRole="button" aria-pressed={payer} accessibilityLabel={`${name}: ${t("Ha pagato")}`}>
       <View style={out && styles.faded}><PersonCircle small person={id} name={name} background={tint.background} label={tint.label} /></View>
-      <View style={styles.line}>
+      <View style={[styles.line, low && styles.lineLow]}>
         <Text variant="titleSmall" numberOfLines={1} style={[styles.name, out && muted]}>{name}</Text>
         {payer && <View style={[styles.pill, { backgroundColor: colors.primary }]}><Text variant="labelSmall" style={{ color: colors.onPrimary }}>{t("Paga")}</Text></View>}
       </View>
@@ -50,6 +51,9 @@ export function ShareCard({ id, name, tint, owner, payer, out, onlyOne, text, in
 const styles = StyleSheet.create({
   card: { minWidth: 0, borderWidth: 2, borderRadius: radius.group },
   press: { gap: spacing.sm, paddingTop: spacing.md, paddingBottom: spacing.sm, paddingHorizontal: spacing.md },
+  // Room for the tick at the end.
+  pressLow: { flexDirection: 'row', alignItems: 'center', paddingRight: layout.minTouch },
+  lineLow: { flex: 1, minWidth: 0 },
   faded: { opacity: 0.55, alignSelf: 'flex-start' },
   line: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 22 },
   name: { flexShrink: 1, minWidth: 0 },

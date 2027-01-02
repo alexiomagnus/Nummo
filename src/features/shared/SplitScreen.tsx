@@ -33,9 +33,9 @@ export function SplitScreen({ group, state, view, pictures, disabled, error, onG
 }
 
 const styles = StyleSheet.create({
-  // As wide as a form on large windows.
-  content: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.md },
-  footer: { width: '100%', maxWidth: 560, alignSelf: 'center', flexDirection: 'row', gap: spacing.md },
+  // The whole width on large windows too (2 January, on request).
+  content: { width: '100%', gap: spacing.md },
+  footer: { width: '100%', flexDirection: 'row', gap: spacing.md },
   // Two halves of the same width, whatever the label.
   action: { flexGrow: 1, flexBasis: 0, borderRadius: radius.pill },
   button: { minHeight: layout.controlHeight },

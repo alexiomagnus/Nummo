@@ -24,9 +24,9 @@ export function SplitFields({ group, state, view: saved, disabled, table = false
   const { t, formatAmount, typedAmount, currency } = useI18n();
   const { colors, dark } = useTheme();
   const step = currencyStep(currency);
-  // On a wide and low window the ring sits beside the cards: under it they ended below the actions (2 January, on request).
+  // On a wide and low window the cards are lower (the name beside the picture) and the last line closer to them, so that it stays above the actions.
   const low = useShortWindow(lowWindow);
-  const beside = useSizeClass() !== 'compact' && low;
+  const tight = useSizeClass() !== 'compact' && low;
   // While a handle is held the parts move only here: the form and its draft get them when it is let go.
   const [held, setHeld] = useState<SplitState | null>(null);
   const latest = useRef<SplitState | null>(null);
@@ -49,37 +49,39 @@ export function SplitFields({ group, state, view: saved, disabled, table = false
     : debts.length > 1 && view.mine ? t("Devi ricevere {p0}", { p0: formatAmount(debts.reduce((sum, debt) => sum + debt.amount_minor, 0)) })
     : debts.filter((debt) => debts.length === 1 || debt.from === group.self_id).map((debt) => debtText(group, debt, t, formatAmount))[0] ?? '';
   const muted = { color: colors.onSurfaceVariant };
-  return <View style={[styles.root, beside && styles.beside]}>
+  return <View style={[styles.root, tight && styles.tight]}>
     <SplitRing parts={parts} even={!custom} total={total} caption={group.name} snap={total === null ? step : shareSnap(total, step)}
       movable={!disabled && total !== null && left === 0 && people.every((person) => person.amount !== null)}
       onMove={(from, to, wanted) => hold(moveShare(state, saved, from, to, wanted, step, typedAmount))} onDone={letGo} />
-    <View style={[styles.people, beside && styles.peopleBeside]}>
-      <Text variant="bodySmall" style={[styles.text, muted]}>{t("Tocca chi ha pagato")}</Text>
-      <View role="list" aria-label={t("Chi partecipa")} style={[personGrid, (people.length === 2 || people.length === 4) && twoColumns]}>
-        {people.map((person) => <ShareCard key={person.id} id={person.id} name={person.name} tint={person.tint} owner={person.id === group.self_id} payer={person.payer} out={person.out} onlyOne={!person.out && sharing === 1}
-          text={total === null ? null : now.typed ? now.typed[person.id] ?? '' : person.amount === null ? '' : typedAmount(person.amount)} invalid={custom && person.amount === null} disabled={disabled}
-          onPay={() => onChange(paidBy(state, person.id))} onToggle={() => onChange(toggleShare(state, saved, person.id))}
-          onType={(text) => onChange(typeShare(state, saved, person.id, text, typedAmount))} />)}
-      </View>
-      {table && total !== null && left === 0 ? debts.length > 0 && <DebtTable group={group} debts={debts} />
-        : <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={[styles.text, muted]}>{result}</Text>}
-      {error && <HelperText type="error" accessibilityRole="alert" style={styles.text}>{t(error)}</HelperText>}
-      {custom && <Button mode="text" disabled={disabled} onPress={() => onChange({ ...state, typed: null })}>{t("Parti uguali")}</Button>}
+    <Text variant="bodySmall" style={[styles.text, muted, tight && styles.apart]}>{t("Tocca chi ha pagato")}</Text>
+    <View role="list" aria-label={t("Chi partecipa")} style={[personGrid, cardGrid(tight ? 210 : 152, people.length === 4)]}>
+      {people.map((person) => <ShareCard low={tight} key={person.id} id={person.id} name={person.name} tint={person.tint} owner={person.id === group.self_id} payer={person.payer} out={person.out} onlyOne={!person.out && sharing === 1}
+        text={total === null ? null : now.typed ? now.typed[person.id] ?? '' : person.amount === null ? '' : typedAmount(person.amount)} invalid={custom && person.amount === null} disabled={disabled}
+        onPay={() => onChange(paidBy(state, person.id))} onToggle={() => onChange(toggleShare(state, saved, person.id))}
+        onType={(text) => onChange(typeShare(state, saved, person.id, text, typedAmount))} />)}
     </View>
+    {table && total !== null && left === 0 ? debts.length > 0 && <DebtTable group={group} debts={debts} />
+      : <Text variant="bodyMedium" accessibilityLiveRegion="polite" style={[styles.text, muted, tight && styles.close]}>{result}</Text>}
+    {error && <HelperText type="error" accessibilityRole="alert" style={styles.text}>{t(error)}</HelperText>}
+    {custom && <Button mode="text" disabled={disabled} onPress={() => onChange({ ...state, typed: null })}>{t("Parti uguali")}</Button>}
   </View>;
 }
 
-// Two and four people fill the width in pairs on large windows too, where the grid has room for three: no empty place beside them.
-const twoColumns = { gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' } as object;
+// The cards fill the whole width (2 January, on request): no empty place beside two people. Four go in pairs until they fit one row, never three and one.
+function cardGrid(least: number, four: boolean) {
+  const narrowest = `min(${least}px, calc(50% - 6px))`;
+  const width = four ? `max(${narrowest}, min(calc(50% - 6px), calc((${4 * least + 3 * spacing.md}px - 100%) * 999)))` : narrowest;
+  return { gridTemplateColumns: `repeat(auto-fit, minmax(${width}, 1fr))` } as object;
+}
 
 // Under this height the ring, two cards and the actions do not fit one above the other.
 const lowWindow = 800;
 
 const styles = StyleSheet.create({
-  // The cards stay under the ring on large windows.
-  root: { width: '100%', maxWidth: 560, alignSelf: 'center', gap: spacing.md, paddingTop: spacing.sm },
-  beside: { flexDirection: 'row', alignItems: 'center', gap: spacing.xl },
-  people: { gap: spacing.md },
-  peopleBeside: { flex: 1, minWidth: 0 },
+  root: { width: '100%', gap: spacing.md, paddingTop: spacing.sm },
+  tight: { paddingTop: 0 },
+  // More space between the ring and the cards (2 January, on request), less under them.
+  apart: { marginTop: spacing.sm },
+  close: { marginTop: -spacing.sm },
   text: { textAlign: 'center' },
 });
