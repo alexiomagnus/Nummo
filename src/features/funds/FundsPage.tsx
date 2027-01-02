@@ -4,9 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { Button, CancelButton, ConfirmButton } from '../../components/Button';
 import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
-import { AddCard } from '../../components/AddCard';
-import { EmptyNote } from '../../components/EmptyNote';
-import { QuietToggle } from '../../components/ActionList';
+import { ArchiveRow, CreateFirst, CreateRow } from '../../components/CreateItem';
 import { PageHeader } from '../../components/PageHeader';
 import { Reveal } from '../../components/Reveal';
 import { SelectField } from '../../components/SelectField';
@@ -109,6 +107,7 @@ function FundsPageView({ remote, expenses, spending, cash, shared, onMoveSynced,
   const first = useMemo(() => firstOverviewMonth(funds, spending, today), [funds, spending, today]);
   const last = addMonths(monthOf(today), 12);
   const muted = { color: colors.onSurfaceVariant };
+  const countOf = (many: number) => many === 1 ? t("1 fondo") : t("{p0} fondi", { p0: many });
   const transactions = useMemo(() => detailId ? fundTransactions(sources, detailId, today) : [], [sources, detailId, today]);
   const detail = detailId ? overview.funds.find((item) => item.fund.id === detailId) ?? null : null;
   useEffect(() => { if (detailId && !detail) setDetailId(null); }, [detailId, detail]);
@@ -140,11 +139,9 @@ function FundsPageView({ remote, expenses, spending, cash, shared, onMoveSynced,
       <PageHeader title={t("Fondi")} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {/* No fund, or every fund archived (24 December, on request): said first, under the title. */}
-      {remote.ready && active.length === 0 && (funds.length === 0
-        ? <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo")}
-          text={t("Dividi il denaro in fondi, come casa o vacanze, e assegna le spese a ciascuno. Sono facoltativi.")} />
-        : <EmptyNote icon={iconShapes.wallet} title={t("Nessun fondo attivo")}
-          text={showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />)}
+      {remote.ready && active.length === 0 && <CreateFirst icon={iconShapes.wallet} title={funds.length === 0 ? t("Nessun fondo") : t("Nessun fondo attivo")} action={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')}
+        text={funds.length === 0 ? t("Dividi il denaro in fondi, come casa o vacanze, e assegna le spese a ciascuno. Sono facoltativi.")
+          : showArchivedFunds ? t("Crea un fondo o ripristinane uno archiviato.") : t("Crea un fondo per assegnargli le spese.")} />}
       {/* One pill with the two actions (26 December, on request, chosen among six drawings); short visible labels, complete accessible names. */}
       {movableFunds.length > 0 && <View style={[styles.actions, glassSurface(colors), !compact && styles.actionsWide]}>
         <PillAction side={activeFunds.length > 1 ? 'left' : undefined} icon={(currency === 'EUR' ? iconShapes.euro : iconShapes.wallet)} label={t("Aggiungi")} accessibilityLabel={t("Aggiungi denaro")} disabled={!canWrite} onPress={() => setMoving({ kind: 'income' })} />
@@ -163,21 +160,14 @@ function FundsPageView({ remote, expenses, spending, cash, shared, onMoveSynced,
         <Button mode="outlined" disabled={!canWrite || activeFunds.length === 0} onPress={() => setAssigning((last) => ({ request: (last?.request ?? 0) + 1, open: true }))}>{t("Assegna a un fondo")}</Button>
       </View>}
 
-      {active.length > 0 && <Text variant="titleMedium" accessibilityRole="header" aria-level={2} style={styles.listTitle}>{t("I tuoi fondi")}</Text>}
       {/* Until the funds are loaded the card would stand alone and then jump under them. */}
-      {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
+      {(active.length > 0 || (remote.ready ? showArchivedFunds && archived.length > 0 : remote.error)) && <View><View role="list" accessibilityLabel={t("Fondi")} style={styles.list}>
         {active.map((item) => <FundCard key={item.fund.id} item={item} isDefault={item.fund.id === defaultFundId} hasBalance={balanceFunds.has(item.fund.id)} onOpen={setDetailId} />)}
-        <AddCard label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />
+        {(active.length > 0 || !remote.ready) && <CreateRow label={t("Nuovo fondo")} disabled={!canWrite} onPress={() => setEditing('new')} />}
+        {showArchivedFunds && archived.length > 0 && <ArchiveRow title={t("Archiviati")} text={countOf(archived.length)} open={showArchived} onPress={() => setShowArchived(!showArchived)} />}
+        {showArchivedFunds && showArchived && archived.map((item) => <FundCard key={item.fund.id} item={item} isDefault={false} hasBalance={balanceFunds.has(item.fund.id)} onOpen={setDetailId} />)}
       </View>
-        {/* On the first card of the page, "Nuovo fondo" when there is no other. */}
         <SnowPile radius={radius.group} />
-      </View>}
-
-      {showArchivedFunds && archived.length > 0 && <View style={styles.list}>
-        <QuietToggle open={showArchived} title={t("Fondi archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
-        {showArchived && <Reveal role="list" accessibilityLabel={t("Fondi archiviati")} style={styles.list}>
-          {archived.map((item) => <FundCard key={item.fund.id} item={item} isDefault={false} hasBalance={balanceFunds.has(item.fund.id)} onOpen={setDetailId} />)}
-        </Reveal>}
       </View>}
 
       {/* The month's incomes and transfers, each deletable (27 November, on request). */}
@@ -245,8 +235,10 @@ function FundCard({ item, isDefault, hasBalance, onOpen }: { item: FundMonth; is
   const spentNow = forecast ? item.forecastSpent : item.spent;
   const amount = hasBalance ? item.balance : spentNow;
   const caption = hasBalance ? t("saldo") : forecast ? t("previsti") : t("speso nel mese");
+  // The archived cards appear under their row.
+  const Box = fund.archived ? Reveal : View;
   return (
-    <View role="listitem" nativeID={fundCardId(fund.id)} {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
+    <Box role="listitem" nativeID={fundCardId(fund.id)} {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
       <StateLayerPressable onPress={() => onOpen(fund.id)} accessibilityRole="button" aria-haspopup="dialog" layerColor={colors.onSurface}
         accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: fund.name, p1: fund.archived ? t("Archiviato") : `${formatAmount(amount)} ${caption}` })}
         style={styles.cardPress}>
@@ -271,7 +263,7 @@ function FundCard({ item, isDefault, hasBalance, onOpen }: { item: FundMonth; is
         {!fund.archived && item.budget !== null && <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })}
           used={item.used} budget={item.budget} state={item.state} forecast={forecast} />}
       </StateLayerPressable>
-    </View>
+    </Box>
   );
 }
 
@@ -324,9 +316,6 @@ const styles = StyleSheet.create({
   noticeText: { flexGrow: 1, flexShrink: 1, flexBasis: 144, minWidth: 0 },
   // Fund cards of the glass language: one group, 3 apart (GlobalStyle, `data-glass-item`).
   list: { gap: groupGap },
-  // Heading above the fund cards, as written; the root's gap is wider than the title needs to its cards.
-  // 12 above the cards: room for the snow (SnowPile).
-  listTitle: { paddingHorizontal: spacing.sm, marginBottom: -spacing.xs },
   // The same box as the grouped rows of the other pages (ListGroup: dialog corner, level-1 fill, 1 px outline), so the cards and
   // "Tutte le operazioni" read as one family (user's request, 27 November).
   card: { borderRadius: radius.group, overflow: 'hidden' },

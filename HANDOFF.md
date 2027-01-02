@@ -13,7 +13,7 @@
 - Online (27/12): [valuta](docs/funzionalita.md#valuta), fuso, [Viaggi](docs/funzionalita.md#viaggi), backup v15. Resta Avanzata, telefono.
 - [Gruppi sincronizzati](docs/gruppi-sincronizzati.md): online. Home e avviso QR: iPhone.
 - Online: [cambio pagina](reports/qa/prestazioni-2026-12-25.md) e Filtri più rapidi, da valutare. Templates a griglia, nuovo template e suggerimenti nascondibili: telefono.
-- Telefono: `AddCard`, sfondo fermo, Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`, menu.
+- Da pubblicare: `CreateRow`. Telefono: Esercenti a tessere, Categorie a griglia, `PaperReceipt`, `SnowPile` con Filtri e su desktop, `TipNote`, neve a grumi, `DeleteBox`, Nuova spesa, `TextField`.
 - Da provare: Condivise, accesso, inviti, scorciatoie, fondo e "Dividi" nei gruppi sincronizzati, mesi a barre, invito animato, viaggio animato, neve in Analisi, "Periodo", linea in Frequenza, persone, totale ricerca, scheda del fondo, pannelli, nomi predefiniti.
 - [Integrità](reports/qa/integrita-2026-12-27.md): arresto forzato
 - Online: tour, firma, Elimina, Invio: telefono. Moto tour, Frequenze

@@ -1,7 +1,7 @@
 import { memo, startTransition, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { flushSync } from 'react-dom';
 import { SearchField } from '../../components/TextField';
-import { AddCard } from '../../components/AddCard';
+import { ArchiveRow, CreateFirst, CreateRow } from '../../components/CreateItem';
 import { EmptyNote } from '../../components/EmptyNote';
 import { glassSurface } from '../../theme/theme';
 import { StyleSheet, View, useWindowDimensions, type ViewStyle, TextInput as NativeInput } from 'react-native';
@@ -13,7 +13,6 @@ import { MoreMenu } from '../../components/MoreMenu';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import { DeleteDialog } from '../../components/DeleteAction';
 import { PageHeader } from '../../components/PageHeader';
-import { QuietToggle } from '../../components/ActionList';
 import { Reveal } from '../../components/Reveal';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import type { Notify } from '../../components/SnackbarHost';
@@ -67,7 +66,7 @@ const fillTransition = transition(['transform'], 400);
 export const ListsPage = memo(ListsPageView);
 
 function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundChoices, defaultFundId, canRegister, notify, showArchivedLists, defaultUnchecked, defaultTotalMode }: Props) {
-  const { t } = useI18n();
+  const { t, formatAmount, formatDate } = useI18n();
   const { colors } = useTheme();
   const compact = useSizeClass() === 'compact';
   const [openId, setOpenId] = useState<string | null>(null);
@@ -78,9 +77,20 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
   const [confirmArchived, setConfirmArchived] = useState(false);
   // An open list is a screen above the overview (23 November, on request): Back, Escape and its back button close it.
   const expenseIds = useMemo(() => new Set(expenses.map((e) => e.id)), [expenses]);
+  // The expense of each archived list, for its date and amount; missing once it was deleted.
+  const registered = useMemo(() => {
+    const ids = new Set(remote.lists.map((list) => list.expense_id));
+    return new Map(expenses.filter((expense) => ids.has(expense.id)).map((expense) => [expense.id, expense]));
+  }, [expenses, remote.lists]);
+  const expenseOf = (list: SyncedList) => list.expense_id === null ? undefined : registered.get(list.expense_id);
+  const day = (date: string) => formatDate(date, { day: 'numeric', month: 'short' });
   const sorted = useMemo(() => [...remote.lists].sort((a, b) => b.created_at.localeCompare(a.created_at) || a.id.localeCompare(b.id)), [remote.lists]);
   const active = sorted.filter((l) => l.expense_id === null);
-  const archived = sorted.filter((l) => l.expense_id !== null);
+  // The latest shop first; those without their expense last.
+  const archived = sorted.filter((l) => l.expense_id !== null)
+    .sort((a, b) => (expenseOf(b)?.expense_date ?? '').localeCompare(expenseOf(a)?.expense_date ?? ''));
+  const latest = archived[0] && expenseOf(archived[0])?.expense_date;
+  const count = archived.length === 1 ? t("1 lista") : t("{p0} liste", { p0: archived.length });
   const open = openId ? remote.lists.find((l) => l.id === openId) ?? null : null;
   const openItems = open ? remote.itemsFor(open.id) : [];
   // The open list was deleted (here or on another device): back to the overview. Only once it has been seen: a list just
@@ -108,10 +118,17 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
     const { done, total } = progress(items);
     const state = listState(list, expenseIds);
     const category = categories.find((c) => c.id === list.category_id);
+    const expense = expenseOf(list);
+    const products = total === 1 ? t("1 prodotto") : t("{p0} prodotti", { p0: total });
+    const caption = expense ? `${day(expense.expense_date)} • ${products}` : stateText(t, state, done, total);
+    const amount = expense && formatAmount(expense.amount_minor);
+    // The archived cards appear under their row.
+    const Box = state === 'active' ? View : Reveal;
     return (
-      <View key={list.id} nativeID={listCardId(list.id)} role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={[styles.cardBox, glassSurface(colors)]}>
+      <Box key={list.id} nativeID={listCardId(list.id)} role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={[styles.cardBox, glassSurface(colors)]}>
         <StateLayerPressable layerColor={colors.onSurface} onPress={() => setOpenId(list.id)} accessibilityRole="button"
-          accessibilityLabel={t("Apri {p0}, {p1} di {p2} acquistati", { p0: list.name, p1: done, p2: total })}
+          accessibilityLabel={state === 'active' ? t("Apri {p0}, {p1} di {p2} acquistati", { p0: list.name, p1: done, p2: total })
+            : t("Apri {p0}, {p1}", { p0: list.name, p1: [caption, amount].filter(Boolean).join(', ') })}
           style={styles.card}>
           <View style={styles.cardHeader}>
             <View style={[styles.avatar, { backgroundColor: state === 'active' ? colors.secondaryContainer : colors.surfaceVariant }]}>
@@ -120,13 +137,14 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
             </View>
             <View style={styles.grow}>
               <Text variant="titleMedium" numberOfLines={2}>{list.name}</Text>
-              <Text variant="bodySmall" style={muted}>{stateText(t, state, done, total)}</Text>
+              <Text variant="bodySmall" style={muted}>{caption}</Text>
             </View>
+            {amount && <Text variant="titleMedium" style={styles.amount}>{amount}</Text>}
             <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onSurfaceVariant} />
           </View>
           {state === 'active' && <ProgressBar done={done} total={total} />}
         </StateLayerPressable>
-      </View>
+      </Box>
     );
   };
 
@@ -135,23 +153,22 @@ function ListsPageView({ remote, categories, defaultCategoryId, expenses, fundCh
       <PageHeader title={t("Liste")} />
       {remote.error && <HelperText type="error" accessibilityRole="alert">{t(remote.error)}</HelperText>}
       {!remote.ready && !remote.error && <View style={styles.loading}><ActivityIndicator accessibilityLabel={t("Caricamento delle liste")} /></View>}
-      {remote.ready && remote.lists.length === 0 && <EmptyNote icon={iconShapes.checklist} title={t("Nessuna lista")}
+      {remote.ready && active.length === 0 && <CreateFirst icon={iconShapes.checklist} title={remote.lists.length === 0 ? t("Nessuna lista") : t("Nessuna lista attiva")} action={t("Nuova lista")} onPress={newList}
         text={t("Prepara la lista, spunta i prodotti mentre compri e registra il totale come una sola spesa.")} />}
-      {(remote.ready || remote.error || active.length > 0) && <View><View role="list" accessibilityLabel={t("Liste attive")} style={styles.list}>
+      {/* One group: the active lists, the row of a new one, then the archived ones behind their row. */}
+      {(active.length > 0 || (remote.ready ? showArchivedLists && archived.length > 0 : remote.error)) && <View><View role="list" accessibilityLabel={t("Liste")} style={styles.list}>
         {active.map(card)}
-        <AddCard label={t("Nuova lista")} onPress={newList} />
+        {(active.length > 0 || !remote.ready) && <CreateRow label={t("Nuova lista")} onPress={newList} />}
+        {showArchivedLists && archived.length > 0 && <ArchiveRow title={t("Archiviate")} open={showArchived} onPress={() => setShowArchived(!showArchived)}
+          text={!latest ? count : archived.length === 1 ? t("1 lista, del {p0}", { p0: day(latest) }) : t("{p0} liste, l’ultima del {p1}", { p0: archived.length, p1: day(latest) })} />}
+        {showArchivedLists && showArchived && archived.map(card)}
       </View>
-        {/* On the first card of the page, "Nuova lista" when there is no other. */}
         <SnowPile radius={radius.group} />
       </View>}
-      {showArchivedLists && archived.length > 0 && <View style={styles.list}>
-        <QuietToggle open={showArchived} title={t("Liste archiviate ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
-        {showArchived && <Reveal role="list" accessibilityLabel={t("Liste archiviate")} style={styles.list}>{archived.map(card)}</Reveal>}
-        {/* All the archived lists at once (user's request, 22 November); their expenses stay in Spese with the products. */}
-        {showArchived && <DangerButton style={[compact ? styles.full : styles.start, styles.archivedDelete]}
-          icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />} onPress={() => setConfirmArchived(true)}>
-          {t("Elimina le liste archiviate")}</DangerButton>}
-      </View>}
+      {/* All the archived lists at once (user's request, 22 November); their expenses stay in Spese with the products. */}
+      {showArchivedLists && showArchived && archived.length > 0 && <DangerButton style={compact ? styles.full : styles.start}
+        icon={({ size, color }) => <SvgIcon shape={iconShapes.trash} size={size} color={color} />} onPress={() => setConfirmArchived(true)}>
+        {t("Elimina le liste archiviate")}</DangerButton>}
       {/* The two types of list (25 December, on request): only a tip, at the foot of the page as in Fondi. */}
       <DeleteDialog visible={confirmArchived} name={t("le liste archiviate")}
         title={archived.length === 1 ? t("Eliminare 1 lista archiviata?") : t("Eliminare {p0} liste archiviate?", { p0: archived.length })}
@@ -568,11 +585,10 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   avatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
   grow: { flex: 1, minWidth: 0 },
+  amount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
   start: { alignSelf: 'flex-start' },
   // "Elimina le liste archiviate" as wide as the section on phones (user's request, 26 November).
   full: { alignSelf: 'stretch' },
-  // Room between the last archived card and the red button (27 November, on request: they touched).
-  archivedDelete: { marginTop: spacing.md },
   track: { height: 8, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', width: '100%', borderRadius: radius.pill, transformOrigin: 'left center' } as ViewStyle,
   notice: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.md, borderRadius: radius.pill, paddingVertical: spacing.md, paddingHorizontal: spacing.xl },

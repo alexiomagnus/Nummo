@@ -1,9 +1,8 @@
 import { memo, useMemo } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { AddCard } from '../../components/AddCard';
 import { Button } from '../../components/Button';
-import { EmptyNote } from '../../components/EmptyNote';
+import { CreateFirst, CreateRow } from '../../components/CreateItem';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
@@ -32,13 +31,12 @@ export const SharedPage = memo(function SharedPage({ rooms, groups, entries, rea
   }, [groups, entries, rooms]);
   return <View style={styles.root}>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-    {ready && cards.length === 0 && <EmptyNote icon={iconShapes.users} title={t("Nessun gruppo")}
+    {ready && cards.length === 0 && <CreateFirst icon={iconShapes.users} title={t("Nessun gruppo")} action={t("Nuovo gruppo")} disabled={!canWrite} onPress={onNew}
       text={t("Crea un gruppo con coinquilini o amici, dividi le spese e vedi chi deve quanto a chi.")} />}
-    {(ready || error || cards.length > 0) && <View><View role="list" accessibilityLabel={t("Gruppi")} style={styles.list}>
+    {(cards.length > 0 || (!ready && error)) && <View><View role="list" accessibilityLabel={t("Gruppi")} style={styles.list}>
       {cards.map((card) => <GroupCard key={card.group.id} {...card} onOpen={card.room ? onOpenRoom : onOpen} />)}
-      <AddCard label={t("Nuovo gruppo")} disabled={!canWrite} onPress={onNew} />
+      <CreateRow label={t("Nuovo gruppo")} disabled={!canWrite} onPress={onNew} />
     </View>
-      {/* On the first card of the page, "Nuovo gruppo" when there is no other. */}
       <SnowPile radius={radius.group} />
     </View>}
     <Button style={styles.join} onPress={onJoin} icon={({ size, color }) => <SvgIcon shape={iconShapes.link} size={size} color={color} />}>{t("Partecipa con un link")}</Button>

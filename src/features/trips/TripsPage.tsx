@@ -1,9 +1,7 @@
 import { useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
-import { QuietToggle } from '../../components/ActionList';
-import { AddCard } from '../../components/AddCard';
-import { EmptyNote } from '../../components/EmptyNote';
+import { ArchiveRow, CreateFirst, CreateRow } from '../../components/CreateItem';
 import { Reveal } from '../../components/Reveal';
 import { SnowPile } from '../../components/SnowPile';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
@@ -24,20 +22,19 @@ export function TripsPage({ trips, expenses, today, ready, error, canWrite, onOp
   const { colors } = useTheme();
   const [showArchived, setShowArchived] = useState(false);
   const { active, archived } = useMemo(() => sortTrips(trips, today), [trips, today]);
-  const card = (trip: SyncedTrip) => <TripCard key={trip.id} trip={trip} expenses={expenses.get(trip.id) ?? none} today={today} onOpen={onOpen} />;
+  const countOf = (many: number) => many === 1 ? t("1 viaggio") : t("{p0} viaggi", { p0: many });
+  const card = (trip: SyncedTrip, revealed = false) => <TripCard key={trip.id} revealed={revealed} trip={trip} expenses={expenses.get(trip.id) ?? none} today={today} onOpen={onOpen} />;
   return <View style={styles.root}>
     {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
-    {ready && trips.length === 0 && <EmptyNote icon={iconShapes.compass} title={t("Nessun viaggio")}
+    {ready && active.length === 0 && <CreateFirst icon={iconShapes.compass} title={trips.length === 0 ? t("Nessun viaggio") : t("Nessun viaggio attivo")} action={t("Nuovo viaggio")} disabled={!canWrite} onPress={onNew}
       text={t("Crea un viaggio con la sua valuta: in Nuova spesa scrivi quanto paghi sul posto e Nummo lo converte.")} />}
-    {(ready || error) && <View><View role="list" accessibilityLabel={t("Viaggi")} style={styles.list}>
-      {active.map(card)}
-      <AddCard label={t("Nuovo viaggio")} disabled={!canWrite} onPress={onNew} />
+    {(ready ? trips.length > 0 : error) && <View><View role="list" accessibilityLabel={t("Viaggi")} style={styles.list}>
+      {active.map((trip) => card(trip))}
+      {(active.length > 0 || !ready) && <CreateRow label={t("Nuovo viaggio")} disabled={!canWrite} onPress={onNew} />}
+      {archived.length > 0 && <ArchiveRow title={t("Archiviati")} text={countOf(archived.length)} open={showArchived} onPress={() => setShowArchived(!showArchived)} />}
+      {showArchived && archived.map((trip) => card(trip, true))}
     </View>
       <SnowPile radius={radius.group} />
-    </View>}
-    {archived.length > 0 && <View style={styles.list}>
-      <QuietToggle open={showArchived} title={t("Archiviati ({p0})", { p0: archived.length })} onPress={() => setShowArchived(!showArchived)} />
-      {showArchived && <Reveal role="list" accessibilityLabel={t("Viaggi archiviati")} style={styles.list}>{archived.map(card)}</Reveal>}
     </View>}
     {!canWrite && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Le modifiche richiedono la connessione e dati sincronizzati.")}</Text>}
   </View>;
@@ -47,7 +44,8 @@ const none: readonly ExpenseRecord[] = [];
 
 // The code of the country says where, the title is the name given by the user or the country (27 December, chosen among six drawings).
 // A trip written before the list of countries has no code and keeps the compass.
-function TripCard({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
+// `revealed`: an archived one, which appears under its row.
+function TripCard({ trip, expenses, today, revealed, onOpen }: { trip: SyncedTrip; revealed: boolean; expenses: readonly ExpenseRecord[]; today: string; onOpen: (id: string) => void }) {
   const { t, language, currency: home } = useI18n();
   const { colors } = useTheme();
   const money = useMoney(trip.currency, home);
@@ -56,7 +54,8 @@ function TripCard({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expense
   const local = money.local(expenses.length ? totals.local : 0), converted = expenses.length && !money.same ? `→ ${money.home(totals.home)}` : null;
   const summary = [tripPlace(trip, language), when, status, expenses.length ? [local, converted].filter(Boolean).join(' ') : t("Nessuna spesa")].filter(Boolean).join(', ');
   const muted = { color: colors.onSurfaceVariant };
-  return <View role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
+  const Box = revealed ? Reveal : View;
+  return <Box role="listitem" {...{ dataSet: { glassItem: 'true' } }} style={[styles.card, glassSurface(colors)]}>
     <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" onPress={() => onOpen(trip.id)} accessibilityLabel={t("Apri i dettagli di {p0}, {p1}", { p0: trip.name, p1: summary })} style={styles.press}>
       <View style={[styles.tile, { backgroundColor: colors.secondaryContainer }]}>{trip.country
         ? <Text variant="titleMedium" maxFontSizeMultiplier={1.2} style={[styles.code, { color: colors.onSecondaryContainer }]}>{trip.country}</Text>
@@ -75,7 +74,7 @@ function TripCard({ trip, expenses, today, onOpen }: { trip: SyncedTrip; expense
       </View>
       <SvgIcon shape={iconShapes.chevronRight} size={24} color={colors.onSurfaceVariant} />
     </StateLayerPressable>
-  </View>;
+  </Box>;
 }
 
 // The trips under way, inside the summary of Uscite: between the total of the month, which they are part of, and the search (27 December,

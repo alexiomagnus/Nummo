@@ -4,8 +4,10 @@ import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { templateTint, type TemplateRecord } from '../../domain/template';
 import { useI18n } from '../../i18n/I18nProvider';
+import { CreateMark } from '../../components/CreateItem';
 import { templateTints } from '../../theme/palette';
-import { dashedOutline, radius, spacing } from '../../theme/tokens';
+import { glassSurface } from '../../theme/theme';
+import { radius, spacing } from '../../theme/tokens';
 
 // One template of the grid: a single button that opens its editor, with the pencil as its sign (25 December, on request: at first the
 // card filled "Nuova spesa"). `compact`: the smaller card of wide windows. `chosen` (true or false): the same card as a choice in Nuova
@@ -41,9 +43,9 @@ export function NewTemplateCard({ compact, disabled, onPress }: { compact: boole
   return (
     <View role="listitem" style={styles.cell}>
       <StateLayerPressable layerColor={colors.onSurface} radius={radius.large} accessibilityRole="button" accessibilityLabel={t("Nuovo template")} disabled={disabled}
-        onPress={onPress} style={[styles.create, compact && styles.compact, { borderColor: colors.outline }]}>
-        <SvgIcon shape={iconShapes.plus} size={28} color={colors.primary} />
-        <Text variant="titleMedium" style={[styles.createLabel, { color: colors.onSurface }]}>{t("Nuovo template")}</Text>
+        onPress={onPress} style={[styles.create, compact && styles.compact, glassSurface(colors)]}>
+        <CreateMark />
+        <Text variant="titleMedium" style={styles.createLabel}>{t("Nuovo template")}</Text>
       </StateLayerPressable>
     </View>
   );
@@ -65,7 +67,7 @@ const styles = StyleSheet.create({
   pencil: { position: 'absolute', top: spacing.lg, right: spacing.lg },
   check: { position: 'absolute', top: spacing.md, right: spacing.md, width: 28, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   ring: { borderWidth: 3, borderRadius: radius.large },
-  create: { flexGrow: 1, minHeight: cardHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg, ...dashedOutline },
+  create: { flexGrow: 1, minHeight: cardHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, padding: spacing.lg },
   compact: { minHeight: 148 },
   amountCompact: { lineHeight: 32 },
   createLabel: { textAlign: 'center' },

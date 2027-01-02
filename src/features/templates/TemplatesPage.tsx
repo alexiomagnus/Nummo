@@ -29,7 +29,7 @@ type Props = {
 };
 
 // Page of the account menu (below Categories), redrawn as a grid on 25 December on request: a card per template, which opens its
-// editor, then the dashed card of a new one. Nuova spesa, where they are used, has its Template button as soon as there is one (27 December,
+// editor, then the card of a new one. Nuova spesa, where they are used, has its Template button as soon as there is one (27 December,
 // on request: the switch is gone). Templates are never spending by themselves.
 // Removed on 16 November 2026, reintroduced on 21 November on request (now with "Esercente").
 export function TemplatesPage({ remote, categories, fundChoices, fundNames, merchants }: Props) {

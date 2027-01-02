@@ -3,6 +3,7 @@ import { StyleSheet, TextInput, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
+import { CreateMark } from '../../components/CreateItem';
 import { useI18n } from '../../i18n/I18nProvider';
 import { personTints } from '../../theme/palette';
 import { glassSurface } from '../../theme/theme';
@@ -10,7 +11,7 @@ import { ProfileAvatar } from '../settings/ProfileImageCard';
 import { noProfileImage, type ProfileImage } from '../settings/profileImage';
 import { profileAvatars, type ProfileAvatarId } from '../settings/profileAvatars';
 import { PicturesContext } from './pictures';
-import { dashedOutline, layout, radius, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 
 // The people of a group as tiles, two to a row on phones (26 December, on request, chosen among six drawings): the initial in a
 // coloured circle and the name, written in the tile itself. The parent is a grid with `role="list"`.
@@ -75,15 +76,15 @@ export function PersonTile({ name, tint, number, error, disabled, autoFocus, onC
   </View>;
 }
 
-// The last tile, dashed like the other cards that create something.
+// The last tile, with the plus of everything that creates an item.
 export function AddPersonTile({ disabled, onPress }: { disabled: boolean; onPress: () => void }): ReactNode {
   const { t } = useI18n();
   const { colors } = useTheme();
   return <View role="listitem" style={styles.cell}>
-    <StateLayerPressable layerColor={colors.primary} radius={radius.group} accessibilityRole="button" accessibilityLabel={t("Aggiungi persona")} disabled={disabled} onPress={onPress}
-      style={[styles.add, { borderColor: colors.outline }]}>
-      <SvgIcon shape={iconShapes.plus} size={32} color={colors.primary} />
-      <Text variant="titleMedium" style={{ color: colors.primary }}>{t("Aggiungi")}</Text>
+    <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} accessibilityRole="button" accessibilityLabel={t("Aggiungi persona")} disabled={disabled} onPress={onPress}
+      style={[styles.add, glassSurface(colors)]}>
+      <CreateMark />
+      <Text variant="titleMedium">{t("Aggiungi")}</Text>
     </StateLayerPressable>
   </View>;
 }
@@ -102,5 +103,5 @@ const styles = StyleSheet.create({
   input: { textAlign: 'center', paddingVertical: 0, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', textOverflow: 'ellipsis' } as object,
   error: { textAlign: 'center', paddingHorizontal: spacing.sm, paddingBottom: spacing.xs },
   remove: { position: 'absolute', top: 0, right: 0, width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
-  add: { flexGrow: 1, minHeight: tileHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, ...dashedOutline },
+  add: { flexGrow: 1, minHeight: tileHeight, alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
 });

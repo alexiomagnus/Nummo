@@ -9,13 +9,14 @@ import { ResetButton } from '../../components/Button';
 import { searchKey } from '../../domain/history';
 import { isDefaultCategory, type Category, type CategoryIcon, type CategoryUsage } from '../../domain/category';
 import { clipToLength, searchPolicy } from '../../domain/policy';
+import { CreateMark } from '../../components/CreateItem';
 import { CategoryGlyph } from '../../components/CategoryGlyph';
 import type { Notify } from '../../components/SnackbarHost';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { TipNote } from '../../components/TipNote';
 import { glassSurface } from '../../theme/theme';
-import { dashedOutline, radius, spacing } from '../../theme/tokens';
+import { radius, spacing } from '../../theme/tokens';
 import { CategoryEditor } from './CategoryEditor';
 import { categoryChartEntryLimit } from '../dashboard/categoryPresentation';
 
@@ -79,9 +80,9 @@ export function CategorySettings({ categories, error, ready, notify, onResetDefa
         {(own.length > 0 || !filter) && <CategoryGrid icon={iconShapes.pencil} label={t("Le tue")} categories={own} onEdit={setEditing}
           create={!filter && <View role="listitem" style={styles.cell}>
             <StateLayerPressable layerColor={theme.colors.onSurface} radius={radius.group} accessibilityRole="button" accessibilityLabel={t("Nuova categoria")} aria-haspopup="dialog"
-              disabled={!ready} onPress={() => setEditing('new')} style={[styles.tile, styles.newTile, { borderColor: theme.colors.outline }]}>
-              <SvgIcon shape={iconShapes.plus} size={28} color={theme.colors.primary} />
-              <Text variant="labelLarge" style={[styles.name, { color: theme.colors.primary }]}>{t("Nuova categoria")}</Text>
+              disabled={!ready} onPress={() => setEditing('new')} style={[styles.tile, glassSurface(theme.colors)]}>
+              <CreateMark />
+              <Text variant="labelLarge" style={styles.name}>{t("Nuova categoria")}</Text>
             </StateLayerPressable>
           </View>} />}
         {Boolean(filter) && shown.length === 0 && <Text variant="bodyLarge" style={{ color: theme.colors.onSurfaceVariant }}>{t("Nessun risultato.")}</Text>}
@@ -143,7 +144,6 @@ const styles = StyleSheet.create({
   gridWide: { gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))' } as object,
   cell: { minWidth: 0 },
   tile: { flexGrow: 1, minHeight: 112, alignItems: 'center', justifyContent: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs, paddingVertical: spacing.md },
-  newTile: dashedOutline,
   name: { textAlign: 'center', fontSize: 13, letterSpacing: 0, maxWidth: '100%', overflowWrap: 'anywhere' } as object,
   empty: { gap: spacing.sm },
   start: { alignSelf: 'flex-start', marginTop: spacing.sm },

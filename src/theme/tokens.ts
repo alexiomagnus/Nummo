@@ -71,7 +71,7 @@ export const radius = {
 } as const;
 // Space between the cards of one group (rows, connected choices).
 export const groupGap = 3;
-// Every dashed outline (new item cards, image area, "Nessun fondo"): the same dashes, coloured `outline`. Thinner than 2 they
+// Every dashed outline (the month without expenses, image area, "Nessun fondo"): the same dashes, coloured `outline`. Thinner than 2 they
 // become dots. Only an image dragged over the area turns them `primary`.
 export const dashedOutline = { borderWidth: 2, borderStyle: 'dashed' } as const;
 // Paper derives its radii from one `roundness` number: Button = 5×, Dialog = 7×.
