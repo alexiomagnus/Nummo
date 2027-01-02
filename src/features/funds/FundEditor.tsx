@@ -6,7 +6,9 @@ import { AmountField, TextField } from '../../components/TextField';
 import { ListGroup } from '../../components/ActionList';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
+import { Disclosure } from '../../components/Disclosure';
 import { DeleteAction } from '../../components/DeleteAction';
+import { KindCards } from '../../components/KindCards';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { SwitchRow } from '../../components/SwitchRow';
@@ -28,6 +30,8 @@ type Props = {
   funds: readonly Fund[];
   ready: boolean;
   error: string | null;
+  // The fund has a recharge schedule or movements (`balanceSettled`): it cannot go back to spending only.
+  settled?: boolean;
   onSave: (data: FundData) => Promise<boolean>;
   close: () => void;
   // Editing an existing fund: "Elimina" on the row of the actions (22 November, user's request: before, in the card). `blocked`
@@ -37,18 +41,18 @@ type Props = {
 type Errors = Partial<Record<'name' | 'budgetAmount' | 'initial' | 'rechargeAmount' | 'rechargeDay' | 'form', string>>;
 
 
-// Create or edit a fund: name, colour, icon, an optional initial balance, an optional monthly recharge and an optional monthly
-// budget. Fields the form does not show (start date, per-month budget exceptions) are written back exactly as they were.
+// Create or edit a fund: name, spending only or with a balance (opening balance, monthly recharge), an optional monthly budget, colour
+// and icon. Fields the form does not show (start date, per-month budget exceptions) are written back exactly as they were.
 // Budget and recharge change from now on only (fundFromForm); past recharges are never deleted.
-export function FundEditor({ record, funds, ready, error, onSave, close, remove }: Props) {
-  const { t, typedAmount } = useI18n();
+export function FundEditor({ record, funds, ready, error, settled = false, onSave, close, remove }: Props) {
+  const { t, typedAmount, formatDate } = useI18n();
   const { colors, dark } = useTheme();
   const [deleting, setDeleting] = useState(false);
   const today = civilToday();
   const recurring = record ? budgetFor({ ...record, budget_exceptions: [] }, monthOf(today)) : null;
   const [name, setName] = useState(record?.name ?? '');
   const [icon, setIcon] = useState<CategoryIcon | null>(record?.icon ?? null);
-  const [choosingIcon, setChoosingIcon] = useState(false);
+  const [styling, setStyling] = useState(false);
   const [color, setColor] = useState(record?.color ?? nextFundColor(funds));
   const [budgetOn, setBudgetOn] = useState(recurring !== null);
   const [budgetAmount, setBudgetAmount] = useState(recurring !== null ? typedAmount(recurring) : '');
@@ -56,7 +60,7 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
   // keeps the last amount, or one cent when there never was one (setRecharge), and that cent showed up here.
   const last = record ? currentRecharge(record) : null;
   const recharge = last?.active ? last : null;
-  const [initialOn, setInitialOn] = useState(Boolean(record && record.initial_minor > 0));
+  const [withBalance, setWithBalance] = useState(settled || Boolean(record && record.initial_minor > 0));
   const [initial, setInitial] = useState(record && record.initial_minor > 0 ? typedAmount(record.initial_minor) : '');
   const [rechargeOn, setRechargeOn] = useState(recharge !== null);
   const [rechargeAmount, setRechargeAmount] = useState(recharge ? typedAmount(recharge.amount_minor) : '');
@@ -67,7 +71,6 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
   const keptExceptions = (record?.budget_exceptions ?? []).filter((c) => c.month >= monthOf(today)).length;
   // A switch turned on reveals its amount: bring it wholly into view instead of leaving it under the bottom edge.
   const reduced = useReducedMotion();
-  const initialFields = useRevealOnEnable(initialOn, reduced);
   const rechargeFields = useRevealOnEnable(rechargeOn, reduced);
   const budgetFields = useRevealOnEnable(budgetOn, reduced);
 
@@ -78,98 +81,75 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
     if (nameError) next.name = nameError;
     const budgetMinor = parseAmountMinor(budgetAmount);
     if (budgetOn && budgetMinor === null) next.budgetAmount = budgetAmount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo del budget.';
-    // Switch off or empty = no initial balance (0).
-    const initialMinor = !initialOn || initial.trim() === '' ? 0 : parseMoneyMinor(initial, true);
+    // Empty = no opening balance (0). A balance needs something to start from: nothing else tells it from spending only.
+    const initialMinor = !withBalance || initial.trim() === '' ? 0 : parseMoneyMinor(initial, true);
     if (initialMinor === null) next.initial = 'Importo non valido (es. 12,50).';
+    else if (withBalance && !settled && !rechargeOn && initialMinor === 0) next.initial = 'Scrivi il saldo o attiva la ricarica mensile.';
     const rechargeMinor = parseAmountMinor(rechargeAmount);
     const day = /^\d{1,2}$/.test(rechargeDay.trim()) ? Number(rechargeDay) : 0;
-    if (rechargeOn && rechargeMinor === null) next.rechargeAmount = rechargeAmount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo della ricarica.';
-    if (rechargeOn && (day < 1 || day > 31)) next.rechargeDay = 'Indica un giorno da 1 a 31.';
+    if (withBalance && rechargeOn && rechargeMinor === null) next.rechargeAmount = rechargeAmount.trim() ? 'Importo non valido (es. 12,50).' : 'Inserisci l’importo della ricarica.';
+    if (withBalance && rechargeOn && (day < 1 || day > 31)) next.rechargeDay = 'Indica un giorno da 1 a 31.';
     if (Object.keys(next).length) { setErrors(next); return; }
     // Recharge off = none from now on (a fund that never had one keeps none).
-    const balance = { initial_minor: initialMinor!, recharge: rechargeOn ? { amount_minor: rechargeMinor!, day } : null };
+    const balance = { initial_minor: initialMinor!, recharge: withBalance && rechargeOn ? { amount_minor: rechargeMinor!, day } : null };
     const data = fundFromForm(record, { name, icon, color, budget: budgetOn ? budgetMinor : null, balance }, today);
     if (!data) { setErrors({ form: 'Troppe modifiche programmate per questo fondo: crea un nuovo fondo per continuare.' }); return; }
     setBusy(true);
     try { if (await onSave(data)) close(); } finally { setBusy(false); }
   };
 
-  // The glass cards of the app's groups (4 December, on request: the colour and icon cards matched nothing else).
-  const cardStyle = [styles.pickerCard, glassSurface(colors)];
   const field = (key: keyof Errors) => errors[key] ? <HelperText type="error" accessibilityRole="alert">{t(errors[key]!)}</HelperText> : null;
   return <Portal>
     <Dialog visible fastScroll={false} onDismiss={() => { if (!busy) close(); }} focusTextEntry={!record}>
       <Dialog.Title>{record ? t("Modifica fondo") : t("Nuovo fondo")}</Dialog.Title>
       <View style={[styles.area, styles.content]}>
-        {/* The fund as it will look, once and on its own (4 December, on request): it follows the colour and the icon chosen below. */}
-        <View style={styles.preview}><FundAvatar fund={{ icon, color }} size={72} /></View>
+        {/* The fund as it will look, beside its name: it follows the colour and the icon chosen below. */}
+        <View style={styles.identity}>
+          <FundAvatar fund={{ icon, color }} size={52} />
+          <View style={styles.name}>
+            <TextField label={t("Nome del fondo")} value={name} disabled={blocked}
+              accessibilityLabel={t("Nome del fondo, obbligatorio")} error={Boolean(errors.name)}
+              onChangeText={(value) => { setName(value); setErrors({ ...errors, name: undefined }); }} />
+            {field('name')}
+          </View>
+        </View>
+        {/* What the fund is for (2 January 2027, on request, chosen among six drawings): spending only, or money that goes down. Not saved as
+            such: a fund keeps a balance when it has an opening balance, a recharge or a movement (`hasBalanceData`). */}
         <View>
-          <TextField label={t("Nome del fondo")} value={name} disabled={blocked}
-            accessibilityLabel={t("Nome del fondo, obbligatorio")} error={Boolean(errors.name)}
-            onChangeText={(value) => { setName(value); setErrors({ ...errors, name: undefined }); }} />
-          {field('name')}
-        </View>
-        <View style={cardStyle}>
-          <View style={styles.cardHead}>
-            <SvgIcon shape={iconShapes.palette} size={24} color={colors.onSurfaceVariant} />
-            <Text variant="titleMedium" style={styles.cardTitle}>{t("Colore")}</Text>
-          </View>
-          <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
-            {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
-              <StateLayerPressable key={slot} layerColor={colors.onSurface} radius={radius.pill} disabled={blocked} onPress={() => setColor(slot)}
-                accessibilityRole="radio" aria-checked={slot === color} accessibilityLabel={t("Colore {p0}", { p0: slot + 1 })} style={styles.swatchTarget}>
-                <View style={[styles.swatch, { backgroundColor: paletteColor(slot, dark) }, slot === color && { borderColor: colors.onSurface, borderWidth: 3 }]}>
-                  {slot === color && <SvgIcon shape={iconShapes.check} size={18} color={colors.surface} />}
-                </View>
-              </StateLayerPressable>
-            ))}
-          </View>
-        </View>
-        <View style={[cardStyle, styles.iconCard]}>
-          {/* The whole row opens the picker: the icon as it is now, the title, what it does, the chevron. */}
-          <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={blocked} onPress={() => setChoosingIcon(!choosingIcon)}
-            accessibilityRole="button" aria-expanded={choosingIcon} accessibilityLabel={icon ? t("Cambia icona") : t("Scegli un'icona")} style={styles.iconRow}>
-            <SvgIcon shape={iconShapes.image} size={24} color={colors.onSurfaceVariant} />
-            <View style={styles.iconText}>
-              <Text variant="titleMedium" style={styles.cardTitle}>{t("Icona")}</Text>
-              <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{icon ? t("Cambia icona") : t("Scegli un'icona")}</Text>
-            </View>
-            <SvgIcon shape={choosingIcon ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onSurfaceVariant} />
-          </StateLayerPressable>
-          {choosingIcon && <View style={styles.pickerBody}><IconPicker value={icon} onChange={setIcon} disabled={blocked} /></View>}
-        </View>
-        <ListGroup>
-          <View>
-            <SwitchRow label={t("Saldo iniziale")} supporting={t("Il denaro già presente nel fondo quando lo crei.")}
-              value={initialOn} disabled={blocked} onChange={setInitialOn} />
-            {initialOn && <View ref={initialFields} style={styles.optionFields}>
-              <AmountField label={t("Importo")} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
+          <KindCards label={t("Cosa vuoi sapere dal fondo")} second={withBalance} disabled={blocked} onChange={(value) => { setWithBalance(value); setErrors({}); }} choices={[
+            { icon: iconShapes.receipt, title: t("Solo spese"), line: settled ? t("Il fondo ha già ricariche o altri movimenti.") : t("Vedi quanto spendi nel mese e in totale."), disabled: settled },
+            { icon: iconShapes.wallet, title: t("Con saldo"), line: t("Parti da una somma: le spese la fanno scendere.") },
+          ]} />
+          <Disclosure open={withBalance} grow gentle appear={false}><View style={styles.balance}>
+            <View>
+              <AmountField label={record ? t("Saldo iniziale") : t("Quanto c’è adesso")} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
                 disabled={blocked} error={Boolean(errors.initial)}
                 onChangeText={(value) => { setInitial(value); setErrors({ ...errors, initial: undefined }); }} />
               {field('initial')}
-            </View>}
-          </View>
-        </ListGroup>
-        <ListGroup>
-          <View>
-            <SwitchRow label={t("Ricarica mensile")} supporting={t("Denaro aggiunto al fondo ogni mese, ad esempio una paghetta o uno stipendio.")}
-              value={rechargeOn} disabled={blocked} onChange={setRechargeOn} />
-            {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
-              <View style={styles.grow}>
-                <AmountField label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount}
-                  disabled={blocked} error={Boolean(errors.rechargeAmount)}
-                  onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
-                {field('rechargeAmount')}
+              {record && !errors.initial && <HelperText type="info">{t("Il saldo del {p0}. Tutte le spese del fondo lo fanno scendere.", { p0: formatDate(record.start_date) })}</HelperText>}
+            </View>
+            <ListGroup>
+              <View>
+                <SwitchRow label={t("Ricarica mensile")} supporting={t("Denaro aggiunto al fondo ogni mese, ad esempio una paghetta o uno stipendio.")}
+                  value={rechargeOn} disabled={blocked} onChange={(value) => { setRechargeOn(value); setErrors({ ...errors, initial: undefined }); }} />
+                {rechargeOn && <View ref={rechargeFields} style={[styles.optionFields, styles.row]}>
+                  <View style={styles.grow}>
+                    <AmountField label={t("Importo")} accessibilityLabel={t("Importo della ricarica")} value={rechargeAmount}
+                      disabled={blocked} error={Boolean(errors.rechargeAmount)}
+                      onChangeText={(value) => { setRechargeAmount(value); setErrors({ ...errors, rechargeAmount: undefined }); }} />
+                    {field('rechargeAmount')}
+                  </View>
+                  <View style={styles.day}>
+                    <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
+                      disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
+                      onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
+                    {field('rechargeDay')}
+                  </View>
+                </View>}
               </View>
-              <View style={styles.day}>
-                <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
-                  disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
-                  onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
-                {field('rechargeDay')}
-              </View>
-            </View>}
-          </View>
-        </ListGroup>
+            </ListGroup>
+          </View></Disclosure>
+        </View>
         <ListGroup>
           <View>
             <SwitchRow label={t("Budget mensile")} supporting={t("Facoltativo: un limite indicativo per il mese su spese e trasferimenti inviati, non blocca nulla.")}
@@ -184,6 +164,28 @@ export function FundEditor({ record, funds, ready, error, onSave, close, remove 
               {t("Eccezioni programmate per singoli mesi: {p0}. Restano attive.", { p0: keptExceptions })}</Text>}
           </View>
         </ListGroup>
+        {/* The look last, closed: a new fund already has a colour of its own. */}
+        <View style={[styles.look, glassSurface(colors)]}>
+          <StateLayerPressable layerColor={colors.onSurface} radius={radius.group} disabled={blocked} onPress={() => setStyling(!styling)}
+            accessibilityRole="button" aria-expanded={styling} accessibilityLabel={t("Colore e icona")} style={styles.lookRow}>
+            <SvgIcon shape={iconShapes.palette} size={24} color={colors.onSurfaceVariant} />
+            <Text variant="titleMedium" style={styles.lookTitle}>{t("Colore e icona")}</Text>
+            <SvgIcon shape={styling ? iconShapes.chevronUp : iconShapes.chevronDown} size={24} color={colors.onSurfaceVariant} />
+          </StateLayerPressable>
+          <Disclosure open={styling} grow gentle><View style={styles.lookBody}>
+            <View style={styles.swatches} role="radiogroup" aria-label={t("Colore del fondo")}>
+              {Array.from({ length: fundPolicy.colorSlots }, (_, slot) => (
+                <StateLayerPressable key={slot} layerColor={colors.onSurface} radius={radius.pill} disabled={blocked} onPress={() => setColor(slot)}
+                  accessibilityRole="radio" aria-checked={slot === color} accessibilityLabel={t("Colore {p0}", { p0: slot + 1 })} style={styles.swatchTarget}>
+                  <View style={[styles.swatch, { backgroundColor: paletteColor(slot, dark) }, slot === color && { borderColor: colors.onSurface, borderWidth: 3 }]}>
+                    {slot === color && <SvgIcon shape={iconShapes.check} size={18} color={colors.surface} />}
+                  </View>
+                </StateLayerPressable>
+              ))}
+            </View>
+            <IconPicker value={icon} onChange={setIcon} disabled={blocked} />
+          </View></Disclosure>
+        </View>
         {field('form')}
         {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}
       </View>
@@ -231,14 +233,14 @@ const styles = StyleSheet.create({
   remove: { flexGrow: 1, alignItems: 'flex-start', marginRight: 0 },
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.xl },
-  pickerCard: { borderRadius: radius.group, padding: spacing.lg, gap: spacing.md },
-  iconCard: { padding: 0, overflow: 'hidden' },
-  preview: { alignItems: 'center' },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  cardTitle: { fontWeight: '600' },
-  iconRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
-  iconText: { flex: 1, minWidth: 0 },
-  pickerBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg },
+  identity: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md },
+  name: { flex: 1, minWidth: 0 },
+  // The distance from the cards is inside, so it opens and closes with the fields.
+  balance: { paddingTop: spacing.xl, gap: spacing.xl },
+  look: { borderRadius: radius.group, overflow: 'hidden' },
+  lookRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 60, padding: spacing.lg },
+  lookTitle: { flex: 1, minWidth: 0, fontWeight: '600' },
+  lookBody: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.lg },
   optionFields: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md },
   swatches: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   swatchTarget: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

@@ -6,6 +6,7 @@ import { AmountField, TextField } from '../../components/TextField';
 import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { DateField } from '../../components/DateField';
+import { DialogFrame, dialogFrameStyles } from '../../components/DialogFrame';
 import { DeleteAction } from '../../components/DeleteAction';
 import { SelectField } from '../../components/SelectField';
 import { normalizeDescription } from '../../domain/expense';
@@ -21,6 +22,8 @@ type Props = {
   funds: readonly Fund[];
   sources: readonly Fund[];
   balances: ReadonlyMap<string, number>;
+  // The funds that keep a balance: a transfer to another one gives it a balance, said first (2 January 2027, on request).
+  holding: ReadonlySet<string>;
   kind: MovementKind;
   to?: string;
   // The movement being changed: its kind stays.
@@ -35,7 +38,7 @@ type Props = {
 // Money added by hand to a fund, or moved between two funds, and the change of one already saved (1 January 2027, on request). One ID per opening of the screen: pressing again after a
 // failure repeats the same request, so the server never records the movement twice.
 // A screen of its own at full height with Back (no dragging to close or shrink), like the fund editor.
-export function MovementDialog({ funds, sources, balances, kind: initialKind, to: initialTo, record, onDelete, ready, error, onSave, close }: Props) {
+export function MovementDialog({ funds, sources, balances, holding, kind: initialKind, to: initialTo, record, onDelete, ready, error, onSave, close }: Props) {
   const { t, formatAmount, typedAmount, currencyName } = useI18n();
   const { colors } = useTheme();
   const [id] = useState(() => record?.id ?? crypto.randomUUID());
@@ -54,7 +57,8 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
   const unsaved = record !== undefined && (from !== opened.from || to !== opened.to || amount !== opened.amount || date !== opened.date || note !== opened.note);
   const blocked = busy || deleting || !ready;
   const optionsOf = (list: readonly Fund[]) => list.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }));
-  const save = async () => {
+  const [warning, setWarning] = useState(false);
+  const save = async (confirmed = false) => {
     if (blocked) return;
     const next: typeof errors = {};
     const value = parseMoneyMinor(amount);
@@ -65,6 +69,8 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
     const text = normalizeDescription(note);
     if (Array.from(text).length > fundPolicy.maxNoteLength) next.note = `Usa al massimo ${fundPolicy.maxNoteLength} caratteri.`;
     if (Object.keys(next).length) { setErrors(next); return; }
+    if (kind === 'transfer' && !holding.has(to) && !confirmed) { setWarning(true); return; }
+    setWarning(false);
     setBusy(true);
     try {
       if (await onSave(id, { kind, amount_minor: value!, date: date || civilToday(), to_fund_id: to, from_fund_id: kind === 'transfer' ? from : null, note: text })) close();
@@ -73,6 +79,13 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
   // What the source would hold without this movement: a change gives its money back first.
   const fromBalance = (balances.get(from) ?? 0) + (record ? (record.from_fund_id === from ? record.amount_minor : 0) - (record.to_fund_id === from ? record.amount_minor : 0) : 0);
   const value = parseMoneyMinor(amount);
+  const target = funds.find((fund) => fund.id === to)?.name ?? '';
+  const already = balances.get(to) ?? 0;
+  const signed = (minor: number) => `${minor < 0 ? '−' : minor > 0 ? '+' : ''}${formatAmount(Math.abs(minor))}`;
+  const line = (label: string, minor: number, result = false) => <View style={[styles.line, result && { borderTopWidth: 1, borderTopColor: colors.outlineVariant }]}>
+    <Text variant="bodyLarge" style={[styles.lineLabel, result && styles.strong]}>{label}</Text>
+    <Text variant="bodyLarge" style={[styles.number, result && styles.strong, result && minor < 0 && { color: colors.error }]}>{signed(minor)}</Text>
+  </View>;
   return <Portal>
     <Dialog visible fastScroll={false} unsaved={unsaved && !busy && !deleting} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? (kind === 'income' ? t("Modifica entrata") : t("Modifica trasferimento")) : kind === 'income' ? t("Aggiungi denaro") : t("Trasferisci tra fondi")}</Dialog.Title>
@@ -108,6 +121,17 @@ export function MovementDialog({ funds, sources, balances, kind: initialKind, to
         </View>
       </Dialog.Actions>
     </Dialog>
+    <DialogFrame visible={warning} title={t("{p0} avrà un saldo", { p0: target })} onDismiss={() => setWarning(false)} actions={<>
+      <CancelButton style={dialogFrameStyles.equal} onPress={() => setWarning(false)}>{t("Annulla")}</CancelButton>
+      <ConfirmButton style={dialogFrameStyles.equal} disabled={!ready} onPress={() => void save(true)}>{record ? t("Salva") : t("Trasferisci")}</ConfirmButton>
+    </>}>
+      <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{t("Finora questo fondo contava solo le spese. Con il trasferimento terrà un saldo, che comprende anche quelle già registrate.")}</Text>
+      <View>
+        {line(t("Già registrato"), already)}
+        {line(t("Trasferimento"), value ?? 0)}
+        {line(t("Saldo di {p0}", { p0: target }), already + (value ?? 0), true)}
+      </View>
+    </DialogFrame>
   </Portal>;
 }
 
@@ -115,5 +139,9 @@ const styles = StyleSheet.create({
   area: { minHeight: 0, paddingHorizontal: spacing.xl },
   content: { paddingVertical: spacing.sm, gap: spacing.lg },
   field: { gap: spacing.xs },
+  line: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44 },
+  lineLabel: { flex: 1, minWidth: 0 },
+  strong: { fontWeight: '600' },
+  number: { fontVariant: ['tabular-nums'] },
   remove: { flexGrow: 1, alignItems: 'flex-start' },
 });

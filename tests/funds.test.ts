@@ -4,9 +4,9 @@ import { backupVersion, makeBackup, parseBackup, planImport } from '../src/domai
 import type { ExpenseRecord } from '../src/domain/contract.ts';
 import { applyPriceEdit, dataOf, newDraft, validateDraft } from '../src/domain/expense.ts';
 import {
-  balanceAt, budgetExceededOn, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
-  fundNameError, fundOutgoing, fundTransactions, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
-  setRecharge, setRecurringBudget, sortMovements, unassignedExpenses, type Fund, type Movement,
+  balanceAt, balanceSettled, budgetExceededOn, budgetFor, budgetState, decodeBudgets, fundPolicy, parseBudgets, parseRecharges, decodeRecharges, dueDate, encodeBudgets, encodeRecharges, fundInUse, fundMonth,
+  fundFromForm, fundNameError, fundOutgoing, fundTransactions, hasBalanceData, monthOverview, nextFundColor, parseFund, parseMoneyMinor, parseMovement, rechargeCredits,
+  setRecharge, setRecurringBudget, sortMovements, spentInTotal, unassignedExpenses, type Fund, type Movement,
 } from '../src/domain/funds.ts';
 import { parseSyncedFund } from '../src/domain/firestore.ts';
 
@@ -62,6 +62,29 @@ test('fondo: le uscite contano anche trasferimenti e anticipi, il budget spese e
 });
 const university = fund(1, { name: 'Vita universitaria', initial_minor: 50000, recharges: [{ month: '2026-01', amount_minor: 30000, day: 1, active: true }],
   budgets: [{ month: '2026-01', amount_minor: 25000 }] });
+
+test('fondo di sole spese: totale dalla prima spesa, abbonamenti compresi, senza trasferimenti né anticipi', () => {
+  const f = fund(1);
+  const sources = { funds: [f, fund(2)], expenses: [expense(1, { amount_minor: 4000 }), expense(2, { amount_minor: 700, expense_date: '2025-12-20', recurrence: 'monthly' as const })],
+    movements: [movement(1, { kind: 'transfer', amount_minor: 9000, to_fund_id: uuid(2), from_fund_id: uuid(1) })],
+    cash: [{ id: uuid(70), fund_id: uuid(1), date: '2025-11-07', amount_minor: -300 }] };
+  assert.deepEqual(spentInTotal(fundTransactions(sources, f.id, '2026-02-10')), { amount_minor: 4000 + 700 * 2, since: '2025-12-20' });
+  assert.equal(spentInTotal(fundTransactions(sources, uuid(2), '2026-02-10')), null);
+});
+
+test('tipo di fondo: lo dicono i dati, il solo saldo iniziale si può togliere, ricariche e movimenti no', () => {
+  const today = '2026-02-10';
+  const form = { name: 'Casa', icon: null, color: 0, budget: 30000 };
+  const spending = { ...fundFromForm(undefined, { ...form, balance: { initial_minor: 0, recharge: null } }, today)!, id: uuid(1) };
+  assert.equal(hasBalanceData(spending, []), false);
+  const opened = { ...fundFromForm(spending, { ...form, balance: { initial_minor: 5000, recharge: null } }, today)!, id: uuid(1) };
+  assert.equal(hasBalanceData(opened, []), true);
+  assert.equal(balanceSettled(opened, []), false);
+  const back = { ...fundFromForm(opened, { ...form, balance: { initial_minor: 0, recharge: null } }, today)!, id: uuid(1) };
+  assert.deepEqual(back, spending);
+  assert.equal(balanceSettled(spending, [movement(1, {})]), true);
+  assert.equal(balanceSettled(fund(1, { recharges: [{ month: '2026-01', amount_minor: 100, day: 1, active: false }] }), []), true);
+});
 
 test('riepilogo del fondo: spesa del mese divisa in abbonamenti e spese singole (previsione per i mesi futuri)', () => {
   const f = fund(1);

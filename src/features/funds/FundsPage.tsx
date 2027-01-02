@@ -16,7 +16,7 @@ import { SnowPile } from '../../components/SnowPile';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseSyncedExpense, type SyncedExpense, type SyncedFund } from '../../domain/firestore';
 import {
-  addMonths, firstOverviewMonth, fundInUse, fundTransactions, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
+  addMonths, balanceSettled, firstOverviewMonth, fundInUse, fundTransactions, hasBalanceData, monthOf, monthOverview, unassignedExpenses,
   type FundCash, type FundMonth, type Movement, type MovementKind,
 } from '../../domain/funds';
 import type { ExpenseRecord } from '../../domain/contract';
@@ -186,14 +186,14 @@ function FundsPageView({ remote, expenses, spending, cash, sharedReady, today, c
         remove={{ blocked: usageText(detail.fund.id, true),
           title: usageText(detail.fund.id) ? t("Il fondo {p0} è in uso", { p0: detail.fund.name }) : t("Eliminare il fondo {p0}?", { p0: detail.fund.name }),
           description: t("Il fondo non ha spese collegate. L’operazione non può essere annullata."), onDelete: () => removeIfUnused(detail.fund as SyncedFund) }} />}
-      {editing && <FundEditor record={editing === 'new' ? undefined : editing} funds={funds} ready={canWrite} error={remote.error}
+      {editing && <FundEditor record={editing === 'new' ? undefined : editing} funds={funds} ready={canWrite} error={remote.error} settled={editing !== 'new' && balanceSettled(editing, movements)}
         onSave={async (data) => {
           const saved = editing === 'new' ? await remote.createFund(data) : await remote.updateFund(editing, data);
           if (saved) notify(editing === 'new' ? "Fondo creato." : "Fondo aggiornato.");
           return saved;
         }} close={() => { setEditing(null); remote.clearError(); }}
         remove={editing === 'new' ? undefined : { blocked: usageText(editing.id), onDelete: () => removeIfUnused(editing) }} />}
-      {moving && <MovementDialog record={moving.record} funds={withOwn(moving.kind === 'transfer' ? activeFunds : movableFunds, moving.record?.to_fund_id)} sources={withOwn(movableFunds, moving.record?.from_fund_id)} balances={balances} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
+      {moving && <MovementDialog record={moving.record} funds={withOwn(moving.kind === 'transfer' ? activeFunds : movableFunds, moving.record?.to_fund_id)} sources={withOwn(movableFunds, moving.record?.from_fund_id)} balances={balances} holding={balanceFunds} kind={moving.kind} to={moving.to} ready={canWrite} error={remote.error}
         onSave={async (id, data) => {
           const saved = moving.record ? await remote.updateMovement(moving.record, data) : await remote.createMovement(id, data);
           if (saved) notify(moving.record ? (data.kind === 'transfer' ? "Trasferimento aggiornato." : "Entrata aggiornata.") : data.kind === 'transfer' ? "Trasferimento registrato." : "Entrata registrata.");

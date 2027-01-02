@@ -395,6 +395,14 @@ export function fundTransactions(sources: Sources, fundId: string, today: string
     .sort((a, b) => b.date.localeCompare(a.date) || (b.created_at ?? '').localeCompare(a.created_at ?? '') || order[b.kind] - order[a.kind] || a.key.localeCompare(b.key));
 }
 
+// What was spent from a fund since its first expense, out of its transactions: subscriptions too, not the transfers nor the money advanced for
+// others. null without expenses.
+export function spentInTotal(transactions: readonly FundEntry[]): { amount_minor: number; since: string } | null {
+  const spent = transactions.filter((entry) => entry.kind === 'expense');
+  if (!spent.length) return null;
+  return { amount_minor: 0 - sum(spent), since: spent.reduce((first, { date }) => date < first ? date : first, spent[0]!.date) };
+}
+
 const sum = (entries: readonly FundEntry[]) => entries.reduce((total, entry) => total + entry.amount_minor, 0);
 // Same total as sum(fundEntries(…)) (integer cents, any order), without listing and sorting the whole history.
 function fundTotal(sources: Sources, fund: Fund, from: string, until: string, today: string): number {
@@ -573,6 +581,10 @@ export const sameBudgets = (a: readonly BudgetChange[], b: readonly BudgetChange
 export function hasBalanceData(fund: Pick<Fund, 'id' | 'initial_minor' | 'recharges'>, movements: readonly Pick<Movement, 'to_fund_id' | 'from_fund_id'>[]): boolean {
   return fund.initial_minor > 0 || fund.recharges.length > 0 || movements.some((m) => m.to_fund_id === fund.id || m.from_fund_id === fund.id);
 }
+
+// The balance can no longer be turned off: a recharge schedule or a movement is never rewritten in the past. With an opening balance alone it can.
+export const balanceSettled = (fund: Pick<Fund, 'id' | 'recharges'>, movements: readonly Pick<Movement, 'to_fund_id' | 'from_fund_id'>[]): boolean =>
+  hasBalanceData({ id: fund.id, initial_minor: 0, recharges: fund.recharges }, movements);
 
 type FundBalanceForm = Readonly<{ initial_minor: number; recharge: Readonly<{ amount_minor: number; day: number }> | null }>;
 

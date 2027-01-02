@@ -2,14 +2,14 @@ import { useLayoutEffect, useRef, useState, type ComponentRef, type ReactNode } 
 import { StyleSheet, View } from 'react-native';
 import { IconButton, Text, useTheme } from 'react-native-paper';
 import { Portal } from '../../components/Portal';
-import { ActionRow, ListGroup } from '../../components/ActionList';
+import { ActionRow, ListGroup, PlainRow } from '../../components/ActionList';
 import { Button } from '../../components/Button';
 import { DeleteAction } from '../../components/DeleteAction';
 import { ScreenLayer } from '../../components/ScreenLayer';
 import { ScreenActionsContext } from '../../components/screenActions';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
-import { addMonths, fundOutgoing, type Fund, type FundEntry, type FundMonth } from '../../domain/funds';
+import { addMonths, fundOutgoing, spentInTotal, type Fund, type FundEntry, type FundMonth } from '../../domain/funds';
 import { useI18n } from '../../i18n/I18nProvider';
 import { glassSurface, positiveColor } from '../../theme/theme';
 import { groupGap, layout, radius, spacing } from '../../theme/tokens';
@@ -43,7 +43,8 @@ export type FundDetailProps = {
   currentMonth: string;
   onMonthChange: (month: string) => void;
   isDefault: boolean;
-  // The fund holds money (opening balance, monthly recharge or a transfer, `hasBalanceData`): only then the month has a "Totale".
+  // The fund holds money (opening balance, monthly recharge or a transfer, `hasBalanceData`): only then the month has its incomes and "Bilancio del mese"; the
+  // others, spending only, have "Speso in totale" (2 January 2027, on request).
   hasBalance: boolean;
   canWrite: boolean;
   onClose: () => void;
@@ -162,6 +163,7 @@ function FundContent({ item, funds, transactions, entryActions, canWrite, onEdit
   const received = item.initial + item.income + item.recharges + item.forecastRecharges + item.transfersIn + item.sharedIn;
   const net = received - out;
   const sign = net < 0 ? '−' : net > 0 ? '+' : '';
+  const spentAlways = hasBalance ? null : spentInTotal(transactions);
   const netLabel = t("Bilancio del mese");
   const ink = { color: colors.onPrimaryContainer };
   const arrow = (shape: string, label: string, by: number, disabled: boolean) => <IconButton size={24} style={styles.arrow} disabled={disabled} iconColor={colors.onPrimaryContainer}
@@ -215,14 +217,16 @@ function FundContent({ item, funds, transactions, entryActions, canWrite, onEdit
         <BudgetMeter label={t("Budget di {p0}", { p0: fund.name })} used={item.used} budget={item.budget} state={item.state} forecast={forecast} />
       </View>}
     </View>
-    <View role={incoming.length > 0 ? 'list' : undefined} aria-label={incoming.length > 0 ? t("Entrate") : undefined} style={[styles.part, styles.alone, glassSurface(colors)]}>
+    {(hasBalance || incoming.length > 0) && <View role={incoming.length > 0 ? 'list' : undefined} aria-label={incoming.length > 0 ? t("Entrate") : undefined} style={[styles.part, styles.alone, glassSurface(colors)]}>
       {incoming.length > 0 ? lined(incoming) : <Text variant="bodyMedium" style={[styles.none, muted]}>{item.transfersOut > 0 ? t("Nessuna entrata") : t("Nessuna entrata né trasferimento")}</Text>}
-    </View>
+    </View>}
     {hasBalance && received > 0 && <View role="group" aria-label={`${netLabel}: ${sign}${formatAmount(Math.abs(net))}`} style={[styles.part, styles.alone, styles.net, glassSurface(colors)]}>
       <Text variant="bodyLarge" style={styles.grow}>{netLabel}</Text>
       <Text variant="titleLarge" style={[styles.amount, net !== 0 && { color: net < 0 ? colors.error : positive }]}>{sign}{formatAmount(Math.abs(net))}</Text>
     </View>}
     {transactions.length > 0 && <ListGroup>
+      {spentAlways && <PlainRow icon={iconShapes.receipt} tone="secondary" title={t("Speso in totale")} subtitle={t("Dal {p0}", { p0: formatDate(spentAlways.since) })}
+        trailing={<Text variant="titleMedium" style={[styles.number, styles.strong]}>{formatAmount(spentAlways.amount_minor)}</Text>} />}
       <ActionRow icon={iconShapes.list} tone="secondary" title={t("Tutte le transazioni")} onPress={() => setListed(true)} />
     </ListGroup>}
     {listed && <FundTransactions fund={fund} funds={funds} entries={transactions} actions={entryActions} canWrite={canWrite} onEditFund={fund.archived ? undefined : onEdit} onClose={() => setListed(false)} />}
