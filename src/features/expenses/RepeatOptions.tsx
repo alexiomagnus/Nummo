@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, TextInput as NativeInput, View, type ViewStyle } from 'react-native';
 import { HelperText, Text, useTheme } from 'react-native-paper';
 import { useAmountText } from '../../components/amountText';
 import { DatePickerDialog } from '../../components/DateField';
 import { Disclosure } from '../../components/Disclosure';
+import { NumberStepper } from '../../components/NumberStepper';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { parseAmountMinor, type ExpenseDraft, type FieldErrors } from '../../domain/expense';
@@ -15,7 +16,7 @@ import { useI18n } from '../../i18n/I18nProvider';
 import { choiceLabel, shapeMorph } from '../../theme/motion';
 import { withAlpha } from '../../theme/palette';
 import { glassOf } from '../../theme/theme';
-import { groupGap, layout, radius, spacing } from '../../theme/tokens';
+import { groupGap, radius, spacing } from '../../theme/tokens';
 import { useWindowWidth } from '../../theme/useSizeClass';
 import { useTextScale } from '../../theme/useTextScale';
 import { renewalDate } from './PriceSchedule';
@@ -49,7 +50,7 @@ export function RepeatOptions({ draft, startDate, errors, disabled, wide, onChan
     <SvgIcon shape={iconShapes.calendar} size={20} color={colors.onSurfaceVariant} />
   </StateLayerPressable>;
   const promoBoxes = <>
-    <PaymentsBox value={draft.promoAfter} payments={payments} error={Boolean(errors.promoAfter)} disabled={disabled} corners={wide ? corners(!trial, false, false, !trial) : corners(!trial, false, false, true)}
+    <PaymentsBox value={draft.promoAfter} error={Boolean(errors.promoAfter)} disabled={disabled} corners={wide ? corners(!trial, false, false, !trial) : corners(!trial, false, false, true)}
       onChange={(promoAfter) => onChange({ promoAfter })} />
     <ThenBox value={draft.promoAmount} error={Boolean(errors.promoAmount)} disabled={disabled} corners={wide ? corners(false, true, true, false) : corners(false, !trial, true, false)} onChange={(promoAmount) => onChange({ promoAmount })} />
   </>;
@@ -103,39 +104,14 @@ function BoxText({ label, error, children }: { label: string; error: boolean; ch
   </View>;
 }
 
-// − [number] +, the number still typeable; leaving it empty or at 0 restores the minimum, 1. The mouse wheel over the focused field
-// steps too; the native listener is non-passive so the page does not scroll meanwhile.
-function PaymentsBox({ value, payments, error, disabled, corners: shape, onChange }: { value: string; payments: number; error: boolean; disabled: boolean; corners: Corners; onChange: (value: string) => void }) {
+function PaymentsBox({ value, error, disabled, corners: shape, onChange }: { value: string; error: boolean; disabled: boolean; corners: Corners; onChange: (value: string) => void }) {
   const { t } = useI18n();
-  const { colors, fonts } = useTheme();
+  const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
-  const step = (delta: number) => onChange(String(Math.min(maxPromoAfter, Math.max(1, payments + delta))));
-  const box = useRef<ComponentRef<typeof View>>(null);
-  const latest = useRef(step);
-  latest.current = step;
-  useEffect(() => {
-    const node = box.current as unknown as HTMLElement | null;
-    if (!node) return;
-    const onWheel = (event: WheelEvent) => {
-      if (!node.contains(document.activeElement) || event.deltaY === 0) return;
-      event.preventDefault();
-      latest.current(event.deltaY < 0 ? 1 : -1);
-    };
-    node.addEventListener('wheel', onWheel, { passive: false });
-    return () => node.removeEventListener('wheel', onWheel);
-  }, []);
-  const button = (label: string, shapeName: string, off: boolean, delta: number) =>
-    <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} disabled={off} onPress={() => step(delta)} accessibilityRole="button" accessibilityLabel={label} style={styles.step}>
-      <SvgIcon shape={shapeName} size={20} color={off ? colors.onSurfaceDisabled : colors.onSurface} />
-    </StateLayerPressable>;
-  return <View ref={box} style={[styles.box, boxColors(colors, error, focused), shape, shapeMorph]}>
+  return <View style={[styles.box, boxColors(colors, error, focused), shape, shapeMorph]}>
     <BoxText label={t("Pagamenti")} error={error}>
-      <View style={styles.stepper}>
-        {button(t("Un pagamento in meno"), iconShapes.minus, disabled || payments <= 1, -1)}
-        <NativeInput value={value} onChangeText={onChange} inputMode="numeric" maxLength={3} readOnly={disabled} aria-disabled={disabled} aria-invalid={error} accessibilityLabel={t("Pagamenti in promozione")}
-          onFocus={() => setFocused(true)} onBlur={() => { setFocused(false); if (payments < 1) onChange('1'); }} style={[fonts.titleMedium as object, styles.value, styles.input, styles.count, { color: colors.onSurface }]} />
-        {button(t("Un pagamento in più"), iconShapes.plus, disabled || payments >= maxPromoAfter, 1)}
-      </View>
+      <NumberStepper value={value} min={1} max={maxPromoAfter} label={t("Pagamenti in promozione")} lessLabel={t("Un pagamento in meno")} moreLabel={t("Un pagamento in più")}
+        error={error} disabled={disabled} onChange={onChange} onFocusChange={setFocused} style={styles.stepper} />
     </BoxText>
   </View>;
 }
@@ -171,10 +147,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, minWidth: 0 },
   value: { fontSize: 18, lineHeight: 28, fontWeight: '600', fontVariant: ['tabular-nums'] },
   // The buttons keep 48 dp: they reach into the padding, and the sign on the left lines up with the name.
-  stepper: { flexDirection: 'row', alignItems: 'center', height: 28, marginLeft: -14, marginRight: -14 },
-  step: { width: layout.minTouch, height: layout.minTouch, alignItems: 'center', justifyContent: 'center' },
+  stepper: { height: 28, marginLeft: -14, marginRight: -14 },
   input: { padding: 0, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none' } as object,
-  count: { width: 28, textAlign: 'center' },
   typed: { cursor: 'text' } as object,
   amount: { flexDirection: 'row', alignItems: 'center' },
   figures: { fieldSizing: 'content', minWidth: 10, maxWidth: '85%' } as object,

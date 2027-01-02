@@ -8,7 +8,9 @@ import { AppDialog as Dialog } from '../../components/AppDialog';
 import { CancelButton, ConfirmButton, dialogActionPair, dialogActionsRow } from '../../components/Button';
 import { Disclosure, gentle } from '../../components/Disclosure';
 import { DeleteAction } from '../../components/DeleteAction';
+import { FieldBox } from '../../components/FieldRow';
 import { KindCards } from '../../components/KindCards';
+import { NumberStepper } from '../../components/NumberStepper';
 import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import type { CategoryIcon } from '../../domain/category';
@@ -63,6 +65,7 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
   const [rechargeOn, setRechargeOn] = useState(recharge !== null);
   const [rechargeAmount, setRechargeAmount] = useState(recharge ? typedAmount(recharge.amount_minor) : '');
   const [rechargeDay, setRechargeDay] = useState(String(recharge?.day ?? 1));
+  const [dayFocused, setDayFocused] = useState(false);
   const [errors, setErrors] = useState<Errors>({});
   const [busy, setBusy] = useState(false);
   const blocked = busy || !ready;
@@ -120,7 +123,7 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
         {/* Everything else in one group of rows (2 January 2027, on request, chosen among six drawings): the balance opens above the budget and the
             look, which are always there. The look is last and closed: a new fund already has a colour of its own. */}
         <View>
-          <Disclosure open={withBalance} grow gentle appear={false}><View style={styles.balance}><ListGroup join="below">
+          <Disclosure open={withBalance} grow gentle="long" appear={false}><View style={styles.balance}><ListGroup join="below">
             <View>
               <PlainRow icon={iconShapes.wallet} title={t("Saldo iniziale")} subtitle={record && t("Del {p0}", { p0: formatDate(record.start_date) })}
                 trailing={<AmountField label={t("Importo")} example={typedAmount(0)} accessibilityLabel={t("Importo del saldo iniziale")} value={initial}
@@ -139,9 +142,12 @@ export function FundEditor({ record, funds, ready, error, settled = false, onSav
                   {field('rechargeAmount')}
                 </View>
                 <View style={styles.day}>
-                  <TextField keepLabel label={t("Giorno")} value={rechargeDay} inputMode="numeric"
-                    disabled={blocked} error={Boolean(errors.rechargeDay)} accessibilityLabel={t("Giorno del mese dell'accredito, da 1 a 31")}
-                    onChangeText={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
+                  <FieldBox error={Boolean(errors.rechargeDay)} focused={dayFocused} disabled={blocked} style={styles.dayBox}>
+                    <Text aria-hidden variant="bodyLarge" numberOfLines={1} style={[styles.dayLabel, { color: errors.rechargeDay ? colors.error : colors.onSurfaceVariant }]}>{t("Giorno")}</Text>
+                    <NumberStepper value={rechargeDay} min={1} max={31} label={t("Giorno del mese dell'accredito, da 1 a 31")} lessLabel={t("Un giorno prima")} moreLabel={t("Un giorno dopo")}
+                      error={Boolean(errors.rechargeDay)} disabled={blocked} onFocusChange={setDayFocused}
+                      onChange={(value) => { setRechargeDay(value); setErrors({ ...errors, rechargeDay: undefined }); }} />
+                  </FieldBox>
                   {field('rechargeDay')}
                 </View>
               </View></Disclosure>
@@ -238,5 +244,8 @@ const styles = StyleSheet.create({
   swatch: { width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, alignItems: 'flex-start' },
   grow: { flexGrow: 1, flexBasis: 160, minWidth: 0 },
-  day: { width: 128 },
+  // Beside the amount where both fit, otherwise a line of its own.
+  day: { flexGrow: 1, flexBasis: 208, minWidth: 0 },
+  dayBox: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.lg },
+  dayLabel: { flexShrink: 1, minWidth: 0 },
 });

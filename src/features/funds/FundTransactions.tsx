@@ -15,6 +15,7 @@ import { clipToLength, searchPolicy } from '../../domain/policy';
 import { useI18n } from '../../i18n/I18nProvider';
 import { positiveColor } from '../../theme/theme';
 import { groupGap, radius, spacing } from '../../theme/tokens';
+import type { TransactionActions } from '../dashboard/TransactionDetails';
 import { FundEntryDetail, type SharedCashDetail } from './FundEntryDetail';
 
 const kinds: Record<FundEntryKind, { label: string; icon: string }> = {
@@ -29,11 +30,7 @@ const kinds: Record<FundEntryKind, { label: string; icon: string }> = {
 };
 
 // Keep it stable (useMemo): the drawn rows render again only when it changes.
-export type FundEntryActions = Readonly<{
-  // Merchant of each expense, by its ID, for the search.
-  merchants: ReadonlyMap<string, string>;
-  // The detail screens of Uscite, with their editors.
-  onOpenExpense: (id: string) => void; onOpenSeries: (id: string) => void;
+export type FundEntryActions = TransactionActions & Readonly<{
   onEditMovement: (id: string) => void;
   sharedOf: (id: string) => SharedCashDetail | undefined;
 }>;

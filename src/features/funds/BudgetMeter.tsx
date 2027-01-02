@@ -11,7 +11,7 @@ const fillTransition = transition(['transform', 'background-color'], 400);
 
 // Budget usage: spending and sent transfers against the month's limit. The state is always written (never colour alone); amber close to the limit. Over it
 // the bar is everything used, cut where the budget ends: only what is beyond takes the error colour (29 December, on request, chosen
-// among six drawings). Nothing is blocked. The fill scales with transform (no layout animation).
+// among six drawings). What is used out of the limit is only in the accessible name (2 January 2027, on request). Nothing is blocked. The fill scales with transform (no layout animation).
 export function BudgetMeter({ used, budget, state, forecast, label }: { used: number; budget: number; state: BudgetState; forecast?: boolean; label: string }) {
   const { t, formatAmount } = useI18n();
   const { colors } = useTheme();
@@ -43,7 +43,6 @@ export function BudgetMeter({ used, budget, state, forecast, label }: { used: nu
         <View style={[styles.fill, { backgroundColor: color, transform: [{ scaleX: share }] } as ViewStyle, fillTransition]} />
       </View>
       <View style={styles.text} aria-hidden>
-        <Text variant="bodyMedium" style={[styles.number, { color: colors.onSurfaceVariant }]}>{summary}</Text>
         <View style={styles.status}>
           {state !== 'ok' && <SvgIcon shape={iconShapes.alert} size={16} color={color} />}
           <Text variant="labelLarge" style={[styles.number, { color: colors.onSurface }]}>{status}</Text>
@@ -64,6 +63,6 @@ const styles = StyleSheet.create({
   beyond: { height: 12, flexBasis: 0, minWidth: 8, borderRadius: 3, borderTopRightRadius: 6, borderBottomRightRadius: 6 },
   excess: { fontWeight: '700', marginLeft: 'auto' },
   text: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm },
-  status: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  status: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   number: { fontVariant: ['tabular-nums'] },
 });

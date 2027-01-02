@@ -4,7 +4,7 @@ import { applyDocumentTheme, bootThemeKey, makeBootTheme, type BootTheme } from 
 import type { Accent, ColorMode } from './palette';
 import { afterReveal, nightModeDelay, themeBarClass, themeFade, themePanelLayer, themeRevealAttribute, themeRowClass, themeSwitchAttribute, eggCard, eggOpeningAttribute } from './themeTransition';
 import { handleControlKey } from '../components/controlKeys';
-import { gentle } from '../components/Disclosure';
+import { long } from '../components/Disclosure';
 import { backgroundIdleAttribute, backgroundPausedAttribute } from './background';
 import { glassOf } from './theme';
 import { breakpoints, groupGap, layout, radius, spacing } from './tokens';
@@ -146,7 +146,7 @@ export function GlobalStyle({ mode, accent, colorMode, amoled = false }: Props) 
         border-bottom-left-radius: ${radius.group}px !important; border-bottom-right-radius: ${radius.group}px !important;
       }
       /* Two groups that read as one (ListGroup, join). */
-      [data-glass-join] > * { transition: border-radius ${gentle.enter}ms cubic-bezier(${gentle.easing.join(', ')}); }
+      [data-glass-join] > * { transition: border-radius ${long.enter}ms cubic-bezier(${long.easing.join(', ')}); }
       [data-glass-group][data-glass-join='below'] > :not([role='list']):last-child { border-bottom-left-radius: ${radius.groupInner}px !important; border-bottom-right-radius: ${radius.groupInner}px !important; }
       [data-glass-group][data-glass-join='above'] > :not([role='list']):first-child { border-top-left-radius: ${radius.groupInner}px !important; border-top-right-radius: ${radius.groupInner}px !important; }
       @media (prefers-reduced-motion: reduce) { [data-glass-join] > * { transition: none; } }

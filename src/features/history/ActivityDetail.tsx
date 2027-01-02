@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text, useTheme } from 'react-native-paper';
 import { listRowStyles } from '../../components/ListRow';
+import { StateLayerPressable } from '../../components/StateLayerPressable';
 import { SvgIcon } from '../../components/SvgIcon';
 import { radius, spacing } from '../../theme/tokens';
 import { useHeroIconEntry } from './DetailScreen';
@@ -22,18 +23,22 @@ export function ActivitySummary({ icon, title, amount, children }: {
   </View>;
 }
 
-export function ActivityRow({ icon, title, amount, children }: {
-  icon?: ReactNode; title: string; amount: string; children: ReactNode;
+// `onPress`: the row opens the detail, and `pressLabel` says so.
+export function ActivityRow({ icon, title, amount, children, onPress, pressLabel }: {
+  icon?: ReactNode; title: string; amount: string; children: ReactNode; onPress?: () => void; pressLabel?: string;
 }) {
-  return <View role="listitem">
-    <View style={styles.row}>
+  const { colors } = useTheme();
+  const content = <>
       {icon && <View aria-hidden style={styles.rowIcon}>{icon}</View>}
       <View style={styles.text}>
         <Text variant="titleMedium" numberOfLines={2} style={styles.strong}>{title}</Text>
         {children}
       </View>
       <Text variant="titleLarge" style={listRowStyles.amount}>{amount}</Text>
-    </View>
+  </>;
+  return <View role="listitem">
+    {onPress ? <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" aria-haspopup="dialog" accessibilityLabel={pressLabel} onPress={onPress} style={styles.row}>{content}</StateLayerPressable>
+      : <View style={styles.row}>{content}</View>}
   </View>;
 }
 

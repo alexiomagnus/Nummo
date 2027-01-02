@@ -231,10 +231,10 @@ test('pagina iniziale: Nuova spesa di default, valori sconosciuti ignorati', () 
 });
 
 test('prodotti non acquistati: include di base, solo i tre modi accettati', () => {
-  assert.equal(defaultPreferences.listUnchecked, 'include');
-  assert.equal(parsePreferences('{"dashboardTrend":false}').listUnchecked, 'include'); // preferenze salvate prima della scelta
+  assert.equal(defaultPreferences.listUnchecked, 'move');
+  assert.equal(parsePreferences('{"dashboardTrend":false}').listUnchecked, 'move'); // preferenze salvate prima della scelta
   for (const mode of ['include', 'move']) assert.equal(parsePreferences(`{"listUnchecked":"${mode}"}`).listUnchecked, mode);
-  for (const bad of ['"leave"', '"all"', '0', 'null', 'true']) assert.equal(parsePreferences(`{"listUnchecked":${bad}}`).listUnchecked, 'include');
+  for (const bad of ['"leave"', '"all"', '0', 'null', 'true']) assert.equal(parsePreferences(`{"listUnchecked":${bad}}`).listUnchecked, 'move');
 });
 
 test('arresto dello sfondo a riposo: acceso di base, una scelta salvata resta', () => {

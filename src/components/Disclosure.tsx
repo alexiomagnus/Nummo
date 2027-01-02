@@ -22,9 +22,15 @@ export const gentle = { enter: 400, exit: 280, easing: [0.4, 0, 0.2, 1] } as con
 const gentleEnter = transitions([['grid-template-rows', gentle.enter, gentle.easing], ['opacity', motion.long, gentle.easing], ['transform', gentle.enter, gentle.easing]]);
 const gentleExit = transitions([['grid-template-rows', gentle.exit, gentle.easing], ['opacity', motion.exit, gentle.easing], ['transform', gentle.exit, gentle.easing]]);
 
-export function Disclosure({ open, children, style, grow = false, appear = true, gentle: soft = false }: { open: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; grow?: boolean; appear?: boolean; gentle?: boolean }) {
+// `long`: for a part that changes with the kind of thing being edited (`KindCards`; 2 January 2027, on request: "leggermente più smooth"). Both ways
+// last nearly the same and the fade goes along with the height, so closing never leaves an empty space that shrinks by itself.
+export const long = { enter: 520, exit: 440, easing: gentle.easing } as const;
+const longEnter = transitions([['grid-template-rows', long.enter, long.easing], ['opacity', long.enter, long.easing], ['transform', long.enter, long.easing]]);
+const longExit = transitions([['grid-template-rows', long.exit, long.easing], ['opacity', long.exit - 80, long.easing], ['transform', long.exit, long.easing]]);
+
+export function Disclosure({ open, children, style, grow = false, appear = true, gentle: soft = false }: { open: boolean; children: ReactNode; style?: StyleProp<ViewStyle>; grow?: boolean; appear?: boolean; gentle?: boolean | 'long' }) {
   const animate = !useReducedMotion();
-  const presence = usePresence(open, soft ? gentle.exit : motion.fade, animate);
+  const presence = usePresence(open, soft === 'long' ? long.exit : soft ? gentle.exit : motion.fade, animate);
   // `appear` false: what is open from the start is simply there (the navigation entries), only later changes move.
   const { mounted } = presence;
   const untouched = useRef(!appear && open);
@@ -34,7 +40,7 @@ export function Disclosure({ open, children, style, grow = false, appear = true,
   if (grow) {
     return (
       <View {...{ inert: open ? undefined : true }} aria-hidden={open ? undefined : true}
-        style={[style, { display: 'grid', gridTemplateRows: shown ? '1fr' : '0fr', opacity: shown ? 1 : 0, transform: [{ translateY: shown ? 0 : -spacing.xs }] } as unknown as ViewStyle, animate && (soft ? (shown ? gentleEnter : gentleExit) : shown ? growEnter : growExit)]}>
+        style={[style, { display: 'grid', gridTemplateRows: shown ? '1fr' : '0fr', opacity: shown ? 1 : 0, transform: [{ translateY: shown ? 0 : -spacing.xs }] } as unknown as ViewStyle, animate && (soft === 'long' ? (shown ? longEnter : longExit) : soft ? (shown ? gentleEnter : gentleExit) : shown ? growEnter : growExit)]}>
         <View style={{ minHeight: 0, overflow: 'hidden' }}>{children}</View>
       </View>
     );

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentRef, ReactNode, Ref } from 'react';
 import { Pressable, StyleSheet, View, type PressableProps, type PressableStateCallbackType, type StyleProp, type ViewStyle } from 'react-native';
 import { fillTransition, layerTransition } from '../theme/motion';
 import { stateOpacity } from '../theme/tokens';
@@ -15,6 +15,7 @@ type Props = Omit<PressableProps, 'style' | 'children'> & {
   bleed?: number;
   // A parent drag owns the gesture: suppress its original pressed feedback even if Pressable releases one frame later.
   suppressPressed?: boolean;
+  ref?: Ref<ComponentRef<typeof View>>;
   style?: StyleProp<ViewStyle> | ((state: State) => StyleProp<ViewStyle>);
   children?: ReactNode | ((state: State) => ReactNode);
 };

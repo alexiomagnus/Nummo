@@ -22,7 +22,7 @@ import { useSizeClass } from '../../theme/useSizeClass';
 import { CategoryLegend } from '../dashboard/CategoryLegend';
 import { DonutChart, chartColorsOf } from '../dashboard/charts';
 import { DonutColumn } from '../dashboard/DonutFrame';
-import { TransactionDetails } from '../dashboard/TransactionDetails';
+import { TransactionDetails, type TransactionActions } from '../dashboard/TransactionDetails';
 import { seriesLabel } from '../dashboard/seriesLabel';
 import { TimeChart } from '../dashboard/TimeChart';
 import { categoryPresentation } from '../dashboard/categoryPresentation';
@@ -35,11 +35,11 @@ const byDay = (a: ExpenseRecord, b: ExpenseRecord) => b.expense_date.localeCompa
 
 // One trip, in the page of the menu (the navigation stays, so "Nuova spesa" is always there): its expenses in its currency, each with
 // what it is worth in the archive's, and in a second tab where the money went.
-export function TripDetail({ trip, expenses, occurrences, categories, funds, today, showTrend, canWrite, error, onBack, onOpen, onEdit, onArchive }: {
+export function TripDetail({ trip, expenses, occurrences, categories, funds, today, showTrend, canWrite, error, actions: transactions, onBack, onOpen, onEdit, onArchive }: {
   trip: SyncedTrip; expenses: readonly ExpenseRecord[]; occurrences: readonly Occurrence[]; categories: readonly Category[]; funds: readonly Fund[]; today: string; canWrite: boolean;
   // "Mostra andamento del tempo", the same switch as Analisi.
   showTrend: boolean; error: string | null;
-  onBack: () => void; onOpen: (expenseId: string) => void; onEdit: () => void;
+  actions: TransactionActions; onBack: () => void; onOpen: (expenseId: string) => void; onEdit: () => void;
   // `conclude`: the trip also ends today.
   onArchive: (archived: boolean, conclude: boolean) => Promise<unknown>;
 }) {
@@ -86,7 +86,7 @@ export function TripDetail({ trip, expenses, occurrences, categories, funds, tod
     </View>}
     {expenses.length === 0 ? <EmptyNote icon={iconShapes.compass} title={t("Nessuna spesa")} text={trip.archived ? undefined : t("Le spese che registri in Nuova spesa con questo viaggio compaiono qui.")} />
       : view === 'expenses' ? <TripExpenses trip={trip} expenses={expenses} categories={categories} today={today} money={money} home={home} onOpen={onOpen} />
-        : <ArchiveCurrency currency={trip.currency}><TripChart trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} funds={funds} money={money} home={home} today={today} showTrend={showTrend} /></ArchiveCurrency>}
+        : <ArchiveCurrency currency={trip.currency}><TripChart actions={transactions} trip={trip} expenses={expenses} occurrences={occurrences} categories={categories} funds={funds} money={money} home={home} today={today} showTrend={showTrend} /></ArchiveCurrency>}
   </View>;
 }
 
@@ -126,7 +126,7 @@ function TripExpenses({ trip, expenses, categories, today, money, home, onOpen }
 }
 
 // `occurrences`: every expense of the archive, so a category has the colour it has in Analisi.
-function TripChart({ trip, expenses, occurrences, categories, funds, money, home, today, showTrend }: Part & { occurrences: readonly Occurrence[]; funds: readonly Fund[]; today: string; showTrend: boolean }) {
+function TripChart({ trip, expenses, occurrences, categories, funds, money, home, today, showTrend, actions }: Part & { actions: TransactionActions; occurrences: readonly Occurrence[]; funds: readonly Fund[]; today: string; showTrend: boolean }) {
   const { t } = useI18n();
   const theme = useTheme();
   const wide = useSizeClass() === 'expanded';
@@ -162,7 +162,7 @@ function TripChart({ trip, expenses, occurrences, categories, funds, money, home
   return <>
     <CategoryLegend series={data.series} others={others} categories={categories} total={data.total} colors={colors} active={active} onActive={setActive} onOpen={setOpened} chart={chart} wide={wide} equivalent={equivalent} />
     {showTrend && <Card glass><TimeChart days={trend} /></Card>}
-    {detail && <TransactionDetails {...detail} categories={categories} funds={funds} equivalent={money.same ? undefined : worthOf} onClose={() => setOpened(null)} />}
+    {detail && <TransactionDetails {...detail} actions={actions} categories={categories} funds={funds} equivalent={money.same ? undefined : worthOf} onClose={() => setOpened(null)} />}
   </>;
 }
 

@@ -285,8 +285,8 @@ export function SettingsPage({ preferences, dark, onChange, onReset, onDone, arc
         <RowDivider />
         <OptionRow icon={iconShapes.checklist} title={t("Prodotti non acquistati")} disabled={!preferences.listsEnabled}>
           <SegmentedButtons disabled={!preferences.listsEnabled} label={t("Cosa fare dei prodotti non acquistati")} value={preferences.listUnchecked} onChange={(listUnchecked) => onChange({ listUnchecked })} options={[
-            { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") },
-            { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") }]} />
+            { value: 'move', label: t("In una nuova lista"), accessibilityLabel: t("Sposta i non acquistati in una nuova lista") },
+            { value: 'include', label: t("Nella spesa"), accessibilityLabel: t("Includi i non acquistati nella spesa") }]} />
         </OptionRow>
       </ListGroup>
       {/* "Nascondi" (user's request, 29 November): the switches that show or hide a part of a page. */}

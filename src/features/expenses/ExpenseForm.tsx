@@ -142,7 +142,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // One ID per form, shared expense or not, kept with the draft: pressing "Salva" again after an uncertain outcome finds the same expense.
   const entryId = useRef('');
   entryId.current ||= restored?.expenseId ?? crypto.randomUUID();
-  const [choosingGroup, setChoosingGroup] = useState(false);
+  // `hold`: the group is asked for on the way to who paid and the parts, which open once it is chosen.
+  const [choosingGroup, setChoosingGroup] = useState<'tap' | 'hold' | null>(null);
   // Who paid and the parts, on a screen of their own (2 January 2027, on request: before, they opened inside the form).
   const [sharing, setSharing] = useState(false);
   const splitGroups = split ? sortSharedGroups([...split.groups, ...split.synced]) : [];
@@ -332,13 +333,20 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   const shortcut = [styles.shortcut, enlarged && styles.natural, wide && styles.labelled];
   const look = { named: !tiles, tight: crowded, style: tiles ? undefined : shortcut };
   const heroGap = roomy ? spacing.md : spacing.sm;
-  const chooseSplit = (id: string) => { setChoosingGroup(false); changeSplit(id); if (id) setSharing(true); };
-  // Opens the screen of the parts; with more than one group and none chosen, it asks which one first. A group that is gone is taken off or changed.
+  const chooseSplit = (id: string) => { setChoosingGroup(null); changeSplit(id); if (id && choosingGroup === 'hold') setSharing(true); };
   const severalGroups = splitGroups.length > 1;
   const splitName = severalGroups && splitGroup ? splitGroup.name : t("Dividi");
-  const splitLabel = splitGroup ? t("Diviso con {p0}. Cambia divisione", { p0: splitGroup.name }) : splitOn && !severalGroups ? t("Non dividere") : t("Dividi con un gruppo");
+  const splitLabel = splitGroup ? t(severalGroups ? "Diviso con {p0}. Tocca per cambiare gruppo, tieni premuto per chi paga e le quote" : "Diviso con {p0}. Tocca per non dividere, tieni premuto per chi paga e le quote", { p0: splitGroup.name })
+    : splitOn && !severalGroups ? t("Non dividere") : t("Dividi con un gruppo. Tieni premuto per chi paga e le quote");
   const splitOff = !enabled || templatesPending || current.repeat || trip !== undefined || (!splitOn && !splitGroups.some((group) => splitReady(group.id)));
-  const pressSplit = () => { if (splitGroup) setSharing(true); else if (severalGroups) setChoosingGroup(true); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
+  // A tap turns the equal split on and off, or asks which group where there are several (a group that is gone is taken off or changed there).
+  const pressSplit = () => { if (severalGroups) setChoosingGroup('tap'); else chooseSplit(splitOn ? '' : splitGroups[0]?.id ?? ''); };
+  // Held down, it opens who paid and the parts (2 January 2027, on request: a tap opened them every time). Not split yet, it splits first.
+  const holdSplit = () => {
+    if (splitGroup) setSharing(true);
+    else if (severalGroups) setChoosingGroup('hold');
+    else if (!splitOn) { chooseSplit(splitGroups[0]?.id ?? ''); setSharing(true); }
+  };
   // Abbonamento is as far from the fields above as they are from one another.
   const columns = size !== 'compact';
   const formGap = roomy ? spacing.xl : spacing.sm;
@@ -361,12 +369,12 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
           {aiShown && <ShortcutTile {...look} tint={{ background: colors.primaryContainer, label: colors.onPrimaryContainer }} icon={iconShapes.sparkles} label={t("AI")} disabled={!enabled || templatesPending} onPress={() => setChat(true)} />}
           {templateShown && <TemplatePicker tile={tiles} tight={crowded} style={shortcut} templates={templates} categories={categories} fundNames={fundNames} disabled={!enabled}
             value={templates.some((item) => item.id === templateId) ? templateId : ''} onChange={applyTemplate} />}
-          {/* A tap splits in equal parts among the whole group (26 December, on request) and opens who paid and the parts. One-off only: a subscription is not split. */}
-          {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={splitGroup !== undefined || severalGroups || !splitOn} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} />}
+          {/* A tap splits in equal parts among the whole group (26 December, on request); held down it opens who paid and the parts. One-off only: a subscription is not split. */}
+          {splitShown && <ShortcutTile {...look} selected={splitOn} dialog={severalGroups} icon={iconShapes.users} label={splitName} accessibilityLabel={splitLabel} disabled={splitOff} onPress={pressSplit} onHold={holdSplit} />}
           {tripShown && <TripPicker tile={tiles} tight={crowded} trips={trips} value={trip?.id ?? ''} onChange={chooseTrip} disabled={!enabled || templatesPending} style={shortcut} />}
           {sharing && splitGroup && splitView && <SplitScreen group={splitGroup} state={parts} view={splitView} pictures={split?.pictures.get(splitGroup.id) ?? null} disabled={!enabled} error={partsError}
-            onGroup={severalGroups ? () => setChoosingGroup(true) : undefined} onChange={(next) => { setParts(next); setPartsError(null); }} onRemove={() => changeSplit('')} onClose={() => setSharing(false)} />}
-          {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(false)}
+            onGroup={severalGroups ? () => setChoosingGroup('tap') : undefined} onChange={(next) => { setParts(next); setPartsError(null); }} onRemove={() => changeSplit('')} onClose={() => setSharing(false)} />}
+          {choosingGroup && split && <ChoiceScreen whole selectedSuffix={t(", selezionato")} label={t("Dividi con")} value={splitId} onChoose={chooseSplit} onClose={() => setChoosingGroup(null)}
             options={[{ value: '', label: t("Non dividere") }, ...splitGroups.map((group) => ({ value: group.id, label: group.name, ...(isSynced(group.id) ? { trailing: <SyncedBadge />, spoken: t("Sincronizzato") } : {}) }))]} />}
         </View>;
   const fields = <>

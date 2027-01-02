@@ -22,7 +22,7 @@ import { groupGap, layout, radius, spacing } from '../../theme/tokens';
 import { categoryPresentation } from '../dashboard/categoryPresentation';
 import { chartColorsOf, seriesColor } from '../dashboard/charts';
 import { seriesLabel } from '../dashboard/seriesLabel';
-import { TransactionDetails } from '../dashboard/TransactionDetails';
+import { TransactionDetails, type TransactionActions } from '../dashboard/TransactionDetails';
 import type { Notifications } from './useNotifications';
 import { pushBlocked, pushFailed } from './pushMessage';
 import type { PushState } from './usePushNotifications';
@@ -93,8 +93,8 @@ const summaryCategoryLimit = 5;
 
 // The summary of the period of a tapped notification, computed now from the data on screen (2 January 2027, on request, chosen among six
 // drawings): the total, a bar split by category in the colours of Analisi with the amounts under it, and the expenses themselves.
-function OpenedSummary({ notifications, from, to, categories, funds, onClose }: { notifications: Notifications; from: string; to: string;
-  categories: readonly Category[]; funds: readonly Fund[]; onClose: () => void }) {
+function OpenedSummary({ notifications, from, to, categories, funds, actions, onClose }: { notifications: Notifications; from: string; to: string;
+  categories: readonly Category[]; funds: readonly Fund[]; actions: TransactionActions; onClose: () => void }) {
   const { t, language, formatAmount } = useI18n();
   const theme = useTheme<MD3Theme>();
   const [listed, setListed] = useState(false);
@@ -136,7 +136,7 @@ function OpenedSummary({ notifications, from, to, categories, funds, onClose }: 
       </RowBody>
       {count > 0 && <ActionRow icon={iconShapes.list} title={t("Vedi le spese")} onPress={() => setListed(true)} />}
     </ListGroup>
-    {listed && <TransactionDetails title={dates} items={items} categories={categories} funds={funds} onClose={() => setListed(false)} />}
+    {listed && <TransactionDetails actions={actions} title={dates} items={items} categories={categories} funds={funds} onClose={() => setListed(false)} />}
   </>;
 }
 
@@ -181,7 +181,7 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
 // only: in the Advanced mode the data is in Firebase, and a JSON backup is a separate, manual choice), the spending
 // summary, the subscription renewals and the fund budgets, each with its own switch. Every change applies at once and is kept in this browser. A tapped notification
 // leads here.
-export function NotificationsPage({ notifications, categories, funds, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone, fundsShown }: { notifications: Notifications; categories: readonly Category[]; funds: readonly Fund[]; fundsShown: boolean;
+export function NotificationsPage({ notifications, categories, funds, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone, fundsShown, actions }: { actions: TransactionActions; notifications: Notifications; categories: readonly Category[]; funds: readonly Fund[]; fundsShown: boolean;
   opened: OpenedNotification | null; onCloseOpened: () => void; exporting: boolean; onExport: () => void; timeFormat: TimeFormat; timeZone: string }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -222,7 +222,7 @@ export function NotificationsPage({ notifications, categories, funds, opened, on
   return (
     <View style={styles.root} onLayout={({ nativeEvent }) => setPageWidth(nativeEvent.layout.width)}>
       {opened?.kind === 'summary' && opened.from && opened.to &&
-        <OpenedSummary notifications={notifications} from={opened.from} to={opened.to} categories={categories} funds={funds} onClose={onCloseOpened} />}
+        <OpenedSummary actions={actions} notifications={notifications} from={opened.from} to={opened.to} categories={categories} funds={funds} onClose={onCloseOpened} />}
       <SystemNotifications push={notifications.push} />
       <ReminderTime hour={p.reminderHour} timeFormat={timeFormat} timeZone={timeZone} onChange={(reminderHour) => change({ reminderHour })} />
       {backupReminders && <ListGroup icon={iconShapes.database} label={t("Promemoria backup")}>

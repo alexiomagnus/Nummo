@@ -24,7 +24,7 @@ import { MonthRecap } from '../history/MonthRecap';
 import { civilToday } from '../../domain/policy';
 import { BarChart } from './BarChart';
 import { dashboardInsights } from './insights';
-import { TransactionDetails } from './TransactionDetails';
+import { TransactionDetails, type TransactionActions } from './TransactionDetails';
 import { TimeChart } from './TimeChart';
 import { seriesLabel } from './seriesLabel';
 import { otherCategoriesKey, uncategorizedKey } from '../../domain/history';
@@ -42,12 +42,12 @@ const periodIcons: Record<Period, string> = { week: iconShapes.calendarWeek, mon
 // Existing validated 12-colour palette (shared with the funds); slots come from `categoryColorSlots` (distinct up to 12 used categories); labels disambiguate repeats beyond that.
 
 type Props = { occurrences: readonly Occurrence[]; categories: readonly Category[]; funds: readonly Fund[];
-  preferences: DashboardPreferences; onChangePreferences: (change: Partial<DashboardPreferences>) => void;
+  preferences: DashboardPreferences; onChangePreferences: (change: Partial<DashboardPreferences>) => void; actions: TransactionActions;
 };
 
 export const Dashboard = memo(DashboardView);
 
-function DashboardView({ occurrences: all, categories, funds, preferences, onChangePreferences }: Props) {
+function DashboardView({ occurrences: all, categories, funds, preferences, onChangePreferences, actions }: Props) {
   const { t, formatAmount, formatDate } = useI18n();
   const theme = useTheme();
   const haptic = useHaptics();
@@ -68,7 +68,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   const fundFilter = fundFilterShown ? effectiveFundFilter(fundChoice, funds.map((fund) => fund.id)) : allFunds;
   const selectedFund = funds.find((fund) => fund.id === fundFilter);
   const occurrences = useMemo(() => filterByFund(all, fundFilter, new Set(funds.map((fund) => fund.id))), [all, fundFilter, funds]);
-  const [detail, setDetail] = useState<{ title: string; items: readonly Occurrence[] } | null>(null);
+  const [detail, setDetail] = useState<{ key: string; title: string } | null>(null);
   const steppable = isSteppablePeriod(period);
   // Filters away from their defaults (the fund and the period; the chart is a way of showing the data, not a filter): the reach of "Azzera filtri".
   const activeFilters = (fundFilter !== allFunds ? 1 : 0) + (period !== defaultPreferences.dashboardPeriod ? 1 : 0);
@@ -94,10 +94,14 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
   // Stable while the data does not change: the chart and legend below are memoised and must not re-render with the page.
   const openCategory = useCallback((key: string) => {
     const series = data.series.find(item => item.key === key) ?? source.series.find(item => item.key === key);
-    const keys = key === otherCategoriesKey ? new Set(others.map(item => item.key)) : new Set([key]);
-    setDetail({ title: series ? seriesLabel(series, t) : t('Senza categoria'),
-      items: insights.current.filter(item => keys.has(insights.keyOf(item))) });
-  }, [data, source, others, insights, t]);
+    setDetail({ key, title: series ? seriesLabel(series, t) : t('Senza categoria') });
+  }, [data, source, t]);
+  // Computed while it is open, so an expense changed or deleted from there shows at once.
+  const detailItems = useMemo(() => {
+    if (!detail) return [];
+    const keys = new Set(detail.key === otherCategoriesKey ? others.map(item => item.key) : [detail.key]);
+    return insights.current.filter(item => keys.has(insights.keyOf(item)));
+  }, [detail, others, insights]);
   const colors = useMemo(() => chartColorsOf(theme), [theme]);
   const muted = { color: theme.colors.onSurfaceVariant };
 
@@ -138,19 +142,18 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
     <View {...warmPage(1)} style={styles.layout}>
       {/* No card and no written total (26 December, on request, chosen among six drawings): only the period and the controls, so the
           chart rises; the total is in the hole of the donut, or above the bars and the blocks. */}
-      {!noData && <View onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
+      {!noData && <View style={styles.head} onLayout={(event) => setHeadWidth(event.nativeEvent.layout.width)}>
         {bare ? periodBar : <FiltersPanel active={activeFilters}
           onReset={() => { setFundChoice(allFunds); setOffset(0); onChangePreferences({ dashboardPeriod: defaultPreferences.dashboardPeriod }); }}
-          card={(button) => <View style={styles.head}>
-            {!oneRow && periodBar}
-            <View style={styles.controls}>
-              <View style={styles.side}>{source.count > 0 && chartSwitch}</View>
-              {oneRow && <View style={styles.period}>{periodBar}</View>}
-              <View style={[styles.side, styles.sideEnd]}>{button}</View>
-            </View>
+          card={(button) => <View style={styles.controls}>
+            <View style={styles.side}>{source.count > 0 && chartSwitch}</View>
+            {oneRow && <View style={styles.period}>{periodBar}</View>}
+            <View style={[styles.side, styles.sideEnd]}>{button}</View>
           </View>}>
           {fundSelect}{periodSelect}
         </FiltersPanel>}
+        {/* Under the chart icons and "Filtri" (2 January 2027, on request; it was above), and under the rows they open. */}
+        {!bare && !oneRow && periodBar}
       </View>}
 
       {recent ? <MonthRecap tall months={recent} today={today} onOpen={(month) => setOffset(monthsBetween(monthOf(today), month))} /> : source.count === 0 ? <EmptyNote icon={iconShapes.chart} title={t(noData ? 'Nessuna spesa.' : 'Nessuna spesa in questo periodo.')} text={t(noData ? "Registra la prima con Nuova spesa." : "Scegli un altro periodo o registra una nuova spesa.")} /> :
@@ -167,7 +170,7 @@ function DashboardView({ occurrences: all, categories, funds, preferences, onCha
       {preferences.dashboardTrend && source.count > 0 && <Card glass><TimeChart key={`${period}|${offset}`} days={insights.days} /></Card>}
       {!noData && <TipNote id="funds.income-split" icon={iconShapes.wallet}
         text={t("La regola 65/20/15 suggerisce di suddividere le entrate in tre parti: 65% per le necessità, 20% per i desideri e 15% per i risparmi.")} />}
-      {detail && <TransactionDetails {...detail} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
+      {detail && <TransactionDetails title={detail.title} items={detailItems} actions={actions} categories={categories} funds={funds} onClose={() => setDetail(null)} />}
 
     </View>
   );

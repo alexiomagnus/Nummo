@@ -19,7 +19,7 @@ export const startPages = ['expense', 'list', 'dashboard', 'funds', 'lists'] as 
 export type StartPage = typeof startPages[number];
 export const chartTypes = ['donut', 'bars', 'blocks'] as const;
 export type ChartType = (typeof chartTypes)[number];
-// `listUnchecked`: what a new list does with the unticked products at registration (include them in the expense by default; each list keeps its own choice).
+// `listUnchecked`: what a new list does with the unticked products at registration (a new list by default since 2 January 2027, on request; before, in the expense; each list keeps its own choice).
 // `showArchivedLists` hides the archived lists of the Lists page,
 // `showArchivedFunds` the archived funds of the Funds page, `showCancelledSubscriptions` the "Annullati" section of Abbonamenti,
 // `timeFormat` how hours are written (24 or 12 hours, AM/PM), `timeZone` the clock of the notification hour ("auto" = the device's, or an IANA name).
@@ -60,7 +60,7 @@ export const preferencesKey = 'nummo.preferences.v1';
 // at rest it kept 85% of a core busy on a phone). A saved choice stays.
 // `colorMode`: "Material You" by default since 27 November (user's request; Android app 0.3.11 only, elsewhere it reads as "Palette" with "Grigio");
 // "Palette" by default from 22 November (before "Monocolore"). A saved choice stays.
-export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: true, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'include', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, tripPreselected: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
+export const defaultPreferences: Preferences = { theme: 'system', colorMode: 'system', accent: 'graphite', amoled: false, uiScale: uiScaleDefault, background: defaultBackground, backgroundIntensity: backgroundIntensity.default, backgroundIdleStop: true, font: 'google', language: 'en', dashboardChart: 'donut', dashboardPeriod: 'month', dashboardTrend: true, showArchivedLists: true, listUnchecked: 'move', listTotalMode: 'simple', showArchivedFunds: true, showCancelledSubscriptions: true, showTips: true, dismissedTips: [], tourSeen: false, templatesShown: true, tripCard: true, tripPreselected: true, haptics: true, drawerToggle: true, listsEnabled: true, sharedEnabled: true, subscriptionsEnabled: true, fundsEnabled: true, fastScrollbar: false, startPage: 'expense', timeFormat: '24h', timeZone: autoTimeZone, iconStyle: defaultIconStyle, userName: '' };
 
 const oneOf = <T extends string>(allowed: readonly T[], value: unknown, fallback: T): T =>
   typeof value === 'string' && (allowed as readonly string[]).includes(value) ? (value as T) : fallback;
