@@ -522,9 +522,9 @@ const ItemRow = memo(function ItemRow({ item, editable, automatic, tight, onTogg
       {automatic && (editable ? <InlineItemPrice item={item} onSave={onSavePrice} />
         : item.price_minor != null && <Text variant="bodyMedium" style={[styles.readOnlyPrice, { color: colors.onSurfaceVariant }]}>{formatAmount(item.price_minor)}</Text>)}
       {editable && <View style={[styles.itemActions, tight && styles.tightActions]}>
-        <StateLayerPressable layerColor={colors.onSurface} radius={radius.tile} accessibilityRole="button" accessibilityLabel={t("Modifica {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onEdit(item)}>
+        <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Modifica {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onEdit(item)}>
           <SvgIcon shape={iconShapes.pencil} size={22} color={colors.onSurfaceVariant} /></StateLayerPressable>
-        <StateLayerPressable layerColor={colors.error} radius={radius.tile} accessibilityRole="button" accessibilityLabel={t("Elimina {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onRemove(item)}>
+        <StateLayerPressable layerColor={colors.error} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Elimina {p0}", { p0: item.name })} style={[styles.itemAction, tight && styles.tightAction]} onPress={() => onRemove(item)}>
           <SvgIcon shape={iconShapes.trash} size={22} color={colors.onSurfaceVariant} /></StateLayerPressable>
       </View>}
     </View>

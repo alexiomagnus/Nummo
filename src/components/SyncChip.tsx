@@ -23,7 +23,7 @@ export function SyncChip({ status }: { status: SyncDescription }) {
   const error = status.kind === 'error';
   const color = error ? colors.onErrorContainer : colors.onSurfaceVariant;
   return (
-    <StateLayerPressable layerColor={color} radius={radius.control} accessibilityRole="button"
+    <StateLayerPressable layerColor={color} radius={radius.pill} accessibilityRole="button"
       accessibilityLabel={t("Stato dei dati: {p0}. Premi per i dettagli.", { p0: t(status.label) })}
       onPress={() => notify(status.detail, 'info')}
       style={[compact ? styles.icon : styles.chip, error

@@ -93,6 +93,6 @@ const styles = StyleSheet.create({
   strong: { fontWeight: '600' },
   amount: { fontWeight: '700', fontVariant: ['tabular-nums'] },
   arrows: { flexDirection: 'row' },
-  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: radius.pill },
   today: { minHeight: layout.minTouch, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' },
 });

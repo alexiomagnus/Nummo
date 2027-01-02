@@ -6,7 +6,7 @@ import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import type { StorageMode } from '../../services/storageMode';
 import { fadeTransition } from '../../theme/motion';
-import { motion } from '../../theme/tokens';
+import { motion, radius } from '../../theme/tokens';
 import type { Preferences, StartPage } from '../settings/preferences';
 import type { ProfileScope } from '../settings/ProfileImageCard';
 import { StartupWorkspace } from '../workspace/Workspace';
@@ -43,5 +43,5 @@ export const fillDiv = { display: 'flex', flexDirection: 'column', flex: '1 1 0%
 
 const styles = StyleSheet.create({
   startup: { flexDirection: 'column' },
-  touch: { margin: 0, width: 48, height: 48 },
+  touch: { margin: 0, width: 48, height: 48, borderRadius: radius.pill },
 });

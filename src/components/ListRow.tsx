@@ -108,8 +108,6 @@ export function ListRow({ nativeID, icon, title, titleExtra, subtitle, meta, tra
 
 export const listRowStyles = StyleSheet.create({
   amount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
-  // Corner 4: the hover/press layer reads as a square (user's request, 22 November: it was too rounded at 8). Same in DeleteAction.
-  iconButton: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: 4 },
 });
 
 const rowHeight = 56;

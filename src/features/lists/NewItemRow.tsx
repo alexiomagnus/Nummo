@@ -62,7 +62,7 @@ export function NewItemRow({ row, name, price, error, autoFocus, closes, onName,
           onSubmitEditing={onAdd} blurOnSubmit={false} returnKeyType="done" enterKeyHint="done"
           style={[fonts.bodyLarge as object, styles.name, { color: colors.onSurface, caretColor: colors.primary } as object]} />
         {price !== null && <PriceChip value={price} error={false} label={t("Prezzo ({p0})", { p0: currencyUnit })} onChange={onPrice} onSubmit={onAdd} />}
-        {name.trim() !== '' ? <StateLayerPressable layerColor={colors.onPrimary} radius={radius.tile} accessibilityRole="button" accessibilityLabel={t("Aggiungi")} onPress={onAdd} style={styles.add}>
+        {name.trim() !== '' ? <StateLayerPressable layerColor={colors.onPrimary} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Aggiungi")} onPress={onAdd} style={styles.add}>
           <View style={[styles.addBox, { backgroundColor: colors.primary }]}><SvgIcon shape={iconShapes.check} size={20} color={colors.onPrimary} /></View>
         </StateLayerPressable>
           : keyboardFirst && size !== 'compact' && <View aria-hidden pointerEvents="none" style={styles.hint}>
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
   box: { width: 20, height: 20, borderRadius: 4, borderWidth: 2, borderStyle: 'dashed' },
   name: { flex: 1, minWidth: 0, height: 56, paddingVertical: 0, paddingLeft: 0, paddingRight: spacing.sm, borderWidth: 0, backgroundColor: 'transparent', outlineStyle: 'none', textOverflow: 'ellipsis' } as object,
   // 48 to touch around a box of 36, which lines up with the price chip.
-  add: { width: layout.minTouch, height: layout.minTouch, marginLeft: -spacing.sm, marginRight: spacing.xs, alignItems: 'center', justifyContent: 'center', borderRadius: radius.tile },
-  addBox: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.tile },
+  add: { width: layout.minTouch, height: layout.minTouch, marginLeft: -spacing.sm, marginRight: spacing.xs, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  addBox: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   hint: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingRight: spacing.lg },
 });

@@ -92,7 +92,7 @@ export function SearchField({ value, onChange, ...props }: Pick<Props, 'label' |
   const { t } = useI18n();
   const { colors } = useTheme();
   return <TextField {...props} value={value} onChangeText={onChange} autoCorrect={false} icon={iconShapes.search}
-    trailing={value ? <StateLayerPressable layerColor={colors.onSurface} radius={radius.input} accessibilityRole="button" accessibilityLabel={t("Cancella ricerca")}
+    trailing={value ? <StateLayerPressable layerColor={colors.onSurface} radius={radius.pill} accessibilityRole="button" accessibilityLabel={t("Cancella ricerca")}
       onPress={() => onChange('')} style={styles.clear}><SvgIcon shape={iconShapes.close} size={iconSize} color={colors.onSurfaceVariant} /></StateLayerPressable> : undefined} />;
 }
 

@@ -261,6 +261,6 @@ const styles = StyleSheet.create({
   flexible: { flex: 1, minWidth: 0 },
   tips: { borderWidth: 1, borderRadius: radius.card, overflow: 'hidden', marginTop: spacing.sm },
   footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flexShrink: 0, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, paddingBottom: spacing.lg },
-  back: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  back: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: radius.pill },
   next: { borderRadius: radius.pill },
 });

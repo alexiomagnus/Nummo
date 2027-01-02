@@ -5,7 +5,7 @@ import { useFittingText } from '../../components/fittingText';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useI18n } from '../../i18n/I18nProvider';
 import { useSizeClass } from '../../theme/useSizeClass';
-import { layout, spacing } from '../../theme/tokens';
+import { layout, radius, spacing } from '../../theme/tokens';
 
 type StepProps = {
   // `shortTitle` replaces the title where it does not fit on one line (narrow screen, large system text).
@@ -60,7 +60,7 @@ const styles = StyleSheet.create({
   root: { gap: spacing.xs },
   bar: { flexDirection: 'row', alignItems: 'center', alignSelf: 'center', width: '100%', maxWidth: 420 },
   barWide: { maxWidth: 640 },
-  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: radius.pill },
   arrowWide: { width: 64, height: 64, borderRadius: 32 },
   slotWide: { minWidth: 64, minHeight: 64 },
   // Two slots of the same width flank the arrows: "Oggi" fills the right one, so the month stays centred and the bar symmetric.

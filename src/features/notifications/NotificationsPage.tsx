@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   frequencyChoicesNarrow: { width: '100%' },
   summaryHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   // The full touch area without making the card taller or moving the cross off its edge.
-  summaryClose: { width: 44, height: 44, margin: 0, marginVertical: -spacing.md, marginRight: -spacing.md },
+  summaryClose: { width: 44, height: 44, borderRadius: radius.pill, margin: 0, marginVertical: -spacing.md, marginRight: -spacing.md },
   summaryText: { flex: 1, minWidth: 0 },
   summaryTotal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.md },
   summaryAmount: { fontWeight: '600', fontVariant: ['tabular-nums'] },

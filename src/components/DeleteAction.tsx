@@ -119,10 +119,10 @@ export function DeleteAction({ name, title, description, confirmLabel, wider, bl
       ? <DangerButton disabled={disabled} icon={icon} style={onScreen && screenActionStyles.button}
         contentStyle={onScreen ? screenActionStyles.content : undefined} labelStyle={onScreen ? screenActionStyles.label : undefined}
         accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request}>{t("Elimina")}</DangerButton>
-      // In the edit dialogs (phones) the trash is outlined like "Annulla" beside it (same 48 dp height and radius), the outline in
-      // the icon's own error red (user's request, 21 November).
+      // In the edit dialogs (phones) the trash is outlined like "Annulla" beside it (same 48 dp height), the outline in
+      // the icon's own error red (user's request, 21 November). Always round, so that the hover layer is too (2 January, on request).
       : <IconButton disabled={disabled} icon={icon} size={small ? smallIcon.glyph : undefined} mode={danger ? 'outlined' : undefined} iconColor={danger ? colors.error : undefined}
-        style={{ margin: 0, width: small ? smallIcon.width : layout.minTouch, height: small ? smallIcon.height : layout.minTouch, borderRadius: danger ? radius.button : 4, ...(danger ? { borderColor: colors.error } : {}) }} accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request} />}
+        style={{ margin: 0, width: small ? smallIcon.width : layout.minTouch, height: small ? smallIcon.height : layout.minTouch, borderRadius: radius.pill, ...(danger ? { borderColor: colors.error } : {}) }} accessibilityLabel={t("Elimina {p0}", { p0: name })} onPress={request} />}
     <DeleteDialog visible={open} name={name} title={title} description={description} confirmLabel={confirmLabel} blocked={blocked} onDismiss={dismiss} onConfirm={() => action.current()}
       wider={wider && { label: wider.label, onConfirm: () => widerAction.current?.() ?? false }} />
   </>;

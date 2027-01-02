@@ -243,7 +243,7 @@ const styles = StyleSheet.create({
   // Small enough for a long word to stay whole beside the arrows at 320.
   namePhone: { fontSize: 18, lineHeight: 24 },
   arrows: { flexDirection: 'row' },
-  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch },
+  arrow: { margin: 0, width: layout.minTouch, height: layout.minTouch, borderRadius: radius.pill },
   month: { flexDirection: 'row', alignItems: 'flex-end', gap: spacing.sm },
   // The layer reaches a little beyond the text, which stays in line with the rest of the card.
   press: { marginHorizontal: -spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
