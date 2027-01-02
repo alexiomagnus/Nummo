@@ -79,7 +79,7 @@ const timeFormatOptions: { value: TimeFormat; label: string }[] = [
   { value: '12h', label: '12 ore (AM/PM)' }, { value: '24h', label: '24 ore' },
 ];
 // Sample of four categories, drawn in each style whatever the chosen one is.
-const iconPreview: CategoryIcon[] = ['cart', 'popcorn', 'shirt', 'train'];
+const iconPreview: CategoryIcon[] = ['cart', 'popcorn', 'shirt', 'gamepad'];
 
 // Display settings page, opened from the account menu (or the sign-in screen), outside the main destinations.
 // Every change applies at once and is kept in this browser; nothing here touches expense data.

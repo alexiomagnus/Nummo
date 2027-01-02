@@ -42,7 +42,7 @@ export const categoryColorGlyphs: Record<ActiveCategoryIcon, ColorGlyph> = {
   // Two thick arcs and a large dot, as the pixel sprite (user's request, 21 November).
   wifi: { hue: 'blue', shape: `<path stroke="{b}" stroke-width="2.8" d="M2.5 10.5a13.5 13.5 0 0 1 19 0M6.5 14.5a8 8 0 0 1 11 0"/><circle fill="{l}" stroke="none" cx="12" cy="19" r="2.2"/>` },
   // Transport
-  train: { hue: 'blue', shape: `<rect ${B} x="5" y="3.5" width="14" height="13" rx="3"/><rect ${T} x="7.2" y="6.2" width="9.6" height="5" rx="1"/><path ${L} d="M9 16.5 7 20.5M15 16.5l2 4"/>${dot(9, 14, 2.4)}${dot(15, 14, 2.4)}` },
+  train: { hue: 'amber', shape: `<rect ${B} x="5" y="3.5" width="14" height="13" rx="3"/><rect ${T} x="7.2" y="6.2" width="9.6" height="5" rx="1"/><path ${L} d="M9 16.5 7 20.5M15 16.5l2 4"/>${dot(9, 14, 2.4)}${dot(15, 14, 2.4)}` },
   bike: { hue: 'teal', shape: `<circle ${T} cx="6" cy="16" r="3.5"/><circle ${T} cx="18" cy="16" r="3.5"/><path stroke="{b}" stroke-width="2.2" d="M6 16l4-8h5l3 8M12.5 12.5H9"/><path ${L} d="M10 8 8.5 6H7"/>` },
   fuel: { hue: 'teal', shape: `<path ${B} d="M5 20V5a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 1 14 5v15H5Z"/><rect ${T} x="6.8" y="6" width="5.4" height="4" rx=".8"/><path ${L} d="M4 20h11M14 8l3 2.5V16a1.5 1.5 0 0 0 3 0V9l-3-3"/>` },
   // Leisure and culture

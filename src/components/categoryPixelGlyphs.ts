@@ -242,7 +242,7 @@ export const pixelSprites: Record<ActiveCategoryIcon, Sprite> = {
   ] },
   // Transport
   // Seen from the front on its track: without the rails below it reads as a bus.
-  train: { hue: 'blue', rows: [
+  train: { hue: 'amber', rows: [
     '...iiiiii...',
     '..ibbbbbbi..',
     '.ibttttttbi.',
