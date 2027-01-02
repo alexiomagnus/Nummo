@@ -181,7 +181,7 @@ export function EntryCard({ row, ctx, choices, merchants, doubts = [], single, d
       onChoose={next => { if (next !== row.kind) update({ kind: next, repeat: next === 'subscription', recurrence: '', groupId: '', payerId: '' }); }} />}
     {/* Short lists open as tall as their rows; names of the user's own can be many. */}
     {picked?.choices && <ChoiceScreen whole={['category', 'fund', 'group', 'trip'].includes(picked.key)} label={picked.label} options={picked.choices} value={picked.current} selectedSuffix={picked.key === 'trip' ? t(", selezionato") : t(", selezionata")}
-      onChoose={picked.choose} onClose={() => setPicking(null)} search={picked.key === 'category' ? t("Cerca categoria") : undefined} />}
+      onChoose={picked.choose} onClose={() => setPicking(null)} search={picked.key === 'category' ? t("Cerca categoria") : picked.key === 'fund' ? t("Cerca fondo") : undefined} />}
     <DatePickerDialog visible={picking === 'date'} value={row.date} minDate={expensePolicy.minDate} maxDate={civilToday()} onDismiss={() => setPicking(null)}
       onConfirm={date => { setPicking(null); update({ date: date || civilToday() }); }} />
   </>;

@@ -90,12 +90,12 @@ export function TripEditor({ record, used, ready, error, onSave, onDelete, close
     <Dialog visible fastScroll={false} focusTextEntry={false} unsaved={!deleting && !busy && form !== opened} onDismiss={() => { if (!busy && !deleting) close(); }}>
       <Dialog.Title>{record ? t("Modifica viaggio") : t("Nuovo viaggio")}</Dialog.Title>
       <View style={styles.content}>
+        <TextField label={t("Nome")} value={name} disabled={blocked} onChangeText={(value) => setName(clipToLength(value, tripPolicy.maxNameLength))} />
         <SelectField panel whole label={t("Destinazione")} search={t("Cerca Paese")} options={destinations} value={destination} disabled={blocked} error={errors.name} onChange={chooseDestination} />
         {used && currency ? <View style={styles.group}>
           <FieldRow label={t("Valuta")} value={`${currencyName(currency, language)} (${currency})`} disabled />
           <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Non si può cambiare: il viaggio ha già delle spese.")}</Text>
         </View> : <CurrencyField trip value={currency} disabled={blocked} error={errors.currency} onChange={choose} />}
-        <TextField label={t("Nome")} value={name} disabled={blocked} onChangeText={(value) => setName(clipToLength(value, tripPolicy.maxNameLength))} />
         {/* With an end or open until concluded: two answers, like Spese and Analisi (27 December, chosen among six drawings). */}
         <SegmentedButtons label={t("Fine del viaggio")} value={open ? 'open' : 'dated'} disabled={blocked} onChange={(value) => { setOpen(value === 'open'); if (value !== 'open' && end < start) setEnd(start); }}
           options={[{ value: 'dated', label: t("Con una fine"), icon: iconShapes.calendar }, { value: 'open', label: t("Senza fine"), icon: iconShapes.infinity }]} />

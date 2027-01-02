@@ -292,7 +292,7 @@ function AssignDialog({ visible, funds, orphans, shared, ready, error, defaultFu
       <Text variant="bodyMedium" style={{ color: colors.onSurfaceVariant }}>{count.all === 1
         ? t("1 spesa registrata senza fondo verrà assegnata al fondo scelto. Importo, data e categoria non cambiano.")
         : t("{p0} spese registrate senza fondo (di cui {p1} ricorrenti) verranno assegnate al fondo scelto. Importi, date e categorie non cambiano.", { p0: count.all, p1: count.series })}</Text>
-      <SelectField panel whole label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
+      <SelectField panel whole search={t("Cerca fondo")} label={t("Fondo")} value={fundId} disabled={busy || !ready} onChange={setFundId}
         options={funds.map((fund) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={24} /> }))} />
       <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{t("Puoi sempre cambiare il fondo di una singola spesa dalla sua modifica.")}</Text>
       {error && <HelperText type="error" accessibilityRole="alert">{t(error)}</HelperText>}

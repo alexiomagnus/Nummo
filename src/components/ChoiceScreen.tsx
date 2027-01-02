@@ -20,7 +20,7 @@ export type Choice<T extends string> = { value: T; label: string; icon?: ReactNo
 // chooses and closes.
 // Choice panels open in peek, as tall as their rows, half the screen at least (28 November, on request: "tutti uguali"), except those with `whole`
 // (28 November, later, on request: Animazione dello sfondo, Categoria of Nuova spesa and Modello open to the full height). `trailing`: something before the check (the badge of a synced group), `spoken` the same in words.
-// `search`: name of a search field above a long list (the currencies, the countries and, since 2 January 2027 on request, every choice of a category); `keywords`: other words that find a choice.
+// `search`: name of a search field above a long list (the currencies, the countries and, since 2 January 2027 on request, every choice of a category or a fund); `keywords`: other words that find a choice.
 export function ChoiceScreen<T extends string>({ label, options, value, selectedSuffix, onChoose, onClose, whole = false, search }: {
   label: string; options: readonly Choice<T>[]; value: T | ''; selectedSuffix: string;
   onChoose: (value: T) => void; onClose: () => void; whole?: boolean; search?: string;

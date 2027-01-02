@@ -97,12 +97,12 @@ export function MovementDialog({ funds, sources, balances, holding, kind: initia
           {errors.amount && <HelperText type="error" accessibilityRole="alert">{t(errors.amount)}</HelperText>}
         </View>
         {kind === 'transfer' && <View style={styles.field}>
-          <SelectField panel whole keepLabel label={t("Dal fondo")} value={from} options={optionsOf(sources)} disabled={blocked} error={errors.from}
+          <SelectField panel whole search={t("Cerca fondo")} keepLabel label={t("Dal fondo")} value={from} options={optionsOf(sources)} disabled={blocked} error={errors.from}
             onChange={(next) => { setFrom(next); setErrors({ ...errors, from: undefined, to: undefined }); }} />
           {value !== null && balances.has(from) && value > fromBalance && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>
             {t("Il fondo di origine scenderà sotto zero ({p0}).", { p0: formatAmount(fromBalance - value) })}</Text>}
         </View>}
-        <SelectField panel whole keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={optionsOf(funds)} disabled={blocked} error={errors.to}
+        <SelectField panel whole search={t("Cerca fondo")} keepLabel={kind === 'transfer'} label={kind === 'transfer' ? t("Al fondo") : t("Fondo")} value={to} options={optionsOf(funds)} disabled={blocked} error={errors.to}
           onChange={(next) => { setTo(next); setErrors({ ...errors, to: undefined }); }} />
         <DateField value={date} disabled={blocked} name={t("Data del movimento")} onChange={setDate} />
         <View>

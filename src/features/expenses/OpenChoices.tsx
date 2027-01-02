@@ -79,7 +79,7 @@ export function FundTiles({ repay = false, choices, value, error, disabled, onCh
   const { t } = useI18n();
   const options = [{ value: noFund, label: t("Nessun fondo"), icon: <NoFundAvatar size={20} /> },
     ...choices.map(({ fund }) => ({ value: fund.id, label: fund.name, icon: <FundAvatar fund={fund} size={20} /> }))];
-  return <Tiles small label={repay ? t("Fondo per il rimborso") : t("Fondo")} all={t("Tutti i fondi")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
+  return <Tiles small label={repay ? t("Fondo per il rimborso") : t("Fondo")} all={t("Tutti i fondi")} search={t("Cerca fondo")} columns={Math.min(options.length, fundTiles)} shown={options.slice(0, fundTiles).map((option) => option.value)} value={value} error={error} disabled={disabled} onChange={onChange} options={options} />;
 }
 
 // No active fund yet: the section stays, with the way to make one (1 January 2027, on request: it looked missing).

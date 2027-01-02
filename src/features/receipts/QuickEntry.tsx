@@ -311,7 +311,7 @@ export function QuickEntry({ categories, choices, groups, trip, trips, subscript
             {listening && dictation?.stop ? <Text variant="bodyLarge" style={[styles.boxText, styles.heard]}>
               {input.trimEnd()}{!!input.trim() && !!dictation.heard && ' '}<Text variant="bodyLarge" style={{ color: colors.primary }}>{dictation.heard}</Text>
               {!input.trim() && !dictation.heard && <Text variant="bodyLarge" style={{ color: colors.onSurfaceVariant }}>{t("Parla ora")}</Text>}
-            </Text> : <TextField plain textStyle={styles.boxText} label={t("Descrivi le spese")} example={t("Es. Amazon Prime 10 € al mese")} lines={1} maxLength={chatPolicy.maxMessageLength}
+            </Text> : <TextField plain textStyle={styles.boxText} label={t("Descrivi le spese")} example={t("Es. Netflix 10 € al mese")} lines={1} maxLength={chatPolicy.maxMessageLength}
               value={input} onChangeText={next => { setInput(next); setAsking(false); }} disabled={busy} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
               onKeyPress={event => {
                 // With a physical keyboard Enter fills in and Shift+Enter starts a new line.

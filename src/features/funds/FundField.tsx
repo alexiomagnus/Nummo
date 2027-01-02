@@ -26,7 +26,7 @@ export function FundField({ repay = false, choices, value, error, disabled, onCh
   ];
   return (
     <View>
-      <SelectField panel whole emptyLabel={t("Nessuno")} emptyValue={noFund} label={repay ? t("Fondo per il rimborso") : t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
+      <SelectField panel whole search={t("Cerca fondo")} emptyLabel={t("Nessuno")} emptyValue={noFund} label={repay ? t("Fondo per il rimborso") : t("Fondo")} options={options} value={selected ? value : value === noFund ? noFund : ''} disabled={disabled} error={error} onChange={onChange} />
       {/* No budget line under the field: "Budget residuo del mese" and "Budget del mese superato" were removed on request (17 November). */}
     </View>
   );

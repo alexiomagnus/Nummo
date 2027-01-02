@@ -6,7 +6,7 @@
 - Online (1/1), telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
 - Online (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, tipo di gruppo, pulsanti, "Dividi", tipo di fondo: Avanzata, telefono
 - Online, telefono: Indietro in "Template", cerca categoria, anello, icone tonde
-- Online, telefono: "Modifica" gruppi, fondi; Elimina fondo
+- Online, telefono: "Modifica" gruppi, fondi; Elimina fondo. Locale: icona
 - **Android**: `android-v1.0.23` (62) del 29/12. Provare: Pixel.
 - Online: [test Android](reports/qa/test-android-2026-12-27/report.md): M1-M4, B1-B4, B6 corretti; M2, M4 ok sul Pixel. M1: notifica.
 - **Worker push** `nummo-push`: `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta consegna reale.

@@ -241,16 +241,20 @@ export const pixelSprites: Record<ActiveCategoryIcon, Sprite> = {
     '..........bbbb..........',
   ] },
   // Transport
-  train: { hue: 'teal', rows: [
-    '..iiiiiiii..',
+  // Seen from the front on its track: without the rails below it reads as a bus.
+  train: { hue: 'blue', rows: [
+    '...iiiiii...',
+    '..ibbbbbbi..',
+    '.ibttttttbi.',
+    '.ibttttttbi.',
+    '.ibttttttbi.',
     '.ibbbbbbbbi.',
-    'ibttttttttbi',
-    'ibttttttttbi',
-    'ibbbbbbbbbbi',
-    'ibbtbbbbtbbi',
-    'ibbbbbbbbbbi',
-    '.iiiiiiiiii.',
-    '.bb......bb.',
+    '.ibtbbbbtbi.',
+    '.ibbbbbbbbi.',
+    '..iiiiiiii..',
+    '..b......b..',
+    '.bbbbbbbbbb.',
+    'b..........b',
   ] },
   bike: { hue: 'teal', rows: [
     '.......bb...',

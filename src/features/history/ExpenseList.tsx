@@ -271,7 +271,7 @@ const ExpenseRow = memo(function ExpenseRow({ item, category, products, merchant
   </View>;
   return (
     <ListRow nativeID={expenseCardId(item.recurrence === null ? item.expenseId : item.key)} outlined dense opens icon={category?.icon ?? null} title={item.description} subtitle={dated ? shortDate : undefined}
-      meta={marks || undefined} subtitleExtra={merchantMark}
+      meta={marks ? <View style={(merchant || dated) && styles.marksAbove}>{marks}</View> : undefined} subtitleExtra={merchantMark}
       pressLabel={t("Apri i dettagli di {p0}, {p1}", { p0: item.description, p1: (item.recurrence !== null ? `${t("Abbonamento")}, ` : '') + (merchant ? `${shortDate}, ${merchant}` : shortDate) + (trip ? `, ${trip}` : '') + (pending ? `, ${t("In attesa di invio")}` : '') })}
       onPress={onOpen ? () => onOpen(item.expenseId) : undefined}
       trailing={<Text variant="titleMedium" style={[listRowStyles.amount, styles.rowAmount]}>{formatAmount(item.amount_minor)}</Text>} />
@@ -296,5 +296,7 @@ const styles = StyleSheet.create({
   merchantMark: { flexDirection: 'row', alignItems: 'center', gap: 4, flexShrink: 1, minWidth: 0 },
   merchantName: { flexShrink: 1, minWidth: 0 },
   marks: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  // Room between the marks and the merchant or date under them (2 January 2027, on request).
+  marksAbove: { paddingBottom: spacing.xs },
   listMark: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', maxWidth: '100%', gap: 4, borderRadius: 999, paddingHorizontal: spacing.sm, paddingVertical: 2, marginTop: 2 },
 });
