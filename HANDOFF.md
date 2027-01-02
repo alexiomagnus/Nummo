@@ -2,7 +2,7 @@
 
 ## Stato al 2/1/2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `a74ec0a` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
+- **Produzione** (`nummo-6b6e2`): Hosting `7ab1db8` del 2/1, Rules `b13ae3e` del 1/1. Rules da incollare negli altri progetti.
 - Online (1/1), telefono: Fondi, ricerca e modifica in "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
 - Online (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, tipo di gruppo, pulsanti, "Dividi", tipo di fondo: Avanzata, telefono
 - Online, telefono: Indietro in "Template", cerca categoria, anello, icone tonde
