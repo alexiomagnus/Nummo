@@ -44,7 +44,6 @@ import { currencyStep } from '../../domain/currency';
 import { sortSharedGroups, type SharedEntryData, type SharedGroup, type SharedShare } from '../../domain/sharedExpense';
 import { evenSplit, splitShares, viewSplit } from '../../domain/splitState';
 import { SplitScreen } from '../shared/SplitScreen';
-import { personName } from '../shared/sharedText';
 import { SyncedBadge } from '../shared/SyncedBadge';
 import { roomMerchantRefused, roomSaveFailed, type RoomSave } from '../shared/useRooms';
 import { ChoiceScreen } from '../../components/ChoiceScreen';
@@ -98,7 +97,7 @@ export const ExpenseForm = memo(ExpenseFormView);
 const noMerchants: readonly RankedMerchant[] = [];
 
 function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backend, synchronized, categories, store, fundChoices = [], fundNames, defaultFundId, onFunds, defaultCategoryId = '', merchants = noMerchants, descriptions, templates, templatesPending = false, prefill = null, split, trips, tripRequest, tripPreselected, shown, subscriptions, today, savedEntries, onAiSettings }: Props) {
-  const { t, currency, formatAmount } = useI18n();
+  const { t, currency } = useI18n();
   const haptic = useHaptics();
   const { colors } = useTheme();
   const size = useSizeClass();
@@ -347,8 +346,6 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
   // Fondo follows Categoria: beside it from medium, below it on phones (17 November, on request).
   const fundField = fundShown ? <FundField repay={splitView?.owes} choices={fundChoices} value={fundValue} error={errors.fundId} disabled={!enabled}
     onChange={(fundId) => update({ fundId })} /> : null;
-  // The owner's part; null while the amount is missing.
-  const ownPart = splitView?.people[0]?.amount ?? null;
   const pickCategory = (id: string) => { setCategoryCleared(id === ''); update({ categoryId: id }); };
   const Repeat = wide ? RepeatTiles : RepeatField;
   const repeat = (
@@ -417,10 +414,8 @@ function ExpenseFormView({ wide, shortcutSlot, frequentCategories, scope, backen
       {splitWaiting && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup || !split?.ready ? t("Le modifiche richiedono la connessione e dati sincronizzati.") : t("Il gruppo scelto non è disponibile. Attendi, oppure tocca Dividi per toglierlo o cambiarlo.")}</Text>}
       {/* The button has only its icon: the trip, which may have been chosen by itself, is named here. */}
       {tiles && trip && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{t("Viaggio: {p0}", { p0: trip.name })}</Text>}
-      {/* What the screen of the parts holds, now that it is out of sight. */}
-      {splitView && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{[tiles && severalGroups && splitGroup!.name, t("Paga: {p0}", { p0: personName(splitGroup, splitView.payer, t) }),
-        ownPart !== null && t("La tua quota: {p0}", { p0: formatAmount(ownPart) })].filter(Boolean).join(' · ')}</Text>}
-      {splitGroup && isSynced(splitId) && !splitWaiting && <Text variant="bodySmall" style={{ color: colors.onSurfaceVariant }}>{involved ? t("Il gruppo riceve anche i nomi della categoria e dell’esercente. Il fondo lo vedi solo tu.") : t("Il gruppo riceve anche i nomi della categoria e dell’esercente.")}</Text>}
+      {/* With more groups, the chosen one: on the tiles the button has only its icon. Payer and share stay on the screen of "Dividi" (2 January, on request). */}
+      {tiles && severalGroups && splitGroup && <Text variant="bodySmall" role="status" style={{ color: colors.onSurfaceVariant }}>{splitGroup.name}</Text>}
       {splitFailed && (isSynced(splitId) || split?.error) && <HelperText type="error" accessibilityRole="alert">{t(isSynced(splitId) ? merchantRefused ? roomMerchantRefused : roomSaveFailed : split!.error!)}</HelperText>}
       {submission.status === 'rejected' && (
         <HelperText type="error" accessibilityRole="alert">{t(submission.message)}</HelperText>
