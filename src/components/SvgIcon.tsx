@@ -52,6 +52,8 @@ export const iconShapes = {
   user: '<circle cx="12" cy="6.5" r="4" fill="currentColor" stroke="none"/><path d="M4 21v-1a8 8 0 0 1 16 0v1Z" fill="currentColor" stroke="none"/>',
   // The button that folds the desktop drawer.
   sidebar: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14"/>',
+  // The same with the drawer folded (2 January, on request): its left part is filled.
+  sidebarFolded: '<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="M9.5 5v14H6.5a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z" fill="currentColor"/>',
   // Trips (27 December, chosen among six drawings).
   compass: '<circle cx="12" cy="12" r="9"/><path d="m15.8 8.2-2.2 5.4-5.4 2.2 2.2-5.4Z"/>',
   infinity: '<path d="M12 12c-2-2.7-4-4-6-4a4 4 0 0 0 0 8c2 0 4-1.3 6-4Zm0 0c2 2.7 4 4 6 4a4 4 0 0 0 0-8c-2 0-4 1.3-6 4Z"/>',

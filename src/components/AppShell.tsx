@@ -709,7 +709,7 @@ function DrawerToggle({ folded, onToggle }: { folded: boolean; onToggle: () => v
   return (
     <StateLayerPressable layerColor={colors.onSurface} accessibilityRole="button" accessibilityLabel={label} aria-expanded={!folded}
       radius={radius.pill} onPress={onToggle} style={[styles.drawerItem, styles.drawerToggle]}>
-      <SvgIcon shape={iconShapes.sidebar} size={24} color={colors.onSurfaceVariant} />
+      <SvgIcon shape={folded ? iconShapes.sidebarFolded : iconShapes.sidebar} size={24} color={colors.onSurfaceVariant} />
       <Text variant="bodySmall" numberOfLines={1} aria-hidden style={[styles.drawerLabel, styles.drawerToggleLabel, labelMotion, { color: colors.onSurfaceVariant, opacity: folded ? 0 : 1 }]}>{t('Comprimi')}</Text>
       {/* Its name for the mouse. */}
       <div title={label} style={{ position: 'absolute', inset: 0 }} />
