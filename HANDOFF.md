@@ -2,11 +2,11 @@
 
 ## Stato al 2/1/2027
 
-- **Produzione** (`nummo-6b6e2`): Hosting `2e00d0c`, Rules `4340928` del 2/1. Rules da incollare negli altri progetti.
+- **Produzione** (`nummo-6b6e2`): Hosting `b1434ad`, Rules `4340928` del 2/1. Rules da incollare negli altri progetti.
 - Online (1/1), telefono: Fondi, "Tutte le transazioni", abbonamenti in Spese, esercente Condivise, backup v16.
 - Online (2/1): "Fondo per il rimborso", riepilogo, logo del fondo, tipo di gruppo, pulsanti, "Dividi", tipo di fondo: Avanzata, telefono
 - Telefono: Indietro in "Template", cerca categoria, anello, icone, "Modifica" gruppi, fondi; Elimina fondo; "Paga", rimborso
-- Online (2/1), telefono: Analisi, fondi, "Dividi" tenendo premuto, liste. Da pubblicare: moto in Liste, "Cerca gruppo".
+- Online (2/1), telefono: Analisi, fondi, "Dividi" tenendo premuto, liste e loro moto, "Cerca gruppo".
 - **Android**: `android-v1.0.23` (62) del 29/12. Provare: Pixel.
 - Online: [test Android](reports/qa/test-android-2026-12-27/report.md): corretto; sul Pixel resta M1 (notifica).
 - **Worker push** `nummo-push`: `c0ce2fef` (`da4e462`) del 24/12, [possesso e avviso di budget](docs/notifiche-push.md#come-funziona), resta consegna reale.
