@@ -3,13 +3,13 @@ import { treemap, type Rect } from './treemap.ts';
 
 // Donut and blocks group categories to keep their charts readable.
 export const categoryChartEntryLimit = 10;
-export function categoryPresentation(source: Breakdown): { data: Breakdown; others: Series[] } {
+export function categoryPresentation(source: Breakdown, limit = categoryChartEntryLimit): { data: Breakdown; others: Series[] } {
   const ranked = source.series.filter((series) => series.total > 0)
     .sort((a, b) => b.total - a.total || a.key.localeCompare(b.key));
-  if (ranked.length <= categoryChartEntryLimit) return { data: { ...source, series: ranked }, others: [] };
+  if (ranked.length <= limit) return { data: { ...source, series: ranked }, others: [] };
   const uncategorized = ranked.find((series) => series.key === uncategorizedKey);
   const named = ranked.filter((series) => series.key !== uncategorizedKey);
-  const keep = categoryChartEntryLimit - 1 - (uncategorized ? 1 : 0);
+  const keep = limit - 1 - (uncategorized ? 1 : 0);
   const others = named.slice(keep);
   const group: Series = {
     key: otherCategoriesKey, label: 'Altre categorie', slot: null,

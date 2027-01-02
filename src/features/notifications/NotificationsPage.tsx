@@ -1,20 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { Text, useTheme } from 'react-native-paper';
-import { Button, CancelButton } from '../../components/Button';
-import { ListGroup, OptionRow, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
+import { IconButton, Text, useTheme, type MD3Theme } from 'react-native-paper';
+import { Button } from '../../components/Button';
+import { ActionRow, ListGroup, OptionRow, RowBody, RowDivider, ToggleRow } from '../../components/ActionList';
 import { SegmentedButtons } from '../../components/SegmentedButtons';
 import { SvgIcon, iconShapes } from '../../components/SvgIcon';
 import { useSnackbar } from '../../components/SnackbarHost';
+import type { Category } from '../../domain/category';
+import type { Fund } from '../../domain/funds';
 import { notificationFrequencies, notificationFrequencyLabels, reminderHourRange, reminderPresets, type NotificationFrequency } from '../../domain/notifications';
+import { civilToday } from '../../domain/policy';
 import { MenuSelect } from '../../components/MenuSelect';
 import { useI18n } from '../../i18n/I18nProvider';
+import { formatCivilRange } from '../../i18n/translate';
 import { formatHour, type TimeFormat } from '../../domain/timeFormat';
 import { autoTimeZone, timeZoneCity } from '../../domain/timeZones';
 import { deviceTimeZone } from '../../domain/pushSchedule';
 import { androidNotifications } from '../../services/androidApp';
 import type { OpenedNotification } from '../../services/pushNotifications';
-import { layout, radius, spacing } from '../../theme/tokens';
+import { groupGap, layout, radius, spacing } from '../../theme/tokens';
+import { categoryPresentation } from '../dashboard/categoryPresentation';
+import { chartColorsOf, seriesColor } from '../dashboard/charts';
+import { seriesLabel } from '../dashboard/seriesLabel';
+import { TransactionDetails } from '../dashboard/TransactionDetails';
 import type { Notifications } from './useNotifications';
 import { pushBlocked, pushFailed } from './pushMessage';
 import type { PushState } from './usePushNotifications';
@@ -80,33 +88,56 @@ function SystemNotifications({ push }: { push: PushState }) {
   );
 }
 
-// Italian elides the article before a day read with a vowel (uno, otto, undici): "Dall’8 nov… all’1 dic…", as public/sw.js.
-const elided = (date: string) => [1, 8, 11].includes(Number(date.slice(8, 10)));
+// Rows of the summary: beyond these the smaller categories go together in "Altre categorie".
+const summaryCategoryLimit = 5;
 
-// The summary of the period of a tapped notification, computed now from the data on screen.
-function OpenedSummary({ notifications, from, to, onClose }: { notifications: Notifications; from: string; to: string; onClose: () => void }) {
-  const { t, formatAmount, formatDate } = useI18n();
-  const { colors } = useTheme();
-  const muted = { color: colors.onSurfaceVariant };
-  const { total, count, top } = notifications.summaryOf({ from, to });
+// The summary of the period of a tapped notification, computed now from the data on screen (2 January 2027, on request, chosen among six
+// drawings): the total, a bar split by category in the colours of Analisi with the amounts under it, and the expenses themselves.
+function OpenedSummary({ notifications, from, to, categories, funds, onClose }: { notifications: Notifications; from: string; to: string;
+  categories: readonly Category[]; funds: readonly Fund[]; onClose: () => void }) {
+  const { t, language, formatAmount } = useI18n();
+  const theme = useTheme<MD3Theme>();
+  const [listed, setListed] = useState(false);
+  const muted = { color: theme.colors.onSurfaceVariant };
+  const { summaryOf, closeSummary } = notifications;
+  const summary = useMemo(() => summaryOf({ from, to }), [summaryOf, from, to]);
+  const { series } = useMemo(() => categoryPresentation(summary, summaryCategoryLimit).data, [summary]);
+  const chart = chartColorsOf(theme);
+  const { total, count, items } = summary;
+  // The year only when it is not the current one.
+  const dates = formatCivilRange(from, to, language, to.slice(0, 4) !== civilToday().slice(0, 4));
   // Seen: not offered again as an in-app notice.
-  useEffect(() => { notifications.closeSummary({ from, to }); }, [from, to]);
-  return (
+  useEffect(() => { closeSummary({ from, to }); }, [from, to]);
+  return <>
     <ListGroup icon={iconShapes.chart} label={t("Riepilogo spese")}>
       <RowBody>
-        <Text variant="bodyMedium" style={muted}>{(() => {
-          const dates = { p0: formatDate(from), p1: formatDate(to) };
-          if (elided(from)) return elided(to) ? t("Dall’{p0} all’{p1}", dates) : t("Dall’{p0} al {p1}", dates);
-          return elided(to) ? t("Dal {p0} all’{p1}", dates) : t("Dal {p0} al {p1}", dates);
-        })()}</Text>
-        {count === 0 ? <Text variant="bodyLarge">{t("Nessuna spesa in questo periodo.")}</Text>
-          : <Text variant="bodyLarge">{count === 1 ? t("{p0} in 1 spesa", { p0: formatAmount(total) }) : t("{p0} in {p1} spese", { p0: formatAmount(total), p1: count })}</Text>}
-        {top && <Text variant="bodyMedium">{t("Categoria principale: {p0} ({p1})", { p0: top.label, p1: formatAmount(top.amount) })}</Text>}
-        <Text variant="bodySmall" style={muted}>{t("Abbonamenti compresi.")}</Text>
-        <View style={styles.actions}><CancelButton onPress={onClose}>{t("Chiudi")}</CancelButton></View>
+        <View style={styles.summaryHead}>
+          <Text variant="bodyMedium" style={[styles.summaryText, muted]}>{dates}</Text>
+          <IconButton size={22} style={styles.summaryClose} accessibilityLabel={t("Chiudi")} onPress={onClose}
+            icon={({ size }) => <SvgIcon shape={iconShapes.close} size={size} color={theme.colors.onSurfaceVariant} />} />
+        </View>
+        {count === 0 ? <Text variant="bodyLarge">{t("Nessuna spesa in questo periodo.")}</Text> : <>
+          <View style={styles.summaryTotal}>
+            <Text variant="headlineMedium" style={styles.summaryAmount}>{formatAmount(total)}</Text>
+            <Text variant="bodyLarge" style={muted}>{count === 1 ? t("1 spesa") : t("{p0} spese", { p0: count })}</Text>
+          </View>
+          {/* The same shares are written in the list below. */}
+          <View aria-hidden style={styles.summaryBar}>
+            {series.map((item) => <View key={item.key} style={[styles.summaryPart, { flexGrow: item.total, backgroundColor: seriesColor(item, chart) }]} />)}
+          </View>
+          <View role="list" style={styles.summaryList}>
+            {series.map((item) => <View key={item.key} role="listitem" style={styles.summaryRow}>
+              <View style={[styles.summaryDot, { backgroundColor: seriesColor(item, chart) }]} />
+              <Text variant="bodyLarge" style={styles.summaryText}>{seriesLabel(item, t)}</Text>
+              <Text variant="bodyLarge" style={styles.summaryValue}>{formatAmount(item.total)}</Text>
+            </View>)}
+          </View>
+        </>}
       </RowBody>
+      {count > 0 && <ActionRow icon={iconShapes.list} title={t("Vedi le spese")} onPress={() => setListed(true)} />}
     </ListGroup>
-  );
+    {listed && <TransactionDetails title={dates} items={items} categories={categories} funds={funds} onClose={() => setListed(false)} />}
+  </>;
 }
 
 type TimeChoice = 'morning' | 'lunch' | 'evening';
@@ -150,7 +181,7 @@ function ReminderTime({ hour, timeFormat, timeZone, onChange }: { hour: number; 
 // only: in the Advanced mode the data is in Firebase, and a JSON backup is a separate, manual choice), the spending
 // summary, the subscription renewals and the fund budgets, each with its own switch. Every change applies at once and is kept in this browser. A tapped notification
 // leads here.
-export function NotificationsPage({ notifications, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone, fundsShown }: { notifications: Notifications; fundsShown: boolean;
+export function NotificationsPage({ notifications, categories, funds, opened, onCloseOpened, exporting, onExport, timeFormat, timeZone, fundsShown }: { notifications: Notifications; categories: readonly Category[]; funds: readonly Fund[]; fundsShown: boolean;
   opened: OpenedNotification | null; onCloseOpened: () => void; exporting: boolean; onExport: () => void; timeFormat: TimeFormat; timeZone: string }) {
   const { t, locale } = useI18n();
   const { colors } = useTheme();
@@ -191,7 +222,7 @@ export function NotificationsPage({ notifications, opened, onCloseOpened, export
   return (
     <View style={styles.root} onLayout={({ nativeEvent }) => setPageWidth(nativeEvent.layout.width)}>
       {opened?.kind === 'summary' && opened.from && opened.to &&
-        <OpenedSummary notifications={notifications} from={opened.from} to={opened.to} onClose={onCloseOpened} />}
+        <OpenedSummary notifications={notifications} from={opened.from} to={opened.to} categories={categories} funds={funds} onClose={onCloseOpened} />}
       <SystemNotifications push={notifications.push} />
       <ReminderTime hour={p.reminderHour} timeFormat={timeFormat} timeZone={timeZone} onChange={(reminderHour) => change({ reminderHour })} />
       {backupReminders && <ListGroup icon={iconShapes.database} label={t("Promemoria backup")}>
@@ -240,6 +271,19 @@ const styles = StyleSheet.create({
   frequencyLabel: { flexShrink: 1 },
   frequencyChoices: { width: 420, maxWidth: '100%' },
   frequencyChoicesNarrow: { width: '100%' },
+  summaryHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // The full touch area without making the card taller or moving the cross off its edge.
+  summaryClose: { width: 44, height: 44, margin: 0, marginVertical: -spacing.md, marginRight: -spacing.md },
+  summaryText: { flex: 1, minWidth: 0 },
+  summaryTotal: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: spacing.md },
+  summaryAmount: { fontWeight: '600', fontVariant: ['tabular-nums'] },
+  summaryBar: { flexDirection: 'row', height: spacing.lg, gap: groupGap, borderRadius: radius.pill, overflow: 'hidden' },
+  // A very small share still shows.
+  summaryPart: { flexBasis: 0, minWidth: spacing.xs, borderRadius: spacing.xs },
+  summaryList: { gap: spacing.sm },
+  summaryRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  summaryDot: { width: 10, height: 10, borderRadius: radius.pill },
+  summaryValue: { fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
   block: { gap: spacing.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   pill: { borderRadius: radius.pill },

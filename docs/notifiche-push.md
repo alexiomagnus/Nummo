@@ -24,7 +24,8 @@ App (Standard o Avanzata)                Servizio push di Nummo               Se
   Avanzata non serve configurare nulla nel progetto Firebase personale.
 - **Testi generici, mai inventati.** Il messaggio porta solo tipo e date; il testo lo scrive `public/sw.js`:
   - Riepilogo: "Riepilogo spese pronto — Il riepilogo dal 9 novembre al 15 novembre è pronto. Tocca per vederlo." Il riepilogo
-    vero (totale, numero, categoria principale, abbonamenti compresi dal 1° gennaio 2027) è calcolato **all'apertura**, sui dati attuali.
+    vero è calcolato **all'apertura**, sui dati attuali, abbonamenti compresi: totale, numero di spese, barra divisa per categoria con i
+    colori di Analisi (fino a 5 voci, le minori in "Altre categorie") e "Vedi le spese", che apre le transazioni del periodo (2 gennaio 2027).
   - Backup (solo Standard): "I dati di Nummo sono cambiati dall'ultimo backup." È vero per costruzione:
     in Standard i dati cambiano solo con l'app aperta, e ogni cambio o backup scaricato ricalcola l'orario.
 - **Regole mantenute**: riepilogo all’ora scelta del giorno dopo la fine del periodo di calendario

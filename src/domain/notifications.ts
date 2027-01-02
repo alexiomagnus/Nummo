@@ -3,7 +3,7 @@
 // Nothing here writes expense data; preferences and state live in this browser (see features/notifications).
 import type { Category } from './category.ts';
 import { isUtcTimestamp } from './contract.ts';
-import { addDays, expandOccurrences, type ExpenseEntry } from './history.ts';
+import { addDays, breakdownOver, expandOccurrences, type Breakdown, type ExpenseEntry, type Occurrence } from './history.ts';
 
 export const notificationFrequencies = ['weekly', 'biweekly', 'monthly'] as const;
 export type NotificationFrequency = (typeof notificationFrequencies)[number];
@@ -152,21 +152,13 @@ export function summaryPeriod(frequency: NotificationFrequency, today: string): 
   return { from: addDays(current, -14), to: addDays(current, -1) };
 }
 
-type SpendingSummary = Readonly<{ period: Period; total: number; count: number; top: { id: string; label: string; amount: number } | null }>;
+type SpendingSummary = Breakdown & Readonly<{ items: readonly Occurrence[] }>;
 // Everything spent in the period, subscription payments included (1 January 2027, on request: the same total as Uscite and Analisi);
-// nothing dated after `today`. Same occurrence rules as the rest of the app (`expandOccurrences`).
+// nothing dated after `today`. Same occurrence rules as the rest of the app (`expandOccurrences`), and the category colours of Analisi.
 export function spendingSummary(expenses: readonly ExpenseEntry[], categories: readonly Category[], period: Period, today: string): SpendingSummary {
-  const paid = expandOccurrences(expenses, today)
-    .filter((item) => item.date >= period.from && item.date <= period.to && item.date <= today);
-  const labels = new Map(categories.map((category) => [category.id, category.label]));
-  const byCategory = new Map<string, number>();
-  for (const item of paid) if (item.category_id && labels.has(item.category_id)) byCategory.set(item.category_id, (byCategory.get(item.category_id) ?? 0) + item.amount_minor);
-  let top: SpendingSummary['top'] = null;
-  for (const [id, amount] of byCategory) {
-    const label = labels.get(id)!;
-    if (amount > 0 && (!top || amount > top.amount || (amount === top.amount && label.localeCompare(top.label) < 0))) top = { id, label, amount };
-  }
-  return { period, total: paid.reduce((sum, item) => sum + item.amount_minor, 0), count: paid.length, top };
+  const archive = expandOccurrences(expenses, today).filter((item) => item.date <= today);
+  const items = archive.filter((item) => item.date >= period.from && item.date <= period.to);
+  return { ...breakdownOver(items, categories, [{ key: period.from, label: '', ...period }], archive), items };
 }
 
 // A summary period seen (its notification opened): remembered so that it is not offered again.

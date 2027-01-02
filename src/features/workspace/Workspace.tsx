@@ -826,7 +826,7 @@ function Sections({ dashboardPreferences, onChangeDashboardPreferences, uid, sec
         {fundsEnabled && <PreferredFundCard funds={fundState.funds.filter((fund) => !fund.archived)}
           value={defaultFundId} onChange={(fund) => changePreferred({ fund })} />}
       </>, () => changePreferred(emptyPreferredDefaults))}
-    {section === 'notifications' && !starting && <NotificationsPage fundsShown={fundsEnabled} notifications={notifications} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
+    {section === 'notifications' && !starting && <NotificationsPage fundsShown={fundsEnabled} notifications={notifications} categories={categoryState.categories} funds={shownFunds} opened={opened} onCloseOpened={() => setOpened(null)} timeFormat={dashboardPreferences.timeFormat} timeZone={dashboardPreferences.timeZone}
       exporting={exporting} onExport={() => void exportFromReminder()} />}
     {section === 'trips' && !starting && (shownTrip
       ? <TripDetail key={shownTrip.id} trip={shownTrip} expenses={tripExpenses.get(shownTrip.id) ?? []} occurrences={occurrences} categories={categoryState.categories} funds={shownFunds} today={today} showTrend={dashboardPreferences.dashboardTrend} canWrite={canWriteTrips}

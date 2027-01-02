@@ -5,7 +5,7 @@ import {
   newNotificationState, notificationStateKey, parseNotificationPreferences, parseNotificationState, snoozeBackup, spendingSummary,
   summaryPeriod, type NotificationPreferences, type NotificationState,
 } from '../src/domain/notifications.ts';
-import type { ExpenseEntry } from '../src/domain/history.ts';
+import { breakdown, expandOccurrences, uncategorizedKey, type ExpenseEntry } from '../src/domain/history.ts';
 import type { Category } from '../src/domain/category.ts';
 
 const at = (iso: string) => new Date(iso);
@@ -110,7 +110,7 @@ test('riepilogo: periodi allineati (settimana lun–dom, blocchi di 14 giorni, m
   assert.deepEqual(summaryPeriod('monthly', '2027-01-05'), { from: '2026-12-01', to: '2026-12-31' });
 });
 
-test('riepilogo: pagamenti degli abbonamenti compresi, spese future escluse, categoria principale', () => {
+test('riepilogo: pagamenti degli abbonamenti compresi, spese future escluse, importi per categoria', () => {
   const expenses = [
     expense('pane', 250, '2026-11-09', 'food'),
     expense('cinema', 1200, '2026-11-10', 'fun'),
@@ -125,11 +125,17 @@ test('riepilogo: pagamenti degli abbonamenti compresi, spese future escluse, cat
   const summary = spendingSummary(expenses, categories, period, '2026-11-16');
   assert.equal(summary.total, 250 + 1200 + 1500 + 300 + 1299);
   assert.equal(summary.count, 5);
-  assert.deepEqual(summary.top, { id: 'fun', label: categories.find((c) => c.id === 'fun')!.label, amount: 2499 });
+  assert.equal(summary.items.length, 5);
+  // Una voce per categoria, e insieme fanno il totale.
+  assert.equal(summary.series.find((item) => item.key === 'fun')!.total, 2499);
+  assert.equal(summary.series.reduce((sum, item) => sum + item.total, 0), summary.total);
+  // I colori sono quelli di Analisi, scelti su tutto l'archivio.
+  const analysis = breakdown(expandOccurrences(expenses, '2026-11-16'), categories, 'year', '2026-11-16');
+  for (const item of summary.series) assert.equal(item.slot, analysis.series.find((other) => other.key === item.key)!.slot, item.key);
   // Mai oltre oggi, anche se il periodo è più lungo.
   assert.equal(spendingSummary(expenses, categories, { from: '2026-11-09', to: '2026-11-30' }, '2026-11-16').count, 5);
-  // Senza categorie esistenti nessuna categoria principale.
-  assert.equal(spendingSummary([expense('x', 100, '2026-11-10', 'cancellata')], categories, period, '2026-11-16').top, null);
+  // Una categoria che non esiste più conta come Senza categoria.
+  assert.equal(spendingSummary([expense('x', 100, '2026-11-10', 'cancellata')], categories, period, '2026-11-16').series[0]!.key, uncategorizedKey);
 });
 
 test('riepilogo: un periodo aperto da una notifica non viene riproposto, mai all’indietro', () => {
